@@ -52,6 +52,19 @@ Each entry gives the **symptom**, the **cause** and the **fix**, so nobody loses
 - **jsdom serialises `aspect-ratio: 1.5` as `1.5 / 1`**, and real browsers do the same.
 - **A hanging test run** usually means an infinite focus or event loop. Run files individually with `timeout` to find it.
 
+## v0.2 lessons (overlays & composite widgets)
+- **`offsetWidth ?? fallback` never falls back.** Layout sizes are `0`, not `null`, in jsdom and for `display: none` elements. Use `||` for size fallbacks. A swipe on the snackbar dismissed on *any* drag because `width` was 0.
+- **Template refs inside `v-for` are not guaranteed to be in item order.** Use a function ref, `:ref="(el) => (items[i] = el)"`, when the index matters (keyboard navigation).
+- **Live regions must exist before their content.** Render permanent `role="status"` / `role="alert"` containers and insert messages into them; a region created together with its text is often not announced.
+- **Teleport breaks CSS inheritance but not provide/inject.** Put theme data (including seed colours) into the injected config and re-apply it on every teleported root (`useThemeScope`). Otherwise dialogs and menus in a dark section render light.
+- **`provide` on a sibling cannot reach its neighbours.** `WSnackbarHost` is a sibling of the code calling `useSnackbar()`, so the default must be an app-level singleton queue.
+- **Listeners on a component with `inheritAttrs: false` are untyped under `strictTemplates`.** `@keydown` on `<WPopover>` fails to typecheck; attach it to an element inside the slot instead.
+- **Literal attribute objects widen to `string`.** `'aria-haspopup': 'listbox'` inside `computed(() => ({...}))` fails `v-bind` checks; annotate the computed as `HTMLAttributes`.
+- **Global keyframe names collide across components.** Two SFCs defined `wk-spinner-rotate` differently; the last one loaded wins. Prefix keyframes with the component name.
+- **A controlled `defineModel` updates only after the parent re-renders.** Two synchronous clicks in a test see the stale value. Await `nextTick()` between interactions (real users can't click twice in one tick).
+- **DOM attributes update on the next tick; `.focus()` is immediate.** Assert ARIA attributes after `await nextTick()`.
+- **The story smoke test catches real bugs.** `max="99"` in a story passed a *string* to a `number` prop; the story-render test failed on the Vue warning. Never name a story export `Error` (it shadows the global).
+
 ## Storybook 11
 - `--no-open` was **removed** (opening a browser is now opt-in with `--open`).
 - Builder docgen is **deprecated**; the docgen server (`features.docgenServer`) is the default when TypeScript is available. Don't configure `docgen`.

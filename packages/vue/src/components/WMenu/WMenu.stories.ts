@@ -1,0 +1,77 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { computed, ref } from 'vue'
+import WButton from '../WButton/WButton.vue'
+import WMenu from './WMenu.vue'
+
+const items = [
+  { value: 'cut', label: 'Cut', shortcut: '⌘X' },
+  { value: 'copy', label: 'Copy', shortcut: '⌘C' },
+  { value: 'paste', label: 'Paste', shortcut: '⌘V', disabled: true },
+  { value: 'share', label: 'Share…', divider: true },
+  { value: 'delete', label: 'Delete', danger: true },
+]
+
+const meta = {
+  title: 'Components/Menu',
+  component: WMenu,
+  args: { items, placement: 'bottom-start', keepOpen: false, disabled: false },
+  argTypes: {
+    placement: { control: 'select', options: ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top', 'top-end', 'right-start', 'left-start'] },
+  },
+  parameters: {
+    docs: {
+      description: {
+        component:
+          'WAI-ARIA **menu button**. Opens from its trigger with a fast spatial spring and *grows out of the side it is attached to* (transform-origin follows the resolved placement). Flips when there is no room, shifts to stay on screen, caps its height and scrolls on short viewports, and follows the visual viewport when the mobile keyboard opens.\n\nKeyboard: ↓/Enter/Space open on the first item, ↑ on the last; ↑ ↓ Home End move (skipping disabled), letters jump (type-ahead), Esc closes and returns focus. Mouse hover moves focus so there is never a "keyboard item" and a "mouse item" at the same time. Rows are 48 px on touch screens and 40 px with a mouse.',
+      },
+    },
+  },
+} satisfies Meta<typeof WMenu>
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Playground: Story = {
+  render: (args) => ({
+    components: { WMenu, WButton },
+    setup: () => ({ args, last: ref('—') }),
+    template: `<div class="sb-col" style="align-items: flex-start">
+      <WMenu v-bind="args" @select="(v) => (last = v)">
+        <template #activator="{ props }"><WButton v-bind="props" variant="tonal">Edit</WButton></template>
+      </WMenu>
+      <p>Last action: <strong>{{ last }}</strong></p>
+    </div>`,
+  }),
+}
+
+export const CheckableItems: Story = {
+  args: { keepOpen: true },
+  render: (args) => ({
+    components: { WMenu, WButton },
+    setup() {
+      const view = ref({ grid: true, ruler: false, wrap: true })
+      const menuItems = computed(() => [
+        { value: 'grid', label: 'Show grid', checked: view.value.grid },
+        { value: 'ruler', label: 'Show ruler', checked: view.value.ruler },
+        { value: 'wrap', label: 'Word wrap', checked: view.value.wrap },
+      ])
+      const toggle = (v: 'grid' | 'ruler' | 'wrap') => (view.value[v] = !view.value[v])
+      return { args, menuItems, toggle }
+    },
+    template: `<WMenu v-bind="args" :items="menuItems" @select="toggle">
+      <template #activator="{ props }"><WButton v-bind="props" variant="outlined">View</WButton></template>
+    </WMenu>`,
+  }),
+}
+
+export const EdgeAware: Story = {
+  render: (args) => ({
+    components: { WMenu, WButton },
+    setup: () => ({ args }),
+    template: `<div style="display: grid; grid-template-columns: 1fr 1fr; block-size: 70vh; align-content: space-between">
+      <WMenu v-bind="args"><template #activator="{ props }"><WButton v-bind="props">Top left</WButton></template></WMenu>
+      <WMenu v-bind="args" placement="bottom-end" style="justify-self: end"><template #activator="{ props }"><WButton v-bind="props">Top right</WButton></template></WMenu>
+      <WMenu v-bind="args"><template #activator="{ props }"><WButton v-bind="props">Bottom left (flips up)</WButton></template></WMenu>
+      <WMenu v-bind="args" placement="bottom-end" style="justify-self: end"><template #activator="{ props }"><WButton v-bind="props">Bottom right</WButton></template></WMenu>
+    </div>`,
+  }),
+}

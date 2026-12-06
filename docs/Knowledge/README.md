@@ -17,6 +17,7 @@ _Last updated: 2026-12-06_
 | Build for mouse + touch + pen + keyboard, phone → desktop | [Multi-device input](./multi-device-input.md) |
 | Understand colour, OKLCH, tokens and theming | [Design tokens & colour](./design-tokens-and-color.md) |
 | Understand the architecture (core + adapters) | [Architecture](./architecture.md) |
+| Build overlays, menus, selects, snackbars; positioning, focus models, live regions, gestures | [Positioning & composite widgets](./positioning-and-composite-widgets.md) |
 | Avoid pitfalls we already hit (Vue, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies
@@ -49,3 +50,7 @@ _Last updated: 2026-12-06_
 | **FLIP** | First, Last, Invert, Play: animate layout changes cheaply using transforms. |
 | **Hit area / touch target** | The interactive area, which can be bigger than the visible element. WaveKit's minimum is 48×48 px. |
 | **Roving tabindex** | In a composite widget only one item has `tabindex=0`, and arrow keys move between items. |
+| **`aria-activedescendant`** | "Virtual focus": DOM focus stays on a container (e.g. a combobox) and this attribute names the currently highlighted child by id. |
+| **Light dismiss** | Closing a non-modal surface by pointer-down outside or Escape, without an explicit close button. |
+| **Live region** | An element (`role="status"` / `"alert"`, `aria-live`) whose content changes are announced by screen readers. It must exist before its content changes. |
+| **Visual viewport** | The part of the page actually visible on screen. It shrinks when the mobile keyboard opens or the user pinch-zooms (`window.visualViewport`). |

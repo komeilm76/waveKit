@@ -28,11 +28,22 @@ if (typeof window !== 'undefined') {
 </script>
 
 <script setup lang="ts">
-import { createFocusTrap, getSpring, lockScroll, settleTime, type FocusTrap } from '@wavekit/core'
+import {
+  DRAG_START_THRESHOLD,
+  createFocusTrap,
+  createVelocityTracker,
+  getSpring,
+  lockScroll,
+  rubberBand,
+  settleTime,
+  shouldDismiss,
+  type FocusTrap,
+} from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useWaveKit } from '../../context.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import { useThemeScope } from '../../composables/useThemeScope.ts'
 import WButton from '../WButton/WButton.vue'
 
 defineOptions({ name: 'WDialog', inheritAttrs: false })
@@ -76,6 +87,7 @@ defineSlots<{
 const config = useWaveKit()
 const reduced = useReducedMotion()
 const sizeClass = useWindowSizeClass()
+const scope = useThemeScope()
 const uid = useId()
 const token = Symbol('wk-dialog')
 const titleId = `wk-dialog-title-${uid}`
@@ -167,32 +179,32 @@ function onEnter(el: Element) {
 }
 
 /* ── drag to dismiss (sheet) ── */
-let drag: { startY: number; lastY: number; lastT: number; v: number; id: number } | null = null
+let drag: { startY: number; id: number } | null = null
+const velocity = createVelocityTracker()
 function onDragStart(e: PointerEvent) {
   if (!asSheet.value || e.button > 0) return
-  drag = { startY: e.clientY, lastY: e.clientY, lastT: performance.now(), v: 0, id: e.pointerId }
+  drag = { startY: e.clientY, id: e.pointerId }
+  velocity.reset()
+  velocity.add(e.clientY, e.timeStamp)
   ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
 }
 function onDragMove(e: PointerEvent) {
   if (!drag || e.pointerId !== drag.id) return
-  const now = performance.now()
   const dy = e.clientY - drag.startY
-  if (!dragging.value && Math.abs(dy) < 4) return
+  velocity.add(e.clientY, e.timeStamp)
+  if (!dragging.value && Math.abs(dy) < DRAG_START_THRESHOLD) return
   dragging.value = true
-  drag.v = (e.clientY - drag.lastY) / Math.max(1, now - drag.lastT)
-  drag.lastY = e.clientY
-  drag.lastT = now
   // Rubber band upward: resistance grows the further you pull.
-  dragY.value = dy >= 0 ? dy : -Math.sqrt(-dy) * 2
+  dragY.value = dy >= 0 ? dy : rubberBand(dy)
 }
 function onDragEnd() {
   if (!drag) return
-  const { v } = drag
   drag = null
   if (!dragging.value) return
   dragging.value = false
   const height = panel.value?.offsetHeight ?? 400
-  if (!props.persistent && (dragY.value > height * 0.3 || v > 0.6)) {
+  // Shared thresholds (core/dom/gesture.ts): > 30 % of the height or a > 0.6 px/ms flick.
+  if (!props.persistent && dragY.value > 0 && shouldDismiss(dragY.value, height, velocity.velocity())) {
     close('drag')
   } else {
     dragY.value = 0
@@ -218,8 +230,9 @@ const activatorProps = computed(() => ({
     >
       <div
         v-if="open"
+        v-bind="scope.attrs"
         :class="['wk-dialog', { 'wk-dialog--sheet': asSheet, 'wk-dialog--dragging': dragging }]"
-        :style="{ '--_drag': `${dragY}px`, '--_enter': `${durations.enter}ms`, '--_leave': `${durations.leave}ms` }"
+        :style="[scope.style, { '--_drag': `${dragY}px`, '--_enter': `${durations.enter}ms`, '--_leave': `${durations.leave}ms` }]"
       >
         <div class="wk-dialog__scrim" aria-hidden="true" @click="onBackdrop" />
         <div

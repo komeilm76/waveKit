@@ -7,7 +7,7 @@
 - 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback.
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (203 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (315 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |
@@ -44,9 +44,13 @@ const wifi = ref(true)
 </template>
 ```
 
-## Components (v0.1)
-`WThemeProvider` · `WButton` · `WSwitch` · `WCheckbox` · `WTextField` · `WSlider` · `WTabs` · `WDialog` (bottom sheet on phones) · `WTooltip` · `WCard` (3D tilt) · `WGlass` · `WAspectRatio` · `WTransition` · `WSpinner`
-Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt`. Directive: `v-ripple`.
+## Components (25)
+- **Foundations:** `WThemeProvider` · `WTransition` · `WAspectRatio` · `WGlass`
+- **Actions & inputs:** `WButton` · `WChip` / `WChipGroup` · `WSwitch` · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (bottom sheet on phones) · `WSlider`
+- **Overlays:** `WDialog` (bottom sheet on phones) · `WPopover` · `WMenu` · `WTooltip` · `WSnackbarHost` (+ `useSnackbar`)
+- **Display & feedback:** `WCard` (3D tilt) · `WTabs` · `WBadge` · `WAvatar` · `WProgress` (M3 wavy) · `WSpinner`
+
+Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt` · `useFloating` · `useThemeScope` · `useSnackbar`. Directive: `v-ripple`.
 
 ## Development
 ```bash

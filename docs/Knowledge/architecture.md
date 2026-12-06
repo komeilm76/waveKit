@@ -56,3 +56,6 @@ Because components use **global BEM classes** (`wk-button`, `wk-button--tonal`) 
 | `npm run tokens -w @wavekit/core` | Regenerate `tokens.css` from TS |
 
 Bundle at v0.1: `wavekit-vue.js` is 53.5 kB (15.9 kB gzip) for 14 components; `wavekit-vue.css` is 69.9 kB (12.3 kB gzip), including all tokens and motion utilities.
+Bundle during v0.2 (25 components): `wavekit-vue.js` is 93.2 kB (25.4 kB gzip); `wavekit-vue.css` is 94.9 kB (15.7 kB gzip). Components are individually importable, so apps tree-shake what they don't use; the CSS is one file (per-component CSS splitting is planned with the move of styles into core, v0.3).
+
+Shared field chrome (filled/outlined container, floating label, support text) lives in `packages/vue/src/styles/field.css`, used by both `WTextField` and `WSelect`.

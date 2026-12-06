@@ -1,5 +1,5 @@
 import { inject, reactive, type InjectionKey } from 'vue'
-import type { MotionScheme } from '@wavekit/core'
+import type { MotionScheme, ThemeSeeds } from '@wavekit/core'
 
 export type ThemeMode = 'light' | 'dark' | 'auto'
 export type ReducedMotionPolicy = 'user' | 'always' | 'never'
@@ -16,6 +16,11 @@ export interface WaveKitConfig {
   reducedMotion: ReducedMotionPolicy
   /** Global ripple switch. */
   ripple: boolean
+  /**
+   * Custom seed colours of the nearest provider. Carried in context so surfaces teleported
+   * out of the provider's DOM subtree (dialogs, menus, tooltips) keep the same brand colours.
+   */
+  seeds?: Partial<ThemeSeeds>
 }
 
 export const defaultConfig: WaveKitConfig = {

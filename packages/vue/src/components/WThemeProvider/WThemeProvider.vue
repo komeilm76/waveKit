@@ -34,6 +34,7 @@ watchEffect(() => {
   config.motion = props.motion ?? parent.motion
   config.reducedMotion = props.reducedMotion ?? parent.reducedMotion
   config.ripple = props.ripple ?? parent.ripple
+  config.seeds = props.seeds ?? parent.seeds
 })
 provide(WAVEKIT_KEY, config)
 

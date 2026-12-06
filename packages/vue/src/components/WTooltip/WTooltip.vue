@@ -11,6 +11,7 @@
  * clamps to the viewport, and grows out of the trigger side.
  */
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useThemeScope } from '../../composables/useThemeScope.ts'
 
 defineOptions({ name: 'WTooltip' })
 
@@ -22,6 +23,7 @@ const props = withDefaults(
 defineSlots<{ default?: () => unknown; content?: () => unknown }>()
 
 const id = `wk-tooltip-${useId()}`
+const scope = useThemeScope()
 const trigger = ref<HTMLElement | null>(null)
 const tip = ref<HTMLElement | null>(null)
 const open = ref(false)
@@ -152,8 +154,9 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
         :id="id"
         ref="tip"
         role="tooltip"
+        v-bind="scope.attrs"
         :class="['wk-tooltip', `wk-tooltip--${actual}`]"
-        :style="style"
+        :style="[scope.style, style]"
         @pointerenter="cancelHide"
         @pointerleave="hide(100)"
       >

@@ -7,5 +7,7 @@ export * from './motion/index.ts'
 export * from './tokens/index.ts'
 export * from './glass/index.ts'
 export * from './dom/index.ts'
+export * from './feedback/index.ts'
+export * from './shapes/index.ts'
 
 export const VERSION = '0.1.0'
