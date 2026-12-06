@@ -1,0 +1,47 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Introduction" />
+
+# WaveKit
+
+**Motion-first, touch-native, accessible UI components.** Vue first; React and Angular adapters come next. They will share the same framework-agnostic `@wavekit/core`.
+
+## Why WaveKit
+
+| | WaveKit | Typical kits |
+|---|---|---|
+| Motion | Physically-based **spring tokens** (M3 Expressive), compiled to CSS `linear()` | Fixed bezier durations |
+| Input | Mouse, touch, pen and keyboard treated as equals: drag-to-toggle, swipe tabs, long-press tooltips, flick-to-dismiss sheets | Desktop first, touch as an afterthought |
+| Material | **Liquid Glass** with real refraction (Snell's law) and a frosted fallback | Blur at best |
+| Theming | OKLCH palettes from brand seeds, WCAG AA checked, zero-runtime CSS variables | Runtime CSS-in-JS |
+| Accessibility | WAI-ARIA patterns, focus traps, `aria-disabled`, 48 px targets, reduced motion (meaning kept, movement removed) | Varies |
+
+## Try the toolbar
+
+- **Theme**: light, dark or system.
+- **Motion**: *expressive* (springy, delightful) or *standard* (calm, utilitarian). Every component re-tunes itself.
+- **Reduced motion**: see how each component degrades gracefully.
+- **Direction**: RTL support (arrows, sliders and swipes flip).
+- **Viewport**: phone, foldable, tablet and laptop. Open the *Dialog* story on a phone to see it become a bottom sheet.
+
+## Install
+
+```bash
+npm i @wavekit/vue
+```
+
+```ts
+import { createApp } from 'vue'
+import { createWaveKit } from '@wavekit/vue'
+import '@wavekit/vue/styles.css'
+
+createApp(App).use(createWaveKit({ theme: 'auto', motion: 'expressive' })).mount('#app')
+```
+
+```vue
+<script setup lang="ts">
+import { WButton, WDialog } from '@wavekit/vue'
+</script>
+```
+
+Read the research and design rationale in `docs/Knowledge/` in the repository.

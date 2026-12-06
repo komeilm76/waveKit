@@ -1,0 +1,66 @@
+/*
+ * WaveKit base layer.
+ * Deliberately NOT a global reset: a UI kit must never restyle the host app.
+ * Opt in with `class="wk-app"` (or the Vue <WThemeProvider>).
+ */
+@layer wavekit.base {
+  .wk-app {
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-body-lg-size);
+    line-height: var(--wk-type-body-lg-line-height);
+    color: var(--wk-color-on-background);
+    background-color: var(--wk-color-background);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+
+  .wk-app *,
+  .wk-app *::before,
+  .wk-app *::after {
+    box-sizing: border-box;
+  }
+
+  /* Shared focus ring: only for keyboard users (:focus-visible), high contrast, offset. */
+  :root {
+    --wk-focus-ring-width: 3px;
+    --wk-focus-ring-offset: 2px;
+    --wk-focus-ring-color: var(--wk-color-primary);
+  }
+
+  .wk-visually-hidden {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0 0 0 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+}
+
+/* Typography roles: .wk-text-display-lg … .wk-text-label-sm */
+@layer wavekit.utilities {
+  .wk-text-display-lg { font: var(--wk-type-display-lg-weight) var(--wk-type-display-lg-size)/var(--wk-type-display-lg-line-height) var(--wk-font-display); letter-spacing: var(--wk-type-display-lg-tracking); }
+  .wk-text-display-md { font: var(--wk-type-display-md-weight) var(--wk-type-display-md-size)/var(--wk-type-display-md-line-height) var(--wk-font-display); letter-spacing: var(--wk-type-display-md-tracking); }
+  .wk-text-display-sm { font: var(--wk-type-display-sm-weight) var(--wk-type-display-sm-size)/var(--wk-type-display-sm-line-height) var(--wk-font-display); letter-spacing: var(--wk-type-display-sm-tracking); }
+  .wk-text-headline-lg { font: var(--wk-type-headline-lg-weight) var(--wk-type-headline-lg-size)/var(--wk-type-headline-lg-line-height) var(--wk-font-display); letter-spacing: var(--wk-type-headline-lg-tracking); }
+  .wk-text-headline-md { font: var(--wk-type-headline-md-weight) var(--wk-type-headline-md-size)/var(--wk-type-headline-md-line-height) var(--wk-font-display); letter-spacing: var(--wk-type-headline-md-tracking); }
+  .wk-text-headline-sm { font: var(--wk-type-headline-sm-weight) var(--wk-type-headline-sm-size)/var(--wk-type-headline-sm-line-height) var(--wk-font-display); letter-spacing: var(--wk-type-headline-sm-tracking); }
+  .wk-text-title-lg { font: var(--wk-type-title-lg-weight) var(--wk-type-title-lg-size)/var(--wk-type-title-lg-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-title-lg-tracking); }
+  .wk-text-title-md { font: var(--wk-type-title-md-weight) var(--wk-type-title-md-size)/var(--wk-type-title-md-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-title-md-tracking); }
+  .wk-text-title-sm { font: var(--wk-type-title-sm-weight) var(--wk-type-title-sm-size)/var(--wk-type-title-sm-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-title-sm-tracking); }
+  .wk-text-body-lg { font: var(--wk-type-body-lg-weight) var(--wk-type-body-lg-size)/var(--wk-type-body-lg-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-body-lg-tracking); }
+  .wk-text-body-md { font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size)/var(--wk-type-body-md-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-body-md-tracking); }
+  .wk-text-body-sm { font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size)/var(--wk-type-body-sm-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-body-sm-tracking); }
+  .wk-text-label-lg { font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size)/var(--wk-type-label-lg-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-label-lg-tracking); }
+  .wk-text-label-md { font: var(--wk-type-label-md-weight) var(--wk-type-label-md-size)/var(--wk-type-label-md-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-label-md-tracking); }
+  .wk-text-label-sm { font: var(--wk-type-label-sm-weight) var(--wk-type-label-sm-size)/var(--wk-type-label-sm-line-height) var(--wk-font-sans); letter-spacing: var(--wk-type-label-sm-tracking); }
+}

@@ -1,0 +1,51 @@
+# WaveKit Knowledge Base
+
+> Research, design principles and engineering lessons behind WaveKit.
+> Rule of this folder: **every new skill or piece of knowledge gets written down here**, precisely and with its consequences for WaveKit.
+
+_Last updated: 2026-12-06_
+
+## How to read this folder
+
+| If you want to… | Read |
+|---|---|
+| Understand what each studied library does well and badly | [`sources/`](./sources) (one file per source) |
+| See how WaveKit positions itself against all of them | [Competitive analysis](./competitive-analysis.md) |
+| Learn the UX rules every component must follow | [UI/UX principles](./ui-ux-principles.md) |
+| Understand springs, motion tokens, transitions, 3D/perspective | [Motion system](./motion-system.md) |
+| Understand the Liquid Glass physics and implementation | [Liquid Glass](./liquid-glass.md) |
+| Build for mouse + touch + pen + keyboard, phone → desktop | [Multi-device input](./multi-device-input.md) |
+| Understand colour, OKLCH, tokens and theming | [Design tokens & colour](./design-tokens-and-color.md) |
+| Understand the architecture (core + adapters) | [Architecture](./architecture.md) |
+| Avoid pitfalls we already hit (Vue, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
+
+## Source studies
+
+| # | Source | Category | Key takeaway for WaveKit |
+|---|---|---|---|
+| 01 | [MUI](./sources/01-mui.md) | React component library | Breadth and docs quality are the bar; avoid runtime CSS-in-JS and React lock-in |
+| 02 | [Ant Design](./sources/02-ant-design.md) | React enterprise system | Algorithmic theming and "AI-friendly" docs/CLI; values-driven design |
+| 03 | [Vuetify](./sources/03-vuetify.md) | Vue Material library | Our direct Vue competitor; strong ecosystem, but Material-bound and heavy |
+| 04 | [ui-layouts.com](./sources/04-ui-layouts.md) | Copy-paste effect blocks | Delight sells; but blocks are not a system |
+| 05 | [Material Design 3 (Expressive)](./sources/05-material-design-3.md) | Design system spec | Spring motion tokens, shape morphing, dynamic colour, window size classes |
+| 06 | [kube.io Liquid Glass](./sources/06-kube-liquid-glass.md) | Technique article | Physically-based refraction with SVG filters |
+| 07 | [Animate.css](./sources/07-animate-css.md) | CSS animation utilities | Simple class API, CSS variables, reduced-motion etiquette |
+| 08 | [Motion (motion.dev)](./sources/08-motion.md) | Animation library (React/Vue/JS) | Hybrid WAAPI engine, layout animations, accessible gestures |
+| 09 | [GSAP](./sources/09-gsap.md) | Animation platform | Timelines, ScrollTrigger, Flip, Draggable + inertia |
+| 10 | [Anime.js](./sources/10-animejs.md) | Modular animation library | Small modules, stagger grids, layout API, scope/media queries |
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| **Spatial spring** | Spring used for position, size, rotation and corner radius. It may overshoot (bounce). |
+| **Effects spring** | Spring used for colour and opacity. It is critically damped and never overshoots. |
+| **Damping ratio (ζ)** | 1 means no bounce; below 1 bounces; above 1 is sluggish. |
+| **Stiffness (k)** | Spring strength. Higher is faster. |
+| **`linear()` easing** | CSS easing made of many points. It lets CSS replay a real spring curve with no JavaScript. |
+| **Window size class** | M3 breakpoints by window width: compact below 600, medium 600–839, expanded 840–1199, large 1200–1599, xlarge 1600 and up. |
+| **Tonal palette** | A hue/chroma family sampled at lightness "tones" from 0 to 100. Roles such as `primary` and `on-primary` pick tones. |
+| **OKLCH** | A perceptual colour space (lightness, chroma, hue). Equal steps look equal. |
+| **FLIP** | First, Last, Invert, Play: animate layout changes cheaply using transforms. |
+| **Hit area / touch target** | The interactive area, which can be bigger than the visible element. WaveKit's minimum is 48×48 px. |
+| **Roving tabindex** | In a composite widget only one item has `tabindex=0`, and arrow keys move between items. |

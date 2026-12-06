@@ -1,0 +1,118 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import { iconSvg, icons } from '../../stories/icons.ts'
+import WButton from './WButton.vue'
+
+const meta = {
+  title: 'Components/Button',
+  component: WButton,
+  argTypes: {
+    variant: { control: 'inline-radio', options: ['filled', 'tonal', 'outlined', 'text', 'elevated', 'glass'] },
+    color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] },
+    size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
+    shape: { control: 'inline-radio', options: ['round', 'square'] },
+  },
+  args: { variant: 'filled', color: 'primary', size: 'md', shape: 'round', disabled: false, loading: false, block: false },
+  parameters: {
+    docs: {
+      description: {
+        component: [
+          'Buttons communicate actions. WaveKit buttons **squish on press** (scale + corner morph on a spatial spring),',
+          'have a **48 px minimum hit area** even at `xs`, show a **ripple from the touch point**, and only show hover',
+          'states on devices that can actually hover. Disabled buttons use `aria-disabled` so they stay focusable and',
+          'screen-reader users can still discover them.',
+        ].join(' '),
+      },
+    },
+  },
+} satisfies Meta<typeof WButton>
+
+export default meta
+type Story = StoryObj<typeof meta>
+
+export const Playground: Story = {
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args }),
+    template: `<WButton v-bind="args">Get started</WButton>`,
+  }),
+}
+
+export const Variants: Story = {
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args, variants: ['filled', 'tonal', 'outlined', 'text', 'elevated'] }),
+    template: `<div class="sb-row"><WButton v-for="v in variants" :key="v" v-bind="args" :variant="v">{{ v }}</WButton></div>`,
+  }),
+}
+
+export const Colors: Story = {
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args, colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'], variants: ['filled', 'tonal', 'outlined'] }),
+    template: `<div class="sb-col">
+      <div v-for="v in variants" :key="v" class="sb-row">
+        <WButton v-for="c in colors" :key="c" v-bind="args" :variant="v" :color="c">{{ c }}</WButton>
+      </div></div>`,
+  }),
+}
+
+export const Sizes: Story = {
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args, sizes: ['xs', 'sm', 'md', 'lg', 'xl'] }),
+    template: `<div class="sb-row"><WButton v-for="s in sizes" :key="s" v-bind="args" :size="s">Size {{ s }}</WButton></div>`,
+  }),
+}
+
+export const WithIcons: Story = {
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args, add: iconSvg(icons.add), send: iconSvg(icons.send), heart: iconSvg(icons.heart) }),
+    template: `<div class="sb-row">
+      <WButton v-bind="args"><template #leading><span v-html="add" /></template>Compose</WButton>
+      <WButton v-bind="args" variant="tonal">Send<template #trailing><span v-html="send" /></template></WButton>
+      <WButton v-bind="args" icon aria-label="Like"><template #leading><span v-html="heart" /></template></WButton>
+      <WButton v-bind="args" icon variant="tonal" shape="square" aria-label="Like"><template #leading><span v-html="heart" /></template></WButton>
+      <WButton v-bind="args" icon variant="outlined" aria-label="Like"><template #leading><span v-html="heart" /></template></WButton>
+    </div>`,
+  }),
+}
+
+export const Loading: Story = {
+  render: (args) => ({
+    components: { WButton },
+    setup() {
+      const busy = ref(false)
+      const save = () => {
+        busy.value = true
+        setTimeout(() => (busy.value = false), 2000)
+      }
+      return { args, busy, save }
+    },
+    template: `<WButton v-bind="args" :loading="busy" loading-label="Saving…" @click="save">Save changes</WButton>`,
+  }),
+  parameters: { docs: { description: { story: 'Width is preserved while loading (no layout shift); the label is announced via `aria-busy` + live text.' } } },
+}
+
+export const Glass: Story = {
+  args: { variant: 'glass' },
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args, play: iconSvg(icons.play) }),
+    template: `<div class="sb-backdrop"><div class="sb-row">
+      <WButton v-bind="args" size="lg"><template #leading><span v-html="play" /></template>Play</WButton>
+      <WButton v-bind="args" size="lg" icon aria-label="Play"><template #leading><span v-html="play" /></template></WButton>
+    </div></div>`,
+  }),
+}
+
+export const AsLink: Story = {
+  args: { href: 'https://github.com/komeilm76/waveKit', variant: 'outlined' },
+  render: (args) => ({ components: { WButton }, setup: () => ({ args }), template: `<WButton v-bind="args" target="_blank">Open repository</WButton>` }),
+}
+
+export const Disabled: Story = {
+  args: { disabled: true },
+  render: Variants.render,
+}

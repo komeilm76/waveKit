@@ -1,0 +1,41 @@
+{
+  "name": "@wavekit/vue",
+  "version": "0.1.0",
+  "description": "WaveKit components for Vue 3 — motion-first, touch-native, accessible.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/wavekit-vue.js",
+  "module": "./dist/wavekit-vue.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/wavekit-vue.js"
+    },
+    "./styles.css": "./dist/wavekit-vue.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "peerDependencies": {
+    "vue": "^3.5.0"
+  },
+  "dependencies": {
+    "@wavekit/core": "0.1.0"
+  },
+  "scripts": {
+    "build": "vite build && vue-tsc -p tsconfig.build.json",
+    "typecheck": "vue-tsc -p tsconfig.json --noEmit",
+    "storybook": "storybook dev -p 6006 --host 0.0.0.0",
+    "build-storybook": "storybook build -o storybook-static"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^11.0.2",
+    "@storybook/addon-docs": "^11.0.2",
+    "@storybook/vue3-vite": "^11.0.2",
+    "storybook": "^11.0.2"
+  }
+}

@@ -1,0 +1,58 @@
+# Architecture
+
+## 1. Monorepo layout
+```
+waveKit/
+├─ packages/
+│  ├─ core/            @wavekit/core: framework-agnostic (no Vue/React/Angular imports)
+│  │  ├─ src/utils     math, env detection (isBrowser, canHover, supportsSvgBackdropFilter, uid)
+│  │  ├─ src/motion    spring physics, springToCss, motion tokens
+│  │  ├─ src/tokens    OKLCH colour, tonal palettes, scales, theme → CSS
+│  │  ├─ src/glass     Liquid Glass displacement and specular maps
+│  │  ├─ src/dom       ripple, tilt, focus trap (stacked), scroll lock (ref-counted)
+│  │  ├─ src/styles    tokens.css (generated), base, motion, interaction (cascade layers)
+│  │  └─ scripts/      generate-tokens-css.ts
+│  └─ vue/             @wavekit/vue: thin Vue 3 adapter
+│     ├─ src/components   W* components (SFC + types.ts + *.stories.ts)
+│     ├─ src/composables  useMediaQuery, useReducedMotion, useColorMode, useWindowSizeClass,
+│     │                   usePointerModality, useSpring, useRipple, useTilt
+│     ├─ src/directives   v-ripple
+│     ├─ src/context.ts   WaveKitConfig + injection key
+│     ├─ src/plugin.ts    createWaveKit()
+│     ├─ test/            Vitest + @vue/test-utils (+ story smoke tests)
+│     └─ .storybook/      Storybook 11 (vue3-vite, docs, a11y)
+├─ test/               repo-level guards (token usage)
+├─ docs/Knowledge/     this knowledge base
+└─ docs/ROADMAP.md
+```
+
+## 2. The core/adapter split (how React and Angular will plug in)
+| Concern | Lives in core | Adapter does |
+|---|---|---|
+| Tokens, colour, springs, glass maps | ✅ pure functions | – |
+| CSS (tokens, motion utilities, ripple) | ✅ plain CSS | Imports it |
+| DOM behaviours (ripple, tilt, focus trap, scroll lock) | ✅ `attachX(el, opts) → detach()` | Calls on mount, detaches on unmount |
+| Component CSS | Today in Vue SFC `<style>` (global, layered, `wk-` BEM classes) | **Plan:** move into `core/styles/components/*.css` so React and Angular reuse the identical CSS |
+| State and ARIA wiring | – | Framework-idiomatic (Vue: `defineModel`, React: hooks, Angular: signals) |
+
+Because components use **global BEM classes** (`wk-button`, `wk-button--tonal`) and **CSS variables** rather than scoped styles, the visual layer is already framework-neutral.
+
+## 3. Vue adapter conventions
+- `<script setup lang="ts">`, `defineModel` for v-model, typed `defineSlots`, `defineOptions({ name })`.
+- **Native elements first** (`<button>`, `<input>`); ARIA only when no native element exists.
+- `useId()` for SSR-stable IDs. Module-scope state that must be unique per page uses `Symbol`s (see lessons).
+- No `window` or `document` access at module scope without a guard (SSR-safe).
+- Attributes fall through to the most useful element (`inheritAttrs: false` + `v-bind="$attrs"` on the input in WTextField and on the panel in WDialog).
+- Each component has a `*.stories.ts` (docs + playground) and tests in `test/components`.
+
+## 4. Build and quality pipeline
+| Command | What it does |
+|---|---|
+| `npm test` | Vitest projects: `core` (node), `vue` (jsdom), `repo` (node guards) |
+| `npm run typecheck` | `tsc` (core) and `vue-tsc --strictTemplates` (vue, incl. tests and stories) |
+| `npm run build` | core: `tsc` → `dist`; vue: Vite library build (ES, `vue` and `@wavekit/core` external, CSS bundled) + `vue-tsc` declarations |
+| `npm run storybook` | Storybook dev on :6006 |
+| `npm run build-storybook` | Static Storybook |
+| `npm run tokens -w @wavekit/core` | Regenerate `tokens.css` from TS |
+
+Bundle at v0.1: `wavekit-vue.js` is 53.5 kB (15.9 kB gzip) for 14 components; `wavekit-vue.css` is 69.9 kB (12.3 kB gzip), including all tokens and motion utilities.

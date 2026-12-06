@@ -1,0 +1,34 @@
+/* Interaction primitives shared by every binding: ripple + state layers. */
+@layer wavekit.base {
+  .wk-ripple-container {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .wk-ripple {
+    position: absolute;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: var(--wk-state-pressed);
+    transform: scale(0.1);
+    animation: wk-ripple-grow 550ms var(--wk-ease-standard-decelerate) forwards;
+    transition: opacity 350ms var(--wk-ease-standard);
+    pointer-events: none;
+  }
+  .wk-ripple--out {
+    opacity: 0;
+  }
+  @keyframes wk-ripple-grow {
+    to {
+      transform: scale(1);
+    }
+  }
+  /* Reduced motion: no expanding circle, just a soft flash of the state layer. */
+  @media (prefers-reduced-motion: reduce) {
+    .wk-ripple { animation: none; transform: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-ripple { animation: none; transform: none; }
+}

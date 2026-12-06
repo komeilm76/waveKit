@@ -1,0 +1,3 @@
+/* WaveKit for Vue — tokens, base, motion & interaction layers from core.
+   Component styles are bundled alongside (dist/wavekit-vue.css). */
+@import '@wavekit/core/styles.css';

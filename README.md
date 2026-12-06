@@ -1,1 +1,66 @@
-# waveKit
+# 🌊 WaveKit
+
+**Motion-first, touch-native, accessible UI components.** Vue first; React and Angular next, all on one framework-agnostic core.
+
+- 🎢 **Real spring physics**: Material 3 Expressive spring tokens, solved analytically and compiled to CSS `linear()`. Zero JS per frame.
+- 👆 **Every input is first-class**: drag-to-toggle switches, swipeable tabs, long-press tooltips, flick-to-dismiss bottom sheets, 48 px targets, hover only where hover exists.
+- 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback.
+- 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers.
+- ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
+- 🧪 **Tested and documented**: Vitest (203 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+
+## Packages
+| Package | Description |
+|---|---|
+| [`@wavekit/core`](packages/core) | Tokens, colour, springs, glass physics, DOM behaviours, CSS. No framework dependency. |
+| [`@wavekit/vue`](packages/vue) | Vue 3 components, composables, directive and plugin |
+
+## Quick start
+```bash
+npm i @wavekit/vue
+```
+```ts
+import { createApp } from 'vue'
+import { createWaveKit } from '@wavekit/vue'
+import '@wavekit/vue/styles.css'
+import App from './App.vue'
+
+createApp(App).use(createWaveKit({ theme: 'auto', motion: 'expressive' })).mount('#app')
+```
+```vue
+<script setup lang="ts">
+import { ref } from 'vue'
+import { WButton, WDialog, WSwitch } from '@wavekit/vue'
+const open = ref(false)
+const wifi = ref(true)
+</script>
+
+<template>
+  <WSwitch v-model="wifi" label="Wi-Fi" icons />
+  <WDialog v-model:open="open" title="Hello" description="On phones I become a bottom sheet.">
+    <template #activator="{ props }"><WButton v-bind="props">Open</WButton></template>
+    <template #actions="{ close }"><WButton @click="close()">OK</WButton></template>
+  </WDialog>
+</template>
+```
+
+## Components (v0.1)
+`WThemeProvider` · `WButton` · `WSwitch` · `WCheckbox` · `WTextField` · `WSlider` · `WTabs` · `WDialog` (bottom sheet on phones) · `WTooltip` · `WCard` (3D tilt) · `WGlass` · `WAspectRatio` · `WTransition` · `WSpinner`
+Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt`. Directive: `v-ripple`.
+
+## Development
+```bash
+npm install
+npm test               # Vitest: core (node), vue (jsdom), repo guards
+npm run typecheck      # tsc + vue-tsc --strictTemplates
+npm run build          # core (tsc) + vue (vite lib + d.ts)
+npm run storybook      # http://localhost:6006
+npm run tokens -w @wavekit/core   # regenerate tokens.css from TS
+```
+
+## Documentation
+- 📚 [Knowledge base](docs/Knowledge/README.md): research on MUI, Ant Design, Vuetify, ui-layouts, Material 3, Liquid Glass, Animate.css, Motion, GSAP and Anime.js, plus UX principles, the motion system, multi-device input, tokens and architecture.
+- 🗺️ [Roadmap](docs/ROADMAP.md)
+
+## License
+MIT

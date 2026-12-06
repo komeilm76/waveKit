@@ -1,0 +1,30 @@
+{
+  "name": "@wavekit/core",
+  "version": "0.1.0",
+  "description": "Framework-agnostic heart of WaveKit: design tokens, spring physics, motion presets, liquid-glass math and base CSS.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "*.css"
+  ],
+  "main": "./dist/index.js",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./styles.css": "./src/styles/index.css",
+    "./styles/*": "./src/styles/*"
+  },
+  "files": [
+    "dist",
+    "src/styles"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "tokens": "node scripts/generate-tokens-css.ts"
+  }
+}

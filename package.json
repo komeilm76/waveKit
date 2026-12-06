@@ -1,0 +1,34 @@
+{
+  "name": "wavekit-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "WaveKit — a motion-first, touch-native, accessible UI kit. Vue first; React & Angular next.",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "typecheck": "npm run typecheck -w @wavekit/core && npm run typecheck -w @wavekit/vue",
+    "build": "npm run build -w @wavekit/core && npm run build -w @wavekit/vue",
+    "storybook": "npm run storybook -w @wavekit/vue",
+    "build-storybook": "npm run build-storybook -w @wavekit/vue"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "jsdom": "^31.0.1",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.47",
+    "vue-tsc": "^3.4.0"
+  }
+}

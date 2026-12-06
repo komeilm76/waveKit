@@ -1,0 +1,155 @@
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import WDialog from '../../src/components/WDialog/WDialog.vue'
+import { setViewport } from '../helpers.ts'
+
+const flush = async () => {
+  await nextTick()
+  await nextTick()
+  await new Promise((r) => setTimeout(r, 0))
+}
+
+const mounted: VueWrapper[] = []
+
+function mountDialog(props: Record<string, unknown> = {}) {
+  const open = ref(false)
+  const Host = defineComponent({
+    setup: () => () =>
+      h(
+        WDialog,
+        { open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v), title: 'Delete file?', description: 'This cannot be undone.', ...props },
+        {
+          activator: ({ props: p }: { props: Record<string, unknown> }) => h('button', { ...p, id: 'opener' }, 'Open'),
+          default: () => h('input', { id: 'first-field' }),
+          actions: ({ close }: { close: () => void }) => h('button', { id: 'ok', onClick: () => close() }, 'OK'),
+        },
+      ),
+  })
+  const w = mount(Host, { attachTo: document.body })
+  mounted.push(w)
+  return { w, open }
+}
+
+describe('WDialog', () => {
+  beforeEach(() => setViewport(1280))
+  afterEach(() => {
+    mounted.splice(0).forEach((w) => w.unmount())
+    // unmounting a still-open dialog must release its scroll lock
+    expect(document.documentElement.style.overflow).toBe('')
+    document.body.innerHTML = ''
+    document.body.removeAttribute('style')
+  })
+
+  it('activator props wire aria-haspopup / aria-expanded and open the dialog', async () => {
+    const { w, open } = mountDialog()
+    const opener = w.get('#opener')
+    expect(opener.attributes('aria-haspopup')).toBe('dialog')
+    expect(opener.attributes('aria-expanded')).toBe('false')
+    await opener.trigger('click')
+    expect(open.value).toBe(true)
+    await flush()
+    expect(w.get('#opener').attributes('aria-expanded')).toBe('true')
+  })
+
+  it('renders an accessible modal dialog in body', async () => {
+    const { open } = mountDialog()
+    open.value = true
+    await flush()
+    const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!
+    expect(dialog).toBeTruthy()
+    expect(dialog.getAttribute('aria-modal')).toBe('true')
+    expect(document.getElementById(dialog.getAttribute('aria-labelledby')!)!.textContent).toContain('Delete file?')
+    expect(document.getElementById(dialog.getAttribute('aria-describedby')!)!.textContent).toContain('cannot be undone')
+  })
+
+  it('moves focus inside, locks scroll and restores both on close', async () => {
+    const { w, open } = mountDialog()
+    const opener = w.get('#opener').element as HTMLElement
+    opener.focus()
+    open.value = true
+    await flush()
+    const dialog = document.querySelector('[role="dialog"]')!
+    expect(dialog.contains(document.activeElement)).toBe(true)
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    open.value = false
+    await flush()
+    expect(document.activeElement).toBe(opener)
+    expect(document.documentElement.style.overflow).toBe('')
+  })
+
+  it('Escape closes and reports the reason', async () => {
+    const { w, open } = mountDialog()
+    open.value = true
+    await flush()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await flush()
+    expect(open.value).toBe(false)
+    expect(w.findComponent(WDialog).emitted('close')?.[0]).toEqual(['esc'])
+  })
+
+  it('backdrop click closes; persistent dialogs refuse with a bounce', async () => {
+    const a = mountDialog()
+    a.open.value = true
+    await flush()
+    document.querySelector<HTMLElement>('.wk-dialog__scrim')!.click()
+    await flush()
+    expect(a.open.value).toBe(false)
+
+    const b = mountDialog({ persistent: true })
+    b.open.value = true
+    await flush()
+    document.querySelector<HTMLElement>('.wk-dialog__scrim')!.click()
+    await flush()
+    expect(b.open.value).toBe(true)
+    expect(document.querySelector('.wk-dialog__panel--bounce')).toBeTruthy()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flush()
+    expect(b.open.value).toBe(true)
+  })
+
+  it('close() from the actions slot', async () => {
+    const { open } = mountDialog()
+    open.value = true
+    await flush()
+    document.getElementById('ok')!.click()
+    await flush()
+    expect(open.value).toBe(false)
+  })
+
+  it('becomes a bottom sheet on compact (phone) windows', async () => {
+    setViewport(390)
+    const { open } = mountDialog()
+    open.value = true
+    await flush()
+    expect(document.querySelector('.wk-dialog--sheet')).toBeTruthy()
+    expect(document.querySelector('.wk-dialog__grabber')).toBeTruthy()
+  })
+
+  it('sheet: dragging down past the threshold dismisses', async () => {
+    setViewport(390)
+    const { w, open } = mountDialog()
+    open.value = true
+    await flush()
+    const grabber = document.querySelector<HTMLElement>('.wk-dialog__grabber')!
+    grabber.dispatchEvent(new PointerEvent('pointerdown', { clientY: 100, pointerType: 'touch', bubbles: true }))
+    grabber.dispatchEvent(new PointerEvent('pointermove', { clientY: 400, pointerType: 'touch', bubbles: true }))
+    grabber.dispatchEvent(new PointerEvent('pointerup', { clientY: 400, pointerType: 'touch', bubbles: true }))
+    await flush()
+    expect(open.value).toBe(false)
+    expect(w.findComponent(WDialog).emitted('close')?.[0]).toEqual(['drag'])
+  })
+
+  it('only the top-most dialog reacts to Escape', async () => {
+    const outer = mountDialog({ title: 'Outer' })
+    const inner = mountDialog({ title: 'Inner' })
+    outer.open.value = true
+    await flush()
+    inner.open.value = true
+    await flush()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flush()
+    expect(inner.open.value).toBe(false)
+    expect(outer.open.value).toBe(true)
+  })
+})
