@@ -41,3 +41,18 @@ export function uid(prefix = 'wk'): string {
   counter += 1
   return `${prefix}-${counter.toString(36)}`
 }
+
+/**
+ * Writing direction that applies to `el`: nearest `dir` attribute, else computed `direction`.
+ * Teleported surfaces (menus, tooltips, dialogs) copy this from their anchor, because moving
+ * an element to `<body>` silently drops an inherited `dir="rtl"`.
+ */
+export function getDirection(el: Element | null | undefined): 'ltr' | 'rtl' {
+  if (!el) return 'ltr'
+  const attr = el.closest('[dir]')?.getAttribute('dir')?.toLowerCase()
+  if (attr === 'rtl' || attr === 'ltr') return attr
+  if (typeof getComputedStyle === 'function') {
+    return getComputedStyle(el).direction === 'rtl' ? 'rtl' : 'ltr'
+  }
+  return 'ltr'
+}

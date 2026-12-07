@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
-import { onDismiss } from '../src/dom/dismiss.ts'
+import { dismissLayerCount, onDismiss } from '../src/dom/dismiss.ts'
 
 describe('onDismiss', () => {
   it('dismisses on outside pointerdown, not inside', () => {
@@ -41,5 +41,58 @@ describe('onDismiss', () => {
     outside.focus()
     expect(spy).toHaveBeenCalledWith('focus-out')
     stop()
+  })
+
+  it('pointer-down walks the layer stack: closes layers it is outside of, stops at the first that contains it', () => {
+    const menu = document.createElement('div')
+    const sub = document.createElement('div')
+    const page = document.createElement('div')
+    document.body.append(menu, sub, page)
+    const closeMenu = vi.fn()
+    const closeSub = vi.fn()
+    const stopMenu = onDismiss({ inside: () => [menu], onDismiss: closeMenu })
+    let stopSub = onDismiss({ inside: () => [sub], onDismiss: closeSub })
+    sub.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(closeSub).not.toHaveBeenCalled()
+    expect(closeMenu).not.toHaveBeenCalled()
+    menu.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(closeSub).toHaveBeenCalledTimes(1)
+    expect(closeMenu).not.toHaveBeenCalled()
+    stopSub()
+    stopSub = onDismiss({ inside: () => [sub], onDismiss: closeSub })
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(closeSub).toHaveBeenCalledTimes(2)
+    expect(closeMenu).toHaveBeenCalledTimes(1)
+    stopSub()
+    stopMenu()
+    expect(dismissLayerCount()).toBe(0)
+  })
+
+  it('a dismiss callback that removes its layer during the walk is safe', () => {
+    const page = document.createElement('div')
+    document.body.append(page)
+    const order: string[] = []
+    const stopA: () => void = onDismiss({ inside: () => [], onDismiss: () => (order.push('a'), stopA()) })
+    const stopB: () => void = onDismiss({ inside: () => [], onDismiss: () => (order.push('b'), stopB()) })
+    page.dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(order).toEqual(['b', 'a'])
+    expect(dismissLayerCount()).toBe(0)
+  })
+})
+
+
+describe('getDirection', () => {
+  it('uses the nearest dir attribute', async () => {
+    const { getDirection } = await import('../src/utils/env.ts')
+    const outer = document.createElement('div')
+    outer.setAttribute('dir', 'rtl')
+    const inner = document.createElement('span')
+    outer.append(inner)
+    document.body.append(outer)
+    expect(getDirection(inner)).toBe('rtl')
+    inner.setAttribute('dir', 'ltr')
+    expect(getDirection(inner)).toBe('ltr')
+    expect(getDirection(null)).toBe('ltr')
+    outer.remove()
   })
 })

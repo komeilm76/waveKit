@@ -32,6 +32,7 @@ import {
   DRAG_START_THRESHOLD,
   createFocusTrap,
   createVelocityTracker,
+  getDirection,
   getSpring,
   lockScroll,
   rubberBand,
@@ -129,6 +130,16 @@ function onKeydown(e: KeyboardEvent) {
   if (props.persistent || !props.closeOnEsc) return rejectClose()
   close('esc')
 }
+
+// Teleported to <body>: keep the writing direction of where the dialog was opened from.
+const dir = ref<'ltr' | 'rtl'>('ltr')
+watch(
+  open,
+  (isOpen) => {
+    if (isOpen && typeof document !== 'undefined') dir.value = getDirection(document.activeElement)
+  },
+  { immediate: true },
+)
 
 watch(
   open,
@@ -231,6 +242,7 @@ const activatorProps = computed(() => ({
       <div
         v-if="open"
         v-bind="scope.attrs"
+        :dir="dir"
         :class="['wk-dialog', { 'wk-dialog--sheet': asSheet, 'wk-dialog--dragging': dragging }]"
         :style="[scope.style, { '--_drag': `${dragY}px`, '--_enter': `${durations.enter}ms`, '--_leave': `${durations.leave}ms` }]"
       >

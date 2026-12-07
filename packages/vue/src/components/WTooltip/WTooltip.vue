@@ -10,6 +10,7 @@
  * Positions itself with `position: fixed`, flips to the opposite side when it would overflow,
  * clamps to the viewport, and grows out of the trigger side.
  */
+import { getDirection } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 
@@ -108,6 +109,11 @@ function place() {
   pos.value = { x, y }
 }
 
+const dir = ref<'ltr' | 'rtl'>('ltr')
+watch(open, (v) => {
+  if (v) dir.value = getDirection(trigger.value?.firstElementChild ?? trigger.value)
+})
+
 watch(open, async (v) => {
   if (!v) return
   await nextTick()
@@ -154,6 +160,7 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
         :id="id"
         ref="tip"
         role="tooltip"
+        :dir="dir"
         v-bind="scope.attrs"
         :class="['wk-tooltip', `wk-tooltip--${actual}`]"
         :style="[scope.style, style]"

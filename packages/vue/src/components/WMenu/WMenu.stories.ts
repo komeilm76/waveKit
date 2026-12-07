@@ -75,3 +75,40 @@ export const EdgeAware: Story = {
     </div>`,
   }),
 }
+
+export const Submenus: Story = {
+  args: {
+    items: [
+      { value: 'new', label: 'New file', shortcut: '⌘N' },
+      { value: 'open', label: 'Open recent', children: [
+        { value: 'r1', label: 'roadmap.md' },
+        { value: 'r2', label: 'motion-system.md' },
+        { value: 'more', label: 'More…', children: [{ value: 'r3', label: 'liquid-glass.md' }, { value: 'r4', label: 'architecture.md' }] },
+      ] },
+      { value: 'share', label: 'Share', children: [
+        { value: 'email', label: 'Email' },
+        { value: 'link', label: 'Copy link', shortcut: '⌘L' },
+        { value: 'qr', label: 'QR code', disabled: true },
+      ] },
+      { value: 'close', label: 'Close', divider: true },
+    ],
+  },
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Cascading submenus: → (← in RTL) or Enter opens and focuses the first child, ← returns. With a mouse, submenus open after a 120 ms hover intent and survive a 300 ms diagonal trip toward them. On touch, tap toggles. Selecting anywhere closes the whole chain and refocuses the trigger. Near the screen edge a submenu flips to the other side.',
+      },
+    },
+  },
+  render: (args) => ({
+    components: { WMenu, WButton },
+    setup: () => ({ args, last: ref('—') }),
+    template: `<div class="sb-col" style="align-items: flex-start">
+      <WMenu v-bind="args" @select="(v) => (last = v)">
+        <template #activator="{ props }"><WButton v-bind="props" variant="tonal">File</WButton></template>
+      </WMenu>
+      <p>Last action: <strong>{{ last }}</strong></p>
+    </div>`,
+  }),
+}

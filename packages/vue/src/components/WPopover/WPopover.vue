@@ -12,7 +12,7 @@
  *  - motion: grows out of the anchor with a fast spatial spring; exits quickly
  */
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { getTabbable, onDismiss, type Placement } from '@wavekit/core'
+import { getDirection, getTabbable, onDismiss, type Placement } from '@wavekit/core'
 import { useFloating } from '../../composables/useFloating.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 
@@ -38,6 +38,11 @@ const props = withDefaults(
     activatorProps?: Record<string, unknown>
     surfaceClass?: unknown
     teleport?: string | false
+    /**
+     * External anchor element (instead of the activator slot) — used by submenus, context
+     * menus and anything whose trigger is rendered elsewhere.
+     */
+    anchor?: HTMLElement | null
   }>(),
   {
     placement: 'bottom-start',
@@ -48,6 +53,7 @@ const props = withDefaults(
     activatorProps: () => ({}),
     surfaceClass: undefined,
     teleport: 'body',
+    anchor: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -61,7 +67,9 @@ const surfaceId = `wk-popover-${useId()}`
 const scope = useThemeScope()
 const anchorWrap = ref<HTMLElement | null>(null)
 const surface = ref<HTMLElement | null>(null)
-const anchorEl = computed(() => (anchorWrap.value?.firstElementChild as HTMLElement | null) ?? anchorWrap.value)
+const anchorEl = computed(
+  () => props.anchor ?? (anchorWrap.value?.firstElementChild as HTMLElement | null) ?? anchorWrap.value,
+)
 const { styles, result } = useFloating(anchorEl, surface, open, {
   placement: () => props.placement,
   offset: props.offset,
@@ -70,6 +78,12 @@ const { styles, result } = useFloating(anchorEl, surface, open, {
 const side = computed(() => result.value?.side ?? 'bottom')
 
 let stopDismiss: (() => void) | null = null
+
+// Teleporting to <body> drops an inherited dir="rtl" — copy it from the anchor before render.
+const dir = ref<'ltr' | 'rtl'>('ltr')
+watch(open, (isOpen) => {
+  if (isOpen) dir.value = getDirection(anchorEl.value)
+}, { immediate: true })
 
 function close(reason: PopoverCloseReason = 'programmatic') {
   if (!open.value) return
@@ -93,7 +107,7 @@ watch(
     stopDismiss = null
     if (!isOpen) return
     stopDismiss = onDismiss({
-      inside: () => [surface.value, anchorWrap.value],
+      inside: () => [surface.value, anchorWrap.value, props.anchor],
       onDismiss: (reason) => close(reason),
       closeOnFocusOut: props.closeOnFocusOut,
     })
@@ -120,7 +134,7 @@ defineExpose({ close, surface, anchor: anchorEl, surfaceId })
 </script>
 
 <template>
-  <span ref="anchorWrap" class="wk-popover-anchor">
+  <span v-if="$slots.activator" ref="anchorWrap" class="wk-popover-anchor">
     <slot name="activator" :props="mergedActivatorProps" :open="open" />
   </span>
   <Teleport :to="teleport || 'body'" :disabled="teleport === false">
@@ -131,6 +145,7 @@ defineExpose({ close, surface, anchor: anchorEl, surfaceId })
         ref="surface"
         v-bind="{ ...$attrs, ...scope.attrs }"
         :role="role"
+        :dir="dir"
         :aria-label="label"
         :tabindex="autoFocus ? -1 : undefined"
         :class="['wk-popover', `wk-popover--${side}`, surfaceClass]"

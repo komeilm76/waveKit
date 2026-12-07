@@ -54,3 +54,12 @@ export const Multiple: Story = {
 }
 export const AsBottomSheet: Story = { ...Playground, args: { sheet: 'always' } }
 export const WithError: Story = { ...Playground, args: { error: 'Please choose a fruit', required: true } }
+
+export const ThousandOptions: Story = {
+  args: {
+    label: 'Ticket',
+    helper: '1 000 options — only the visible rows are rendered',
+    options: Array.from({ length: 1000 }, (_, i) => ({ value: i + 1, label: `Ticket #${String(i + 1).padStart(4, '0')}` })),
+  },
+  render: Playground.render,
+}

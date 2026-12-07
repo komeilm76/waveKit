@@ -13,8 +13,10 @@
  *  - Native form participation through hidden inputs (`name`).
  */
 import '../../styles/field.css'
+import '../../styles/listbox.css'
 import { createTypeahead, findEnabledIndex, isTypeaheadKey, navigationIntent } from '@wavekit/core'
 import { computed, nextTick, ref, useId, watch, type HTMLAttributes } from 'vue'
+import { useVirtualList } from '../../composables/useVirtualList.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
@@ -37,8 +39,10 @@ const props = withDefaults(
     sheet?: 'auto' | 'always' | 'never'
     /** Separator used to display multiple values. */
     separator?: string
+    /** Render only visible rows. `auto` = when there are more than 100 options. */
+    virtual?: boolean | 'auto'
   }>(),
-  { variant: 'filled', sheet: 'auto', separator: ', ', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined },
+  { variant: 'filled', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined },
 )
 const model = defineModel<SelectValue | SelectValue[] | null>({ default: null })
 const emit = defineEmits<{ change: [value: SelectValue | SelectValue[] | null] }>()
@@ -53,12 +57,24 @@ const focused = ref(false)
 const active = ref(-1)
 const combobox = ref<HTMLElement | null>(null)
 const listbox = ref<HTMLElement | null>(null)
+const popList = ref<HTMLElement | null>(null)
 const sizeClass = useWindowSizeClass()
 const asSheet = computed(() => props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact'))
 const typeahead = createTypeahead()
 
 const opts = computed<SelectOption[]>(() => props.options.map((o) => (typeof o === 'string' ? { value: o, label: o } : o)))
 const disabledAt = (i: number) => Boolean(opts.value[i]?.disabled)
+
+const isVirtual = computed(() => props.virtual === true || (props.virtual === 'auto' && opts.value.length > 100))
+const virt = useVirtualList({
+  enabled: isVirtual,
+  count: () => opts.value.length,
+  list: computed(() => (asSheet.value ? listbox.value : popList.value)),
+})
+const visible = computed(() => {
+  const { start, end } = virt.range.value
+  return opts.value.slice(start, end).map((o, k) => ({ o, i: start + k }))
+})
 const selectedValues = computed<SelectValue[]>(() =>
   Array.isArray(model.value) ? model.value : model.value === null || model.value === undefined ? [] : [model.value],
 )
@@ -80,10 +96,8 @@ function firstSelectedIndex(): number {
 
 function setActive(i: number) {
   active.value = i
-  void nextTick(() => {
-    const el = document.getElementById(optionId(i))
-    el?.scrollIntoView?.({ block: 'nearest' })
-  })
+  virt.reveal(i) // synchronously renders row i (aria-activedescendant must exist)…
+  void nextTick(() => virt.reveal(i)) // …and scrolls once the list is mounted
 }
 
 function openList(at?: 'first' | 'last') {
@@ -268,12 +282,22 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
           </fieldset>
         </div>
       </template>
-      <ul :id="ids.listbox" class="wk-select__list" role="listbox" :aria-label="label" :aria-multiselectable="multiple ? 'true' : undefined">
+      <ul
+        :id="ids.listbox"
+        ref="popList"
+        class="wk-select__list"
+        role="listbox"
+        :aria-label="label"
+        :aria-multiselectable="multiple ? 'true' : undefined"
+      >
+        <li v-if="virt.range.value.before" class="wk-select__spacer" role="presentation" :style="{ blockSize: `${virt.range.value.before}px` }" />
         <li
-          v-for="(o, i) in opts"
+          v-for="{ o, i } in visible"
           :id="optionId(i)"
           :key="o.value"
           role="option"
+          :aria-setsize="isVirtual ? opts.length : undefined"
+          :aria-posinset="isVirtual ? i + 1 : undefined"
           :class="['wk-select__option', { 'wk-select__option--active': i === active }]"
           :aria-selected="isSelected(o) ? 'true' : 'false'"
           :aria-disabled="o.disabled ? 'true' : undefined"
@@ -291,6 +315,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
             </span>
           </slot>
         </li>
+        <li v-if="virt.range.value.after" class="wk-select__spacer" role="presentation" :style="{ blockSize: `${virt.range.value.after}px` }" />
       </ul>
     </WPopover>
 
@@ -313,11 +338,14 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
         :aria-activedescendant="active >= 0 ? optionId(active) : undefined"
         @keydown="onKeydown"
       >
+        <li v-if="virt.range.value.before" class="wk-select__spacer" role="presentation" :style="{ blockSize: `${virt.range.value.before}px` }" />
         <li
-          v-for="(o, i) in opts"
+          v-for="{ o, i } in visible"
           :id="optionId(i)"
           :key="o.value"
           role="option"
+          :aria-setsize="isVirtual ? opts.length : undefined"
+          :aria-posinset="isVirtual ? i + 1 : undefined"
           :class="['wk-select__option', { 'wk-select__option--active': i === active }]"
           :aria-selected="isSelected(o) ? 'true' : 'false'"
           :aria-disabled="o.disabled ? 'true' : undefined"
@@ -331,52 +359,9 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
             <span v-if="o.description" class="wk-select__option-desc">{{ o.description }}</span>
           </span>
         </li>
+        <li v-if="virt.range.value.after" class="wk-select__spacer" role="presentation" :style="{ blockSize: `${virt.range.value.after}px` }" />
       </ul>
       <template v-if="multiple" #actions><button type="button" class="wk-select__done" @click="closeList()">Done</button></template>
     </WDialog>
   </div>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-select .wk-popover-anchor { display: flex; }
-  .wk-select__trigger { cursor: pointer; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-  .wk-field--disabled .wk-select__trigger { cursor: not-allowed; }
-  .wk-select__value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .wk-select__value--placeholder { color: var(--wk-color-on-surface-variant); }
-  .wk-select__chevron svg { transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
-  .wk-select--open .wk-select__chevron svg { transform: rotate(180deg); }
-
-  .wk-select__popover { padding-block: 8px; max-inline-size: none; }
-  .wk-select__list { margin: 0; padding: 0; list-style: none; outline: none; }
-  .wk-select__list--sheet { margin-inline: -24px; }
-  .wk-select__list--sheet:focus-visible .wk-select__option--active { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -3px; }
-  .wk-select__option {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-block-size: 48px;
-    padding: 6px 16px 6px 12px;
-    color: var(--wk-color-on-surface);
-    font-size: var(--wk-type-body-lg-size);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  @media (pointer: fine) { .wk-select__popover .wk-select__option { min-block-size: 40px; font-size: var(--wk-type-body-md-size); } }
-  .wk-select__list--sheet .wk-select__option { min-block-size: 56px; padding-inline: 24px; }
-  .wk-select__option::before { content: ''; position: absolute; inset: 0; background-color: var(--wk-color-on-surface); opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
-  .wk-select__option--active::before { opacity: var(--wk-state-hover); }
-  .wk-select__option:active::before { opacity: var(--wk-state-pressed); }
-  .wk-select__option[aria-selected='true'] { color: var(--wk-color-primary); background-color: color-mix(in oklab, var(--wk-color-secondary-container) 60%, transparent); }
-  .wk-select__option[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
-  .wk-select__check { display: inline-flex; inline-size: 24px; block-size: 24px; flex: none; }
-  .wk-select__check svg { inline-size: 24px; block-size: 24px; animation: wk-scale-in var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
-  .wk-select__text { display: flex; flex-direction: column; min-inline-size: 0; }
-  .wk-select__option-desc { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); }
-  .wk-select__done {
-    min-block-size: 40px; padding-inline: 24px; border: 0; border-radius: var(--wk-radius-full);
-    background: var(--wk-color-primary); color: var(--wk-color-on-primary); font: inherit; font-weight: 500; cursor: pointer;
-  }
-}
-</style>

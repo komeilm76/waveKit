@@ -154,4 +154,38 @@ describe('WSelect', () => {
     expect(combo().getAttribute('aria-invalid')).toBe('true')
     expect(document.querySelector('.wk-field__support-text')?.textContent).toBe('Required')
   })
+
+  it('virtualises long lists and always renders the active option', async () => {
+    const many = Array.from({ length: 1000 }, (_, i) => ({ value: i, label: `Item ${String(i).padStart(4, '0')}` }))
+    const { combo, value } = mountSelect({ options: many })
+    combo().focus()
+    key(combo(), 'ArrowDown')
+    await flush()
+    const rendered = opts()
+    expect(rendered.length).toBeGreaterThan(5)
+    expect(rendered.length).toBeLessThan(40)
+    expect(rendered[0]!.getAttribute('aria-setsize')).toBe('1000')
+    expect(rendered[0]!.getAttribute('aria-posinset')).toBe('1')
+    key(combo(), 'End')
+    await nextTick()
+    const activeId = combo().getAttribute('aria-activedescendant')!
+    const activeEl = document.getElementById(activeId)!
+    expect(activeEl).not.toBeNull()
+    expect(activeEl.getAttribute('aria-posinset')).toBe('1000')
+    expect(opts().length).toBeLessThan(40)
+    const spacer = document.querySelector<HTMLElement>('.wk-select__spacer')!
+    expect(parseFloat(spacer.style.blockSize)).toBeGreaterThan(1000)
+    key(combo(), 'Enter')
+    await flush()
+    expect(value.value).toBe(999)
+  })
+
+  it('virtual=false renders everything', async () => {
+    const many = Array.from({ length: 150 }, (_, i) => ({ value: i, label: `Item ${i}` }))
+    const { combo } = mountSelect({ options: many, virtual: false })
+    combo().click()
+    await flush()
+    expect(opts()).toHaveLength(150)
+  })
 })
+

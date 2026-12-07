@@ -4,45 +4,82 @@
  *
  * Uses `pointerdown` (not click) so the surface closes *before* the outside control reacts,
  * matching native behaviour — and checks `composedPath()` so it works inside shadow DOM.
- * Nested surfaces are handled with a stack: Escape only closes the top-most one.
+ *
+ * Nested surfaces (submenu → menu, select → popover) form a **layer stack**:
+ *  - Escape closes only the top-most layer.
+ *  - A pointer-down walks the stack from the top: every layer the pointer is *outside of* is
+ *    dismissed, and the walk stops at the first layer that contains it. So clicking the
+ *    parent menu closes just the submenu, clicking inside the submenu closes nothing, and
+ *    clicking the page closes the whole chain — even though each layer is teleported
+ *    separately and none of them contains the others in the DOM.
  */
-const layers: object[] = []
+export type DismissReason = 'outside' | 'escape' | 'focus-out'
 
 export interface DismissOptions {
   /** Elements that count as "inside" (surface, anchor…). Evaluated lazily. */
   inside: () => Array<Element | null | undefined>
-  onDismiss: (reason: 'outside' | 'escape' | 'focus-out') => void
+  onDismiss: (reason: DismissReason) => void
   /** Close when focus moves outside (default false — menus decide themselves). */
   closeOnFocusOut?: boolean
 }
 
+interface Layer {
+  options: DismissOptions
+}
+
+const layers: Layer[] = []
+
+function contains(layer: Layer, target: EventTarget | null, path: EventTarget[]): boolean {
+  return layer.options
+    .inside()
+    .some((el) => el && (path.includes(el) || (target instanceof Node && el.contains(target))))
+}
+
+function onPointer(e: PointerEvent) {
+  const path = e.composedPath?.() ?? []
+  // Snapshot: dismiss callbacks remove their own layer synchronously.
+  for (const layer of [...layers].reverse()) {
+    if (contains(layer, e.target, path)) break
+    layer.options.onDismiss('outside')
+  }
+}
+
+function onKey(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return
+  const top = layers[layers.length - 1]
+  if (!top) return
+  e.stopPropagation()
+  top.options.onDismiss('escape')
+}
+
+function onFocus(e: FocusEvent) {
+  const path = e.composedPath?.() ?? []
+  for (const layer of [...layers]) {
+    if (layer.options.closeOnFocusOut && !contains(layer, e.target, path)) layer.options.onDismiss('focus-out')
+  }
+}
+
+function listen(on: boolean) {
+  const m = on ? 'addEventListener' : 'removeEventListener'
+  document[m]('pointerdown', onPointer as EventListener, true)
+  document[m]('keydown', onKey as EventListener, true)
+  document[m]('focusin', onFocus as EventListener)
+}
+
 export function onDismiss(options: DismissOptions): () => void {
   if (typeof document === 'undefined') return () => {}
-  const layer = {}
+  const layer: Layer = { options }
+  if (layers.length === 0) listen(true)
   layers.push(layer)
-  const isInside = (target: EventTarget | null, path: EventTarget[]) =>
-    options.inside().some((el) => el && (path.includes(el) || (target instanceof Node && el.contains(target))))
-
-  const onPointer = (e: PointerEvent) => {
-    if (layers[layers.length - 1] !== layer) return
-    if (!isInside(e.target, e.composedPath?.() ?? [])) options.onDismiss('outside')
-  }
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key !== 'Escape' || layers[layers.length - 1] !== layer) return
-    e.stopPropagation()
-    options.onDismiss('escape')
-  }
-  const onFocus = (e: FocusEvent) => {
-    if (options.closeOnFocusOut && !isInside(e.target, e.composedPath?.() ?? [])) options.onDismiss('focus-out')
-  }
-  document.addEventListener('pointerdown', onPointer, true)
-  document.addEventListener('keydown', onKey, true)
-  document.addEventListener('focusin', onFocus)
   return () => {
     const i = layers.indexOf(layer)
-    if (i >= 0) layers.splice(i, 1)
-    document.removeEventListener('pointerdown', onPointer, true)
-    document.removeEventListener('keydown', onKey, true)
-    document.removeEventListener('focusin', onFocus)
+    if (i < 0) return
+    layers.splice(i, 1)
+    if (layers.length === 0) listen(false)
   }
+}
+
+/** Number of open dismissable layers (for tests and debugging). */
+export function dismissLayerCount(): number {
+  return layers.length
 }

@@ -1,0 +1,44 @@
+/* Shared listbox chrome (popover list, options, check, spacers, chevron) — used by
+   WSelect and WCombobox. */
+@layer wavekit.components {
+  .wk-select .wk-popover-anchor { display: flex; }
+  .wk-select__trigger { cursor: pointer; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+  .wk-field--disabled .wk-select__trigger { cursor: not-allowed; }
+  .wk-select__value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-select__value--placeholder { color: var(--wk-color-on-surface-variant); }
+  .wk-select__chevron svg { transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-select--open .wk-select__chevron svg { transform: rotate(180deg); }
+
+  .wk-select__popover { padding-block: 8px; max-inline-size: none; }
+  .wk-select__list { margin: 0; padding: 0; list-style: none; outline: none; }
+  .wk-select__spacer { list-style: none; pointer-events: none; }
+  .wk-select__list--sheet { margin-inline: -24px; }
+  .wk-select__list--sheet:focus-visible .wk-select__option--active { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -3px; }
+  .wk-select__option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-block-size: 48px;
+    padding: 6px 16px 6px 12px;
+    color: var(--wk-color-on-surface);
+    font-size: var(--wk-type-body-lg-size);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (pointer: fine) { .wk-select__popover .wk-select__option { min-block-size: 40px; font-size: var(--wk-type-body-md-size); } }
+  .wk-select__list--sheet .wk-select__option { min-block-size: 56px; padding-inline: 24px; }
+  .wk-select__option::before { content: ''; position: absolute; inset: 0; background-color: var(--wk-color-on-surface); opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  .wk-select__option--active::before { opacity: var(--wk-state-hover); }
+  .wk-select__option:active::before { opacity: var(--wk-state-pressed); }
+  .wk-select__option[aria-selected='true'] { color: var(--wk-color-primary); background-color: color-mix(in oklab, var(--wk-color-secondary-container) 60%, transparent); }
+  .wk-select__option[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
+  .wk-select__check { display: inline-flex; inline-size: 24px; block-size: 24px; flex: none; }
+  .wk-select__check svg { inline-size: 24px; block-size: 24px; animation: wk-scale-in var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-select__text { display: flex; flex-direction: column; min-inline-size: 0; }
+  .wk-select__option-desc { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); }
+  .wk-select__done {
+    min-block-size: 40px; padding-inline: 24px; border: 0; border-radius: var(--wk-radius-full);
+    background: var(--wk-color-primary); color: var(--wk-color-on-primary); font: inherit; font-weight: 500; cursor: pointer;
+  }
+}

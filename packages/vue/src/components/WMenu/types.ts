@@ -12,4 +12,6 @@ export interface MenuItem {
   checked?: boolean
   /** Draw a divider *before* this item. */
   divider?: boolean
+  /** Nested items → this item opens a submenu (→ / Enter / hover / tap). */
+  children?: MenuItem[]
 }
