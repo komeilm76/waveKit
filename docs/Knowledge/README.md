@@ -18,6 +18,7 @@ _Last updated: 2026-12-06_
 | Understand colour, OKLCH, tokens and theming | [Design tokens & colour](./design-tokens-and-color.md) |
 | Understand the architecture (core + adapters) | [Architecture](./architecture.md) |
 | Build overlays, menus, selects, snackbars; positioning, focus models, live regions, gestures | [Positioning & composite widgets](./positioning-and-composite-widgets.md) |
+| Build submenus, virtual lists, search/combobox, adaptive navigation, swipe lists, button groups and FABs | [Navigation, lists, search & actions](./navigation-lists-and-actions.md) |
 | Avoid pitfalls we already hit (Vue, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies
@@ -54,3 +55,7 @@ _Last updated: 2026-12-06_
 | **Light dismiss** | Closing a non-modal surface by pointer-down outside or Escape, without an explicit close button. |
 | **Live region** | An element (`role="status"` / `"alert"`, `aria-live`) whose content changes are announced by screen readers. It must exist before its content changes. |
 | **Visual viewport** | The part of the page actually visible on screen. It shrinks when the mobile keyboard opens or the user pinch-zooms (`window.visualViewport`). |
+| **Virtualisation** | Rendering only the rows in (and just around) the viewport, with spacer elements standing in for the rest, so 10 000-item lists stay fast. |
+| **Hover intent** | A short delay (120 ms) before hover opens something, so sweeping the pointer across items doesn't flash every submenu. |
+| **Direction accumulator** | Scroll distance summed only while the scroll direction stays the same; used to hide/show bars without flicker. |
+| **Armed (swipe)** | The state where releasing a swipe will commit the action; signalled by colour, an icon pop and a haptic tick. |

@@ -64,6 +64,14 @@ Each entry gives the **symptom**, the **cause** and the **fix**, so nobody loses
 - **A controlled `defineModel` updates only after the parent re-renders.** Two synchronous clicks in a test see the stale value. Await `nextTick()` between interactions (real users can't click twice in one tick).
 - **DOM attributes update on the next tick; `.focus()` is immediate.** Assert ARIA attributes after `await nextTick()`.
 - **The story smoke test catches real bugs.** `max="99"` in a story passed a *string* to a `number` prop; the story-render test failed on the Vue warning. Never name a story export `Error` (it shadows the global).
+- **Teleport also drops `dir`.** A popover in `<body>` reports `direction: ltr` inside an RTL page. Copy `getDirection(anchor)` onto every teleported root.
+- **`aria-activedescendant` must reference a rendered element.** In a virtual list, render the target row synchronously *before* changing the active id.
+- **Nested light-dismiss layers need a stack walk.** Checking only the top layer let a press in the parent menu leave the submenu open (or close both). Walk from the top, dismissing until a layer contains the target.
+- **Velocity in tests needs elapsed time.** Same-tick synthetic pointer events look like infinite-speed flicks; wait longer than the tracker window (100 ms) to simulate a slow drag.
+- **`vi.useFakeTimers()` deadlocks helpers that await a real `setTimeout`.** Use `{ shouldAdvanceTime: true }`.
+- **Explicit bindings beat `v-bind="$attrs"` even when `undefined`.** Merge the attribute in script (`useAttrs()`) instead.
+- **A wrapper's prop spread freezes reactive props.** Use getters in test wrappers for values you change later.
+- **Never nest interactive controls.** A switch inside a button-row is invalid HTML; interactive list rows and trailing controls are mutually exclusive.
 
 ## Storybook 11
 - `--no-open` was **removed** (opening a browser is now opt-in with `--open`).

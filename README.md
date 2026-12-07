@@ -7,7 +7,7 @@
 - 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback.
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (315 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (418 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |
@@ -44,13 +44,15 @@ const wifi = ref(true)
 </template>
 ```
 
-## Components (25)
-- **Foundations:** `WThemeProvider` · `WTransition` · `WAspectRatio` · `WGlass`
-- **Actions & inputs:** `WButton` · `WChip` / `WChipGroup` · `WSwitch` · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (bottom sheet on phones) · `WSlider`
-- **Overlays:** `WDialog` (bottom sheet on phones) · `WPopover` · `WMenu` · `WTooltip` · `WSnackbarHost` (+ `useSnackbar`)
-- **Display & feedback:** `WCard` (3D tilt) · `WTabs` · `WBadge` · `WAvatar` · `WProgress` (M3 wavy) · `WSpinner`
+## Components (38)
+- **Foundations:** `WThemeProvider` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
+- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup`
+- **Inputs:** `WSwitch` · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSlider`
+- **Navigation:** `WAppBar` · `WNavigationBar` · `WNavigationRail` · `WNavigationDrawer` · `WNavigationScaffold` (adapts by window size class) · `WTabs`
+- **Overlays:** `WDialog` (bottom sheet on phones) · `WPopover` · `WMenu` (submenus) · `WTooltip` · `WSnackbarHost` (+ `useSnackbar`)
+- **Display & feedback:** `WList` / `WListItem` (swipe actions) · `WCard` (3D tilt) · `WBadge` · `WAvatar` · `WProgress` (M3 wavy) · `WSpinner`
 
-Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt` · `useFloating` · `useThemeScope` · `useSnackbar`. Directive: `v-ripple`.
+Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt` · `useFloating` · `useThemeScope` · `useSnackbar` · `useVirtualList` · `useScrollBehavior`. Directive: `v-ripple`.
 
 ## Development
 ```bash

@@ -6,22 +6,23 @@
 - Vitest: 203 tests (unit, component, story smoke tests, token guard). Storybook 11 with docs, a11y, theme/motion/RTL toolbars and device viewports.
 - Knowledge base: `docs/Knowledge/`.
 
-## 🚧 v0.2: Essential components (ordered by usage frequency)
-**Shipped so far (items 1–5):**
-- `@wavekit/core`: `computePosition` + `autoUpdate` (flip, shift, size, transform-origin, visual viewport), `onDismiss` (outside pointer-down, Escape layer stack), list navigation (disabled skipping, RTL, typeahead), gesture physics (velocity tracker, shared dismiss thresholds, rubber band), `createToastQueue`, wavy path generators, `getInitials` / `hashString`.
-- `@wavekit/vue`: `WPopover`, `WMenu`, `WSelect` (popover on desktop, bottom sheet on phones), `WRadio` / `WRadioGroup`, `WChip` / `WChipGroup`, `WBadge`, `WAvatar`, `WProgress` (linear/circular, flat/wavy), `WSnackbarHost` + `useSnackbar`, plus `useFloating` and `useThemeScope` (teleported surfaces keep the provider's theme).
-- 315 tests; [knowledge doc](./Knowledge/positioning-and-composite-widgets.md).
+## ✅ v0.2: Essential components (ordered by usage frequency)
+- `@wavekit/core`: `computePosition` + `autoUpdate` (flip, shift, size, transform-origin, visual viewport), layered `onDismiss` (stack walk on pointer-down, Escape for the top layer), list navigation (disabled skipping, RTL, typeahead), gesture physics (velocity tracker, shared dismiss thresholds, rubber band), `createToastQueue`, wavy path generators, `getInitials` / `hashString`, `getDirection`, **virtual range maths**, **ranked accent-insensitive search with highlight ranges**, **scroll-linked bar reducer**.
+- `@wavekit/vue`: `WPopover`, `WMenu` (cascading submenus), `WSelect` (virtualised; bottom sheet on phones), **`WCombobox`**, `WRadio` / `WRadioGroup`, `WChip` / `WChipGroup`, `WBadge`, `WAvatar`, `WProgress`, `WSnackbarHost` + `useSnackbar`, **`WAppBar`, `WNavigationBar`, `WNavigationRail`, `WNavigationDrawer`, `WNavigationScaffold`**, **`WList`, `WListItem` (swipe actions), `WDivider`**, **`WButtonGroup`, `WSplitButton`, `WFab`, `WFabMenu`**; composables `useFloating`, `useThemeScope`, `useVirtualList`, `useScrollBehavior`.
+- 418 tests. Knowledge docs: [positioning & composite widgets](./Knowledge/positioning-and-composite-widgets.md), [navigation, lists, search & expressive actions](./Knowledge/navigation-lists-and-actions.md).
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Radio / RadioGroup; Select / Combobox (listbox, typeahead) | ✅ (virtualised lists and an editable/autocomplete combobox → open) |
-| 2 | Menu / Dropdown (anchored, touch-friendly), Popover | ✅ (submenus → open) |
+| 1 | Radio / RadioGroup; Select / Combobox (listbox, typeahead, **virtualised**, **editable autocomplete**) | ✅ |
+| 2 | Menu / Dropdown (anchored, touch-friendly, **submenus**), Popover | ✅ |
 | 3 | Snackbar / Toast (queue, swipe to dismiss, live region) | ✅ |
 | 4 | Chip / ChipGroup (filter, input, assist, suggestion), Badge, Avatar | ✅ |
 | 5 | Progress: linear and circular, **M3 wavy** determinate and indeterminate | ✅ |
-| 6 | Navigation: AppBar, NavigationBar (bottom), NavigationRail, Drawer, adapting by window size class | ⏳ next |
-| 7 | List / ListItem (swipe actions on touch), Divider | ⏳ |
-| 8 | Icon button group / **shape-shifting button group**, Split button, FAB plus extended FAB | ⏳ |
+| 6 | Navigation: AppBar (elevate / hide / collapse), NavigationBar, NavigationRail (expandable), Drawer (swipe to close), adaptive scaffold by window size class | ✅ |
+| 7 | List / ListItem (swipe actions on touch + button fallback, animated removal), Divider | ✅ |
+| 8 | **Shape-shifting button group** (standard + connected), Split button, FAB, extended FAB, FAB menu | ✅ |
+
+**Follow-ups found along the way** (scheduled into v0.3/v0.4): variable-height virtual rows; multi-select combobox with chips; navigation rail with a FAB-to-menu morph; search bar / search view (M3); toolbar component (floating / docked); drag-to-reorder lists.
 
 ## v0.3: Motion and effects
 - `WMotion` / `v-motion`: declarative `initial`/`enter`/`leave`/`whilePress`/`whileHover` driven by spring tokens
