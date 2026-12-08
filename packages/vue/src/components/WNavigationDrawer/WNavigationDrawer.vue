@@ -25,8 +25,12 @@ import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem } from '../WNavItem/types.ts'
+import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
 defineOptions({ name: 'WNavigationDrawer' })
+
+// Teleported content renders client-side only (see useClientTeleport: SSR hydration).
+const teleportReady = useClientTeleport()
 
 const props = withDefaults(
   defineProps<{
@@ -80,8 +84,10 @@ function onKeydown(e: KeyboardEvent) {
   }
 }
 
+// Source = "open AND rendered" — see WDialog: a hydrated, initially-open modal drawer renders its
+// teleported panel after mount, and the focus trap must wait for it.
 watch(
-  open,
+  () => open.value && teleportReady.value,
   async (isOpen) => {
     if (!props.modal || typeof document === 'undefined') return
     if (isOpen) {
@@ -159,7 +165,7 @@ function onPointerUp() {
       <div v-if="$slots.footer" class="wk-nav-drawer__footer"><slot name="footer" /></div>
     </div>
   </nav>
-  <Teleport v-else :to="teleport || 'body'" :disabled="teleport === false">
+  <Teleport v-else-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <Transition name="wk-nav-drawer">
       <div
         v-if="open"

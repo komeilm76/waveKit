@@ -212,7 +212,8 @@ const comboAttrs = computed((): HTMLAttributes => ({
   tabindex: props.disabled ? -1 : 0,
   'aria-haspopup': 'listbox',
   'aria-expanded': open.value ? 'true' : 'false',
-  'aria-controls': ids.listbox,
+  // Only while the popup is rendered: a reference to a missing element is an ARIA error.
+  'aria-controls': open.value ? ids.listbox : undefined,
   'aria-activedescendant': open.value && !asSheet.value && active.value >= 0 ? optionId(active.value) : undefined,
   'aria-labelledby': props.label ? `${ids.label} ${uid}-value` : undefined,
   'aria-describedby': supportText.value ? ids.support : undefined,

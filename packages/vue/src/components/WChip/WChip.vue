@@ -14,7 +14,8 @@ import { computed, inject, ref } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { CHIP_GROUP_KEY, type ChipValue } from '../WChipGroup/context.ts'
 
-defineOptions({ name: 'WChip' })
+// class/style go on the root; everything else (aria-label, data-*, listeners) on the action element.
+defineOptions({ name: 'WChip', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -68,7 +69,9 @@ function onKeydown(e: KeyboardEvent) {
         'wk-chip--disabled': isDisabled,
         'wk-chip--has-leading': $slots.leading || (isFilter && isOn),
       },
+      $attrs.class,
     ]"
+    :style="($attrs.style as any)"
   >
     <component
       :is="href ? 'a' : 'button'"
@@ -81,6 +84,7 @@ function onKeydown(e: KeyboardEvent) {
       :aria-pressed="isFilter ? (isOn ? 'true' : 'false') : undefined"
       @click="onClick"
       @keydown="onKeydown"
+      v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span v-if="$slots.leading || isFilter" class="wk-chip__leading" aria-hidden="true">
         <svg v-if="isFilter && isOn" class="wk-chip__check" viewBox="0 0 24 24"><path d="M9.55 18 3.85 12.3l1.43-1.43 4.27 4.28 9.17-9.18 1.43 1.43Z" fill="currentColor" /></svg>

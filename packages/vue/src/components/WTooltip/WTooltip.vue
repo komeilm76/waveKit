@@ -13,8 +13,12 @@
 import { getDirection } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
+import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
 defineOptions({ name: 'WTooltip' })
+
+// Teleported content renders client-side only (see useClientTeleport: SSR hydration).
+const teleportReady = useClientTeleport()
 
 type Placement = 'top' | 'bottom' | 'left' | 'right'
 const props = withDefaults(
@@ -153,7 +157,7 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
   >
     <slot />
   </span>
-  <Teleport to="body">
+  <Teleport v-if="teleportReady" to="body">
     <Transition name="wk-tooltip">
       <div
         v-show="open"

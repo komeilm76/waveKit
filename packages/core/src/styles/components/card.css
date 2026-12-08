@@ -64,6 +64,28 @@
   .wk-card--interactive[data-pressed]::before { opacity: var(--wk-state-pressed); }
   .wk-card--interactive:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: var(--wk-focus-ring-offset); }
 
+  /* Stretched primary action (clickable card with nested actions): a transparent full-size
+     <button>/<a> above the content and below the actions (z-index 2). */
+  .wk-card__overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+    appearance: none;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The card clips overflow, so the ring is drawn inside the overlay's edge. */
+  .wk-card__overlay:focus-visible {
+    outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
+    outline-offset: calc(-1 * var(--wk-focus-ring-width));
+  }
+
   /* Tilt is driven by JS springs → disable the CSS transform transition to avoid double easing */
   .wk-card--tilt { transition-property: box-shadow, background-color; will-change: transform; }
   .wk-card__glare {

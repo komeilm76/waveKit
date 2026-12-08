@@ -262,7 +262,8 @@ const inputAttrs = computed(() => ({
   role: 'combobox',
   'aria-autocomplete': 'list' as const,
   'aria-expanded': popupOpen.value ? ('true' as const) : ('false' as const),
-  'aria-controls': ids.listbox,
+  // Only while the popup is rendered: a reference to a missing element is an ARIA error.
+  'aria-controls': popupOpen.value ? ids.listbox : undefined,
   'aria-activedescendant': popupOpen.value && active.value >= 0 ? optionId(active.value) : undefined,
   'aria-describedby': supportText.value ? ids.support : undefined,
   'aria-invalid': hasError.value ? ('true' as const) : undefined,

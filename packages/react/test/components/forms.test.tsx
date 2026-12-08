@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { WCheckbox, WRadio, WRadioGroup, WSlider, WSwitch, WTextField, type WTextFieldHandle } from '../../src/index.ts'
+import { WCheckbox, WChip, WRadio, WRadioGroup, WSlider, WSwitch, WTextField, type WTextFieldHandle } from '../../src/index.ts'
 import { pointer } from '../helpers.ts'
 
 describe('WSwitch', () => {
@@ -175,5 +175,41 @@ describe('WSlider', () => {
   it('formats the value text', () => {
     render(<WSlider label="T" defaultValue={20} format={(v) => `${v} °C`} />)
     expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('20 °C')
+  })
+})
+
+describe('attribute routing (wrapper roots → the real control)', () => {
+  it('WSwitch: aria/data/handlers reach the switch; className/style stay on the wrapper; handlers chain', () => {
+    const onClick = vi.fn()
+    const onCheckedChange = vi.fn()
+    const { container } = render(<WSwitch aria-label="Dark mode" data-x="1" className="mine" style={{ marginTop: 4 }} onClick={onClick} onCheckedChange={onCheckedChange} />)
+    const sw = screen.getByRole('switch', { name: 'Dark mode' })
+    expect(sw.getAttribute('data-x')).toBe('1')
+    const root = container.firstElementChild as HTMLElement
+    expect(root.classList.contains('mine')).toBe(true)
+    expect(root.style.marginTop).toBe('4px')
+    expect(root.hasAttribute('aria-label')).toBe(false)
+    fireEvent.click(sw)
+    expect(onCheckedChange).toHaveBeenCalledWith(true) // the component's own handler still runs…
+    expect(onClick).toHaveBeenCalledTimes(1) // …and so does the user's
+  })
+
+  it('WSlider: aria-label and onKeyDown reach the thumb without breaking keyboard control', () => {
+    const onKeyDown = vi.fn()
+    const onValueChange = vi.fn()
+    const { container } = render(<WSlider aria-label="Volume" className="mine" defaultValue={10} onKeyDown={onKeyDown} onValueChange={onValueChange} />)
+    const thumb = screen.getByRole('slider', { name: 'Volume' })
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+    expect(onValueChange).toHaveBeenCalledWith(11)
+    expect(onKeyDown).toHaveBeenCalledTimes(1)
+    expect((container.firstElementChild as HTMLElement).classList.contains('mine')).toBe(true)
+  })
+
+  it('WChip: aria/data reach the action button; className stays on the wrapper', () => {
+    const { container } = render(<WChip label="Tag" aria-describedby="hint" data-x="1" className="mine" />)
+    const action = container.querySelector('.wk-chip__action')!
+    expect(action.getAttribute('aria-describedby')).toBe('hint')
+    expect(action.getAttribute('data-x')).toBe('1')
+    expect((container.firstElementChild as HTMLElement).classList.contains('mine')).toBe(true)
   })
 })

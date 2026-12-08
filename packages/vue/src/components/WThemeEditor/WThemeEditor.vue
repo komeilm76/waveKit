@@ -24,7 +24,7 @@ import {
   type ThemeOptions,
   type ThemeSeeds,
 } from '@wavekit/core'
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import WBadge from '../WBadge/WBadge.vue'
 import WButton from '../WButton/WButton.vue'
 import WButtonGroup from '../WButtonGroup/WButtonGroup.vue'
@@ -68,7 +68,8 @@ const SEEDS: Array<{ key: keyof ThemeSeeds; label: string }> = [
   { key: 'warning', label: 'Warning' },
 ]
 const HEX = /^#?([0-9a-f]{6})$/i
-const uid = `wk-te-${Math.random().toString(36).slice(2, 8)}`
+// `useId` is SSR-stable (a random id would mismatch on hydration).
+const uid = `wk-te-${useId()}`
 
 const presetId = ref<string | number | null>(null)
 const mode = ref<'light' | 'dark'>(props.previewMode)

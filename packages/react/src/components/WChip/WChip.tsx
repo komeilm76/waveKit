@@ -9,6 +9,7 @@ import type { HTMLAttributes } from 'react'
 import type { KeyboardEvent, MouseEvent, ReactNode } from 'react'
 import { useRipple } from '../../hooks/useRipple.ts'
 import { cx } from '../../internal/cx.ts'
+import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
 
 export interface WChipProps extends Omit<HTMLAttributes<HTMLElement>, 'children' | 'className' | 'defaultSelected' | 'disabled' | 'elevated' | 'href' | 'label' | 'leading' | 'onClick' | 'onRemove' | 'onSelectedChange' | 'removeLabel' | 'selected' | 'trailing' | 'variant'> {
@@ -50,6 +51,7 @@ export function WChip({
   onClick,
   onRemove,
   className,
+  style,
   ...rest
 }: WChipProps) {
   const [isOn, setOn] = useControllable(selected, defaultSelected, onSelectedChange)
@@ -70,8 +72,9 @@ export function WChip({
   }
 
   return (
+    // className/style style the wrapper; every other prop goes to the interactive element. Mirrors Vue.
     <span
-      {...rest}
+      style={style}
       className={cx(
         'wk-chip',
         `wk-chip--${variant}`,
@@ -80,6 +83,7 @@ export function WChip({
       )}
     >
       <Tag
+        {...withHandlers(rest, { onKeyDown })}
         ref={ripple}
         className="wk-chip__action"
         type={href ? undefined : 'button'}
@@ -88,7 +92,6 @@ export function WChip({
         aria-disabled={href && disabled ? 'true' : undefined}
         aria-pressed={isFilter ? (isOn ? 'true' : 'false') : undefined}
         onClick={handleClick}
-        onKeyDown={onKeyDown}
       >
         {(leading != null || isFilter) && (
           <span className="wk-chip__leading" aria-hidden="true">

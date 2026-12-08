@@ -9,6 +9,7 @@
  */
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
 import { cx } from '../../internal/cx.ts'
+import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
 
 export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
@@ -110,13 +111,15 @@ export function WSwitch({
   }
 
   return (
+    // Like Vue (`inheritAttrs: false`): className/style style the wrapper, every other prop
+    // (aria-*, data-*, handlers…) belongs to the actual control.
     <label
-      {...rest}
       className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start' }, className)}
       style={style}
       htmlFor={switchId}
     >
       <button
+        {...withHandlers(rest, { onClick, onPointerDown, onPointerMove, onPointerUp, onPointerCancel })}
         id={switchId}
         type="button"
         role="switch"
@@ -125,11 +128,6 @@ export function WSwitch({
         disabled={disabled}
         data-pressed={pressed ? '' : undefined}
         data-dragging={dragX !== null ? '' : undefined}
-        onClick={onClick}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
       >
         <span className="wk-switch__thumb" style={dragX !== null ? { transform: `translateX(${dragX}px)`, transition: 'none' } : undefined}>
           <span className="wk-switch__handle">

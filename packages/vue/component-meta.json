@@ -550,7 +550,7 @@
     {
       "name": "WCard",
       "file": "src/components/WCard/WCard.vue",
-      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).",
+      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).",
       "props": [
         {
           "name": "variant",
@@ -4893,7 +4893,7 @@
     },
     {
       "name": "usePointerModality",
-      "description": "The input modality the user is *currently* using. Lets components adapt in real time on\nhybrid devices (touch-screen laptops, iPad + trackpad): bigger targets for touch, hover\naffordances for mouse, focus rings for keyboard.\n/"
+      "description": "The input modality the user is *currently* using. Lets components adapt in real time on\nhybrid devices (touch-screen laptops, iPad + trackpad): bigger targets for touch, hover\naffordances for mouse, focus rings for keyboard.\n\nCalled outside a component/effect scope, the listeners stay installed for the page's lifetime.\n/"
     },
     {
       "name": "useReducedMotion",

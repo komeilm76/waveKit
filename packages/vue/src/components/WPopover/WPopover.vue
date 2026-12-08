@@ -15,8 +15,12 @@ import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { getDirection, getTabbable, onDismiss, type Placement } from '@wavekit/core'
 import { useFloating } from '../../composables/useFloating.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
+import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
 defineOptions({ name: 'WPopover', inheritAttrs: false })
+
+// Teleported content renders client-side only (see useClientTeleport: SSR hydration).
+const teleportReady = useClientTeleport()
 
 export type PopoverCloseReason = 'outside' | 'escape' | 'focus-out' | 'toggle' | 'select' | 'programmatic'
 
@@ -137,7 +141,7 @@ defineExpose({ close, surface, anchor: anchorEl, surfaceId })
   <span v-if="$slots.activator" ref="anchorWrap" class="wk-popover-anchor">
     <slot name="activator" :props="mergedActivatorProps" :open="open" />
   </span>
-  <Teleport :to="teleport || 'body'" :disabled="teleport === false">
+  <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <Transition name="wk-popover">
       <div
         v-if="open"

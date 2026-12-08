@@ -46,8 +46,12 @@ import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import WButton from '../WButton/WButton.vue'
+import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
 defineOptions({ name: 'WDialog', inheritAttrs: false })
+
+// Teleported content renders client-side only (see useClientTeleport: SSR hydration).
+const teleportReady = useClientTeleport()
 
 const props = withDefaults(
   defineProps<{
@@ -141,9 +145,13 @@ watch(
   { immediate: true },
 )
 
+// Source = "open AND rendered": when hydrating an initially-open dialog, the teleported panel only
+// renders after mount (useClientTeleport), and the focus trap must wait for it.
 watch(
-  open,
+  () => open.value && teleportReady.value,
   async (isOpen) => {
+    // Immediate watchers also run during SSR, where there is no document (and nothing to manage).
+    if (typeof document === 'undefined') return
     if (isOpen) {
       stack.push(token)
       unlock = lockScroll()
@@ -172,7 +180,7 @@ onBeforeUnmount(() => {
     const i = stack.indexOf(token)
     if (i >= 0) stack.splice(i, 1)
   }
-  document.removeEventListener('keydown', onKeydown)
+  if (typeof document !== 'undefined') document.removeEventListener('keydown', onKeydown)
   trap?.deactivate()
   unlock?.()
 })
@@ -231,7 +239,7 @@ const activatorProps = computed(() => ({
 
 <template>
   <slot name="activator" :props="activatorProps" :open="open" />
-  <Teleport :to="teleport || 'body'" :disabled="teleport === false">
+  <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <Transition
       :name="asSheet ? 'wk-dialog-sheet' : 'wk-dialog'"
       :duration="durations"

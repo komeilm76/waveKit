@@ -10,7 +10,9 @@
  */
 import { computed, ref, useId } from 'vue'
 
-defineOptions({ name: 'WSwitch' })
+// class/style go on the root; everything else (aria-*, data-*, listeners) on the switch itself,
+// so e.g. `aria-label` names the control instead of being ignored on the <label>.
+defineOptions({ name: 'WSwitch', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -112,7 +114,9 @@ function onNativeClick() {
       'wk-switch',
       `wk-switch--${size}`,
       { 'wk-switch--on': model, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start' },
+      $attrs.class,
     ]"
+    :style="($attrs.style as any)"
     :for="switchId"
   >
     <button
@@ -130,6 +134,7 @@ function onNativeClick() {
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
+      v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span class="wk-switch__thumb" :style="thumbStyle">
         <span class="wk-switch__handle">

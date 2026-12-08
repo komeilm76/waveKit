@@ -12,6 +12,7 @@
 import { clamp } from '@wavekit/core'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type HTMLAttributes } from 'react'
 import { cx } from '../../internal/cx.ts'
+import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
 
 export interface WSliderProps extends Omit<HTMLAttributes<HTMLElement>, 'bubble' | 'children' | 'className' | 'defaultValue' | 'disabled' | 'format' | 'label' | 'max' | 'min' | 'name' | 'onValueChange' | 'onValueCommit' | 'step' | 'ticks' | 'value'> {
@@ -49,6 +50,7 @@ export function WSlider({
   format,
   name,
   className,
+  style,
   ...rest
 }: WSliderProps) {
   const [model, setModel] = useControllable(valueProp, defaultValue, onValueChange)
@@ -132,7 +134,9 @@ export function WSlider({
   }
 
   return (
-    <div {...rest} className={cx('wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused }, className)}>
+    // className/style style the wrapper; every other prop (aria-*, data-*, handlers…) goes to the
+    // focusable thumb — the element assistive tech actually announces. Mirrors Vue.
+    <div className={cx('wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused }, className)} style={style}>
       {label && (
         <span id={`wk-slider-label-${uid}`} className="wk-slider__label">
           {label}
@@ -155,6 +159,7 @@ export function WSlider({
           ))}
         </span>
         <span
+          {...withHandlers(rest, { onKeyDown, onFocus: () => setFocused(true), onBlur: () => setFocused(false) })}
           className="wk-slider__thumb"
           role="slider"
           tabIndex={disabled ? -1 : 0}
@@ -165,9 +170,6 @@ export function WSlider({
           aria-labelledby={label ? `wk-slider-label-${uid}` : undefined}
           aria-disabled={disabled ? 'true' : undefined}
           aria-orientation="horizontal"
-          onKeyDown={onKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
         >
           {bubble && (
             <span className="wk-slider__bubble" aria-hidden="true">

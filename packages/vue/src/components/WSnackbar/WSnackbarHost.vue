@@ -17,8 +17,12 @@ import { createVelocityTracker, DRAG_START_THRESHOLD, shouldDismiss, type Toast,
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
 import { getGlobalSnackbarQueue, SNACKBAR_KEY } from '../../composables/useSnackbar.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
+import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
 defineOptions({ name: 'WSnackbarHost' })
+
+// Teleported content renders client-side only (see useClientTeleport: SSR hydration).
+const teleportReady = useClientTeleport()
 
 const props = withDefaults(
   defineProps<{
@@ -122,7 +126,7 @@ const regions = [
 </script>
 
 <template>
-  <Teleport :to="teleport || 'body'" :disabled="teleport === false">
+  <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <div v-bind="scope.attrs" :style="scope.style" :class="['wk-snackbar-host', `wk-snackbar-host--${position}`]">
       <div
         v-for="region in regions"

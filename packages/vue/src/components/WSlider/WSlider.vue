@@ -12,7 +12,9 @@
 import { clamp } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 
-defineOptions({ name: 'WSlider' })
+// class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
+// the element with role="slider" — a slider without a visible `label` needs `aria-label` there.
+defineOptions({ name: 'WSlider', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -112,7 +114,10 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div :class="['wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused }]">
+  <div
+    :class="['wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused }, $attrs.class]"
+    :style="($attrs.style as any)"
+  >
     <span v-if="label" :id="`wk-slider-label-${uid}`" class="wk-slider__label">{{ label }}</span>
     <div
       ref="track"
@@ -142,6 +147,7 @@ function onKeydown(e: KeyboardEvent) {
         @keydown="onKeydown"
         @focus="focused = true"
         @blur="focused = false"
+        v-bind="{ ...$attrs, class: undefined, style: undefined }"
       >
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display }}</span>
       </span>
