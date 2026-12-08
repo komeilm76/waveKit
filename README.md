@@ -7,15 +7,18 @@
 - 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback, plus glass toolbar, switch, slider and magnifier.
 - ✨ **Motion engine**: declarative `WMotion` / `v-motion` poses, interruptible springs that keep their velocity, exits and grid staggers, card → dialog shared elements, scroll-scrubbed reveals, number flow and screen-reader-safe text reveal. All of it in a few kB with no dependency.
 - 📋 **Data and forms that respect people**: dates you can type *or* pick (locale order, popover on desktop, sheet on phones), tables that turn into cards on phones, natural multi-sort, error messages that wait for blur but clear on the fixing keystroke, uploads with drop, paste and camera.
-- 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers.
+- 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers. Seven presets that set colour, corner roundness and motion together, plus a theme editor component with a live contrast audit and shareable links.
+- 🧰 **Ecosystem**: a CLI (`init`, `theme`, `audit` for CI, Figma push), W3C design tokens and Figma Variables export, a Nuxt module with flash-free SSR colour mode, and an MCP server plus `llms.txt` so AI assistants know the real API.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (627 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (736 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |
 |---|---|
 | [`@wavekit/core`](packages/core) | Tokens, colour, springs, motion engine, glass physics, DOM behaviours, and all component CSS. No framework dependency. |
-| [`@wavekit/vue`](packages/vue) | Vue 3 components, composables, directive and plugin |
+| [`@wavekit/vue`](packages/vue) | Vue 3 components, composables, directives and plugin |
+| [`@wavekit/nuxt`](packages/nuxt) | Nuxt 3/4 module: auto-imports, build-time theme CSS, SSR colour mode from a cookie |
+| [`@wavekit/cli`](packages/cli) | `wavekit` command line and MCP server: themes, contrast audit, DTCG/Figma tokens |
 
 ## Quick start
 ```bash
@@ -46,8 +49,26 @@ const wifi = ref(true)
 </template>
 ```
 
-## Components (57)
-- **Foundations:** `WThemeProvider` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
+### Nuxt
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  modules: ['@wavekit/nuxt'],
+  wavekit: { preset: 'ocean', theme: 'auto' }, // components, composables and CSS are auto-registered
+})
+```
+
+### CLI, design tokens and AI assistants
+```bash
+npx @wavekit/cli init --preset sunset           # wavekit.config.json + theme CSS + setup steps
+npx @wavekit/cli theme --format dtcg -o tokens/wavekit.json
+npx @wavekit/cli audit --primary "#facc15"      # WCAG 2.2 contrast report, exit 1 on failure
+FIGMA_TOKEN=… npx @wavekit/cli figma push --file <figma url> --dry-run
+```
+MCP (Claude, Cursor, VS Code…): `{ "mcpServers": { "wavekit": { "command": "npx", "args": ["-y", "@wavekit/cli", "mcp"] } } }`. Storybook also serves `/llms.txt`, `/llms-full.txt` and a Markdown page per component.
+
+## Components (58)
+- **Foundations:** `WThemeProvider` (presets, roundness, fonts) · `WThemeEditor` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
 - **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup`
 - **Inputs:** `WSwitch` · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSlider`
 - **Navigation:** `WAppBar` · `WNavigationBar` · `WNavigationRail` · `WNavigationDrawer` · `WNavigationScaffold` (adapts by window size class) · `WTabs`
@@ -62,15 +83,16 @@ Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWind
 ## Development
 ```bash
 npm install
-npm test               # Vitest: core (node), vue (jsdom), repo guards
+npm test               # Vitest: core, vue (jsdom), cli, nuxt, repo guards
 npm run typecheck      # tsc + vue-tsc --strictTemplates
-npm run build          # core (tsc) + vue (vite lib + d.ts)
-npm run storybook      # http://localhost:6006
+npm run build          # core, vue (vite lib + d.ts), cli, nuxt
+npm run storybook      # http://localhost:6006 (also generates llms.txt)
+npm run meta           # regenerate component-meta.json after changing a component API
 npm run tokens -w @wavekit/core   # regenerate tokens.css from TS
 ```
 
 ## Documentation
-- 📚 [Knowledge base](docs/Knowledge/README.md): research on MUI, Ant Design, Vuetify, ui-layouts, Material 3, Liquid Glass, Animate.css, Motion, GSAP and Anime.js, plus UX principles, the motion system, data and forms, multi-device input, tokens and architecture.
+- 📚 [Knowledge base](docs/Knowledge/README.md): research on MUI, Ant Design, Vuetify, ui-layouts, Material 3, Liquid Glass, Animate.css, Motion, GSAP and Anime.js, plus UX principles, the motion system, data and forms, multi-device input, tokens, the ecosystem (CLI, MCP, DTCG, Figma, Nuxt) and architecture.
 - 🗺️ [Roadmap](docs/ROADMAP.md)
 
 ## License

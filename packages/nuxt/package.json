@@ -1,0 +1,38 @@
+{
+  "name": "@wavekit/nuxt",
+  "version": "0.1.0",
+  "description": "Nuxt module for WaveKit: auto-imported components and composables, build-time themes, SSR-safe colour mode without a flash.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist/module.js",
+  "types": "./dist/module.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/module.d.ts",
+      "import": "./dist/module.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@nuxt/kit": "^4.7.1",
+    "@wavekit/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "@wavekit/vue": "0.1.0",
+    "nuxt": "^3.15.0 || ^4.0.0"
+  },
+  "devDependencies": {
+    "@nuxt/schema": "^4.7.1"
+  },
+  "peerDependenciesMeta": {
+    "nuxt": {
+      "optional": true
+    }
+  }
+}

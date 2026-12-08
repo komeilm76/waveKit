@@ -11,6 +11,8 @@ export default defineConfig({
     projects: [
       'packages/core',
       'packages/vue',
+      'packages/cli',
+      'packages/nuxt',
       { test: { name: 'repo', environment: 'node', include: ['test/**/*.test.ts'] } },
     ],
     coverage: {

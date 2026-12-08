@@ -21,6 +21,7 @@ _Last updated: 2026-12-06_
 | Build submenus, virtual lists, search/combobox, adaptive navigation, swipe lists, button groups and FABs | [Navigation, lists, search & actions](./navigation-lists-and-actions.md) |
 | Animate from JS: poses, interruptible springs, gestures, exits/stagger, FLIP and shared elements, scroll-driven effects, number flow, text reveal, glass controls | [Motion engine & effects](./motion-engine-and-effects.md) |
 | Build date/time pickers, data tables, pagination, forms with good error timing, file upload, steppers, skeletons | [Data and forms](./data-and-forms.md) |
+| Build themes, presets and the theme editor; export DTCG/Figma tokens; the CLI, MCP server, `llms.txt`, component metadata and the Nuxt module | [Ecosystem and tooling](./ecosystem-and-tooling.md) |
 | Avoid pitfalls we already hit (Vue, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies
@@ -74,4 +75,8 @@ _Last updated: 2026-12-06_
 | **Natural sort** | Ordering that compares digit runs as numbers ("Item 2" before "Item 10"); `Intl.Collator({ numeric: true })`. |
 | **Staged selection** | On a phone sheet, a pick is held until OK is pressed, so a mis-tap can be cancelled. On desktop a click commits immediately. |
 | **Card mode** | A data table rendered as one card per row (label/value pairs) on compact windows instead of a sideways-scrolling table. |
+| **Share code** | A theme (seeds, roundness, motion, fonts) encoded as compact base64url JSON, so a theme fits in a link (`?theme=…`). |
+| **DTCG** | The W3C Design Tokens Community Group format (stable 2025.10): `$value` + `$type` JSON that design tools exchange. |
+| **MCP** | Model Context Protocol: JSON-RPC tools that AI assistants call. Since 2026-07-28 there is no handshake; the version travels on every request. |
+| **`llms.txt`** | A Markdown index at a site's root for language models: H1, blockquote summary, H2 link lists, with `.md` twins of pages. |
 | **Lip surface** | Glass height profile with a raised rim and a concave centre; used for the pressed glass-switch thumb. |

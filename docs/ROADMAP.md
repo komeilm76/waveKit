@@ -43,8 +43,30 @@ DatePicker / TimePicker (touch-friendly), DataTable (sort, filter, virtual scrol
 
 **Follow-ups:** column resizing, reordering and pinning; expandable and grouped rows; inline cell editing; variable-height virtual rows in tables; a date-range picker field with presets ("Last 7 days"); a time-zone-aware `ZonedDateTime` for scheduling; non-Gregorian calendar grids (Persian, Hijri) beyond localised digits and names; resumable chunked upload helpers; raise coverage of WList, WSwitch, WTransition, WGlass, WSelect and `v-reveal` to the 80% component gate.
 
-## v0.5: Ecosystem
-Theme editor and presets, Figma variables export generated from TS tokens, `llms.txt` and an MCP server, a CLI (`npx wavekit add`), Nuxt module, playground.
+## v0.5: Ecosystem ✅
+Theme editor and presets, Figma variables export generated from TS tokens, `llms.txt` and an MCP server, a CLI, Nuxt module, playground.
+
+**Delivered:**
+- **`@wavekit/core/theming`:** 7 presets (seeds + roundness + motion + fonts), a WCAG 2.2 contrast audit, URL-safe share codes with hostile-input validation, W3C DTCG 2025.10 export (springs as durations with exact physics in `$extensions`), a Figma Variables REST plan (Light/Dark modes, `codeSyntax`), and name-based reconciliation so pushes are idempotent.
+- **`@wavekit/cli`:** `init`, `theme --format css|dtcg|figma|json`, `audit` (CI exit code), `presets`, `share`, `figma export|push --dry-run` and `mcp`, with zero runtime dependencies beyond core.
+- **MCP server:** dual-era (2026-07-28 `server/discover` with per-request versions, plus legacy `initialize`). Seven tools: component search and full APIs, composables, presets, theme generation, contrast audit and setup guides.
+- **Generated component metadata:** `vue-component-meta` covers 58 components and 17 composables, with a sync guard test.
+- **`llms.txt`:** plus `llms-full.txt` and per-component `.md` twins, served by Storybook.
+- **`@wavekit/nuxt`:** auto-imported components, composables and directives; a build-time theme CSS file; SSR colour mode from a cookie with no flash; verified end-to-end in Nuxt 4.
+- **Vue:**
+  - **`WThemeEditor`** (the playground) has a live preview, a live audit, five export tabs, `sync-url`, and a container-query layout.
+  - **`WThemeProvider`** gains `preset`, `roundness` and `fonts`.
+- See [Ecosystem and tooling](./Knowledge/ecosystem-and-tooling.md).
+
+**Changed scope:** a shadcn-style `npx wavekit add` (copying component source into the app) was **not** built. WaveKit ships as a package with framework-neutral CSS, so `init` (config + theme file + setup steps) covers onboarding. Copy-in only becomes useful once components are split into standalone files, so it is reconsidered for v1.0.
+
+**Follow-ups:**
+- A Figma plugin for non-Enterprise plans, which can't use the REST variables API.
+- Import from DTCG/Figma back into `ThemeOptions`.
+- An MCP HTTP transport and resources (`wavekit://components/…`).
+- `llms.txt` for the core package's functions.
+- A hosted docs site serving the theme editor.
+- A Vite plugin equivalent to the Nuxt module.
 
 ## v1.0: Multi-framework
 - `@wavekit/react` (hooks + same CSS), `@wavekit/angular` (signals + standalone components)

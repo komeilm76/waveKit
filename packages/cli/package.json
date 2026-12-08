@@ -1,0 +1,40 @@
+{
+  "name": "@wavekit/cli",
+  "version": "0.1.0",
+  "description": "WaveKit command line: scaffold a project, generate themes (CSS / W3C design tokens / Figma variables), audit contrast, sync Figma and run the WaveKit MCP server for AI assistants.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "wavekit": "./bin/wavekit.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@wavekit/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "@wavekit/vue": "0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@wavekit/vue": {
+      "optional": true
+    }
+  }
+}

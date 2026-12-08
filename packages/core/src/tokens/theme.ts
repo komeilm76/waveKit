@@ -105,6 +105,33 @@ export function createColorScheme(seeds: ThemeSeeds, mode: ColorMode): ColorSche
 export interface ThemeOptions {
   seeds?: Partial<ThemeSeeds>
   motion?: MotionScheme
+  /**
+   * Corner roundness multiplier for the radius scale: 0 = sharp, 1 = default (M3 Expressive),
+   * up to 2 = extra round. `none` and `full` are never scaled.
+   */
+  roundness?: number
+  /** Font stack overrides. */
+  fonts?: Partial<Record<keyof typeof fontFamily, string>>
+}
+
+/** Radius scale for a roundness multiplier (0–2), rounded to whole pixels. */
+export function radiusScale(roundness = 1): Record<keyof typeof radius, string> {
+  const k = Math.min(2, Math.max(0, Number.isFinite(roundness) ? roundness : 1))
+  const out = {} as Record<keyof typeof radius, string>
+  for (const [name, value] of Object.entries(radius) as Array<[keyof typeof radius, string]>) {
+    out[name] = name === 'none' || name === 'full' ? value : `${Math.round(parseFloat(value) * k)}px`
+  }
+  return out
+}
+
+/** `--wk-font-*` variables for font overrides (scoped themes use this). */
+export function fontCssVars(fonts: ThemeOptions['fonts'] = {}): Record<string, string> {
+  return Object.fromEntries(Object.entries(fonts ?? {}).filter(([, v]) => !!v).map(([k, v]) => [`--wk-font-${k}`, v as string]))
+}
+
+/** `--wk-radius-*` variables for a roundness (scoped themes use this). */
+export function shapeCssVars(roundness = 1): Record<string, string> {
+  return Object.fromEntries(Object.entries(radiusScale(roundness)).map(([k, v]) => [`--wk-radius-${k}`, v]))
 }
 
 /** CSS variables that describe colour for one mode (`--wk-color-*`). */
@@ -116,11 +143,10 @@ export function colorCssVars(seeds: Partial<ThemeSeeds> = {}, mode: ColorMode = 
 }
 
 /** CSS variables for everything that does not depend on colour mode. */
-export function scaleCssVars(): Record<string, string> {
-  const vars: Record<string, string> = {}
-  for (const [k, v] of Object.entries(radius)) vars[`--wk-radius-${k}`] = v
+export function scaleCssVars(options: Pick<ThemeOptions, 'roundness' | 'fonts'> = {}): Record<string, string> {
+  const vars: Record<string, string> = { ...shapeCssVars(options.roundness) }
   for (const [k, v] of Object.entries(spacing)) vars[`--wk-space-${k.replace('.', '_')}`] = v
-  for (const [k, v] of Object.entries(fontFamily)) vars[`--wk-font-${k}`] = v
+  for (const [k, v] of Object.entries({ ...fontFamily, ...options.fonts })) vars[`--wk-font-${k}`] = v
   for (const [k, v] of Object.entries(typeScale)) {
     vars[`--wk-type-${k}-size`] = v.size
     vars[`--wk-type-${k}-line-height`] = v.lineHeight
@@ -148,7 +174,7 @@ export function createTheme(options: ThemeOptions = {}): ResolvedTheme {
   return {
     light: colorCssVars(options.seeds, 'light'),
     dark: colorCssVars(options.seeds, 'dark'),
-    scales: scaleCssVars(),
+    scales: scaleCssVars(options),
     motion: motionCssVars(options.motion ?? 'expressive'),
   }
 }

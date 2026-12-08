@@ -2,7 +2,7 @@
   "name": "wavekit-monorepo",
   "private": true,
   "version": "0.1.0",
-  "description": "WaveKit — a motion-first, touch-native, accessible UI kit. Vue first; React & Angular next.",
+  "description": "WaveKit \u2014 a motion-first, touch-native, accessible UI kit. Vue first; React & Angular next.",
   "type": "module",
   "workspaces": [
     "packages/*"
@@ -14,10 +14,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "npm run typecheck -w @wavekit/core && npm run typecheck -w @wavekit/vue",
-    "build": "npm run build -w @wavekit/core && npm run build -w @wavekit/vue",
+    "typecheck": "npm run typecheck -w @wavekit/core && npm run typecheck -w @wavekit/vue && npm run typecheck -w @wavekit/cli && npm run typecheck -w @wavekit/nuxt",
+    "build": "npm run build -w @wavekit/core && npm run build -w @wavekit/vue && npm run build -w @wavekit/cli && npm run build -w @wavekit/nuxt",
     "storybook": "npm run storybook -w @wavekit/vue",
-    "build-storybook": "npm run build-storybook -w @wavekit/vue"
+    "build-storybook": "npm run build-storybook -w @wavekit/vue",
+    "meta": "npm run meta -w @wavekit/vue",
+    "wavekit": "node packages/cli/bin/wavekit.js"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

@@ -13,5 +13,6 @@ export * from './date/index.ts'
 export * from './data/index.ts'
 export * from './forms/index.ts'
 export * from './files/index.ts'
+export * from './theming/index.ts'
 
 export const VERSION = '0.1.0'

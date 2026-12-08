@@ -28,7 +28,9 @@ describe('design token usage', () => {
       for (const m of s.matchAll(/(--wk-[a-z0-9-]+)\s*:/g)) defined.add(m[1]!)
       for (const m of s.matchAll(/['"`](--wk-[a-z0-9-]+)['"`]/g)) defined.add(m[1]!)
     }
-    const missing = [...used].filter(([v]) => !defined.has(v)).map(([v, f]) => `${v} (${f})`)
+    // `var(--wk-color-${role})` → prefix "--wk-color-": a dynamic family, valid if any member exists
+    const ok = (v: string) => (v.endsWith('-') ? [...defined].some((d) => d.startsWith(v)) : defined.has(v))
+    const missing = [...used].filter(([v]) => !ok(v)).map(([v, f]) => `${v} (${f})`)
     expect(missing).toEqual([])
     expect(used.size).toBeGreaterThan(50)
   })

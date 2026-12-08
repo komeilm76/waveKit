@@ -1,5 +1,5 @@
 import { inject, reactive, type InjectionKey } from 'vue'
-import type { MotionScheme, ThemeSeeds } from '@wavekit/core'
+import type { MotionScheme, ThemeOptions, ThemeSeeds } from '@wavekit/core'
 
 export type ThemeMode = 'light' | 'dark' | 'auto'
 export type ReducedMotionPolicy = 'user' | 'always' | 'never'
@@ -21,6 +21,10 @@ export interface WaveKitConfig {
    * out of the provider's DOM subtree (dialogs, menus, tooltips) keep the same brand colours.
    */
   seeds?: Partial<ThemeSeeds>
+  /** Corner roundness (0–2) of the nearest provider that set one; carried for teleported surfaces. */
+  roundness?: number
+  /** Font overrides of the nearest provider that set them. */
+  fonts?: ThemeOptions['fonts']
 }
 
 export const defaultConfig: WaveKitConfig = {

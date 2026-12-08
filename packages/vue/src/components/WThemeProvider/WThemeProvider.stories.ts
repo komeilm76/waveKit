@@ -38,3 +38,26 @@ export const BrandSeeds: Story = {
       </div></div>`,
   }),
 }
+
+export const PresetsAndShape: Story = {
+  name: 'Presets, roundness & fonts',
+  parameters: {
+    docs: {
+      description: {
+        story: '`preset` applies a complete built-in theme (seeds + roundness + motion). `roundness` scales the whole radius scale (0 sharp → 2 extra round) and `fonts` swaps font stacks, scoped to the subtree and carried into teleported dialogs and menus. Explicit props override the preset.',
+      },
+    },
+  },
+  render: () => ({
+    components: { WThemeProvider, WButton, WCard, WSwitch },
+    setup: () => ({ presets: ['wave', 'ocean', 'sunset', 'graphite', 'mono'] }),
+    template: `<div class="sb-row" style="align-items: stretch">
+      <WThemeProvider v-for="p in presets" :key="p" :preset="p" style="padding: 20px; border-radius: 20px; display: grid; gap: 12px; inline-size: 220px">
+        <strong style="text-transform: capitalize; font-family: var(--wk-font-display)">{{ p }}</strong>
+        <WButton>Continue</WButton>
+        <WCard variant="filled">Card radius follows the theme</WCard>
+        <WSwitch :model-value="true" label="Switch" />
+      </WThemeProvider>
+    </div>`,
+  }),
+}

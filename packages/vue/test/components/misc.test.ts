@@ -83,11 +83,26 @@ describe('WThemeProvider', () => {
   it('sets theme / motion data attributes and resolves auto from the OS', async () => {
     setMedia('(prefers-color-scheme: dark)', true)
     const w = mount(WThemeProvider, { props: { theme: 'auto', motion: 'standard' } })
+    await w.vm.$nextTick()
     expect(w.attributes('data-wk-theme')).toBe('dark')
     expect(w.attributes('data-wk-motion')).toBe('standard')
     setMedia('(prefers-color-scheme: dark)', false)
     await w.vm.$nextTick()
     expect(w.attributes('data-wk-theme')).toBe('light')
+  })
+
+  it('SSR: auto mode renders no data-wk-theme (the CSS media query decides); explicit modes do', async () => {
+    const { createSSRApp, h } = await import('vue')
+    const { renderToString } = await import('@vue/server-renderer')
+    setMedia('(prefers-color-scheme: dark)', true)
+    const auto = await renderToString(createSSRApp({ render: () => h(WThemeProvider, { theme: 'auto' }) }))
+    expect(auto).not.toContain('data-wk-theme')
+    const dark = await renderToString(createSSRApp({ render: () => h(WThemeProvider, { theme: 'dark' }) }))
+    expect(dark).toContain('data-wk-theme="dark"')
+    // seeds need a concrete mode for their inline variables
+    const seeded = await renderToString(createSSRApp({ render: () => h(WThemeProvider, { theme: 'auto', seeds: { primary: '#e11d48' } }) }))
+    expect(seeded).toContain('data-wk-theme="dark"')
+    setMedia('(prefers-color-scheme: dark)', false)
   })
 
   it('reduced motion policy', async () => {

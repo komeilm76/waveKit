@@ -1,4 +1,4 @@
-import { colorCssVars } from '@wavekit/core'
+import { colorCssVars, fontCssVars, shapeCssVars } from '@wavekit/core'
 import { computed, type ComputedRef } from 'vue'
 import { useWaveKit } from '../context.ts'
 import { useColorMode } from './useColorMode.ts'
@@ -30,6 +30,13 @@ export function useThemeScope(): ComputedRef<ThemeScope> {
       'data-wk-motion': config.motion,
       'data-wk-reduced-motion': reduced.value ? 'true' : undefined,
     },
-    style: config.seeds ? colorCssVars(config.seeds, mode.value) : undefined,
+    style:
+      config.seeds || config.roundness !== undefined || config.fonts
+        ? {
+            ...(config.seeds ? colorCssVars(config.seeds, mode.value) : {}),
+            ...(config.roundness !== undefined ? shapeCssVars(config.roundness) : {}),
+            ...fontCssVars(config.fonts),
+          }
+        : undefined,
   }))
 }

@@ -1,4 +1,4 @@
-/* WaveKit core stylesheet: tokens + base + motion. */
+/* WaveKit core stylesheet: tokens + base + motion + interaction + every component (framework-neutral, cascade layers). */
 @layer wavekit.base, wavekit.components, wavekit.utilities;
 @import './tokens.css';
 @import './base.css';
