@@ -1,0 +1,16 @@
+/* WForm — framework-neutral styles (BEM `.wk-form`); used by every adapter. */
+@layer wavekit.components {
+  .wk-form { display: flex; flex-direction: column; gap: 16px; }
+  .wk-form[aria-busy='true'] { cursor: progress; }
+  .wk-form__summary {
+    padding: 16px 20px;
+    border-inline-start: 4px solid var(--wk-color-error);
+    border-radius: var(--wk-radius-md);
+    background-color: var(--wk-color-error-container);
+    color: var(--wk-color-on-error-container);
+  }
+  .wk-form__summary:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-form__summary-title { margin: 0 0 8px; font: var(--wk-type-title-md-weight) var(--wk-type-title-md-size) / 1.3 var(--wk-font-sans); }
+  .wk-form__summary ul { margin: 0; padding-inline-start: 20px; }
+  .wk-form__summary a { color: inherit; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / 1.6 var(--wk-font-sans); text-decoration: underline; text-underline-offset: 2px; }
+}

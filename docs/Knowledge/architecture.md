@@ -9,13 +9,17 @@ waveKit/
 │  │  ├─ src/motion    spring physics, springToCss, motion tokens
 │  │  ├─ src/tokens    OKLCH colour, tonal palettes, scales, theme → CSS
 │  │  ├─ src/glass     Liquid Glass displacement and specular maps
-│  │  ├─ src/dom       ripple, tilt, focus trap (stacked), scroll lock (ref-counted)
+│  │  ├─ src/dom       ripple, tilt, focus trap (stacked), scroll lock (ref-counted), position, gestures, virtual lists
+│  │  ├─ src/date      PlainDate, calendar grid, typed-date parsing, date-grid keys, time + clock dial maths
+│  │  ├─ src/data      table sort / filter / paginate, pagination item lists
+│  │  ├─ src/forms     validation rules, async validation, error-timing policy
+│  │  ├─ src/files     accept matching, file validation, byte formatting
 │  │  ├─ src/styles    tokens.css (generated), base, motion, interaction (cascade layers)
 │  │  └─ scripts/      generate-tokens-css.ts
 │  └─ vue/             @wavekit/vue: thin Vue 3 adapter
 │     ├─ src/components   W* components (SFC + types.ts + *.stories.ts); CSS lives in core
 │     ├─ src/composables  useMediaQuery, useReducedMotion, useColorMode, useWindowSizeClass,
-│     │                   usePointerModality, useSpring, useRipple, useTilt
+│     │                   usePointerModality, useSpring, useRipple, useTilt, useVirtualList, useForm …
 │     ├─ src/directives   v-ripple
 │     ├─ src/context.ts   WaveKitConfig + injection key
 │     ├─ src/plugin.ts    createWaveKit()
@@ -34,6 +38,7 @@ waveKit/
 | DOM behaviours (ripple, tilt, focus trap, scroll lock) | ✅ `attachX(el, opts) → detach()` | Calls on mount, detaches on unmount |
 | Component CSS | `core/styles/components/<name>.css` (global, layered, `wk-` BEM classes), dependency-ordered in `index.css`; SFCs contain no `<style>` (enforced by `test/styles-structure.test.ts`) | **Done in v0.3**: React and Angular will ship identical CSS |
 | Motion engine | `core/motion` (controller, bindings, stagger, FLIP, shared layout, scroll, text, number) + `core/dom/interaction.ts` | Adapters only wrap `createMotionBinding`; see [Motion engine & effects](./motion-engine-and-effects.md) |
+| Data and forms logic | `core/date`, `core/data`, `core/forms`, `core/files`: parsing, calendar grid, keyboard targets, sorting, validation and error timing, all pure functions | Adapters wire events and state; see [Data and forms](./data-and-forms.md) |
 | State and ARIA wiring | – | Framework-idiomatic (Vue: `defineModel`, React: hooks, Angular: signals) |
 
 Because components use **global BEM classes** (`wk-button`, `wk-button--tonal`) and **CSS variables** rather than scoped styles, the visual layer is already framework-neutral.

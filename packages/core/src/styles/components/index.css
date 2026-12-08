@@ -45,3 +45,12 @@
 @import './text-reveal.css';
 @import './tooltip.css';
 @import './transition.css';
+@import './skeleton.css';
+@import './pagination.css';
+@import './stepper.css';
+@import './calendar.css';
+@import './date-picker.css';
+@import './time-picker.css';
+@import './form.css';
+@import './file-upload.css';
+@import './data-table.css';

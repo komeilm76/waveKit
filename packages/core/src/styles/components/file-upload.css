@@ -1,0 +1,93 @@
+/* WFileUpload — framework-neutral styles (BEM `.wk-file-upload`); used by every adapter. */
+@layer wavekit.components {
+  .wk-file-upload { display: flex; flex-direction: column; gap: 12px; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
+  .wk-file-upload--disabled { opacity: 0.38; pointer-events: none; }
+  .wk-file-upload__zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 28px 20px;
+    border: 2px dashed var(--wk-color-outline);
+    border-radius: var(--wk-radius-xl);
+    background-color: var(--wk-color-surface-container-low);
+    text-align: center;
+    transition:
+      border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-file-upload__zone--over { border-color: var(--wk-color-primary); border-style: solid; background-color: var(--wk-color-primary-container); scale: 1.015; }
+  .wk-file-upload__icon { inline-size: 40px; block-size: 40px; color: var(--wk-color-primary); transition: translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-file-upload__zone--over .wk-file-upload__icon { translate: 0 -4px; }
+  .wk-file-upload__title { margin: 0; font: var(--wk-type-title-md-weight) var(--wk-type-title-md-size) / 1.3 var(--wk-font-sans); }
+  .wk-file-upload__hint { margin: 0; color: var(--wk-color-on-surface-variant); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1.4 var(--wk-font-sans); }
+  .wk-file-upload__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 8px; }
+  .wk-file-upload__button {
+    min-block-size: 40px;
+    padding-inline: 20px;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-primary);
+    color: var(--wk-color-on-primary);
+    font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
+    cursor: pointer;
+    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-file-upload__button--tonal { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
+  .wk-file-upload__button:active { scale: 0.96; }
+  .wk-file-upload__button:focus-visible, .wk-file-upload__remove:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-file-upload__messages:empty { display: none; }
+  .wk-file-upload__message { margin: 0; color: var(--wk-color-error); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1.5 var(--wk-font-sans); }
+  .wk-file-upload__list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .wk-file-upload__item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 8px 8px 8px;
+    border-radius: var(--wk-radius-lg);
+    background-color: var(--wk-color-surface-container);
+  }
+  .wk-file-upload__item--error { box-shadow: inset 0 0 0 1px var(--wk-color-error); }
+  .wk-file-upload__item--error .wk-file-upload__size { color: var(--wk-color-error); }
+  .wk-file-upload__thumb { flex: none; inline-size: 48px; block-size: 48px; border-radius: var(--wk-radius-sm); object-fit: cover; }
+  .wk-file-upload__thumb--ext {
+    display: grid;
+    place-items: center;
+    background-color: var(--wk-color-tertiary-container);
+    color: var(--wk-color-on-tertiary-container);
+    font: var(--wk-type-label-sm-weight) var(--wk-type-label-sm-size) / 1 var(--wk-font-sans);
+  }
+  .wk-file-upload__meta { display: flex; flex: 1; flex-direction: column; gap: 2px; min-inline-size: 0; }
+  .wk-file-upload__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / 1.4 var(--wk-font-sans); }
+  .wk-file-upload__size { color: var(--wk-color-on-surface-variant); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1.4 var(--wk-font-sans); }
+  .wk-file-upload__progress { margin-block-start: 4px; }
+  .wk-file-upload__remove {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--wk-color-on-surface-variant);
+    cursor: pointer;
+  }
+  .wk-file-upload__remove svg { inline-size: 20px; block-size: 20px; }
+  @media (hover: hover) {
+    .wk-file-upload__remove:hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
+  }
+  .wk-file-upload-item-enter-active, .wk-file-upload-item-move {
+    transition:
+      transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  .wk-file-upload-item-leave-active { position: absolute; transition: opacity var(--wk-duration-short3) var(--wk-ease-standard-accelerate); }
+  .wk-file-upload-item-enter-from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+  .wk-file-upload-item-leave-to { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-file-upload__zone--over, .wk-file-upload__button:active { scale: 1; }
+    .wk-file-upload-item-enter-from { transform: none; }
+  }
+}

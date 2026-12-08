@@ -1,0 +1,121 @@
+/* WDataTable — framework-neutral styles (BEM `.wk-data-table`); used by every adapter. */
+@layer wavekit.components {
+  .wk-data-table { --_row: 52px; --_pad: 16px; display: flex; flex-direction: column; gap: 12px; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
+  .wk-data-table--compact { --_row: 40px; --_pad: 12px; }
+  .wk-data-table__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  .wk-data-table__search { flex: 1 1 240px; max-inline-size: 360px; }
+  .wk-data-table__scroll {
+    overflow: auto;
+    border: 1px solid var(--wk-color-outline-variant);
+    border-radius: var(--wk-radius-lg);
+    background-color: var(--wk-color-surface);
+    overscroll-behavior: contain;
+  }
+  .wk-data-table__scroll:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-data-table__table { inline-size: 100%; border-collapse: separate; border-spacing: 0; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / var(--wk-type-body-md-line-height) var(--wk-font-sans); }
+  .wk-data-table__caption { caption-side: top; padding: 0 0 8px; text-align: start; font: var(--wk-type-title-md-weight) var(--wk-type-title-md-size) / 1.3 var(--wk-font-sans); }
+  .wk-data-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    block-size: 56px;
+    padding: 0 var(--_pad);
+    border-block-end: 1px solid var(--wk-color-outline-variant);
+    background-color: var(--wk-color-surface-container-low);
+    color: var(--wk-color-on-surface-variant);
+    font: var(--wk-type-title-sm-weight) var(--wk-type-title-sm-size) / 1.2 var(--wk-font-sans);
+    text-align: start;
+    white-space: nowrap;
+  }
+  .wk-data-table td { block-size: var(--_row); padding: 0 var(--_pad); border-block-end: 1px solid var(--wk-color-outline-variant); }
+  .wk-data-table tbody tr:last-child td { border-block-end: 0; }
+  .wk-data-table__cell--end { text-align: end; font-variant-numeric: tabular-nums; }
+  .wk-data-table__cell--center { text-align: center; }
+  .wk-data-table__th.wk-data-table__cell--end .wk-data-table__sort { flex-direction: row-reverse; }
+  .wk-data-table__select { inline-size: 56px; padding-inline: 4px !important; text-align: center; }
+  .wk-data-table__row { transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) {
+    .wk-data-table__row:hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
+    .wk-data-table__sort:hover { color: var(--wk-color-on-surface); }
+    .wk-data-table__sort:hover .wk-data-table__arrow { opacity: 0.5; }
+  }
+  .wk-data-table__row--selected { background-color: color-mix(in oklch, var(--wk-color-primary) 10%, transparent); }
+  .wk-data-table__spacer td { padding: 0; border: 0; }
+  .wk-data-table__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-block-size: 40px;
+    margin-inline: -8px;
+    padding-inline: 8px;
+    border: 0;
+    border-radius: var(--wk-radius-sm);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .wk-data-table__sort:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-data-table__th--sorted { color: var(--wk-color-on-surface) !important; }
+  .wk-data-table__arrow {
+    inline-size: 18px;
+    block-size: 18px;
+    opacity: 0;
+    transition:
+      rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-data-table__th--sorted .wk-data-table__arrow { opacity: 1; }
+  .wk-data-table__arrow--desc { rotate: 180deg; }
+  .wk-data-table__sort-index {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 16px;
+    block-size: 16px;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-secondary-container);
+    color: var(--wk-color-on-secondary-container);
+    font: var(--wk-type-label-sm-weight) var(--wk-type-label-sm-size) / 1 var(--wk-font-sans);
+  }
+  .wk-data-table__empty { block-size: 120px; text-align: center; color: var(--wk-color-on-surface-variant); }
+  .wk-data-table__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px; }
+  .wk-data-table__range { color: var(--wk-color-on-surface-variant); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1 var(--wk-font-sans); font-variant-numeric: tabular-nums; }
+  /* cards (phones) */
+  .wk-data-table__card-sort { display: flex; align-items: center; gap: 8px; color: var(--wk-color-on-surface-variant); }
+  .wk-data-table__card-sort select {
+    flex: 1;
+    min-block-size: 48px;
+    padding-inline: 12px;
+    border: 1px solid var(--wk-color-outline);
+    border-radius: var(--wk-radius-sm);
+    background-color: var(--wk-color-surface);
+    color: var(--wk-color-on-surface);
+    font: inherit;
+  }
+  .wk-data-table__card-dir {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--wk-color-secondary-container);
+    color: var(--wk-color-on-secondary-container);
+    cursor: pointer;
+  }
+  .wk-data-table__card-dir svg { inline-size: 22px; block-size: 22px; transition: rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-data-table__cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .wk-data-table__card {
+    padding: 12px 16px;
+    border-radius: var(--wk-radius-lg);
+    background-color: var(--wk-color-surface-container-low);
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-data-table__card--selected { background-color: var(--wk-color-secondary-container); }
+  .wk-data-table__card-head { display: flex; align-items: center; gap: 4px; min-block-size: 40px; }
+  .wk-data-table__card-title { font: var(--wk-type-title-md-weight) var(--wk-type-title-md-size) / 1.3 var(--wk-font-sans); }
+  .wk-data-table__card-fields { display: grid; grid-template-columns: minmax(96px, auto) 1fr; gap: 4px 16px; margin: 4px 0 0; }
+  .wk-data-table__card-fields dt { color: var(--wk-color-on-surface-variant); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1.6 var(--wk-font-sans); }
+  .wk-data-table__card-fields dd { margin: 0; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / 1.5 var(--wk-font-sans); overflow-wrap: anywhere; }
+  .wk-data-table__cards .wk-data-table__empty { display: grid; place-items: center; }
+}

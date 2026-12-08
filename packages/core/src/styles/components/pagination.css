@@ -1,0 +1,43 @@
+/* WPagination — framework-neutral styles (BEM `.wk-pagination`); used by every adapter. */
+@layer wavekit.components {
+  .wk-pagination__list { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .wk-pagination__button {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 40px;
+    block-size: 40px;
+    padding-inline: 8px;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background: transparent;
+    color: var(--wk-color-on-surface-variant);
+    font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition:
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  /* 48 px hit area without 48 px visuals */
+  .wk-pagination__button::before { content: ''; position: absolute; inset: -4px; }
+  .wk-pagination__button svg { inline-size: 24px; block-size: 24px; }
+  .wk-pagination__arrow:dir(rtl) svg { transform: scaleX(-1); }
+  @media (hover: hover) {
+    .wk-pagination__button:not(:disabled):hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
+  }
+  .wk-pagination__button:not(:disabled):active { scale: 0.92; }
+  .wk-pagination__button:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-pagination__button--current {
+    background-color: var(--wk-color-secondary-container);
+    color: var(--wk-color-on-secondary-container);
+    border-radius: var(--wk-radius-md);
+  }
+  .wk-pagination__button:disabled { opacity: 0.38; cursor: default; }
+  .wk-pagination__ellipsis { display: inline-grid; place-items: center; min-inline-size: 32px; color: var(--wk-color-on-surface-variant); }
+  .wk-pagination--compact .wk-pagination__button { min-inline-size: 48px; block-size: 48px; }
+  .wk-pagination__status { padding-inline: 12px; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / 1.4 var(--wk-font-sans); color: var(--wk-color-on-surface); font-variant-numeric: tabular-nums; }
+  @media (prefers-reduced-motion: reduce) { .wk-pagination__button:not(:disabled):active { scale: 1; } }
+}

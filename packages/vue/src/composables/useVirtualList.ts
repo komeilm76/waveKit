@@ -7,8 +7,10 @@ export interface UseVirtualListOptions {
   count: MaybeRefOrGetter<number>
   /** The list element (rows are its children); its scroll parent is found automatically. */
   list: Readonly<Ref<HTMLElement | null>>
-  /** Row height in px; re-measured from the first rendered `[role="option"]`. */
+  /** Row height in px; re-measured from the first rendered row matching `itemSelector`. */
   itemSize?: number
+  /** Selector of a rendered row (default `[role="option"]`; tables use their row class). */
+  itemSelector?: string
   overscan?: number
 }
 
@@ -37,7 +39,7 @@ export function useVirtualList(options: UseVirtualListOptions) {
   const viewport = () => scroller?.clientHeight || 320
 
   function measure() {
-    const row = options.list.value?.querySelector<HTMLElement>('[role="option"]')
+    const row = options.list.value?.querySelector<HTMLElement>(options.itemSelector ?? '[role="option"]')
     if (row && row.offsetHeight > 0) itemSize.value = row.offsetHeight
   }
 

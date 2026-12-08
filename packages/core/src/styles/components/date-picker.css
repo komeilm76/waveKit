@@ -1,0 +1,41 @@
+/* WDatePicker / WTimePicker — framework-neutral styles; used by every adapter. */
+@layer wavekit.components {
+  .wk-date-picker, .wk-time-picker { display: inline-block; min-inline-size: 220px; }
+  :is(.wk-date-picker, .wk-time-picker) .wk-field { inline-size: 100%; }
+  .wk-date-picker__toggle {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    margin-inline-end: -8px;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--wk-color-on-surface-variant);
+    cursor: pointer;
+  }
+  .wk-date-picker__toggle::before { content: ''; position: absolute; inline-size: 48px; block-size: 48px; }
+  .wk-date-picker__toggle svg { inline-size: 24px; block-size: 24px; }
+  .wk-date-picker__toggle:disabled { opacity: 0.38; cursor: default; }
+  .wk-date-picker__toggle:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  @media (hover: hover) {
+    .wk-date-picker__toggle:not(:disabled):hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
+  }
+  .wk-date-picker__popover { padding: 0; border-radius: var(--wk-radius-xl); background-color: var(--wk-color-surface-container-high); }
+  .wk-date-picker__sheet-calendar { margin-inline: auto; }
+  .wk-date-picker__action {
+    min-inline-size: 64px;
+    block-size: 40px;
+    padding-inline: 12px;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background: transparent;
+    color: var(--wk-color-primary);
+    font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
+    cursor: pointer;
+  }
+  .wk-date-picker__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  @media (hover: hover) {
+    .wk-date-picker__action:hover { background-color: color-mix(in oklch, var(--wk-color-primary) calc(var(--wk-state-hover) * 100%), transparent); }
+  }
+}

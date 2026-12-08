@@ -1,0 +1,27 @@
+/* WSkeleton — framework-neutral styles (BEM `.wk-skeleton`); used by every adapter. */
+@layer wavekit.components {
+  .wk-skeleton-lines { display: flex; flex-direction: column; gap: 0.5em; }
+  .wk-skeleton {
+    --_base: color-mix(in oklch, var(--wk-color-on-surface) 9%, transparent);
+    --_shine: color-mix(in oklch, var(--wk-color-on-surface) 4%, transparent);
+    display: block;
+    background-color: var(--_base);
+    border-radius: var(--wk-radius-xs);
+  }
+  .wk-skeleton--text { inline-size: 100%; block-size: 0.9em; margin-block: 0.2em; border-radius: var(--wk-radius-full); }
+  .wk-skeleton--rect { inline-size: 100%; block-size: 120px; }
+  .wk-skeleton--rounded { inline-size: 100%; block-size: 120px; border-radius: var(--wk-radius-lg); }
+  .wk-skeleton--circle { inline-size: 40px; block-size: 40px; border-radius: 50%; flex: none; }
+  .wk-skeleton--wave {
+    background-image: linear-gradient(90deg, transparent 0, var(--_shine) 40%, var(--_shine) 60%, transparent 100%);
+    background-size: 200% 100%;
+    background-repeat: no-repeat;
+    animation: wk-skeleton-wave 1.6s var(--wk-ease-standard) infinite;
+  }
+  .wk-skeleton--wave:dir(rtl) { animation-direction: reverse; }
+  .wk-skeleton--pulse { animation: wk-skeleton-pulse 1.8s var(--wk-ease-standard) infinite; }
+  @keyframes wk-skeleton-wave { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+  @keyframes wk-skeleton-pulse { 50% { opacity: 0.5; } }
+  @media (prefers-reduced-motion: reduce) { .wk-skeleton { animation: none !important; background-image: none; } }
+  [data-wk-reduced-motion='true'] .wk-skeleton { animation: none !important; background-image: none; }
+}

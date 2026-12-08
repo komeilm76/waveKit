@@ -6,9 +6,10 @@
 - 👆 **Every input is first-class**: drag-to-toggle switches, swipeable tabs, long-press tooltips, flick-to-dismiss bottom sheets, 48 px targets, hover only where hover exists.
 - 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback, plus glass toolbar, switch, slider and magnifier.
 - ✨ **Motion engine**: declarative `WMotion` / `v-motion` poses, interruptible springs that keep their velocity, exits and grid staggers, card → dialog shared elements, scroll-scrubbed reveals, number flow and screen-reader-safe text reveal. All of it in a few kB with no dependency.
+- 📋 **Data and forms that respect people**: dates you can type *or* pick (locale order, popover on desktop, sheet on phones), tables that turn into cards on phones, natural multi-sort, error messages that wait for blur but clear on the fixing keystroke, uploads with drop, paste and camera.
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (510 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (627 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |
@@ -45,7 +46,7 @@ const wifi = ref(true)
 </template>
 ```
 
-## Components (48)
+## Components (57)
 - **Foundations:** `WThemeProvider` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
 - **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup`
 - **Inputs:** `WSwitch` · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSlider`
@@ -54,8 +55,9 @@ const wifi = ref(true)
 - **Display & feedback:** `WList` / `WListItem` (swipe actions) · `WCard` (3D tilt) · `WBadge` · `WAvatar` · `WProgress` (M3 wavy) · `WSpinner`
 - **Motion:** `WMotion` (poses, gestures, in-view, `layout`, `layoutId`) · `WPresence` (exits, stagger, move FLIP) · `WNumberFlow` · `WTextReveal` · `WStackCards` · `WScrollProgress`
 - **Glass:** `WGlassToolbar` · `WGlassSwitch` · `WGlassSlider` · `WGlassMagnifier`
+- **Data & forms:** `WDataTable` (multi-sort, search, selection, virtual rows, cards on phones) · `WPagination` · `WCalendar` (range) · `WDatePicker` · `WTimePicker` (clock dial) · `WForm` (+ `useForm` / `useField`) · `WFileUpload` · `WStepper` · `WSkeleton`
 
-Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt` · `useFloating` · `useThemeScope` · `useSnackbar` · `useVirtualList` · `useScrollBehavior` · `useInView` · `useScrollProgress`. Directives: `v-ripple` · `v-motion` · `v-reveal`.
+Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWindowSizeClass` · `usePointerModality` · `useSpring` · `useRipple` · `useTilt` · `useFloating` · `useThemeScope` · `useSnackbar` · `useVirtualList` · `useScrollBehavior` · `useInView` · `useScrollProgress` · `useForm` · `useField`. Directives: `v-ripple` · `v-motion` · `v-reveal`.
 
 ## Development
 ```bash
@@ -68,7 +70,7 @@ npm run tokens -w @wavekit/core   # regenerate tokens.css from TS
 ```
 
 ## Documentation
-- 📚 [Knowledge base](docs/Knowledge/README.md): research on MUI, Ant Design, Vuetify, ui-layouts, Material 3, Liquid Glass, Animate.css, Motion, GSAP and Anime.js, plus UX principles, the motion system, multi-device input, tokens and architecture.
+- 📚 [Knowledge base](docs/Knowledge/README.md): research on MUI, Ant Design, Vuetify, ui-layouts, Material 3, Liquid Glass, Animate.css, Motion, GSAP and Anime.js, plus UX principles, the motion system, data and forms, multi-device input, tokens and architecture.
 - 🗺️ [Roadmap](docs/ROADMAP.md)
 
 ## License

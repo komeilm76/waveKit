@@ -1,0 +1,83 @@
+/* WTimePicker / WClockDial — framework-neutral styles; used by every adapter. */
+@layer wavekit.components {
+  .wk-time-panel { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 20px 20px 12px; }
+  .wk-time-panel__display { display: flex; align-items: center; gap: 6px; }
+  .wk-time-panel__segment {
+    inline-size: 96px;
+    block-size: 72px;
+    border: 0;
+    border-radius: var(--wk-radius-sm);
+    background-color: var(--wk-color-surface-container-highest);
+    color: var(--wk-color-on-surface);
+    font: 400 48px/1 var(--wk-font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    caret-color: var(--wk-color-primary);
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-time-panel__segment--active { background-color: var(--wk-color-primary-container); color: var(--wk-color-on-primary-container); }
+  .wk-time-panel__segment:focus-visible { outline: 2px solid var(--wk-color-primary); }
+  .wk-time-panel__colon { font: 400 48px/1 var(--wk-font-sans); color: var(--wk-color-on-surface); }
+  .wk-time-panel__period {
+    display: flex;
+    flex-direction: column;
+    margin-inline-start: 6px;
+    border: 1px solid var(--wk-color-outline);
+    border-radius: var(--wk-radius-sm);
+    overflow: hidden;
+  }
+  .wk-time-panel__period button {
+    inline-size: 52px;
+    block-size: 36px;
+    border: 0;
+    background: transparent;
+    color: var(--wk-color-on-surface-variant);
+    font: var(--wk-type-title-sm-weight) var(--wk-type-title-sm-size) / 1 var(--wk-font-sans);
+    cursor: pointer;
+  }
+  .wk-time-panel__period button + button { border-block-start: 1px solid var(--wk-color-outline); }
+  .wk-time-panel__period button[aria-pressed='true'] { background-color: var(--wk-color-tertiary-container); color: var(--wk-color-on-tertiary-container); }
+  .wk-time-panel__period button:focus-visible { outline: 2px solid var(--wk-color-primary); outline-offset: -2px; }
+  .wk-time-panel__actions { display: flex; justify-content: flex-end; gap: 8px; align-self: stretch; }
+  .wk-clock-dial {
+    position: relative;
+    flex: none;
+    border-radius: 50%;
+    background-color: var(--wk-color-surface-container-highest);
+    touch-action: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wk-clock-dial__center { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; inline-size: 8px; block-size: 8px; margin: -4px; border-radius: 50%; background-color: var(--wk-color-primary); }
+  .wk-clock-dial__hand {
+    position: absolute;
+    inset-block-end: 50%;
+    left: calc(50% - 1px);
+    inline-size: 2px;
+    background-color: var(--wk-color-primary);
+    transform-origin: 50% 100%;
+    transition:
+      rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-clock-dial--dragging .wk-clock-dial__hand { transition: none; }
+  /* the knob at the end of the hand sits under the selected number */
+  .wk-clock-dial__hand::after { content: ''; position: absolute; inset-block-start: -23px; left: -23px; inline-size: 48px; block-size: 48px; border-radius: 50%; background-color: var(--wk-color-primary); }
+  .wk-clock-dial__number {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inline-size: 48px;
+    block-size: 48px;
+    margin: -24px 0 0 -24px;
+    border-radius: 50%;
+    color: var(--wk-color-on-surface);
+    font: var(--wk-type-body-lg-weight) var(--wk-type-body-lg-size) / 1 var(--wk-font-sans);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    transition: color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-clock-dial__number--inner { font-size: var(--wk-type-body-sm-size); color: var(--wk-color-on-surface-variant); }
+  .wk-clock-dial__number--selected { color: var(--wk-color-on-primary); }
+  @media (prefers-reduced-motion: reduce) { .wk-clock-dial__hand { transition: none; } }
+}

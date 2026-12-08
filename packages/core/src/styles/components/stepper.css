@@ -1,0 +1,99 @@
+/* WStepper — framework-neutral styles (BEM `.wk-stepper`); used by every adapter. */
+@layer wavekit.components {
+  .wk-stepper { --_icon: 28px; color: var(--wk-color-on-surface); }
+  .wk-stepper__steps { display: flex; margin: 0; padding: 0; list-style: none; }
+  .wk-stepper--horizontal .wk-stepper__steps { align-items: flex-start; gap: 8px; }
+  .wk-stepper--horizontal .wk-stepper__step { display: flex; flex: 1 1 0; align-items: center; gap: 8px; min-inline-size: 0; }
+  .wk-stepper--horizontal .wk-stepper__step:last-child { flex: 0 0 auto; }
+  .wk-stepper--vertical .wk-stepper__steps { flex-direction: column; }
+  .wk-stepper__header {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    min-block-size: 48px;
+    padding: 10px 8px;
+    border: 0;
+    border-radius: var(--wk-radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+  }
+  button.wk-stepper__header { cursor: pointer; transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) {
+    button.wk-stepper__header:hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
+  }
+  .wk-stepper__header:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-stepper__icon {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+    border-radius: 50%;
+    background-color: var(--wk-color-surface-container-highest);
+    color: var(--wk-color-on-surface-variant);
+    font: var(--wk-type-label-md-weight) var(--wk-type-label-md-size) / 1 var(--wk-font-sans);
+    transition:
+      background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-stepper__icon svg { inline-size: 18px; block-size: 18px; }
+  .wk-stepper__step--current .wk-stepper__icon, .wk-stepper__step--done .wk-stepper__icon { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); }
+  .wk-stepper__step--current .wk-stepper__icon { scale: 1.08; box-shadow: 0 0 0 4px color-mix(in oklch, var(--wk-color-primary) 18%, transparent); }
+  .wk-stepper__step--error .wk-stepper__icon { background-color: var(--wk-color-error); color: var(--wk-color-on-error); }
+  .wk-stepper__step--disabled { opacity: 0.38; }
+  .wk-stepper__text { display: flex; flex-direction: column; gap: 2px; min-inline-size: 0; padding-block-start: 3px; }
+  .wk-stepper__title { font: var(--wk-type-title-sm-weight) var(--wk-type-title-sm-size) / var(--wk-type-title-sm-line-height) var(--wk-font-sans); }
+  .wk-stepper__step:not(.wk-stepper__step--current) .wk-stepper__title { color: var(--wk-color-on-surface-variant); }
+  .wk-stepper__description { font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / var(--wk-type-body-sm-line-height) var(--wk-font-sans); color: var(--wk-color-on-surface-variant); }
+  .wk-stepper__description--error { color: var(--wk-color-error); }
+  .wk-stepper__connector {
+    flex: 1 1 auto;
+    min-inline-size: 16px;
+    block-size: 2px;
+    border-radius: 1px;
+    background: linear-gradient(to right, var(--wk-color-primary) 50%, var(--wk-color-outline-variant) 50%) right / 200% 100% no-repeat;
+    transition: background-position var(--wk-spring-slow-effects-duration) var(--wk-ease-emphasized);
+  }
+  .wk-stepper__connector:dir(rtl) { background-image: linear-gradient(to left, var(--wk-color-primary) 50%, var(--wk-color-outline-variant) 50%); background-position: left; }
+  .wk-stepper__step--done .wk-stepper__connector { background-position: left; }
+  .wk-stepper__step--done .wk-stepper__connector:dir(rtl) { background-position: right; }
+  /* vertical: a rail on the start side connects the icons */
+  .wk-stepper__vertical-body {
+    margin-inline-start: calc(8px + var(--_icon) / 2 - 1px);
+    padding-inline-start: calc(12px + var(--_icon) / 2);
+    border-inline-start: 2px solid var(--wk-color-outline-variant);
+    min-block-size: 12px;
+  }
+  .wk-stepper__step--done .wk-stepper__vertical-body { border-inline-start-color: var(--wk-color-primary); }
+  .wk-stepper__step:last-child .wk-stepper__vertical-body { border-inline-start-color: transparent; }
+  .wk-stepper__panel { outline: none; }
+  .wk-stepper--horizontal .wk-stepper__stage { padding-block: 24px 0; overflow: hidden; }
+  .wk-stepper--vertical .wk-stepper__panel { padding-block: 4px 16px; }
+  /* horizontal: slide in the direction of travel */
+  .wk-stepper-forward-enter-active, .wk-stepper-back-enter-active {
+    transition:
+      transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  .wk-stepper-forward-leave-active, .wk-stepper-back-leave-active { transition: opacity var(--wk-duration-short3) var(--wk-ease-standard-accelerate), transform var(--wk-duration-short3) var(--wk-ease-standard-accelerate); }
+  .wk-stepper-forward-enter-from, .wk-stepper-back-leave-to { opacity: 0; transform: translateX(32px); }
+  .wk-stepper-forward-leave-to, .wk-stepper-back-enter-from { opacity: 0; transform: translateX(-32px); }
+  .wk-stepper-forward-enter-from:dir(rtl), .wk-stepper-back-leave-to:dir(rtl) { transform: translateX(-32px); }
+  .wk-stepper-forward-leave-to:dir(rtl), .wk-stepper-back-enter-from:dir(rtl) { transform: translateX(32px); }
+  /* vertical: expand */
+  .wk-stepper-expand-enter-active, .wk-stepper-expand-leave-active {
+    display: grid;
+    transition:
+      grid-template-rows var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+    overflow: hidden;
+  }
+  .wk-stepper-expand-enter-from, .wk-stepper-expand-leave-to { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-stepper-forward-enter-from, .wk-stepper-back-leave-to, .wk-stepper-forward-leave-to, .wk-stepper-back-enter-from { transform: none !important; }
+    .wk-stepper__step--current .wk-stepper__icon { scale: 1; }
+  }
+}

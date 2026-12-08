@@ -36,8 +36,12 @@
 
 **Follow-ups:** View Transitions for route-level changes in a router integration; drag-to-reorder built on `layout`; a `WMotion` timeline/sequence API (GSAP-style `at` labels); a canvas-free magnifying zoom for the loupe; visual regression tests in a real browser (Playwright) for refraction and scroll timelines.
 
-## v0.4: Data and forms
+## v0.4: Data and forms ✅
 DatePicker / TimePicker (touch-friendly), DataTable (sort, filter, virtual scroll, responsive card mode), Form validation helpers, File upload (drag and drop plus camera on mobile), Stepper, Pagination, Skeleton.
+
+**Delivered:** framework-neutral core modules: `date` (time-zone-free `PlainDate`, 6-row locale-aware month grid, typed-date parsing in locale order with ISO and Persian/Arabic digits, WAI-ARIA date-grid keys with RTL and min/max, time parsing and clock-dial maths), `data` (stable natural multi-sort with empties last, accent-insensitive filtering, constant-width pagination), `forms` (rules, race-safe async validation, the "reward early, punish late" error-timing policy, grapheme-correct lengths) and `files` (`accept` matching, validation, decimal sizes). Vue: `WCalendar` (single and range, swipe, year view), `WDatePicker` and `WTimePicker` (typed input plus popover/sheet; spinbuttons and clock dial with a 24 h inner ring), `WDataTable` (multi-sort, search, tri-state and range selection, pagination, virtual rows with `aria-rowcount`, skeleton loading, server mode, card mode on phones), `WPagination`, `WStepper`, `WSkeleton`, `WForm` with `useForm`/`useField` (first-invalid focus, linked error summary) and `WFileUpload` (drop, paste, camera, per-file rejections, progress). See [Data and forms](./Knowledge/data-and-forms.md).
+
+**Follow-ups:** column resizing, reordering and pinning; expandable and grouped rows; inline cell editing; variable-height virtual rows in tables; a date-range picker field with presets ("Last 7 days"); a time-zone-aware `ZonedDateTime` for scheduling; non-Gregorian calendar grids (Persian, Hijri) beyond localised digits and names; resumable chunked upload helpers; raise coverage of WList, WSwitch, WTransition, WGlass, WSelect and `v-reveal` to the 80% component gate.
 
 ## v0.5: Ecosystem
 Theme editor and presets, Figma variables export generated from TS tokens, `llms.txt` and an MCP server, a CLI (`npx wavekit add`), Nuxt module, playground.

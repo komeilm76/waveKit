@@ -87,6 +87,19 @@ Each entry gives the **symptom**, the **cause** and the **fix**, so nobody loses
 - **Moving SFC `<style>` into separate files changes cascade order** inside a layer. Keep the index dependency-ordered (a component after the components it renders) and guard it with a test.
 - **Expected values in geometry tests:** derive them on paper from the formula. Two of my first expectations were wrong (FLIP origin is top-left; transforms are composed translate → rotate → scale), not the code.
 
+## v0.4 lessons (data and forms)
+
+- **Count user-visible length in graphemes**, not `.length` (UTF-16 units) or `[...s].length` (code points). A family emoji is 8 units, 5 code points and 1 grapheme. Use `graphemes()` (`Intl.Segmenter`).
+- **`structuredClone` throws `DataCloneError` on Vue reactive proxies.** Deep-`toRaw` plain objects and arrays first (`unwrap` in `useForm.ts`); Files and Dates clone fine once unwrapped.
+- **A `defineModel` ref is stale right after you write it** when the parent controls the value: the local updates only when the new prop arrives on the next render. Compute the new value into a local, assign it, and use the local for any follow-up logic (announcements, emits).
+- **Re-labelled buttons keep focus.** When pagination re-renders numbers in place, focus stays on the same DOM node even though its meaning changed. Move focus explicitly to the semantic target (`[aria-current="page"]`) after `nextTick`.
+- **`<Transition mode="out-in">` mounts the new child later.** Focusing "the new panel" on `nextTick` focuses the old one. Mark focus as pending and complete it in the transition's `@enter` hook, with a `nextTick` attempt as fallback (test-utils stubs transitions).
+- **Modifier keys aren't in `update:modelValue`.** For Shift-range selection, record `shiftKey` on the checkbox's `pointerdown`/`keydown` and read it in the update handler.
+- **Generic SFCs (`<script setup generic="T">`) don't satisfy Storybook's `Meta<typeof C>`.** In the story file, cast once: `const C = Table as unknown as DefineComponent<any>` and use `satisfies Meta`.
+- **`usePointerModality()` starts as `'mouse'`**, so it can't tell a phone from a desktop before any input. To detect a touch device (e.g. to offer the camera), use `matchMedia('(any-pointer: coarse)')` and also treat recent touch input as a touch device.
+- **The default test viewport is "compact"** (the `matchMedia` stub returns false for all `min-width` queries). Responsive components then render their phone variant. Call `setViewport(1280)` in `beforeEach` for desktop tests.
+- **Async validation in tests:** a rule that resolves after a `setTimeout(5)` is not done after one `nextTick`. Wait real time (`setTimeout(20)`) before asserting.
+
 ## Storybook 11
 - `--no-open` was **removed** (opening a browser is now opt-in with `--open`).
 - Builder docgen is **deprecated**; the docgen server (`features.docgenServer`) is the default when TypeScript is available. Don't configure `docgen`.
