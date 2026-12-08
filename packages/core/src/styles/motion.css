@@ -21,6 +21,8 @@
   --wk-animate-rotate: 12deg;
   --wk-animate-blur: 8px;
   --wk-stagger: 40ms;
+  /** distance a `.wk-scroll-parallax` element travels each way while crossing the viewport */
+  --wk-parallax: 64px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -154,4 +156,36 @@
   [data-wk-reduced-motion='true'] .wk-animate:is(.wk-animate--pulse, .wk-animate--heartbeat, .wk-animate--shake-x, .wk-animate--shake-y, .wk-animate--head-shake, .wk-animate--wobble, .wk-animate--jello, .wk-animate--rubber-band, .wk-animate--tada, .wk-animate--bounce, .wk-animate--flash) {
     animation: none;
   }
+}
+
+/* ───────────────────────── Scroll-driven (v-reveal / utilities) ───────────────────────── */
+/* Time-based fallback: hidden until in view, then the same keyframe plays once. */
+.wk-reveal:not(.wk-reveal--in) { opacity: 0; }
+.wk-reveal--in {
+  animation: var(--wk-reveal-name, wk-fade-in-up) var(--wk-duration-long2) var(--wk-ease-emphasized-decelerate) both;
+}
+@supports (animation-timeline: view()) {
+  /* Scrubbed by scroll position, on the compositor. */
+  .wk-scroll-reveal {
+    animation: var(--wk-reveal-name, wk-fade-in-up) linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 30%;
+  }
+  .wk-scroll-parallax {
+    animation: wk-scroll-parallax linear both;
+    animation-timeline: view();
+  }
+  .wk-scroll-shrink {
+    animation: wk-scroll-shrink linear both;
+    animation-timeline: view();
+    animation-range: exit 0% exit 100%;
+  }
+}
+@keyframes wk-scroll-parallax {
+  from { transform: translate3d(0, var(--wk-parallax), 0); }
+  to { transform: translate3d(0, calc(var(--wk-parallax) * -1), 0); }
+}
+@keyframes wk-scroll-shrink { to { opacity: 0.4; transform: scale(var(--wk-animate-scale)); } }
+@media (prefers-reduced-motion: reduce) {
+  .wk-scroll-parallax { animation: none; }
 }
