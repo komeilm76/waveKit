@@ -11,7 +11,7 @@
  *   scrolling stays native (`touch-action: pan-y`).
  * - Direction-aware panel transitions (content slides in from the side you navigated to).
  */
-import { computed, nextTick, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, useId, useSlots, watch } from 'vue'
 import type { TabItem } from './types.ts'
 
 defineOptions({ name: 'WTabs' })
@@ -50,6 +50,9 @@ if (model.value === undefined && enabled.value[0]) model.value = enabled.value[0
 
 const tabId = (i: number) => `wk-tab-${uid}-${i}`
 const panelId = `wk-tabpanel-${uid}`
+const slots = useSlots()
+// Only reference the panel when it is rendered (a dangling aria-controls is an a11y error).
+const hasPanel = computed(() => !!selectedItem.value && !!(slots.default || slots[`panel-${selectedItem.value.value}`]))
 
 function select(index: number, focus = true) {
   const item = props.items[index]
@@ -161,7 +164,7 @@ function onPanelUp(e: PointerEvent) {
         role="tab"
         class="wk-tabs__tab"
         :aria-selected="i === selectedIndex ? 'true' : 'false'"
-        :aria-controls="panelId"
+        :aria-controls="hasPanel ? panelId : undefined"
         :aria-disabled="item.disabled ? 'true' : undefined"
         :tabindex="i === focusIndex ? 0 : -1"
         @click="select(i)"
@@ -177,7 +180,7 @@ function onPanelUp(e: PointerEvent) {
       <span class="wk-tabs__indicator" aria-hidden="true" />
     </div>
     <div
-      v-if="selectedItem && ($slots.default || $slots[`panel-${selectedItem.value}`])"
+      v-if="selectedItem && hasPanel"
       :id="panelId"
       class="wk-tabs__panels"
       role="tabpanel"

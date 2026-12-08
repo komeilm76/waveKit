@@ -22,7 +22,8 @@ _Last updated: 2026-12-06_
 | Animate from JS: poses, interruptible springs, gestures, exits/stagger, FLIP and shared elements, scroll-driven effects, number flow, text reveal, glass controls | [Motion engine & effects](./motion-engine-and-effects.md) |
 | Build date/time pickers, data tables, pagination, forms with good error timing, file upload, steppers, skeletons | [Data and forms](./data-and-forms.md) |
 | Build themes, presets and the theme editor; export DTCG/Figma tokens; the CLI, MCP server, `llms.txt`, component metadata and the Nuxt module | [Ecosystem and tooling](./ecosystem-and-tooling.md) |
-| Avoid pitfalls we already hit (Vue, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
+| Port components to React (or any framework) with identical DOM; reimplement Vue's `<Transition>`; prove parity; test React 19 | [React adapter & parity](./react-adapter-and-parity.md) |
+| Avoid pitfalls we already hit (Vue, React, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies
 

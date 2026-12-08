@@ -1,0 +1,37 @@
+import { Meta } from '@storybook/addon-docs/blocks'
+
+<Meta title="Introduction" />
+
+# WaveKit for React
+
+`@wavekit/react` is the React 19 adapter of WaveKit. It renders **the same DOM** as `@wavekit/vue`
+and ships **the same stylesheet** byte-for-byte, so themes, tokens, motion springs and a11y behaviour
+are identical across frameworks. A parity suite renders every component in both adapters and compares
+the normalised DOM.
+
+```tsx
+import { WThemeProvider, WButton } from '@wavekit/react'
+import '@wavekit/react/styles.css'
+
+export function App() {
+  return (
+    <WThemeProvider preset="ocean">
+      <WButton onClick={() => alert('Hi')}>Hello</WButton>
+    </WThemeProvider>
+  )
+}
+```
+
+## Vue → React mapping
+
+| Vue | React |
+| --- | --- |
+| `v-model` / `v-model:open` | `value` + `onValueChange` (`checked`, `selected`, `open` …), plus `default*` for uncontrolled use |
+| default slot | `children` |
+| named slot (`#leading`, `#actions`) | prop (`leading`, `actions`) — a function receives the slot props |
+| `panel-<value>` slots | `panels={{ value: node }}` or a `children(item)` function |
+| `@close` / `@opened` | `onClose(reason)` / `onOpened` |
+| composables (`useRipple` …) | hooks with the same names, returning callback refs |
+
+Use the toolbar to switch theme, motion personality, reduced motion and text direction, and the
+viewport menu to check phone, foldable, tablet and desktop layouts.

@@ -122,3 +122,14 @@ Each entry gives the **symptom**, the **cause** and the **fix**, so nobody loses
 - **Integration modules** (Nuxt, later Vite plugins and Angular schematics) should be a pure `plan()` function plus a thin shell. The real host lifecycle needs a real host, so unit tests mock the kit, and one packed-tarball end-to-end run (`npm pack` → install → build → curl) proves the wiring.
 - **`npm pack --pack-destination dir`** fails if `dir` doesn't exist; run `mkdir -p` first.
 - **Killing servers:** `pkill -f pattern` from a shell whose own command line contains the pattern kills that shell too. Look up the PID with `pgrep` and `kill` it, and check afterwards that the port is free; a "killed" server was still listening on 3999 hours later.
+
+## React adapter (v1.0)
+Full write-up: [React adapter & parity](./react-adapter-and-parity.md). The short version:
+- `fn?.(sideEffect())` skips `sideEffect()` when `fn` is undefined. Compute first, then call the optional callback.
+- React 19 `act()` flushes only when its scope ends. Step chained transitions through several short `act` scopes (`flushTransitions`, `advanceInSteps`).
+- StrictMode double-runs effects. Never detect "first run" with a ref; compare with the previous value. Don't clear one-shot animation timers in cleanups.
+- Activate focus traps from the panel's callback ref (the panel mounts after `open` flips); release them in the `open` effect's cleanup.
+- Port components with `...rest` on Vue's `$attrs` element: merge `class`/`style`, chain handlers.
+- Mount Vue with plain `createApp` when comparing DOM: test-utils `mount` adds a wrapper and stubs transitions.
+- SSR tests in `// @vitest-environment node` need the jsdom setup to be skipped (`if (typeof window !== 'undefined') await import(…)`).
+- vue-tsc narrows template `v-if` only on the literal expression: moving `selectedItem && …` into a computed `hasPanel` loses the narrowing inside the block. Keep `selectedItem && hasPanel`.

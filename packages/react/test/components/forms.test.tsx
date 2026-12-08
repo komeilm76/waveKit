@@ -1,0 +1,179 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { useState } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import { WCheckbox, WRadio, WRadioGroup, WSlider, WSwitch, WTextField, type WTextFieldHandle } from '../../src/index.ts'
+import { pointer } from '../helpers.ts'
+
+describe('WSwitch', () => {
+  it('toggles uncontrolled and reports the change', () => {
+    const onCheckedChange = vi.fn()
+    render(<WSwitch label="Wi-Fi" onCheckedChange={onCheckedChange} />)
+    const sw = screen.getByRole('switch', { name: 'Wi-Fi' })
+    expect(sw.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(sw)
+    expect(onCheckedChange).toHaveBeenCalledWith(true)
+    expect(sw.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('stays put when controlled until the parent updates', () => {
+    const onCheckedChange = vi.fn()
+    render(<WSwitch label="Wi-Fi" checked={false} onCheckedChange={onCheckedChange} />)
+    fireEvent.click(screen.getByRole('switch'))
+    expect(onCheckedChange).toHaveBeenCalledWith(true)
+    expect(screen.getByRole('switch').getAttribute('aria-checked')).toBe('false')
+  })
+
+  it('ignores clicks when disabled', () => {
+    const onCheckedChange = vi.fn()
+    render(<WSwitch label="Wi-Fi" disabled onCheckedChange={onCheckedChange} />)
+    fireEvent.click(screen.getByRole('switch'))
+    expect(onCheckedChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('WCheckbox', () => {
+  it('toggles a boolean model', () => {
+    const onCheckedChange = vi.fn()
+    render(<WCheckbox label="Accept" onCheckedChange={onCheckedChange} />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Accept' }))
+    expect(onCheckedChange).toHaveBeenCalledWith(true)
+  })
+
+  it('adds and removes its value in an array model', () => {
+    function Group() {
+      const [v, setV] = useState<string[]>(['a'])
+      return (
+        <>
+          <WCheckbox label="A" value="a" checked={v} onCheckedChange={(n) => setV(n as string[])} />
+          <WCheckbox label="B" value="b" checked={v} onCheckedChange={(n) => setV(n as string[])} />
+          <output>{v.join(',')}</output>
+        </>
+      )
+    }
+    render(<Group />)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'B' }))
+    expect(screen.getByRole('status').textContent).toBe('a,b')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'A' }))
+    expect(screen.getByRole('status').textContent).toBe('b')
+  })
+
+  it('reflects indeterminate on the DOM property (exposed natively as "mixed")', () => {
+    const { rerender } = render(<WCheckbox label="All" indeterminate />)
+    const box = screen.getByRole('checkbox') as HTMLInputElement
+    expect(box.indeterminate).toBe(true)
+    rerender(<WCheckbox label="All" />)
+    expect(box.indeterminate).toBe(false)
+  })
+})
+
+describe('WRadioGroup', () => {
+  it('selects through the group and shares the name', () => {
+    const onValueChange = vi.fn()
+    render(
+      <WRadioGroup label="Size" name="size" defaultValue="s" onValueChange={onValueChange}>
+        <WRadio value="s" label="Small" />
+        <WRadio value="l" label="Large" />
+      </WRadioGroup>,
+    )
+    expect(screen.getByRole('radiogroup', { name: 'Size' })).toBeTruthy()
+    const large = screen.getByRole('radio', { name: 'Large' }) as HTMLInputElement
+    expect(large.name).toBe('size')
+    fireEvent.click(large)
+    expect(onValueChange).toHaveBeenCalledWith('l')
+    expect(large.checked).toBe(true)
+    expect((screen.getByRole('radio', { name: 'Small' }) as HTMLInputElement).checked).toBe(false)
+  })
+
+  it('disables every radio when the group is disabled', () => {
+    render(
+      <WRadioGroup label="Plan" disabled>
+        <WRadio value="a" label="A" />
+      </WRadioGroup>,
+    )
+    expect((screen.getByRole('radio') as HTMLInputElement).disabled).toBe(true)
+  })
+})
+
+describe('WTextField', () => {
+  it('is labelled, typed into and cleared', () => {
+    const onValueChange = vi.fn()
+    const onClear = vi.fn()
+    render(<WTextField label="Name" clearable onValueChange={onValueChange} onClear={onClear} />)
+    const input = screen.getByRole('textbox', { name: 'Name' }) as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'Ada' } })
+    expect(onValueChange).toHaveBeenLastCalledWith('Ada')
+    expect(input.value).toBe('Ada')
+    fireEvent.click(screen.getByRole('button', { name: /clear/i }))
+    expect(input.value).toBe('')
+    expect(onClear).toHaveBeenCalled()
+  })
+
+  it('announces an error message and marks the input invalid', () => {
+    render(<WTextField label="Email" error="Enter a valid email" />)
+    const input = screen.getByRole('textbox', { name: 'Email' })
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    const describedBy = input.getAttribute('aria-describedby') ?? ''
+    expect(describedBy.split(' ').map((id) => document.getElementById(id)?.textContent).join(' ')).toContain('Enter a valid email')
+  })
+
+  it('reveals a password and exposes an imperative focus handle', () => {
+    let handle: WTextFieldHandle | null = null
+    render(<WTextField label="Password" type="password" defaultValue="s3cret" ref={(h) => void (handle = h)} />)
+    const input = screen.getByLabelText('Password') as HTMLInputElement
+    expect(input.type).toBe('password')
+    fireEvent.click(screen.getByRole('button', { pressed: false }))
+    expect(input.type).toBe('text')
+    act(() => handle!.focus())
+    expect(document.activeElement).toBe(input)
+  })
+
+  it('renders a textarea when multiline', () => {
+    render(<WTextField label="Bio" multiline rows={3} />)
+    expect(screen.getByRole('textbox', { name: 'Bio' }).tagName).toBe('TEXTAREA')
+  })
+})
+
+describe('WSlider', () => {
+  it('handles the keyboard (End, Home, arrows, PageUp) and commits', () => {
+    const onValueChange = vi.fn()
+    const onValueCommit = vi.fn()
+    render(<WSlider label="Volume" defaultValue={50} onValueChange={onValueChange} onValueCommit={onValueCommit} />)
+    const thumb = screen.getByRole('slider', { name: 'Volume' })
+    fireEvent.keyDown(thumb, { key: 'End' })
+    expect(thumb.getAttribute('aria-valuenow')).toBe('100')
+    fireEvent.keyDown(thumb, { key: 'Home' })
+    expect(thumb.getAttribute('aria-valuenow')).toBe('0')
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+    fireEvent.keyDown(thumb, { key: 'PageUp' })
+    expect(thumb.getAttribute('aria-valuenow')).toBe('11')
+    expect(onValueChange).toHaveBeenLastCalledWith(11)
+    expect(onValueCommit).toHaveBeenCalledTimes(4)
+  })
+
+  it('works uncontrolled without any callbacks', () => {
+    render(<WSlider label="Volume" />)
+    const thumb = screen.getByRole('slider')
+    fireEvent.keyDown(thumb, { key: 'End' })
+    expect(thumb.getAttribute('aria-valuenow')).toBe('100')
+  })
+
+  it('jumps to the pointer position and snaps to the step', () => {
+    const onValueCommit = vi.fn()
+    const { container } = render(<WSlider label="V" step={10} onValueCommit={onValueCommit} />)
+    const hit = container.querySelector('.wk-slider__hit') as HTMLElement
+    hit.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 4, right: 200, bottom: 4, x: 0, y: 0, toJSON: () => ({}) })
+    act(() => {
+      hit.dispatchEvent(pointer('pointerdown', { clientX: 67 }))
+    })
+    expect(screen.getByRole('slider').getAttribute('aria-valuenow')).toBe('30')
+    act(() => {
+      hit.dispatchEvent(pointer('pointerup', { clientX: 67 }))
+    })
+    expect(onValueCommit).toHaveBeenCalledWith(30)
+  })
+
+  it('formats the value text', () => {
+    render(<WSlider label="T" defaultValue={20} format={(v) => `${v} °C`} />)
+    expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('20 °C')
+  })
+})

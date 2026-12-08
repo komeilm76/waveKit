@@ -68,10 +68,42 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - A hosted docs site serving the theme editor.
 - A Vite plugin equivalent to the Nuxt module.
 
-## v1.0: Multi-framework
+## v1.0: Multi-framework 🚧 (phase 1 done: React foundation)
 - `@wavekit/react` (hooks + same CSS), `@wavekit/angular` (signals + standalone components)
 - Shared story specs and a cross-framework visual regression suite (Playwright + Storybook)
 - Stable API, semver, documentation site
+
+**Phase 1 delivered (React foundation):**
+- **Core extraction:** config resolution (`core/config`), plus `field.css` and `listbox.css`, moved out of the Vue package, so adapters share them.
+- **`@wavekit/react`** (React 19):
+  - 21 components: ThemeProvider, Button, Spinner, AspectRatio, Switch, Checkbox, Radio, RadioGroup, TextField, Slider, Tabs, Tooltip, Dialog (sheet + centred), Card (tilt/glare), Glass, Transition, Divider, Badge, Avatar, Progress and Chip.
+  - 8 hooks.
+  - A `CssTransition`/`SwitchTransition` that reproduces Vue's transition class protocol, so the same CSS animates both.
+  - SSR-safe portals.
+- **Same CSS:** `wavekit-react.css` is byte-identical to `wavekit-vue.css`.
+- **Parity suite** (`test/parity`): 106 cases render in Vue and React and must produce the same normalised DOM. It found a React keyboard bug, a dangling `aria-controls` in **both** adapters (fixed in Vue too), and missing attribute fallthrough in 11 React components.
+- **Tests:** 84 React behaviour tests, including StrictMode and SSR via `react-dom/server` in a node environment. The total is now 927 tests in 64 files.
+- **Storybook:** a React Storybook (`npm run storybook:react`, :6007) with the same theme, motion, reduced-motion, RTL toolbars, viewports and a11y gate as Vue.
+- See [React adapter & parity](./Knowledge/react-adapter-and-parity.md).
+
+**Remaining for v1.0:**
+1. **Port the other 38 components to React:**
+   - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
+   - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
+   - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.
+   - Data and forms: the date and time pickers, DataTable, Pagination, Stepper, Form, FileUpload, Skeleton.
+   - Motion: Motion, Presence, NumberFlow, TextReveal, StackCards, ScrollProgress.
+   - Glass controls and the ThemeEditor.
+2. **`@wavekit/angular`:** signals and standalone components, with the parity contracts extended to a third renderer.
+3. **Shared story specs:** generate both Storybooks' stories from the parity contracts.
+4. **Visual regression:** Playwright screenshots of both Storybooks, to compare motion, layout and pixels, which DOM parity cannot see.
+5. **Stable API:**
+   - Share prop types through core, so variant unions cannot drift (WButton's order had drifted).
+   - Semver with changesets.
+6. **A docs site** hosting both adapters and the theme editor.
+7. **React-side tooling:**
+   - Per-component `llms.txt` and MCP entries for React usage.
+   - A Next.js recipe for flash-free colour mode.
 
 ## Ongoing quality gates
 - Every component: WAI-ARIA pattern, keyboard map, touch behaviour, reduced-motion behaviour, RTL, story, tests.

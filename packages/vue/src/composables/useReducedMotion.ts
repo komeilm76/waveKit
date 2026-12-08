@@ -1,3 +1,4 @@
+import { resolveReducedMotion } from '@wavekit/core'
 import { computed, type ComputedRef } from 'vue'
 import { useWaveKit, type WaveKitConfig } from '../context.ts'
 import { useMediaQuery } from './useMediaQuery.ts'
@@ -9,5 +10,5 @@ import { useMediaQuery } from './useMediaQuery.ts'
  */
 export function useReducedMotion(config: WaveKitConfig = useWaveKit()): ComputedRef<boolean> {
   const os = useMediaQuery('(prefers-reduced-motion: reduce)')
-  return computed(() => (config.reducedMotion === 'always' ? true : config.reducedMotion === 'never' ? false : os.value))
+  return computed(() => resolveReducedMotion(config.reducedMotion, os.value))
 }

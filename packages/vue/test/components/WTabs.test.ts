@@ -27,6 +27,14 @@ describe('WTabs', () => {
     const panel = w.get('[role="tabpanel"]')
     expect(panel.attributes('aria-labelledby')).toBe(tabs[0]!.attributes('id'))
     expect(panel.text()).toContain('Panel Alpha')
+    expect(tabs[0]!.attributes('aria-controls')).toBe(panel.attributes('id'))
+  })
+
+  it('omits aria-controls when no panel is rendered (no dangling id reference)', () => {
+    const w = mount(WTabs, { props: { items, modelValue: 'a' } })
+    expect(w.find('[role="tabpanel"]').exists()).toBe(false)
+    expect(w.get('[role="tab"]').attributes('aria-controls')).toBeUndefined()
+    w.unmount()
   })
 
   it('roving tabindex: only the selected tab is tabbable', () => {

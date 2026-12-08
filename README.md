@@ -1,6 +1,6 @@
 # 🌊 WaveKit
 
-**Motion-first, touch-native, accessible UI components.** Vue first; React and Angular next, all on one framework-agnostic core.
+**Motion-first, touch-native, accessible UI components.** Vue and React (Angular next), all on one framework-agnostic core. Both adapters render the same DOM, and their CSS is byte-identical.
 
 - 🎢 **Real spring physics**: Material 3 Expressive spring tokens, solved analytically and compiled to CSS `linear()`. Zero JS per frame.
 - 👆 **Every input is first-class**: drag-to-toggle switches, swipeable tabs, long-press tooltips, flick-to-dismiss bottom sheets, 48 px targets, hover only where hover exists.
@@ -10,13 +10,14 @@
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers. Seven presets that set colour, corner roundness and motion together, plus a theme editor component with a live contrast audit and shareable links.
 - 🧰 **Ecosystem**: a CLI (`init`, `theme`, `audit` for CI, Figma push), W3C design tokens and Figma Variables export, a Nuxt module with flash-free SSR colour mode, and an MCP server plus `llms.txt` so AI assistants know the real API.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (736 tests) and Storybook 11 with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (927 tests, including a cross-framework parity suite that proves Vue and React render identical DOM) and Storybook 11 for both frameworks, with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |
 |---|---|
 | [`@wavekit/core`](packages/core) | Tokens, colour, springs, motion engine, glass physics, DOM behaviours, and all component CSS. No framework dependency. |
 | [`@wavekit/vue`](packages/vue) | Vue 3 components, composables, directives and plugin |
+| [`@wavekit/react`](packages/react) | React 19 components and hooks: same DOM and CSS as Vue (21 components so far, more porting in v1.0) |
 | [`@wavekit/nuxt`](packages/nuxt) | Nuxt 3/4 module: auto-imports, build-time theme CSS, SSR colour mode from a cookie |
 | [`@wavekit/cli`](packages/cli) | `wavekit` command line and MCP server: themes, contrast audit, DTCG/Figma tokens |
 
@@ -48,6 +49,30 @@ const wifi = ref(true)
   </WDialog>
 </template>
 ```
+
+### React
+```bash
+npm i @wavekit/react
+```
+```tsx
+import { WThemeProvider, WButton, WDialog } from '@wavekit/react'
+import '@wavekit/react/styles.css'
+
+export function App() {
+  return (
+    <WThemeProvider preset="ocean">
+      <WDialog
+        title="Delete file?"
+        activator={(props) => <WButton {...props}>Delete</WButton>}
+        actions={(close) => <WButton onClick={() => close()}>Confirm</WButton>}
+      >
+        This cannot be undone.
+      </WDialog>
+    </WThemeProvider>
+  )
+}
+```
+Vue's `v-model` becomes `value`/`onValueChange` (or `checked`, `selected`, `open`), with `default*` props for uncontrolled use. Named slots become props of the same name.
 
 ### Nuxt
 ```ts
@@ -83,10 +108,11 @@ Composables: `useMediaQuery` · `useReducedMotion` · `useColorMode` · `useWind
 ## Development
 ```bash
 npm install
-npm test               # Vitest: core, vue (jsdom), cli, nuxt, repo guards
+npm test               # Vitest: core, vue, react (+ SSR), parity (Vue ≡ React DOM), cli, nuxt, repo guards
 npm run typecheck      # tsc + vue-tsc --strictTemplates
-npm run build          # core, vue (vite lib + d.ts), cli, nuxt
-npm run storybook      # http://localhost:6006 (also generates llms.txt)
+npm run build          # core, vue, react (vite lib + d.ts), cli, nuxt
+npm run storybook      # Vue: http://localhost:6006 (also generates llms.txt)
+npm run storybook:react   # React: http://localhost:6007
 npm run meta           # regenerate component-meta.json after changing a component API
 npm run tokens -w @wavekit/core   # regenerate tokens.css from TS
 ```

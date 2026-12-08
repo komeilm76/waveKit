@@ -1,4 +1,4 @@
-/* Shared field chrome (filled / outlined, floating label, support text) — used by
+/* Shared field chrome (filled / outlined, floating label, support text): used by
    WTextField and WSelect. */
 @layer wavekit.components {
   .wk-field {

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "types": ["node", "vite/client"],
+    "noEmit": true,
+    "baseUrl": ".",
+    "paths": {
+      "@wavekit/core": ["../core/src/index.ts"]
+    }
+  },
+  "include": ["src", "test", ".storybook", "*.ts"]
+}

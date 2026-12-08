@@ -1,0 +1,47 @@
+/**
+ * @wavekit/react — React 19 adapter. Same framework-neutral core, same CSS and the same DOM
+ * contract as @wavekit/vue (enforced by the parity test suite).
+ */
+import './styles.css'
+
+export { WaveKitContext, WaveKitProvider, useWaveKit, type WaveKitProviderProps } from './context.tsx'
+export type { ReducedMotionPolicy, ThemeMode, WaveKitConfig } from './context.tsx'
+
+export { useMediaQuery } from './hooks/useMediaQuery.ts'
+export { useColorMode } from './hooks/useColorMode.ts'
+export { useReducedMotion } from './hooks/useReducedMotion.ts'
+export { useWindowSizeClass } from './hooks/useWindowSizeClass.ts'
+export { usePointerModality, type Modality } from './hooks/usePointerModality.ts'
+export { useRipple, type UseRippleOptions } from './hooks/useRipple.ts'
+export { useTilt } from './hooks/useTilt.ts'
+export { useThemeScope, type ThemeScope } from './hooks/useThemeScope.ts'
+
+export { CssTransition, SwitchTransition, type CssTransitionProps, type TransitionHooks } from './internal/CssTransition.tsx'
+export { Portal } from './internal/Portal.tsx'
+export { cx, type ClassValue } from './internal/cx.ts'
+
+export { WThemeProvider, type WThemeProviderProps } from './components/WThemeProvider/WThemeProvider.tsx'
+export { WButton, type WButtonProps } from './components/WButton/WButton.tsx'
+export type { ButtonColor, ButtonSize, ButtonVariant } from './components/WButton/types.ts'
+export { WSpinner, type WSpinnerProps } from './components/WSpinner/WSpinner.tsx'
+export { WAspectRatio, cssRatio, type WAspectRatioProps } from './components/WAspectRatio/WAspectRatio.tsx'
+export { WSwitch, type WSwitchProps } from './components/WSwitch/WSwitch.tsx'
+export { WCheckbox, type CheckboxModel, type WCheckboxProps } from './components/WCheckbox/WCheckbox.tsx'
+export { WRadio, type WRadioProps } from './components/WRadio/WRadio.tsx'
+export { WRadioGroup, type WRadioGroupProps } from './components/WRadioGroup/WRadioGroup.tsx'
+export type { RadioValue } from './components/WRadioGroup/context.ts'
+export { WTextField, type WTextFieldHandle, type WTextFieldProps } from './components/WTextField/WTextField.tsx'
+export { WSlider, type WSliderProps } from './components/WSlider/WSlider.tsx'
+export { WTabs, type WTabsProps } from './components/WTabs/WTabs.tsx'
+export type { TabItem } from './components/WTabs/types.ts'
+export { WDialog, type DialogCloseReason, type WDialogActivatorProps, type WDialogProps } from './components/WDialog/WDialog.tsx'
+export { WTooltip, type WTooltipProps } from './components/WTooltip/WTooltip.tsx'
+export { WCard, type WCardProps } from './components/WCard/WCard.tsx'
+export { WGlass, type WGlassProps } from './components/WGlass/WGlass.tsx'
+export { WTransition, type WTransitionProps } from './components/WTransition/WTransition.tsx'
+export { transitionPresets, type TransitionPreset } from './components/WTransition/types.ts'
+export { WDivider, type WDividerProps } from './components/WDivider/WDivider.tsx'
+export { WBadge, type WBadgeProps } from './components/WBadge/WBadge.tsx'
+export { WAvatar, type WAvatarProps } from './components/WAvatar/WAvatar.tsx'
+export { WProgress, type WProgressProps } from './components/WProgress/WProgress.tsx'
+export { WChip, type WChipProps } from './components/WChip/WChip.tsx'

@@ -14,8 +14,6 @@
  *  - Server-side search: `:filter="false"` + `@search` (debounced) + `loading`.
  *  - Long lists are virtualised; the active row is always rendered for aria-activedescendant.
  */
-import '../../styles/field.css'
-import '../../styles/listbox.css'
 import { filterByText, findEnabledIndex, highlightSegments, type TextMatch } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useVirtualList } from '../../composables/useVirtualList.ts'

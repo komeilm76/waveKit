@@ -6,7 +6,7 @@
  *
  * Precedence: explicit props > preset > parent provider.
  */
-import { colorCssVars, fontCssVars, getPreset, shapeCssVars, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
+import { providerThemeAttr, resolveProviderConfig, themeStyle, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
 import { computed, onMounted, provide, reactive, ref, watchEffect } from 'vue'
 import { WAVEKIT_KEY, useWaveKit, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
 import { useColorMode } from '../../composables/useColorMode.ts'
@@ -49,40 +49,21 @@ const props = withDefaults(
 
 const parent = useWaveKit()
 const config = reactive({ ...parent })
-const preset = computed(() => (props.preset ? getPreset(props.preset)?.options : undefined))
-// What this provider sets itself (props or preset) — inherited values cascade through the DOM.
-const ownSeeds = computed(() => (props.seeds || preset.value?.seeds ? { ...preset.value?.seeds, ...props.seeds } : undefined))
-const ownRoundness = computed(() => props.roundness ?? preset.value?.roundness)
-const ownFonts = computed(() => props.fonts ?? preset.value?.fonts)
-watchEffect(() => {
-  config.theme = props.theme ?? parent.theme
-  config.motion = props.motion ?? preset.value?.motion ?? parent.motion
-  config.reducedMotion = props.reducedMotion ?? parent.reducedMotion
-  config.ripple = props.ripple ?? parent.ripple
-  config.seeds = ownSeeds.value ?? parent.seeds
-  config.roundness = ownRoundness.value ?? parent.roundness
-  config.fonts = ownFonts.value ?? parent.fonts
-})
+// Precedence (props > preset > parent) is framework-neutral: see resolveProviderConfig in core.
+const resolved = computed(() => resolveProviderConfig(parent, props))
+watchEffect(() => Object.assign(config, resolved.value.config))
 provide(WAVEKIT_KEY, config)
 
 const mode = useColorMode(() => config.theme)
 const reduced = useReducedMotion(config)
-const style = computed(() => {
-  if (!ownSeeds.value && ownRoundness.value === undefined && !ownFonts.value) return undefined
-  return {
-    ...(ownSeeds.value ? colorCssVars(ownSeeds.value, mode.value) : {}),
-    ...(ownRoundness.value !== undefined ? shapeCssVars(ownRoundness.value) : {}),
-    ...fontCssVars(ownFonts.value),
-  }
-})
+const style = computed(() => themeStyle(resolved.value.own, mode.value))
 
 // SSR: the server can't know the OS colour scheme, so `auto` (without seeds) renders no
-// data-wk-theme and the `prefers-color-scheme` media query in tokens.css decides — no light
-// flash for dark-mode users, and the hydration render matches the server markup. The
-// resolved mode is applied once mounted.
+// data-wk-theme and the `prefers-color-scheme` media query in tokens.css decides. The resolved
+// mode is applied once mounted.
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
-const themeAttr = computed(() => (config.theme === 'auto' && !ownSeeds.value && !mounted.value ? undefined : mode.value))
+const themeAttr = computed(() => providerThemeAttr(config.theme, mode.value, Boolean(resolved.value.own.seeds), mounted.value))
 </script>
 
 <template>

@@ -12,8 +12,6 @@
  *    dropdown that the finger covers. `sheet="never"` keeps the dropdown everywhere.
  *  - Native form participation through hidden inputs (`name`).
  */
-import '../../styles/field.css'
-import '../../styles/listbox.css'
 import { createTypeahead, findEnabledIndex, isTypeaheadKey, navigationIntent } from '@wavekit/core'
 import { computed, nextTick, ref, useId, watch, type HTMLAttributes } from 'vue'
 import { useVirtualList } from '../../composables/useVirtualList.ts'

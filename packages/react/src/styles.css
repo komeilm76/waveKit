@@ -1,0 +1,3 @@
+/* WaveKit for React: tokens, base, motion, interaction and component layers, all from
+   @wavekit/core: byte-for-byte the same CSS as @wavekit/vue. Bundled as dist/wavekit-react.css. */
+@import '@wavekit/core/styles.css';

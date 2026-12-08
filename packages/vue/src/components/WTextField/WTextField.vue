@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import '../../styles/field.css'
 /**
  * WTextField — text input with floating label (filled or outlined), helper / error text,
  * counter, prefix/suffix, clear button, password reveal and multi-line mode.
