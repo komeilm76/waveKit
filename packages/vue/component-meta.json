@@ -4925,7 +4925,7 @@
     },
     {
       "name": "useTilt",
-      "description": "Spring-driven 3D tilt on hover. Disabled automatically under reduced motion. */"
+      "description": "Spring-driven 3D tilt on hover. Disabled automatically under reduced motion.\n`options` may be reactive (ref/getter): the tilt re-attaches when they change.\n/"
     },
     {
       "name": "useVirtualList",

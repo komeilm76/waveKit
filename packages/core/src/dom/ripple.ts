@@ -11,8 +11,8 @@
  *    host itself is never clipped (badges, focus rings and tooltips keep working).
  */
 export interface RippleOptions {
-  /** Always start from the centre (icon buttons, checkboxes). */
-  centered?: boolean
+  /** Always start from the centre (icon buttons, checkboxes). A getter is read on every press. */
+  centered?: boolean | (() => boolean)
   /** Return true to suppress ripples (e.g. disabled state). */
   disabled?: () => boolean
   /** Delay before showing on touch, in ms. */
@@ -47,8 +47,9 @@ export function attachRipple(host: HTMLElement, options: RippleOptions = {}): ()
     const rect = host.getBoundingClientRect()
     const w = rect.width
     const h = rect.height
-    const x = centered || clientX === null ? w / 2 : clientX - rect.left
-    const y = centered || clientY === null ? h / 2 : (clientY ?? 0) - rect.top
+    const fromCentre = typeof centered === 'function' ? centered() : centered
+    const x = fromCentre || clientX === null ? w / 2 : clientX - rect.left
+    const y = fromCentre || clientY === null ? h / 2 : (clientY ?? 0) - rect.top
     const r = Math.hypot(Math.max(x, w - x), Math.max(y, h - y))
     const el = document.createElement('span')
     el.className = 'wk-ripple'

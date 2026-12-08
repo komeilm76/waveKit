@@ -12,7 +12,8 @@ import { clamp, getDirection } from '@wavekit/core'
 import { computed, ref } from 'vue'
 import WGlass from '../WGlass/WGlass.vue'
 
-defineOptions({ name: 'WGlassSwitch' })
+// Attributes (aria-*, data-*, listeners) belong to the switch button; class/style to the wrapper.
+defineOptions({ name: 'WGlassSwitch', inheritAttrs: false })
 
 const model = defineModel<boolean>({ default: false })
 const props = withDefaults(defineProps<{ disabled?: boolean; label?: string }>(), { disabled: false, label: undefined })
@@ -68,7 +69,10 @@ function onClick() {
 </script>
 
 <template>
-  <label :class="['wk-glass-switch', { 'wk-glass-switch--on': model, 'wk-glass-switch--pressed': pressed, 'wk-glass-switch--dragging': drag !== null, 'wk-glass-switch--disabled': disabled }]">
+  <label
+    :class="['wk-glass-switch', { 'wk-glass-switch--on': model, 'wk-glass-switch--pressed': pressed, 'wk-glass-switch--dragging': drag !== null, 'wk-glass-switch--disabled': disabled }, $attrs.class]"
+    :style="($attrs.style as any)"
+  >
     <button
       ref="btn"
       type="button"
@@ -84,6 +88,7 @@ function onClick() {
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
       @lostpointercapture="onPointerUp"
+      v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span class="wk-glass-switch__fill" />
       <WGlass as="span" class="wk-glass-switch__thumb" surface="lip" :radius="999" :bezel="10" :thickness="14" :blur="0" :specular="0.7" tint="none" />

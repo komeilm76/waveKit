@@ -89,6 +89,8 @@ function onPointerUp(e: PointerEvent) {
   ;(e.currentTarget as HTMLElement).releasePointerCapture?.(e.pointerId)
 }
 
+/** Also bound to `lostpointercapture`: capture can vanish without pointerup/cancel, which would
+ * otherwise leave `start` set and make the next plain hover drag the thumb. */
 function onPointerCancel() {
   start = null
   pressed.value = false
@@ -134,6 +136,7 @@ function onNativeClick() {
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
+      @lostpointercapture="onPointerCancel"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span class="wk-switch__thumb" :style="thumbStyle">

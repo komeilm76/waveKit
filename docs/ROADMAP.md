@@ -86,6 +86,22 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **Storybook:** a React Storybook (`npm run storybook:react`, :6007) with the same theme, motion, reduced-motion, RTL toolbars, viewports and a11y gate as Vue.
 - See [React adapter & parity](./Knowledge/react-adapter-and-parity.md).
 
+**Stability audit delivered (before the rest of the port):**
+- An **automated audit of every story** (axe, broken ID references, leaks after unmount, SSR + hydration) and a **DOM-less SSR audit**. Both fail on any finding. The exception list is empty.
+- 19 bugs fixed in Vue, core and React. Highlights:
+  - A real-SSR crash in WDialog and the four components that embed it.
+  - Hydration mismatches in every overlay.
+  - Missing focus traps after hydration.
+  - A leaked global listener.
+  - `aria-label` landing on wrappers in 7 controls.
+  - Nested interactive cards.
+  - A `NaN` tilt loop.
+  - Props that were captured once and never updated again.
+  - No Windows High Contrast support.
+  - Invisible reveal content when printing.
+- New `preferences.css`: forced colours, reduced transparency and more contrast.
+- Total tests: 1459. See [Stability audit](./Knowledge/stability-audit.md).
+
 **Remaining for v1.0:**
 1. **Port the other 38 components to React:**
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
@@ -94,6 +110,7 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
    - Data and forms: the date and time pickers, DataTable, Pagination, Stepper, Form, FileUpload, Skeleton.
    - Motion: Motion, Presence, NumberFlow, TextReveal, StackCards, ScrollProgress.
    - Glass controls and the ThemeEditor.
+   - Port with the audit patterns: attribute routing, `aria-controls` only while open, the card overlay, client-only teleports while hydrating, and `open && ready` focus watchers.
 2. **`@wavekit/angular`:** signals and standalone components, with the parity contracts extended to a third renderer.
 3. **Shared story specs:** generate both Storybooks' stories from the parity contracts.
 4. **Visual regression:** Playwright screenshots of both Storybooks, to compare motion, layout and pixels, which DOM parity cannot see.

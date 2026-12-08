@@ -16,7 +16,8 @@ import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WClockDial from './WClockDial.vue'
 
-defineOptions({ name: 'WTimePicker' })
+// Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
+defineOptions({ name: 'WTimePicker', inheritAttrs: false })
 
 const model = defineModel<string | null>({ default: null })
 const props = withDefaults(
@@ -176,8 +177,9 @@ const shownError = computed(() => props.error || parseError.value || undefined)
 </script>
 
 <template>
-  <div ref="wrap" class="wk-time-picker" @keydown="onKeydown">
+  <div ref="wrap" :class="['wk-time-picker', $attrs.class]" :style="($attrs.style as any)" @keydown="onKeydown">
     <WTextField
+      v-bind="{ ...$attrs, class: undefined, style: undefined }"
       v-model="text"
       :label="label"
       :helper="helper"

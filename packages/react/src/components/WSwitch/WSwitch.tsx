@@ -119,7 +119,7 @@ export function WSwitch({
       htmlFor={switchId}
     >
       <button
-        {...withHandlers(rest, { onClick, onPointerDown, onPointerMove, onPointerUp, onPointerCancel })}
+        {...withHandlers(rest, { onClick, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture: onPointerCancel })}
         id={switchId}
         type="button"
         role="switch"

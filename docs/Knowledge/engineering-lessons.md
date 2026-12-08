@@ -133,3 +133,18 @@ Full write-up: [React adapter & parity](./react-adapter-and-parity.md). The shor
 - Mount Vue with plain `createApp` when comparing DOM: test-utils `mount` adds a wrapper and stubs transitions.
 - SSR tests in `// @vitest-environment node` need the jsdom setup to be skipped (`if (typeof window !== 'undefined') await import(…)`).
 - vue-tsc narrows template `v-if` only on the literal expression: moving `selectedItem && …` into a computed `hasPanel` loses the narrowing inside the block. Keep `selectedItem && hasPanel`.
+
+## Stability audit (v1.0)
+Full write-up: [Stability audit](./stability-audit.md). The short version:
+- **`immediate` watchers run during SSR.** Anything in them that touches `document`/`window` crashes real Node SSR, and jsdom-based SSR tests **cannot** see it. Keep a `// @vitest-environment node` render test for every story.
+- **`<Teleport to="body">` can't hydrate.** Render teleported content after mount while hydrating (`useClientTeleport`). Watchers that manage focus for that content must watch `open && ready`, or the focus trap runs before the panel exists.
+- Detect hydration in `setup()` with `getCurrentInstance().vnode.el != null` (`hydrateNode` assigns `el` before `mountComponent`). Detect the server with `inject(ssrContextKey)`, not `typeof window`.
+- `Math.random()` IDs cause hydration attribute mismatches. Use `useId()`.
+- Wrapper-rooted controls (`<label>`/`<span>` around a button or input) need `inheritAttrs: false`, or `aria-label` lands on the wrapper (axe `aria-prohibited-attr`). React mirror: `withHandlers(rest, own)`.
+- A clickable container with nested buttons must not be `role=button` or `<a>`; use a stretched overlay action.
+- Values captured from props at setup (`useTilt(el, on, { max: props.tiltMax })`, `centered: props.icon`) silently ignore later prop changes. Pass getters.
+- Pointer drags must also end on `lostpointercapture`.
+- A `NaN` spring target never settles, so an endless rAF loop follows. Reject zero-size measurements.
+- Leak tracking in Vitest + jsdom: `window.addEventListener`, `requestAnimationFrame` and `setInterval` are own bound properties of `window`. jsdom's own rAF runs on an internal `setInterval`, so filter it by stack. Test the tracker itself.
+- `@vue/test-utils` stubs `<Transition>` **and** `<TransitionGroup>` by default. Pass `global.stubs: { transition: false, 'transition-group': false }` to test enter/leave hooks or the real root element.
+- Windows High Contrast drops backgrounds and shadows: see `core/src/styles/preferences.css`.

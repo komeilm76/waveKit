@@ -70,7 +70,7 @@ if (import.meta.env?.DEV && props.icon && !attrs['aria-label'] && !attrs['aria-l
   console.warn('[wavekit] <WButton icon> needs an aria-label so screen-reader users know what it does.')
 }
 
-useRipple(el, { disabled: () => !props.ripple || inactive.value, centered: props.icon })
+useRipple(el, { disabled: () => !props.ripple || inactive.value, centered: () => props.icon })
 
 function onClick(e: MouseEvent) {
   if (inactive.value) {

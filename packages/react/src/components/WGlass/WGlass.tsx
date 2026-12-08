@@ -88,6 +88,7 @@ export function WGlass({
     if (!node) return
     const r = node.getBoundingClientRect()
     setSize({ w: Math.round(r.width), h: Math.round(r.height) })
+    if (typeof ResizeObserver === 'undefined') return // very old engines: keep the first-measured size
     let timer: ReturnType<typeof setTimeout> | undefined
     const ro = new ResizeObserver(([entry]) => {
       if (!entry) return

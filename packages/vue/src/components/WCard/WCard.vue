@@ -50,7 +50,7 @@ const bodyId = `wk-card-body-${uid}`
 const overlayLabelledBy = computed(() => (slots.header ? headerId : slots.default ? bodyId : undefined))
 
 useRipple(el, { disabled: () => !clickable.value })
-useTilt(el, () => props.tilt, { max: props.tiltMax })
+useTilt(el, () => props.tilt, () => ({ max: props.tiltMax }))
 
 function onClick(e: MouseEvent) {
   if (clickable.value) emit('click', e)

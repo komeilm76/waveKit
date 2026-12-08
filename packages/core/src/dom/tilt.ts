@@ -53,11 +53,22 @@ export function attachTilt(el: HTMLElement, options: TiltOptions = {}): () => vo
     }
   }
 
+  let active = false
+
   function onMove(e: PointerEvent): void {
-    if (e.pointerType === 'touch' || disabled()) return
+    if (e.pointerType === 'touch') return
+    if (disabled()) {
+      // Disabled mid-hover: relax back to rest instead of freezing at the last angle.
+      if (active) onLeave()
+      return
+    }
     const rect = el.getBoundingClientRect()
-    const px = (e.clientX - rect.left) / rect.width
-    const py = (e.clientY - rect.top) / rect.height
+    // A zero-size box (display:none, collapsing, detached) would yield NaN targets — springs then
+    // never settle and the rAF loop would run forever.
+    if (!(rect.width > 0 && rect.height > 0)) return
+    const px = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width))
+    const py = Math.min(1, Math.max(0, (e.clientY - rect.top) / rect.height))
+    active = true
     rx.setTarget((0.5 - py) * 2 * max)
     ry.setTarget((px - 0.5) * 2 * max)
     sc.setTarget(scale)
@@ -68,6 +79,7 @@ export function attachTilt(el: HTMLElement, options: TiltOptions = {}): () => vo
   }
 
   function onLeave(): void {
+    active = false
     rx.setTarget(0)
     ry.setTarget(0)
     sc.setTarget(1)
@@ -82,5 +94,6 @@ export function attachTilt(el: HTMLElement, options: TiltOptions = {}): () => vo
     el.removeEventListener('pointermove', onMove)
     el.removeEventListener('pointerleave', onLeave)
     el.style.transform = ''
+    for (const v of ['--wk-tilt-x', '--wk-tilt-y', '--wk-glare-x', '--wk-glare-y', '--wk-tilt-active']) el.style.removeProperty(v)
   }
 }

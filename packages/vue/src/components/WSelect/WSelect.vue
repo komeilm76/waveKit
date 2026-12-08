@@ -13,14 +13,15 @@
  *  - Native form participation through hidden inputs (`name`).
  */
 import { createTypeahead, findEnabledIndex, isTypeaheadKey, navigationIntent } from '@wavekit/core'
-import { computed, nextTick, ref, useId, watch, type HTMLAttributes } from 'vue'
+import { computed, nextTick, ref, useAttrs, useId, watch, type HTMLAttributes } from 'vue'
 import { useVirtualList } from '../../composables/useVirtualList.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import type { SelectOption, SelectValue } from './types.ts'
 
-defineOptions({ name: 'WSelect' })
+// Attributes (aria-*, data-*, listeners) belong to the combobox trigger; class/style to the field root.
+defineOptions({ name: 'WSelect', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -207,7 +208,12 @@ watch([open, asSheet], async ([isOpen, sheet]) => {
   }
 })
 
+const attrs = useAttrs()
+/** User attributes first, internal ARIA last (role, aria-controls… stay authoritative). */
 const comboAttrs = computed((): HTMLAttributes => ({
+  ...attrs,
+  class: undefined,
+  style: undefined,
   role: 'combobox',
   tabindex: props.disabled ? -1 : 0,
   'aria-haspopup': 'listbox',
@@ -216,7 +222,8 @@ const comboAttrs = computed((): HTMLAttributes => ({
   'aria-controls': open.value ? ids.listbox : undefined,
   'aria-activedescendant': open.value && !asSheet.value && active.value >= 0 ? optionId(active.value) : undefined,
   'aria-labelledby': props.label ? `${ids.label} ${uid}-value` : undefined,
-  'aria-describedby': supportText.value ? ids.support : undefined,
+  // Merge rather than replace a user-supplied description.
+  'aria-describedby': [attrs['aria-describedby'] as string | undefined, supportText.value ? ids.support : undefined].filter(Boolean).join(' ') || undefined,
   'aria-invalid': hasError.value ? 'true' : undefined,
   'aria-required': props.required ? 'true' : undefined,
   'aria-disabled': props.disabled ? 'true' : undefined,
@@ -239,7 +246,9 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
         'wk-field--has-label': !!label,
         'wk-select--open': open,
       },
+      $attrs.class,
     ]"
+    :style="($attrs.style as any)"
   >
     <WPopover
       :open="open && !asSheet"

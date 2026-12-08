@@ -5,7 +5,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
-import { WButton, WChip, WFab, WSlider, WSwitch, WTextField } from '../../src/index.ts'
+import { WButton, WChip, WDatePicker, WFab, WGlassSwitch, WSelect, WSlider, WSwitch, WTextField, WTimePicker } from '../../src/index.ts'
 
 const cases = [
   ['WTextField', WTextField, { label: 'Name' }, 'input'],
@@ -14,6 +14,10 @@ const cases = [
   ['WSwitch', WSwitch, { label: 'Wi-Fi' }, '[role="switch"]'],
   ['WSlider', WSlider, {}, '[role="slider"]'],
   ['WChip', WChip, { label: 'Tag' }, '.wk-chip__action'],
+  ['WGlassSwitch', WGlassSwitch, {}, '[role="switch"]'],
+  ['WSelect', WSelect, { label: 'Fruit', options: [{ value: 'a', label: 'A' }] }, '[role="combobox"]'],
+  ['WDatePicker', WDatePicker, { label: 'Date' }, 'input'],
+  ['WTimePicker', WTimePicker, { label: 'Time' }, 'input'],
 ] as const
 
 describe.each(cases)('%s attribute routing', (_n, Comp, props, controlSel) => {
@@ -35,4 +39,12 @@ describe.each(cases)('%s attribute routing', (_n, Comp, props, controlSel) => {
     expect(control().getAttribute('data-x')).toBe('b')
     w.unmount()
   })
+})
+
+it('WSelect merges a user aria-describedby with its own support text', () => {
+  const w = mount(WSelect, { props: { label: 'Fruit', helper: 'Pick one', options: [], 'aria-describedby': 'extra' } as never })
+  const ids = w.get('[role="combobox"]').attributes('aria-describedby')!.split(' ')
+  expect(ids).toContain('extra')
+  expect(ids).toHaveLength(2)
+  w.unmount()
 })

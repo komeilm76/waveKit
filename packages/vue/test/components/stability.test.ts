@@ -5,8 +5,13 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { renderToString } from '@vue/server-renderer'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, createSSRApp, defineComponent, effectScope, h, nextTick, type Component } from 'vue'
+import { createApp, createSSRApp, defineComponent, effectScope, h, nextTick, ref, type Component, type Ref } from 'vue'
 import { usePointerModality } from '../../src/composables/usePointerModality.ts'
+import { useScrollProgress } from '../../src/composables/useScrollProgress.ts'
+import WList from '../../src/components/WList/WList.vue'
+import WSwitch from '../../src/components/WSwitch/WSwitch.vue'
+import WTransition from '../../src/components/WTransition/WTransition.vue'
+import { pointer } from '../helpers.ts'
 import WCard from '../../src/components/WCard/WCard.vue'
 import WCombobox from '../../src/components/WCombobox/WCombobox.vue'
 import WDialog from '../../src/components/WDialog/WDialog.vue'
@@ -216,5 +221,90 @@ describe('SSR + hydration of teleported overlays', () => {
     app.mount(container)
     expect(document.querySelector('[role="tooltip"]')).not.toBeNull()
     app.unmount()
+  })
+})
+
+describe('second review pass', () => {
+  it('WSwitch: a lost pointer capture ends the drag (a later hover must not move the thumb)', async () => {
+    const w = mount(WSwitch, { attachTo: document.body, props: { label: 'Wi-Fi' } })
+    mounted.push(w)
+    const track = w.get('[role="switch"]').element as HTMLElement
+    track.dispatchEvent(pointer('pointerdown', { clientX: 0 }))
+    track.dispatchEvent(new PointerEvent('lostpointercapture', { bubbles: true, pointerId: 1 }))
+    track.dispatchEvent(pointer('pointermove', { clientX: 30 }))
+    await nextTick()
+    expect(track.hasAttribute('data-dragging')).toBe(false)
+    expect(track.hasAttribute('data-pressed')).toBe(false)
+  })
+
+  it('WList: insert/remove animate the full block footprint (padding/margin/min-size) and always finish', async () => {
+    const calls: Keyframe[][] = []
+    const proto = HTMLElement.prototype as unknown as { animate?: unknown }
+    const original = proto.animate
+    proto.animate = function (frames: Keyframe[]) {
+      calls.push(frames)
+      const anim = { onfinish: null as null | (() => void), oncancel: null, cancel() {} }
+      setTimeout(() => anim.onfinish?.(), 0)
+      return anim
+    }
+    try {
+      const items = ref(['a', 'b'])
+      const Host = defineComponent({ setup: () => () => h(WList, null, () => items.value.map((k) => h('li', { key: k, style: 'padding:12px 0;margin:4px 0;min-height:48px' }, k))) })
+      const w = mount(Host, { attachTo: document.body, global: { stubs: { 'transition-group': false } } })
+      mounted.push(w)
+      items.value = ['a', 'b', 'c']
+      await flush()
+      items.value = ['a', 'c']
+      await flush()
+      await flush()
+      expect(calls).toHaveLength(2)
+      for (const frames of calls) {
+        const keys = (f: Keyframe) => Object.keys(f).sort()
+        expect(keys(frames[0]!)).toEqual(keys(frames[1]!))
+        expect(keys(frames[0]!)).toEqual(expect.arrayContaining(['blockSize', 'minBlockSize', 'paddingBlockStart', 'paddingBlockEnd', 'marginBlockStart', 'marginBlockEnd']))
+      }
+      expect(calls[0]![0]).toMatchObject({ blockSize: '0px', paddingBlockStart: '0px', marginBlockEnd: '0px', opacity: 0 }) // enter starts collapsed
+      expect(calls[1]![1]).toMatchObject({ blockSize: '0px', paddingBlockStart: '0px', marginBlockEnd: '0px', opacity: 0 }) // leave ends collapsed
+      expect([...document.querySelectorAll('li')].map((li) => li.textContent)).toEqual(['a', 'c']) // `done` was called
+    } finally {
+      proto.animate = original
+    }
+  })
+
+  it('WTransition group: a leaving item is pinned to its border box (no margin jump, no content-box growth)', async () => {
+    const items = ref(['a', 'b'])
+    let pinned: CSSStyleDeclaration | null = null
+    const Host = defineComponent({
+      setup: () => () => h(WTransition, { group: true, onBeforeLeave: (el: Element) => (pinned = (el as HTMLElement).style) }, () => items.value.map((k) => h('p', { key: k }, k))),
+    })
+    const w = mount(Host, { attachTo: document.body, global: { stubs: { transition: false, 'transition-group': false } } })
+    mounted.push(w)
+    items.value = ['a']
+    await nextTick()
+    expect(pinned).not.toBeNull()
+    expect(pinned!.position).toBe('absolute')
+    expect(pinned!.margin).toBe('0px')
+    expect(pinned!.boxSizing).toBe('border-box')
+  })
+
+  it('useScrollProgress: follows a container ref that appears after mount', async () => {
+    let progress!: Readonly<Ref<number>>
+    const show = ref(false)
+    const Host = defineComponent({
+      setup() {
+        const box = ref<HTMLElement | null>(null)
+        progress = useScrollProgress({ container: box })
+        return () => h('div', show.value ? [h('div', { ref: box, class: 'box' })] : [])
+      },
+    })
+    const w = mount(Host, { attachTo: document.body })
+    mounted.push(w)
+    show.value = true
+    await flush()
+    const box = document.querySelector<HTMLElement>('.box')!
+    Object.defineProperties(box, { scrollHeight: { value: 1000 }, clientHeight: { value: 500 }, scrollTop: { value: 250, writable: true } })
+    box.dispatchEvent(new Event('scroll'))
+    await new Promise((r) => setTimeout(r, 40))
+    expect(progress.value).toBeCloseTo(0.5)
   })
 })

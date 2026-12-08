@@ -67,7 +67,10 @@ function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null
 
 function build() {
   const { w, h } = size.value
-  if (!supported.value || props.fallback || w < 4 || h < 4) return
+  if (!supported.value || props.fallback || w < 4 || h < 4) {
+    maps.value = null // drop stale (large) data-URL maps — they no longer match the surface
+    return
+  }
   const radius = Math.min(props.radius, w / 2, h / 2)
   const bezel = Math.min(props.bezel, w / 2, h / 2)
   const profile = refractionProfile({ surface: props.surface, bezel, thickness: props.thickness })
@@ -88,6 +91,7 @@ onMounted(() => {
   const r = el.value.getBoundingClientRect()
   size.value = { w: Math.round(r.width), h: Math.round(r.height) }
   build()
+  if (typeof ResizeObserver === 'undefined') return // very old engines: keep the first-measured maps
   ro = new ResizeObserver(([entry]) => {
     if (!entry) return
     const box = entry.borderBoxSize?.[0]

@@ -46,7 +46,12 @@ function onKeydown(e: KeyboardEvent) {
   if (!intent) return
   // Let text inputs keep their caret keys.
   const t = e.target as HTMLElement
-  if (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type) && (intent === 'next' || intent === 'prev')) return
+  const editable =
+    (t instanceof HTMLInputElement && !['checkbox', 'radio', 'button'].includes(t.type)) ||
+    t instanceof HTMLTextAreaElement ||
+    t instanceof HTMLSelectElement ||
+    t.isContentEditable
+  if (editable && (intent === 'next' || intent === 'prev')) return
   const list = items()
   if (!list.length) return
   e.preventDefault()

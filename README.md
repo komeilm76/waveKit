@@ -10,7 +10,7 @@
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers. Seven presets that set colour, corner roundness and motion together, plus a theme editor component with a live contrast audit and shareable links.
 - 🧰 **Ecosystem**: a CLI (`init`, `theme`, `audit` for CI, Figma push), W3C design tokens and Figma Variables export, a Nuxt module with flash-free SSR colour mode, and an MCP server plus `llms.txt` so AI assistants know the real API.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (927 tests, including a cross-framework parity suite that proves Vue and React render identical DOM) and Storybook 11 for both frameworks, with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (1459 tests, including a cross-framework parity suite that proves Vue and React render identical DOM, and an audit that runs axe, ID-reference, leak, SSR and hydration checks on every story) and Storybook 11 for both frameworks, with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |

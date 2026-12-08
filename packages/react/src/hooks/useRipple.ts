@@ -2,8 +2,9 @@ import { attachRipple, type RippleOptions } from '@wavekit/core'
 import { useCallback, useRef, type RefCallback } from 'react'
 import { useWaveKit } from '../context.tsx'
 
-export interface UseRippleOptions extends Omit<RippleOptions, 'disabled'> {
+export interface UseRippleOptions extends Omit<RippleOptions, 'disabled' | 'centered'> {
   disabled?: boolean
+  centered?: boolean
 }
 
 /**
@@ -16,7 +17,11 @@ export function useRipple(options: UseRippleOptions = {}): RefCallback<HTMLEleme
   latest.current = { options, enabled: config.ripple }
   return useCallback((el: HTMLElement | null) => {
     if (!el) return
-    const { disabled: _d, ...rest } = latest.current.options
-    return attachRipple(el, { ...rest, disabled: () => !latest.current.enabled || Boolean(latest.current.options.disabled) })
+    const { disabled: _d, centered: _c, ...rest } = latest.current.options
+    return attachRipple(el, {
+      ...rest,
+      disabled: () => !latest.current.enabled || Boolean(latest.current.options.disabled),
+      centered: () => Boolean(latest.current.options.centered),
+    })
   }, [])
 }

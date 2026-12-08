@@ -54,9 +54,20 @@ function onBeforeLeave(el: Element) {
   const node = el as HTMLElement
   node.style.animationDelay = ''
   if (props.group) {
-    // Take leaving items out of flow so siblings can FLIP into place smoothly.
+    // Take leaving items out of flow so siblings can FLIP into place smoothly. The item is pinned to
+    // exactly its current border box: offset* measure the border box, while `left/top` place the
+    // margin box and `width/height` follow `box-sizing` — so zero the margins and force border-box,
+    // otherwise items with margins jump and padded content-box items grow as they start leaving.
     const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = node
-    Object.assign(node.style, { position: 'absolute', left: `${offsetLeft}px`, top: `${offsetTop}px`, width: `${offsetWidth}px`, height: `${offsetHeight}px` })
+    Object.assign(node.style, {
+      position: 'absolute',
+      left: `${offsetLeft}px`,
+      top: `${offsetTop}px`,
+      width: `${offsetWidth}px`,
+      height: `${offsetHeight}px`,
+      margin: '0',
+      boxSizing: 'border-box',
+    })
   }
 }
 </script>

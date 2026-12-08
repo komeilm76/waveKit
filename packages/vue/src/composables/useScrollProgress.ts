@@ -1,5 +1,5 @@
 import { scrollProgressOf, viewProgress, type ViewRange } from '@wavekit/core'
-import { onBeforeUnmount, onMounted, shallowRef, toValue, type MaybeRefOrGetter, type Ref } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 
 /**
  * Scroll-linked progress (0 → 1), coalesced to one update per animation frame.
@@ -41,14 +41,24 @@ export function useScrollProgress(
   const onScroll = () => {
     if (!frame) frame = requestAnimationFrame(read)
   }
-  onMounted(() => {
-    scroller = toValue(options.container) ?? window
+  // The container may be a template ref that is still null at mount or changes later: re-bind the
+  // scroll listener whenever it changes instead of silently listening to `window` forever.
+  const bind = () => {
+    const next = toValue(options.container) ?? window
+    if (next === scroller) return
+    scroller?.removeEventListener('scroll', onScroll)
+    scroller = next
     scroller.addEventListener('scroll', onScroll, { passive: true })
-    window.addEventListener('resize', onScroll, { passive: true })
     read()
+  }
+  onMounted(() => {
+    bind()
+    window.addEventListener('resize', onScroll, { passive: true })
+    watch(() => toValue(options.container), bind, { flush: 'post' })
   })
   onBeforeUnmount(() => {
     scroller?.removeEventListener('scroll', onScroll)
+    scroller = null
     window.removeEventListener('resize', onScroll)
     if (frame) cancelAnimationFrame(frame)
   })
