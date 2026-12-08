@@ -396,14 +396,3 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
     <input v-if="name" type="hidden" :name="name" :value="model ?? ''" />
   </div>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-combobox .wk-popover-anchor { display: flex; }
-  .wk-combobox .wk-select__chevron { cursor: pointer; }
-  .wk-combobox--open .wk-select__chevron svg { transform: rotate(180deg); }
-  .wk-combobox__spinner { margin-inline-end: 4px; color: var(--wk-color-primary); }
-  .wk-combobox__mark { background: none; color: inherit; font-weight: 700; }
-  .wk-combobox__status { padding: 12px 16px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); list-style: none; }
-}
-</style>

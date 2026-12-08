@@ -34,25 +34,3 @@ const style = computed(() => (native.value ? undefined : { transform: `scaleX(${
     <div class="wk-scroll-progress__bar" :style="style" />
   </div>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-scroll-progress { block-size: var(--_h); inline-size: 100%; overflow: hidden; pointer-events: none; }
-  .wk-scroll-progress--fixed { position: fixed; inset-block-start: 0; inset-inline: 0; z-index: var(--wk-z-toast); }
-  .wk-scroll-progress__bar {
-    block-size: 100%;
-    background-color: var(--wk-color-primary);
-    border-start-end-radius: var(--wk-radius-full);
-    border-end-end-radius: var(--wk-radius-full);
-    transform-origin: 0 50%;
-    transform: scaleX(0);
-  }
-  .wk-scroll-progress__bar:dir(rtl) { transform-origin: 100% 50%; }
-  .wk-scroll-progress--secondary .wk-scroll-progress__bar { background-color: var(--wk-color-secondary); }
-  .wk-scroll-progress--tertiary .wk-scroll-progress__bar { background-color: var(--wk-color-tertiary); }
-  @supports (animation-timeline: scroll()) {
-    .wk-scroll-progress--native .wk-scroll-progress__bar { animation: wk-scroll-progress-grow linear both; animation-timeline: scroll(root block); }
-  }
-  @keyframes wk-scroll-progress-grow { to { transform: scaleX(1); } }
-}
-</style>

@@ -1,0 +1,42 @@
+/* WNumberFlow — framework-neutral styles (BEM `.wk-number-flow`); used by every adapter. */
+@layer wavekit.components {
+  .wk-number-flow {
+    --_lh: 1.2em;
+    position: relative;
+    display: inline-flex;
+    font-variant-numeric: tabular-nums;
+    line-height: var(--_lh);
+    white-space: nowrap;
+  }
+  .wk-number-flow__parts { position: relative; display: inline-flex; align-items: flex-start; }
+  .wk-number-flow__digit {
+    position: relative;
+    display: inline-block;
+    block-size: var(--_lh);
+    overflow: hidden;
+    /* soft edges while rolling */
+    -webkit-mask-image: linear-gradient(transparent 0, #000 18%, #000 82%, transparent 100%);
+    mask-image: linear-gradient(transparent 0, #000 18%, #000 82%, transparent 100%);
+  }
+  .wk-number-flow__strip {
+    display: flex;
+    flex-direction: column;
+    transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-number-flow__digit--instant .wk-number-flow__strip { transition: none; }
+  .wk-number-flow__cell { display: block; block-size: var(--_lh); text-align: center; }
+  .wk-number-flow__symbol { display: inline-block; white-space: pre; }
+  /* digits / symbols entering and leaving */
+  .wk-number-flow-enter-active, .wk-number-flow-leave-active, .wk-number-flow-move {
+    transition:
+      transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-number-flow-leave-active { position: absolute; }
+  .wk-number-flow-enter-from, .wk-number-flow-leave-to { opacity: 0; transform: translateY(-0.4em) scale(0.6); }
+  .wk-number-flow--down .wk-number-flow-enter-from, .wk-number-flow--down .wk-number-flow-leave-to { transform: translateY(0.4em) scale(0.6); }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-number-flow__strip, .wk-number-flow-enter-active, .wk-number-flow-leave-active, .wk-number-flow-move { transition: none; }
+  }
+  [data-wk-reduced-motion='true'] :is(.wk-number-flow__strip, .wk-number-flow-enter-active, .wk-number-flow-leave-active, .wk-number-flow-move) { transition: none; }
+}

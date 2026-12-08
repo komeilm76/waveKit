@@ -1,0 +1,14 @@
+/* WStackCards — framework-neutral styles (BEM `.wk-stack-cards`); used by every adapter. */
+@layer wavekit.components {
+  .wk-stack-cards { display: flex; flex-direction: column; gap: 24px; padding-block-end: 24px; }
+  .wk-stack-cards__item {
+    --_depth: 0;
+    position: sticky;
+    inset-block-start: calc(var(--_top) + var(--i) * var(--_offset));
+    transform-origin: 50% 0;
+    transform: scale(calc(1 - var(--_depth) * var(--_step)));
+    will-change: transform;
+  }
+  @media (prefers-reduced-motion: reduce) { .wk-stack-cards__item { transform: none; } }
+  [data-wk-reduced-motion='true'] .wk-stack-cards__item { transform: none; }
+}

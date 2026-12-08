@@ -54,32 +54,3 @@ function onSelect(item: NavItem) {
     <div v-if="$slots.footer" class="wk-nav-rail__footer"><slot name="footer" /></div>
   </nav>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-nav-rail {
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    inline-size: 96px;
-    block-size: 100%;
-    padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px));
-    padding-inline-start: env(safe-area-inset-left, 0px);
-    background-color: var(--wk-color-surface);
-    overflow: hidden auto;
-    transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
-  }
-  .wk-nav-rail--expanded { inline-size: 240px; align-items: stretch; padding-inline: 12px; }
-  .wk-nav-rail__header { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-end: 16px; }
-  .wk-nav-rail--expanded .wk-nav-rail__header { align-items: flex-start; padding-inline-start: 8px; }
-  .wk-nav-rail__items { display: flex; flex-direction: column; align-items: center; gap: 4px; inline-size: 100%; }
-  .wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
-  .wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; align-items: center; }
-  .wk-nav-rail--expanded .wk-nav-item__label { animation: wk-nav-rail-label var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
-  @keyframes wk-nav-rail-label { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .wk-nav-rail { transition: none; } }
-  [data-wk-reduced-motion='true'] .wk-nav-rail { transition: none; }
-}
-</style>

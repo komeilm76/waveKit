@@ -62,28 +62,3 @@ function onLeave(el: Element, done: () => void) {
   </TransitionGroup>
   <ul v-else :class="['wk-list', { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"><slot /></ul>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-list {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    padding: 8px 0;
-    list-style: none;
-    background-color: var(--wk-color-surface);
-    font-family: var(--wk-font-sans);
-  }
-  .wk-list--dividers > .wk-list-item + .wk-list-item::before {
-    content: '';
-    position: absolute;
-    z-index: 2;
-    inset-block-start: 0;
-    inset-inline: 0;
-    block-size: 1px;
-    background-color: var(--wk-color-outline-variant);
-    pointer-events: none;
-  }
-  .wk-list--dividers.wk-list--leading > .wk-list-item + .wk-list-item::before { inset-inline-start: 72px; }
-}
-</style>

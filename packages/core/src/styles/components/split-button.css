@@ -1,0 +1,28 @@
+/* WSplitButton — framework-neutral styles (BEM `.wk-split-button`); used by every adapter. */
+@layer wavekit.components {
+  .wk-split-button { display: inline-flex; align-items: stretch; gap: 2px; }
+  .wk-split-button .wk-popover-anchor { display: inline-flex; }
+  .wk-split-button .wk-split-button__main { border-start-end-radius: var(--wk-radius-sm); border-end-end-radius: var(--wk-radius-sm); }
+  .wk-split-button .wk-split-button__toggle {
+    inline-size: calc(var(--_h) * 0.9);
+    border-start-start-radius: var(--wk-radius-sm);
+    border-end-start-radius: var(--wk-radius-sm);
+  }
+  .wk-split-button--lg .wk-split-button__main, .wk-split-button--xl .wk-split-button .wk-split-button__main { border-start-end-radius: var(--wk-radius-md); border-end-end-radius: var(--wk-radius-md); }
+  .wk-split-button--lg .wk-split-button__toggle, .wk-split-button--xl .wk-split-button__toggle { border-start-start-radius: var(--wk-radius-md); border-end-start-radius: var(--wk-radius-md); }
+  .wk-split-button--open .wk-split-button__toggle.wk-split-button__toggle { inline-size: var(--_h); border-radius: var(--wk-radius-full); }
+  .wk-split-button__chevron {
+    fill: currentColor;
+    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-split-button--open .wk-split-button__chevron { transform: rotate(180deg); }
+  .wk-split-button .wk-split-button__toggle {
+    transition:
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+}

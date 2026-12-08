@@ -58,26 +58,3 @@ function onSelect(item: NavItem) {
     </WNavItem>
   </nav>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-nav-bar {
-    z-index: var(--wk-z-sticky);
-    box-sizing: border-box;
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    inline-size: 100%;
-    min-block-size: 80px;
-    padding-inline: 8px;
-    padding-block-end: env(safe-area-inset-bottom, 0px);
-    background-color: var(--wk-color-surface-container);
-    transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
-  }
-  .wk-nav-bar--fixed { position: fixed; inset-inline: 0; inset-block-end: 0; }
-  .wk-nav-bar--hidden { transform: translate3d(0, 100%, 0); }
-  .wk-nav-bar > .wk-nav-item { max-inline-size: 168px; }
-  @media (prefers-reduced-motion: reduce) { .wk-nav-bar { transition: none; } }
-  [data-wk-reduced-motion='true'] .wk-nav-bar { transition: none; }
-}
-</style>

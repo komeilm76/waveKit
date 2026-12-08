@@ -1,3 +1,4 @@
-/* WaveKit for Vue — tokens, base, motion & interaction layers from core.
-   Component styles are bundled alongside (dist/wavekit-vue.css). */
+/* WaveKit for Vue: tokens, base, motion, interaction and component layers, all from
+   @wavekit/core. The Vue SFCs carry no CSS of their own, so React and Angular reuse these files.
+   Bundled as dist/wavekit-vue.css. */
 @import '@wavekit/core/styles.css';

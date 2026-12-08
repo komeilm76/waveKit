@@ -166,6 +166,51 @@ describe('WPresence', () => {
   })
 })
 
+describe('WPresence moves (layout)', () => {
+  it('FLIPs reordered children and lets siblings close the gap after an exit', async () => {
+    const orig = HTMLElement.prototype.getBoundingClientRect
+    // each <li> sits at 50 px × its index among its siblings
+    HTMLElement.prototype.getBoundingClientRect = function () {
+      if (this.tagName !== 'LI') return orig.call(this)
+      const i = [...(this.parentElement?.children ?? [])].indexOf(this)
+      return { left: 0, top: i * 50, width: 100, height: 40 } as DOMRect
+    }
+    try {
+      const items = ref([1, 2, 3])
+      const w = mount(
+        defineComponent({
+          setup: () => () =>
+            h(WPresence, { group: true, tag: 'ul' }, () =>
+              items.value.map((i) => h(WMotion, { key: i, as: 'li', layout: true, initial: false, exit: { opacity: 0 } }, () => String(i))),
+            ),
+        }),
+        { attachTo: document.body, global: { stubs: { transition: false, 'transition-group': false } } },
+      )
+      mounted.push(w)
+      await tick()
+      expect(w.find('li').attributes()).toHaveProperty('data-wk-layout')
+      anims.length = 0
+      items.value = [3, 1, 2]
+      await tick()
+      const moved = anims.filter((a) => a.options.easing === 'linear')
+      const li = (t: string) => w.findAll('li').find((x) => x.text() === t)!.element
+      // "3" moved up from 100 → 0: starts 100 px lower; "1" and "2" start 50 px higher
+      expect(moved.find((a) => a.el === li('3'))!.keyframes[0]!.transform).toBe('translate(0px, 100px) scale(1, 1)')
+      expect(moved.find((a) => a.el === li('1'))!.keyframes[0]!.transform).toBe('translate(0px, -50px) scale(1, 1)')
+      anims.length = 0
+      items.value = [3, 2] // "1" leaves; "2" closes the gap once the exit finishes
+      await tick()
+      finishAll()
+      await tick()
+      await new Promise((r) => setTimeout(r, 0))
+      expect(w.findAll('li')).toHaveLength(2)
+      expect(anims.find((a) => a.el === li('2') && a.options.easing === 'linear')!.keyframes[0]!.transform).toBe('translate(0px, 50px) scale(1, 1)')
+    } finally {
+      HTMLElement.prototype.getBoundingClientRect = orig
+    }
+  })
+})
+
 describe('shared layout (layoutId)', () => {
   it('a new element with the same id FLIPs from the old one, which hides and comes back', async () => {
     const open = ref(false)

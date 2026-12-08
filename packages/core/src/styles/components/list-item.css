@@ -1,0 +1,148 @@
+/* WListItem — framework-neutral styles (BEM `.wk-list-item`); used by every adapter. */
+@layer wavekit.components {
+  .wk-list-item {
+    position: relative;
+    display: flex;
+    list-style: none;
+    overflow: hidden;
+    color: var(--wk-color-on-surface);
+    font-family: var(--wk-font-sans);
+    background-color: var(--wk-color-surface);
+  }
+  .wk-list-item__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex: 1;
+    min-inline-size: 0;
+    box-sizing: border-box;
+    min-block-size: 56px;
+    margin: 0;
+    padding: 8px 24px 8px 16px;
+    border: 0;
+    background-color: inherit;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    overflow: hidden;
+    isolation: isolate;
+    outline: none;
+    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-list-item--2-line .wk-list-item__content { min-block-size: 72px; }
+  .wk-list-item--3-line .wk-list-item__content { min-block-size: 88px; align-items: flex-start; padding-block: 12px; }
+  .wk-list-item--swipeable .wk-list-item__content { touch-action: pan-y; }
+  .wk-list-item--swiping .wk-list-item__content { transition: none; user-select: none; }
+  .wk-list-item--leaving .wk-list-item__content { transition: transform 180ms var(--wk-ease-emphasized-accelerate); }
+  /* state layer */
+  .wk-list-item--interactive .wk-list-item__content { cursor: pointer; }
+  .wk-list-item--interactive .wk-list-item__content::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+    pointer-events: none;
+  }
+  @media (hover: hover) { .wk-list-item--interactive:not(.wk-list-item--disabled) .wk-list-item__content:hover::after { opacity: var(--wk-state-hover); } }
+  .wk-list-item--interactive .wk-list-item__content:active::after { opacity: var(--wk-state-pressed); }
+  .wk-list-item__content:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(-1 * var(--wk-focus-ring-width)); }
+  .wk-list-item--active .wk-list-item__content { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
+  .wk-list-item--disabled .wk-list-item__content { opacity: 0.38; cursor: not-allowed; }
+
+  .wk-list-item__leading, .wk-list-item__trailing { display: inline-flex; align-items: center; flex: none; color: var(--wk-color-on-surface-variant); }
+  .wk-list-item__leading :where(svg) { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  .wk-list-item__trailing { font-size: var(--wk-type-label-sm-size); }
+  .wk-list-item__text { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
+  .wk-list-item__headline {
+    overflow: hidden;
+    font-size: var(--wk-type-body-lg-size);
+    line-height: var(--wk-type-body-lg-line-height);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wk-list-item__overline { font-size: var(--wk-type-label-sm-size); color: var(--wk-color-on-surface-variant); letter-spacing: 0.04em; }
+  .wk-list-item__supporting {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    line-clamp: 1;
+  }
+  .wk-list-item--3-line .wk-list-item__supporting { -webkit-line-clamp: 2; line-clamp: 2; }
+  .wk-list-item--active .wk-list-item__supporting,
+  .wk-list-item--active .wk-list-item__leading,
+  .wk-list-item--active .wk-list-item__trailing { color: inherit; }
+
+  /* swipe background */
+  .wk-list-item__swipe-bg {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    padding-inline: 24px;
+    background-color: var(--wk-color-surface-container-highest);
+    color: var(--wk-color-on-surface-variant);
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-list-item__swipe-bg--end { justify-content: flex-end; }
+  .wk-list-item__swipe-icon {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    font-size: var(--wk-type-label-sm-size);
+    font-weight: 500;
+    transform: scale(0.85);
+    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-list-item--armed .wk-list-item__swipe-icon { transform: scale(1.12); }
+  .wk-list-item--armed .wk-list-item__swipe-bg--primary { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); }
+  .wk-list-item--armed .wk-list-item__swipe-bg--secondary { background-color: var(--wk-color-secondary); color: var(--wk-color-on-secondary); }
+  .wk-list-item--armed .wk-list-item__swipe-bg--tertiary { background-color: var(--wk-color-tertiary); color: var(--wk-color-on-tertiary); }
+  .wk-list-item--armed .wk-list-item__swipe-bg--error { background-color: var(--wk-color-error); color: var(--wk-color-on-error); }
+  .wk-list-item__svg { display: inline-flex; inline-size: 24px; block-size: 24px; }
+  .wk-list-item__svg > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+
+  /* quick-action buttons: keyboard focus or hover with a fine pointer; always in the a11y tree */
+  .wk-list-item__quick {
+    position: absolute;
+    z-index: 2;
+    inset-block: 0;
+    inset-inline-end: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    opacity: 0;
+    clip-path: inset(50%);
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-list-item:focus-within .wk-list-item__quick { opacity: 1; clip-path: none; }
+  @media (hover: hover) and (pointer: fine) { .wk-list-item:hover .wk-list-item__quick { opacity: 1; clip-path: none; } }
+  .wk-list-item--swiping .wk-list-item__quick, .wk-list-item--leaving .wk-list-item__quick { opacity: 0; clip-path: inset(50%); }
+  .wk-list-item__quick-btn {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-surface-container-high);
+    color: var(--wk-color-on-surface-variant);
+    cursor: pointer;
+  }
+  @media (hover: hover) { .wk-list-item__quick-btn:hover { background-color: var(--wk-color-surface-container-highest); color: var(--wk-color-on-surface); } }
+  .wk-list-item__quick-btn:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  @media (prefers-reduced-motion: reduce) { .wk-list-item__content { transition: none; } }
+}

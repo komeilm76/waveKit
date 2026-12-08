@@ -61,14 +61,3 @@ provide(RADIO_GROUP_KEY, {
     <div v-if="helper" :id="helperId" class="wk-radio-group__helper">{{ helper }}</div>
   </div>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-radio-group { display: flex; flex-direction: column; gap: 4px; font-family: var(--wk-font-sans); }
-  .wk-radio-group__label { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-title-sm-size); font-weight: 500; }
-  .wk-radio-group__items { display: flex; flex-direction: column; }
-  .wk-radio-group--horizontal .wk-radio-group__items { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
-  .wk-radio-group__helper { padding-inline-start: 12px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); }
-  .wk-radio-group--error .wk-radio-group__helper { color: var(--wk-color-error); }
-}
-</style>

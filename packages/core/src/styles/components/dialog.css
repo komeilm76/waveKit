@@ -1,0 +1,146 @@
+/* WDialog — framework-neutral styles (BEM `.wk-dialog`); used by every adapter. */
+@layer wavekit.components {
+  .wk-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: var(--wk-z-modal);
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    font-family: var(--wk-font-sans);
+  }
+  .wk-dialog__scrim {
+    position: absolute;
+    inset: 0;
+    background-color: color-mix(in oklab, var(--wk-color-scrim) 40%, transparent);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+  }
+  .wk-dialog__panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    inline-size: min(100%, var(--_w, 560px));
+    max-block-size: min(100%, 90dvh);
+    border-radius: var(--wk-radius-xl);
+    background-color: var(--wk-color-surface-container-high);
+    color: var(--wk-color-on-surface);
+    box-shadow: var(--wk-elevation-3);
+    outline: none;
+    overflow: hidden;
+  }
+  .wk-dialog__panel--sm { --_w: 400px; }
+  .wk-dialog__panel--lg { --_w: 800px; }
+  .wk-dialog__panel--full { --_w: 100%; block-size: 100%; max-block-size: 100%; border-radius: var(--wk-radius-lg); }
+  .wk-dialog__panel--glass {
+    background-color: color-mix(in oklab, var(--wk-color-surface-container-high) 55%, transparent);
+    backdrop-filter: blur(var(--wk-blur-lg)) saturate(180%);
+    -webkit-backdrop-filter: blur(var(--wk-blur-lg)) saturate(180%);
+    border: 1px solid color-mix(in oklab, white 30%, transparent);
+  }
+  .wk-dialog__header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 16px 0 24px;
+  }
+  .wk-dialog__title {
+    flex: 1;
+    margin: 0;
+    font-size: var(--wk-type-headline-sm-size);
+    line-height: var(--wk-type-headline-sm-line-height);
+    font-weight: var(--wk-type-headline-sm-weight);
+  }
+  .wk-dialog__close { margin-inline-start: auto; }
+  .wk-dialog__description {
+    margin: 8px 24px 0;
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+  }
+  .wk-dialog__body {
+    flex: 1;
+    min-block-size: 0;
+    padding: 16px 24px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 24px 24px;
+  }
+  .wk-dialog__panel--bounce { animation: wk-dialog-nope 300ms var(--wk-ease-emphasized); }
+  @keyframes wk-dialog-nope { 40% { transform: scale(1.03); } }
+
+  /* Centred dialog transitions */
+  .wk-dialog-enter-active .wk-dialog__panel { transition: transform var(--_enter) var(--wk-spring-fast-spatial), opacity var(--wk-duration-short3) linear; }
+  .wk-dialog-enter-active .wk-dialog__scrim { transition: opacity var(--wk-duration-medium1) var(--wk-ease-standard); }
+  .wk-dialog-leave-active .wk-dialog__panel { transition: transform var(--_leave) var(--wk-ease-emphasized-accelerate), opacity var(--_leave) var(--wk-ease-emphasized-accelerate); }
+  .wk-dialog-leave-active .wk-dialog__scrim { transition: opacity var(--_leave) var(--wk-ease-standard); }
+  .wk-dialog-enter-from .wk-dialog__panel { opacity: 0; transform: scale(0.6); }
+  .wk-dialog-leave-to .wk-dialog__panel { opacity: 0; transform: scale(0.9); }
+  .wk-dialog-enter-from .wk-dialog__scrim,
+  .wk-dialog-leave-to .wk-dialog__scrim { opacity: 0; }
+
+  /* Bottom sheet */
+  .wk-dialog--sheet { place-items: end stretch; padding: 0; padding-block-start: 48px; }
+  .wk-dialog--sheet .wk-dialog__panel {
+    inline-size: 100%;
+    max-block-size: 100%;
+    border-radius: var(--wk-radius-xl) var(--wk-radius-xl) 0 0;
+    padding-block-end: env(safe-area-inset-bottom);
+    overflow: visible;
+    transform: translateY(max(-40px, var(--_drag, 0px)));
+    transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  /* Covers the gap below the sheet when the spring overshoots upward */
+  .wk-dialog--sheet .wk-dialog__panel::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    block-size: 64px;
+    background: inherit;
+  }
+  .wk-dialog--dragging .wk-dialog__panel { transition: none; }
+  .wk-dialog--dragging .wk-dialog__scrim { opacity: clamp(0.2, calc(1 - var(--_drag) / 600px), 1); }
+  .wk-dialog__grabber {
+    display: grid;
+    place-items: center;
+    block-size: 24px;
+    cursor: grab;
+    touch-action: none;
+  }
+  .wk-dialog__grabber > span {
+    inline-size: 32px;
+    block-size: 4px;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-on-surface-variant);
+    opacity: 0.4;
+  }
+  .wk-dialog--sheet .wk-dialog__header { padding-block-start: 4px; touch-action: none; }
+  .wk-dialog--sheet .wk-dialog__body { overflow: auto; }
+  .wk-dialog-sheet-enter-active .wk-dialog__panel { transition: transform var(--_enter) var(--wk-spring-default-spatial); }
+  .wk-dialog-sheet-leave-active .wk-dialog__panel { transition: transform var(--_leave) var(--wk-ease-emphasized-accelerate); }
+  .wk-dialog-sheet-enter-active .wk-dialog__scrim { transition: opacity var(--wk-duration-medium2) var(--wk-ease-standard); }
+  .wk-dialog-sheet-leave-active .wk-dialog__scrim { transition: opacity var(--_leave) var(--wk-ease-standard); }
+  .wk-dialog-sheet-enter-from .wk-dialog__panel,
+  .wk-dialog-sheet-leave-to .wk-dialog__panel { transform: translateY(100%); }
+  .wk-dialog-sheet-enter-from .wk-dialog__scrim,
+  .wk-dialog-sheet-leave-to .wk-dialog__scrim { opacity: 0; }
+
+  /* Reduced motion: cross-fade only */
+  @media (prefers-reduced-motion: reduce) {
+    .wk-dialog-enter-from .wk-dialog__panel, .wk-dialog-leave-to .wk-dialog__panel,
+    .wk-dialog-sheet-enter-from .wk-dialog__panel, .wk-dialog-sheet-leave-to .wk-dialog__panel { transform: none; opacity: 0; }
+    .wk-dialog-sheet-enter-active .wk-dialog__panel, .wk-dialog-sheet-leave-active .wk-dialog__panel { transition: opacity 150ms linear; }
+    .wk-dialog__panel--bounce { animation: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-dialog__panel--bounce { animation: none; }
+}

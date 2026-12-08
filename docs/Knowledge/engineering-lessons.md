@@ -73,6 +73,20 @@ Each entry gives the **symptom**, the **cause** and the **fix**, so nobody loses
 - **A wrapper's prop spread freezes reactive props.** Use getters in test wrappers for values you change later.
 - **Never nest interactive controls.** A switch inside a button-row is invalid HTML; interactive list rows and trailing controls are mutually exclusive.
 
+## v0.3 lessons (motion engine)
+
+- **jsdom has no WAAPI.** Stub `HTMLElement.prototype.animate` with a recorder (`keyframes`, `options`, `finish()`), assert on what was *requested*, and delete the stub in `afterEach`. Animating to the pose the element already has is a no-op, so `set()` a different pose first.
+- **jsdom's `CSS.supports` returns `true` for everything.** Spy on it (`vi.spyOn(CSS, 'supports').mockReturnValue(false)`) to test fallbacks.
+- **`@vue/test-utils` stubs `<transition>` and `<transition-group>`**, so leave hooks never run. Presence tests need `global.stubs: { transition: false, 'transition-group': false }`.
+- **Vue lifecycle order:** a child's `beforeUnmount` runs *before* the parent transition's `leave` hook. Tear down listeners there, but keep the animation controller usable for the exit.
+- **Reordered children don't re-render**, so a child's `onBeforeUpdate` can't FLIP list moves. The parent (WPresence) snapshots and FLIPs instead. With `:css="false"`, `<TransitionGroup>`'s move class is disabled.
+- **Cancel a running FLIP before measuring the target box.** `getBoundingClientRect` includes transforms.
+- **v-model + synthetic events in one tick:** the child prop updates on the next render; `await nextTick()` between key presses. Emit `change` from the event's own value, not from the (possibly stale) prop.
+- **Generic mount helpers erase prop types** (`setProps` fails vue-tsc). Cast the helper `as typeof mount`.
+- **`erasableSyntaxOnly`** forbids constructor parameter properties (`constructor(public x)`), even in tests.
+- **Moving SFC `<style>` into separate files changes cascade order** inside a layer. Keep the index dependency-ordered (a component after the components it renders) and guard it with a test.
+- **Expected values in geometry tests:** derive them on paper from the formula. Two of my first expectations were wrong (FLIP origin is top-left; transforms are composed translate → rotate → scale), not the code.
+
 ## Storybook 11
 - `--no-open` was **removed** (opening a browser is now opt-in with `--open`).
 - Builder docgen is **deprecated**; the docgen server (`features.docgenServer`) is the default when TypeScript is available. Don't configure `docgen`.

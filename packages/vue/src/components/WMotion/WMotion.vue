@@ -140,5 +140,5 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <component :is="as" ref="el"><slot /></component>
+  <component :is="as" ref="el" :data-wk-layout="layout ? '' : undefined"><slot /></component>
 </template>

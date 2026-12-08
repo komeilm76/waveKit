@@ -27,21 +27,3 @@ const cssRatio = computed(() => {
     <slot />
   </component>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-aspect {
-    position: relative;
-    inline-size: 100%;
-    overflow: hidden;
-  }
-  .wk-aspect > :is(img, video, iframe, canvas, picture, svg) {
-    position: absolute;
-    inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: var(--wk-aspect-fit, cover);
-    border: 0;
-  }
-}
-</style>

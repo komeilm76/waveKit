@@ -1,0 +1,123 @@
+/* WSwitch — framework-neutral styles (BEM `.wk-switch`); used by every adapter. */
+@layer wavekit.components {
+  .wk-switch {
+    --_w: 52px;
+    --_h: 32px;
+    --_travel: 20px;
+    --_dot-off: 16px;
+    --_dot-on: 24px;
+    --_dot-pressed: 28px;
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-body-lg-size);
+    color: var(--wk-color-on-surface);
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .wk-switch--start { flex-direction: row-reverse; }
+  .wk-switch--sm { --_w: 40px; --_h: 24px; --_travel: 16px; --_dot-off: 12px; --_dot-on: 18px; --_dot-pressed: 20px; font-size: var(--wk-type-body-md-size); }
+
+  .wk-switch__track {
+    position: relative;
+    flex: none;
+    inline-size: var(--_w);
+    block-size: var(--_h);
+    padding: 0;
+    margin: 0;
+    border: 2px solid var(--wk-color-outline);
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-surface-container-highest);
+    cursor: inherit;
+    touch-action: pan-y; /* horizontal drags belong to the switch, vertical scroll to the page */
+    outline: none;
+    transition:
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  /* 48 px touch target */
+  .wk-switch__track::after {
+    content: '';
+    position: absolute;
+    inset: calc((var(--_h) - var(--wk-target-min)) / 2 - 2px) -2px;
+  }
+  .wk-switch__track:focus-visible {
+    outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
+    outline-offset: var(--wk-focus-ring-offset);
+  }
+  .wk-switch__thumb {
+    position: absolute;
+    inset-block-start: -2px;
+    inset-inline-start: -2px;
+    display: grid;
+    place-items: center;
+    inline-size: var(--_h);
+    block-size: var(--_h);
+    border-radius: 50%;
+    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  [dir='rtl'] .wk-switch__thumb, .wk-switch__thumb:dir(rtl) { --_dir: -1; }
+  /* State layer halo around the thumb */
+  .wk-switch__thumb::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    background-color: var(--wk-color-on-surface);
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  @media (hover: hover) {
+    .wk-switch:not(.wk-switch--disabled):hover .wk-switch__thumb::before { opacity: var(--wk-state-hover); }
+  }
+  .wk-switch__track:focus-visible .wk-switch__thumb::before { opacity: var(--wk-state-focus); }
+  .wk-switch__track[data-pressed] .wk-switch__thumb::before { opacity: var(--wk-state-pressed); }
+
+  .wk-switch__handle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--_dot-off);
+    block-size: var(--_dot-off);
+    border-radius: 50%;
+    background-color: var(--wk-color-outline);
+    color: var(--wk-color-surface-container-highest);
+    box-shadow: var(--wk-elevation-0);
+    transition:
+      inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-switch__icon { inline-size: 16px; block-size: 16px; fill: currentColor; }
+  .wk-switch--sm .wk-switch__icon { inline-size: 12px; block-size: 12px; }
+  .wk-switch__track:has(.wk-switch__icon) .wk-switch__handle { inline-size: var(--_dot-on); block-size: var(--_dot-on); }
+
+  /* On */
+  .wk-switch--on .wk-switch__track { background-color: var(--wk-color-primary); border-color: var(--wk-color-primary); }
+  .wk-switch--on .wk-switch__thumb { transform: translateX(calc(var(--_travel) * var(--_dir, 1))); }
+  .wk-switch--on .wk-switch__handle {
+    inline-size: var(--_dot-on);
+    block-size: var(--_dot-on);
+    background-color: var(--wk-color-on-primary);
+    color: var(--wk-color-primary);
+  }
+  .wk-switch--on .wk-switch__thumb::before { background-color: var(--wk-color-primary); }
+
+  /* Pressed / dragging: thumb grows */
+  .wk-switch__track[data-pressed] .wk-switch__handle,
+  .wk-switch__track[data-dragging] .wk-switch__handle { inline-size: var(--_dot-pressed); block-size: var(--_dot-pressed); }
+
+  /* Disabled */
+  .wk-switch--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
+  .wk-switch--disabled .wk-switch__track { opacity: 0.38; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wk-switch__thumb, .wk-switch__handle { transition-duration: 0ms; }
+  }
+  [data-wk-reduced-motion='true'] .wk-switch__thumb,
+  [data-wk-reduced-motion='true'] .wk-switch__handle { transition-duration: 0ms; }
+}

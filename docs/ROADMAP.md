@@ -24,13 +24,17 @@
 
 **Follow-ups found along the way** (scheduled into v0.3/v0.4): variable-height virtual rows; multi-select combobox with chips; navigation rail with a FAB-to-menu morph; search bar / search view (M3); toolbar component (floating / docked); drag-to-reorder lists.
 
-## v0.3: Motion and effects
+## v0.3: Motion and effects ✅
 - `WMotion` / `v-motion`: declarative `initial`/`enter`/`leave`/`whilePress`/`whileHover` driven by spring tokens
 - **Shared-element transitions** (card → dialog) with FLIP plus the View Transitions API where supported
 - Scroll-driven utilities (native `animation-timeline`, with an IntersectionObserver fallback)
 - Number flow (animated digits), text reveal (screen-reader safe), stacking-scroll cards, grid stagger
 - Glass components: GlassToolbar, GlassSwitch (lip surface), GlassSlider, magnifier
 - Move component CSS into `core/styles/components/` (framework-neutral)
+
+**Delivered:** a core motion engine (`MotionController` with velocity-preserving interruption, `createMotionBinding` state stack, `staggerDelays` with grid ripples, FLIP with radius correction, `registerSharedLayout`, scroll helpers, `splitText`, `numberParts`, `trackInteraction`), plus `WMotion`, `WPresence` (stagger, exits, move FLIP), `v-motion`, `v-reveal`, `useInView`, `useScrollProgress`, `WNumberFlow`, `WTextReveal`, `WStackCards`, `WScrollProgress`, `WGlassToolbar`, `WGlassSwitch`, `WGlassSlider` and `WGlassMagnifier`. All component CSS now lives in core. See [Motion engine & effects](./Knowledge/motion-engine-and-effects.md).
+
+**Follow-ups:** View Transitions for route-level changes in a router integration; drag-to-reorder built on `layout`; a `WMotion` timeline/sequence API (GSAP-style `at` labels); a canvas-free magnifying zoom for the loupe; visual regression tests in a real browser (Playwright) for refraction and scroll timelines.
 
 ## v0.4: Data and forms
 DatePicker / TimePicker (touch-friendly), DataTable (sort, filter, virtual scroll, responsive card mode), Form validation helpers, File upload (drag and drop plus camera on mobile), Stepper, Pagination, Skeleton.

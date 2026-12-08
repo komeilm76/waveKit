@@ -79,12 +79,24 @@ export function flipKeyframes(from: Box, to: Box, options: FlipOptions): FlipPla
 }
 
 /** Run a FLIP on `el` from `from` to its current box. Returns the Animation (or null). */
+const running = new WeakMap<HTMLElement, Animation>()
+
+/**
+ * Play a FLIP from `from` to the element's current box. A FLIP already running on the element is
+ * cancelled *before* measuring, so `to` is the true layout box. `from` should be measured while
+ * the old animation still ran, so it is the visual box and the new FLIP continues seamlessly.
+ */
 export function flip(el: HTMLElement, from: Box, options: FlipOptions & { to?: Box }): Animation | null {
+  running.get(el)?.cancel()
+  running.delete(el)
   const to = options.to ?? measureBox(el)
   if (boxesEqual(from, to) && options.fromRadius === options.toRadius) return null
   if (typeof el.animate !== 'function') return null
   const plan = flipKeyframes(from, to, options)
-  return el.animate(plan.keyframes, { duration: plan.duration, easing: 'linear' })
+  const animation = el.animate(plan.keyframes, { duration: plan.duration, easing: 'linear' })
+  running.set(el, animation)
+  animation.onfinish = () => running.get(el) === animation && running.delete(el)
+  return animation
 }
 
 function round(n: number, d = 2): number {

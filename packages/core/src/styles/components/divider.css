@@ -1,0 +1,34 @@
+/* WDivider — framework-neutral styles (BEM `.wk-divider`); used by every adapter. */
+@layer wavekit.components {
+  .wk-divider {
+    flex: none;
+    box-sizing: content-box;
+    block-size: 1px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background-color: var(--wk-color-outline-variant);
+    list-style: none;
+  }
+  .wk-divider--inset-start { margin-inline-start: 16px; }
+  .wk-divider--inset-middle { margin-inline: 16px; }
+  .wk-list--leading .wk-divider--inset-start { margin-inline-start: 72px; }
+  .wk-divider--vertical { inline-size: 1px; block-size: auto; align-self: stretch; }
+  .wk-divider--vertical.wk-divider--inset-middle { margin-inline: 0; margin-block: 8px; }
+  .wk-divider--labelled {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    block-size: auto;
+    background: none;
+    color: var(--wk-color-on-surface-variant);
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-label-md-size);
+  }
+  .wk-divider--labelled::before, .wk-divider--labelled::after {
+    content: '';
+    flex: 1;
+    block-size: 1px;
+    background-color: var(--wk-color-outline-variant);
+  }
+}

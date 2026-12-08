@@ -1,0 +1,70 @@
+/* WFabMenu — framework-neutral styles (BEM `.wk-fab-menu`); used by every adapter. */
+@layer wavekit.components {
+  .wk-fab-menu { position: relative; display: inline-flex; flex-direction: column-reverse; align-items: flex-end; gap: 8px; }
+  .wk-fab-menu--fixed {
+    position: fixed;
+    z-index: var(--wk-z-sticky);
+    inset-inline-end: max(16px, env(safe-area-inset-right, 0px));
+    inset-block-end: calc(16px + env(safe-area-inset-bottom, 0px) + var(--wk-fab-offset, 0px));
+  }
+  .wk-fab-menu__icon {
+    position: absolute;
+    display: inline-flex;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
+    transition:
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-fab-menu__icon svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-fab-menu__icon--close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
+  .wk-fab-menu--open .wk-fab-menu__icon--open { opacity: 0; transform: rotate(90deg) scale(0.6); }
+  .wk-fab-menu--open .wk-fab-menu__icon--close { opacity: 1; transform: none; }
+  .wk-fab-menu--open .wk-fab-menu__fab { --_bg: var(--wk-color-primary); --_fg: var(--wk-color-on-primary); border-radius: var(--wk-radius-full); }
+
+  .wk-fab-menu__list {
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: flex-end;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Keep the list rendered while closing so items can fold back; [hidden] only removes it from AT / tab order. */
+  .wk-fab-menu__list[hidden] { display: flex; visibility: hidden; transition: visibility 0s linear 300ms; }
+  .wk-fab-menu__item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 56px;
+    padding-inline: 16px 24px;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-primary-container);
+    color: var(--wk-color-on-primary-container);
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-title-md-size);
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: var(--wk-elevation-1);
+    transform-origin: right bottom;
+    transform: translate3d(0, 24px, 0) scale(0.6);
+    opacity: 0;
+    transition:
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial) calc((var(--n) - 1 - var(--i)) * 20ms),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects) calc((var(--n) - 1 - var(--i)) * 20ms);
+  }
+  .wk-fab-menu__item:dir(rtl) { transform-origin: left bottom; }
+  .wk-fab-menu--open .wk-fab-menu__item {
+    transform: none;
+    opacity: 1;
+    transition-delay: calc(var(--i) * 30ms);
+  }
+  .wk-fab-menu__item:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  @media (hover: hover) { .wk-fab-menu__item:hover { box-shadow: var(--wk-elevation-2); filter: brightness(0.97); } }
+  .wk-fab-menu__item[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-fab-menu__item { transform: none; transition-property: opacity; }
+  }
+}

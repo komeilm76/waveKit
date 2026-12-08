@@ -12,8 +12,9 @@
  * Stagger accepts the core options (`from: 'center'`, `grid: [cols, rows]`…) — grids ripple
  * outward from the origin cell. Exits stagger at half the spacing (leaving is quicker).
  */
-import { staggerDelays, type StaggerOptions } from '@wavekit/core'
-import { onMounted, provide } from 'vue'
+import { flip, getSpring, measureBox, staggerDelays, type Box, type StaggerOptions } from '@wavekit/core'
+import { onBeforeUpdate, onMounted, onUpdated, provide, ref } from 'vue'
+import { useMotionEnv } from '../../motion/env.ts'
 import { exitRegistry, PRESENCE_KEY } from '../../motion/presence.ts'
 
 defineOptions({ name: 'WPresence' })
@@ -58,10 +59,43 @@ provide(PRESENCE_KEY, {
 })
 onMounted(() => (mounted = true))
 
+/* ── moves: children with `layout` FLIP when the group reorders or a sibling leaves ── */
+const env = useMotionEnv()
+const groupRef = ref<{ $el?: Element } | null>(null)
+const leaving = new WeakSet<Element>()
+type Snapshot = Map<HTMLElement, Box>
+function snapshotLayout(): Snapshot {
+  const map: Snapshot = new Map()
+  if (!props.group || env.reducedMotion?.()) return map
+  const container = groupRef.value?.$el
+  if (!(container instanceof HTMLElement)) return map
+  for (const child of container.children) {
+    if (child instanceof HTMLElement && child.hasAttribute('data-wk-layout') && !leaving.has(child)) map.set(child, measureBox(child))
+  }
+  return map
+}
+function playLayout(snap: Snapshot) {
+  if (!snap.size) return
+  const spring = getSpring('default-spatial', env.scheme?.() ?? 'expressive')
+  snap.forEach((box, el) => el.isConnected && !leaving.has(el) && flip(el, box, { spring }))
+}
+let before: Snapshot = new Map()
+onBeforeUpdate(() => (before = snapshotLayout()))
+onUpdated(() => {
+  playLayout(before)
+  before = new Map()
+})
+
 function onLeave(el: Element, done: () => void) {
+  leaving.add(el)
+  const finish = () => {
+    const snap = snapshotLayout() // siblings close the gap smoothly
+    done()
+    playLayout(snap)
+  }
   const exit = exitRegistry.get(el)
-  if (!exit) return done()
-  leaveQueue.push(() => void exit().then(() => done()))
+  if (!exit) return finish()
+  leaveQueue.push(() => void exit().then(finish))
   if (leaveScheduled) return
   leaveScheduled = true
   queueMicrotask(() => {
@@ -76,7 +110,7 @@ function onLeave(el: Element, done: () => void) {
 </script>
 
 <template>
-  <TransitionGroup v-if="group" :tag="tag" :css="false" @leave="onLeave"><slot /></TransitionGroup>
+  <TransitionGroup v-if="group" ref="groupRef" :tag="tag" :css="false" @leave="onLeave"><slot /></TransitionGroup>
   <Transition v-else :css="false" :mode="mode === 'default' ? undefined : mode" @leave="onLeave" @after-leave="emit('after-leave')">
     <slot />
   </Transition>

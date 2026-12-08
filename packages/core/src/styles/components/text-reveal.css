@@ -1,0 +1,26 @@
+/* WTextReveal — framework-neutral styles (BEM `.wk-text-reveal`); used by every adapter. */
+@layer wavekit.components {
+  .wk-text-reveal { --_dist: 0.55em; --_blur: 10px; }
+  .wk-text-reveal__word { display: inline-block; white-space: nowrap; }
+  .wk-text-reveal__unit {
+    display: inline-block;
+    opacity: 0;
+    transition:
+      opacity var(--wk-duration-long2) var(--wk-ease-standard),
+      transform var(--wk-spring-slow-spatial-duration) var(--wk-spring-slow-spatial),
+      filter var(--wk-duration-long2) var(--wk-ease-standard);
+    transition-delay: calc(var(--_delay) + var(--i) * var(--_each));
+    will-change: transform, opacity;
+  }
+  .wk-text-reveal--fade-up .wk-text-reveal__unit { transform: translate3d(0, var(--_dist), 0); }
+  .wk-text-reveal--blur .wk-text-reveal__unit { filter: blur(var(--_blur)); transform: scale(1.08); }
+  .wk-text-reveal--mask .wk-text-reveal__word { overflow: hidden; padding-block: 0.12em; margin-block: -0.12em; vertical-align: top; }
+  .wk-text-reveal--mask .wk-text-reveal__unit { opacity: 1; transform: translate3d(0, 110%, 0); }
+  .wk-text-reveal--in .wk-text-reveal__unit { opacity: 1; transform: none; filter: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-text-reveal__unit { transform: none !important; filter: none !important; transition-property: opacity; }
+    .wk-text-reveal--mask .wk-text-reveal__unit { opacity: 0; }
+    .wk-text-reveal--mask.wk-text-reveal--in .wk-text-reveal__unit { opacity: 1; }
+  }
+  [data-wk-reduced-motion='true'] .wk-text-reveal__unit { transform: none !important; filter: none !important; transition-property: opacity; }
+}

@@ -82,12 +82,3 @@ defineExpose({ sync })
     </div>
   </WGlass>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-glass-toolbar { display: inline-flex; padding: 6px; }
-  .wk-glass-toolbar__inner { display: flex; align-items: center; gap: 4px; }
-  .wk-glass-toolbar--vertical .wk-glass-toolbar__inner { flex-direction: column; }
-  .wk-glass-toolbar__inner > .wk-divider { align-self: stretch; margin: 6px 2px; }
-}
-</style>

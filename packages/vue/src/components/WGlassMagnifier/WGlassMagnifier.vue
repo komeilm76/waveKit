@@ -88,27 +88,3 @@ const lensStyle = computed(() => ({
     </div>
   </div>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-glass-magnifier { position: relative; overflow: hidden; }
-  .wk-glass-magnifier__lens {
-    position: absolute;
-    inset-block-start: 0;
-    inset-inline-start: 0;
-    border-radius: 50%;
-    cursor: grab;
-    touch-action: none;
-    will-change: transform;
-  }
-  .wk-glass-magnifier__lens:dir(rtl) { inset-inline-start: auto; left: 0; }
-  .wk-glass-magnifier__lens--dragging { cursor: grabbing; }
-  .wk-glass-magnifier__lens:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 4px; }
-  .wk-glass-magnifier__glass.wk-glass {
-    inline-size: 100%;
-    block-size: 100%;
-    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
-  }
-  .wk-glass-magnifier__lens--dragging .wk-glass-magnifier__glass.wk-glass { scale: 1.06; }
-}
-</style>

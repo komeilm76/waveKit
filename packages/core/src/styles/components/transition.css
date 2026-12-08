@@ -1,0 +1,50 @@
+/* WTransition — framework-neutral styles (BEM `.wk-transition`); used by every adapter. */
+@layer wavekit.components {
+  [class*='wk-t-'][class*='-enter-active'] {
+    animation-duration: var(--wk-t-enter-duration, var(--wk-spring-default-spatial-duration));
+    animation-timing-function: var(--wk-t-enter-easing, var(--wk-spring-default-spatial));
+    animation-fill-mode: both;
+  }
+  [class*='wk-t-'][class*='-leave-active'] {
+    animation-duration: var(--wk-duration-short4);
+    animation-timing-function: var(--wk-ease-emphasized-accelerate);
+    animation-fill-mode: both;
+  }
+  [class*='wk-t-'][class*='-move'] { transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
+
+  .wk-t-fade-enter-active { animation-name: wk-fade-in; }
+  .wk-t-fade-leave-active { animation-name: wk-fade-out; }
+  .wk-t-fade-up-enter-active { animation-name: wk-fade-in-up; }
+  .wk-t-fade-up-leave-active { animation-name: wk-fade-out-down; }
+  .wk-t-fade-down-enter-active { animation-name: wk-fade-in-down; }
+  .wk-t-fade-down-leave-active { animation-name: wk-fade-out-up; }
+  .wk-t-fade-left-enter-active { animation-name: wk-fade-in-left; }
+  .wk-t-fade-left-leave-active { animation-name: wk-fade-out-left; }
+  .wk-t-fade-right-enter-active { animation-name: wk-fade-in-right; }
+  .wk-t-fade-right-leave-active { animation-name: wk-fade-out-right; }
+  .wk-t-scale-enter-active { animation-name: wk-scale-in; }
+  .wk-t-scale-leave-active { animation-name: wk-scale-out; }
+  .wk-t-zoom-enter-active { animation-name: wk-zoom-in; }
+  .wk-t-zoom-leave-active { animation-name: wk-zoom-out; }
+  .wk-t-blur-enter-active { animation-name: wk-blur-in; }
+  .wk-t-blur-leave-active { animation-name: wk-blur-out; }
+  .wk-t-flip-x-enter-active { animation-name: wk-flip-in-x; }
+  .wk-t-flip-x-leave-active { animation-name: wk-flip-out-x; }
+  .wk-t-flip-y-enter-active { animation-name: wk-flip-in-y; }
+  .wk-t-flip-y-leave-active { animation-name: wk-flip-out-y; }
+  .wk-t-rotate-enter-active { animation-name: wk-rotate-in; }
+  .wk-t-rotate-leave-active { animation-name: wk-rotate-out; }
+  .wk-t-slide-up-enter-active { animation-name: wk-slide-in-up; }
+  .wk-t-slide-up-leave-active { animation-name: wk-slide-out-down; }
+  .wk-t-slide-down-enter-active { animation-name: wk-slide-in-down; }
+  .wk-t-slide-down-leave-active { animation-name: wk-slide-out-up; }
+  .wk-t-slide-left-enter-active { animation-name: wk-slide-in-left; }
+  .wk-t-slide-left-leave-active { animation-name: wk-slide-out-left; }
+  .wk-t-slide-right-enter-active { animation-name: wk-slide-in-right; }
+  .wk-t-slide-right-leave-active { animation-name: wk-slide-out-right; }
+
+  @media (prefers-reduced-motion: reduce) {
+    [class*='wk-t-slide-'][class*='-enter-active'] { animation-name: wk-fade-in; }
+    [class*='wk-t-slide-'][class*='-leave-active'] { animation-name: wk-fade-out; }
+  }
+}

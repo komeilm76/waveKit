@@ -19,6 +19,7 @@ _Last updated: 2026-12-06_
 | Understand the architecture (core + adapters) | [Architecture](./architecture.md) |
 | Build overlays, menus, selects, snackbars; positioning, focus models, live regions, gestures | [Positioning & composite widgets](./positioning-and-composite-widgets.md) |
 | Build submenus, virtual lists, search/combobox, adaptive navigation, swipe lists, button groups and FABs | [Navigation, lists, search & actions](./navigation-lists-and-actions.md) |
+| Animate from JS: poses, interruptible springs, gestures, exits/stagger, FLIP and shared elements, scroll-driven effects, number flow, text reveal, glass controls | [Motion engine & effects](./motion-engine-and-effects.md) |
 | Avoid pitfalls we already hit (Vue, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies
@@ -59,3 +60,11 @@ _Last updated: 2026-12-06_
 | **Hover intent** | A short delay (120 ms) before hover opens something, so sweeping the pointer across items doesn't flash every submenu. |
 | **Direction accumulator** | Scroll distance summed only while the scroll direction stays the same; used to hide/show bars without flicker. |
 | **Armed (swipe)** | The state where releasing a swipe will commit the action; signalled by colour, an icon pop and a haptic tick. |
+| **Pose** | A flat set of animatable channels (`x`, `scale`, `rotate`, `radius`, `opacity`, `blur`…) that WaveKit composes into one `transform`/`filter` in a fixed order. |
+| **Interruption with velocity** | When a new target arrives mid-animation, the new spring starts from the current position *and speed*, so reversals feel physical instead of restarting from rest. |
+| **Presence** | Keeping an element mounted until its exit animation finishes (`WPresence` + the exit registry). |
+| **Stagger** | Offsetting the start of sibling animations. WaveKit staggers linearly, from the centre, or as a 2-D euclidean ripple across a grid, capping the total spread at 600 ms. |
+| **Shared element / `layoutId`** | Two elements with the same id are treated as one: the newcomer FLIPs from the old one's box and radius (card → dialog), then back on close. |
+| **Scroll-driven animation** | A CSS animation whose progress follows a scroll position (`animation-timeline: scroll()` / `view()`) instead of time; it runs on the compositor. |
+| **Place-value key** | Number-flow digits are keyed by their power of ten (`i0` = units), so adding a digit doesn't re-animate the others. |
+| **Lip surface** | Glass height profile with a raised rim and a concave centre; used for the pressed glass-switch thumb. |

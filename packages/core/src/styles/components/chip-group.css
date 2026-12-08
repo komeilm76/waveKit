@@ -1,0 +1,18 @@
+/* WChipGroup — framework-neutral styles (BEM `.wk-chip-group`); used by every adapter. */
+@layer wavekit.components {
+  .wk-chip-group { display: flex; gap: 8px; }
+  .wk-chip-group--wrap { flex-wrap: wrap; }
+  .wk-chip-group--scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 16px;
+    scrollbar-width: none;
+    padding-block: 4px;
+    -webkit-mask: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    mask: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
+    padding-inline: 16px;
+  }
+  .wk-chip-group--scroll::-webkit-scrollbar { display: none; }
+  .wk-chip-group--scroll > * { scroll-snap-align: start; flex: none; }
+}

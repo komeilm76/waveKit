@@ -172,31 +172,3 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
     </Transition>
   </Teleport>
 </template>
-
-<style>
-@layer wavekit.components {
-  .wk-tooltip-trigger { display: inline-flex; -webkit-touch-callout: none; }
-  .wk-tooltip {
-    position: fixed;
-    z-index: var(--wk-z-tooltip);
-    max-inline-size: min(320px, calc(100vw - 16px));
-    padding: 6px 10px;
-    border-radius: var(--wk-radius-xs);
-    background-color: var(--wk-color-inverse-surface);
-    color: var(--wk-color-inverse-on-surface);
-    font-family: var(--wk-font-sans);
-    font-size: var(--wk-type-body-sm-size);
-    line-height: var(--wk-type-body-sm-line-height);
-    box-shadow: var(--wk-elevation-2);
-    pointer-events: auto;
-  }
-  .wk-tooltip--top { transform-origin: center bottom; }
-  .wk-tooltip--bottom { transform-origin: center top; }
-  .wk-tooltip--left { transform-origin: right center; }
-  .wk-tooltip--right { transform-origin: left center; }
-  .wk-tooltip-enter-active { transition: opacity var(--wk-duration-short3) linear, transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
-  .wk-tooltip-leave-active { transition: opacity var(--wk-duration-short2) linear, transform var(--wk-duration-short2) var(--wk-ease-emphasized-accelerate); }
-  .wk-tooltip-enter-from, .wk-tooltip-leave-to { opacity: 0; transform: scale(0.8); }
-  @media (prefers-reduced-motion: reduce) { .wk-tooltip-enter-from, .wk-tooltip-leave-to { transform: none; } }
-}
-</style>

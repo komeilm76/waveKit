@@ -1,0 +1,85 @@
+/* WCheckbox — framework-neutral styles (BEM `.wk-checkbox`); used by every adapter. */
+@layer wavekit.components {
+  .wk-checkbox {
+    --_c: var(--wk-color-primary);
+    --_on: var(--wk-color-on-primary);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-body-lg-size);
+    color: var(--wk-color-on-surface);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-checkbox--error { --_c: var(--wk-color-error); --_on: var(--wk-color-on-error); }
+  .wk-checkbox__control {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: var(--wk-target-min);
+    block-size: var(--wk-target-min);
+    border-radius: 50%;
+    color: var(--_c);
+    flex: none;
+  }
+  .wk-checkbox__control::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  @media (hover: hover) {
+    .wk-checkbox:not(.wk-checkbox--disabled):hover .wk-checkbox__control::before { opacity: var(--wk-state-hover); }
+  }
+  .wk-checkbox__input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+    z-index: 1;
+  }
+  .wk-checkbox__box {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 18px;
+    block-size: 18px;
+    border: 2px solid var(--wk-color-on-surface-variant);
+    border-radius: 4px;
+    background-color: transparent;
+    transition:
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-checkbox--error .wk-checkbox__box { border-color: var(--wk-color-error); }
+  .wk-checkbox__box svg { inline-size: 18px; block-size: 18px; overflow: visible; }
+  .wk-checkbox__mark {
+    fill: none;
+    stroke: var(--_on);
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset var(--wk-duration-short4) var(--wk-ease-emphasized-decelerate);
+  }
+  .wk-checkbox--checked .wk-checkbox__box { background-color: var(--_c); border-color: var(--_c); }
+  .wk-checkbox--checked .wk-checkbox__mark { stroke-dashoffset: 0; transition-delay: 50ms; }
+  .wk-checkbox__input:active + .wk-checkbox__box { transform: scale(0.85); }
+  .wk-checkbox__input:focus-visible + .wk-checkbox__box {
+    outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
+    outline-offset: var(--wk-focus-ring-offset);
+  }
+  .wk-checkbox--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
+  .wk-checkbox--disabled .wk-checkbox__box { opacity: 0.38; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-checkbox__mark { transition-duration: 0ms; }
+    .wk-checkbox__input:active + .wk-checkbox__box { transform: none; }
+  }
+}
