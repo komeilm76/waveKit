@@ -4895,7 +4895,7 @@
     {
       "name": "WBreadcrumbs",
       "file": "src/components/WBreadcrumbs/WBreadcrumbs.vue",
-      "description": "WBreadcrumbs — where the current page sits in the hierarchy.\n\n - `<nav aria-label=\"Breadcrumb\">` with an ordered list. The last item is the current page\n   (`aria-current=\"page\"`, not a link) unless it has `href` and `currentLink` is set.\n - Separators are drawn with CSS, so screen readers don't read \"slash\" between items. A custom\n   separator goes in the `separator` prop (text) or slot. In RTL the default chevron mirrors.\n - `maxItems`: longer trails collapse their middle into a \"…\" button. Activating it expands the\n   trail and moves focus to the first revealed item.\n - The `item` slot renders each crumb, e.g. as a `<RouterLink>`.\n - Long titles truncate with an ellipsis; the full text stays in the accessible name and tooltip.",
+      "description": "WBreadcrumbs — where the current page sits in the hierarchy.\n\n - `<nav aria-label=\"Breadcrumb\">` with an ordered list. The last item is the current page\n   (`aria-current=\"page\"`, not a link) unless it has a link and `currentLink` is set.\n - Links: `href`, or `to` for client-side routing — rendered with `NuxtLink` / `RouterLink` when\n   the app registers one, otherwise as `<a href>` (string `to`).\n - Icons: `icon` (inline SVG) before the title; `hideTitle` makes an icon-only crumb (such as\n   Home) whose title stays the accessible name. The `prepend` slot renders before the trail.\n - Separators are drawn with CSS, so screen readers don't read \"slash\" between items. A custom\n   separator goes in the `separator` prop (text) or slot. In RTL the default chevron mirrors.\n - Collapsing: `maxItems` (a number) collapses the middle of longer trails into a \"…\" button;\n   `maxItems=\"auto\"` measures the crumbs and collapses only as many as needed to fit one line,\n   again on every resize (the server / first render shows every crumb).\n - `collapse=\"expand\"` (default): \"…\" reveals the whole trail and focuses the first revealed\n   crumb. `collapse=\"menu\"`: \"…\" opens a menu of the hidden crumbs — real links, so middle-click,\n   \"open in new tab\" and router navigation keep working.\n - The `item` slot renders each crumb (`{ item, index, current }`).\n - Long titles truncate (`maxItemWidth`, default 24ch); the full text stays in the accessible\n   name and tooltip, and a truncated link shows it in full while it has keyboard focus.",
       "props": [
         {
           "name": "items",
@@ -4912,10 +4912,10 @@
         },
         {
           "name": "maxItems",
-          "type": "number",
+          "type": "number | \"auto\"",
           "required": false,
           "default": "undefined",
-          "description": "Collapse the middle of trails longer than this."
+          "description": "Collapse the middle of trails longer than this; `auto` collapses only what doesn't fit."
         },
         {
           "name": "itemsBeforeCollapse",
@@ -4932,6 +4932,13 @@
           "description": ""
         },
         {
+          "name": "collapse",
+          "type": "\"menu\" | \"expand\"",
+          "required": false,
+          "default": "\"expand\"",
+          "description": "What \"…\" does: reveal the whole trail, or open a menu of the hidden crumbs."
+        },
+        {
           "name": "label",
           "type": "string",
           "required": false,
@@ -4943,16 +4950,29 @@
           "type": "string",
           "required": false,
           "default": "\"Show path\"",
-          "description": "Accessible name of the collapse button."
+          "description": "Accessible name of the \"…\" button."
         },
         {
           "name": "currentLink",
           "type": "boolean",
           "required": false,
-          "description": "Render the last item as a link too (when it has `href`)."
+          "description": "Render the last item as a link too (when it has `href` / `to`)."
+        },
+        {
+          "name": "maxItemWidth",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Truncation width of a crumb (any CSS length)."
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "expand",
+          "type": "[]",
+          "description": ""
+        }
+      ],
       "slots": [
         {
           "name": "item",
@@ -4961,6 +4981,11 @@
         },
         {
           "name": "separator",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "prepend",
           "type": "any",
           "description": ""
         }
@@ -5690,13 +5715,41 @@
     {
       "name": "WTreeView",
       "file": "src/components/WTreeView/WTreeView.vue",
-      "description": "WTreeView — a hierarchy that expands and collapses (file trees, nested settings, org charts).\n\nFollows the WAI-ARIA tree pattern:\n - `role=\"tree\"`; each row is a `treeitem` with `aria-level`, `aria-setsize`, `aria-posinset`\n   and `aria-expanded` (parents only). One row is in the Tab order (roving tabindex).\n - Keys: ↑/↓ move, → opens or moves to the first child, ← closes or moves to the parent\n   (mirrored in RTL), Home/End, `*` opens all siblings, Enter/Space activate or select, and\n   typing jumps to the next row starting with those letters.\n - Selection: `selectable=\"single\" | \"multiple\"` with `v-model:selected` (ids) and\n   `aria-selected`. In multiple mode each row has a checkbox, and Space toggles it.\n - Open rows: `v-model:opened` (ids). Clicking a parent row toggles it (`openOnClick`, default\n   true); the chevron always toggles.\n - Lazy children: a node with `children: []` and the `load` prop shows a spinner while `load(node)`\n   resolves.\n - Slots: `title`, `prepend`, `append`, each with `{ item, level, open, selected }`.\n - `activate` fires on click and Enter.",
+      "description": "WTreeView — a hierarchy that expands and collapses (file trees, nested settings, org charts).\n\nFollows the WAI-ARIA tree pattern:\n - `role=\"tree\"`; each row is a `treeitem` with `aria-level`, `aria-setsize`, `aria-posinset`\n   and `aria-expanded` (parents only). One row is in the Tab order (roving tabindex); if the\n   focused row disappears (closed, filtered out, removed), focus moves to its nearest visible\n   ancestor or neighbour instead of being lost.\n - Keys: ↑/↓ move, → opens or moves to the first child, ← closes or moves to the parent\n   (mirrored in RTL), Home/End, `*` opens all siblings (lazy ones load; not in single-open\n   trees), Enter performs the\n   row's primary action, Space toggles selection, and typing jumps to the next matching row.\n\nItems: any shape — map it with `item-value` / `item-title` / `item-children` / `item-disabled`\n(a key or a function; defaults `id` / `title` / `children` / `disabled`).\n\nSelection (`selectable=\"single\" | \"multiple\"`, `v-model:selected` = ids) with `select-strategy`:\n - `independent` (default): every row selects on its own.\n - `leaf`: only leaves can be selected; parents just open and close.\n - `classic` (multiple): checking a parent checks all its descendants; a parent shows checked\n   when all its leaves are, and mixed (`aria-checked=\"mixed\"`) when some are. The model holds\n   leaf ids only.\n - `trunk` (multiple): the same cascade, but a fully checked branch is stored as its parent id.\n Disabled rows are never changed by a cascade.\n\nActivation (`activatable`, `v-model:activated` = one id) is separate from selection: the\ncurrent row (the open file, the selected setting page) without checkboxes.\n\nPrimary action of a click / Enter: activate if `activatable`, else select if the row is\nselectable, else open/close a parent. `open-on-click` forces open/close as well (default: only\nwhen the row has nothing else to do). The chevron always opens and closes. `activate` fires on\nevery click and Enter.\n\nMore:\n - `open-strategy=\"single\"`: opening a node closes its open siblings (accordion).\n - `search` (+ `custom-filter`): keeps matching rows and their ancestors, opens those ancestors\n   for the duration of the search (`v-model:opened` is untouched) and highlights the match.\n   `no-data-text` shows when nothing matches. Unloaded lazy children are not searched.\n - `lines`: indent guides, one per level.\n - Lazy children: a node with an empty `children` array and the `load` prop shows a spinner\n   while `load(node)` resolves. If it rejects, the row collapses, shows an error mark with\n   `load-error-text` (also given to screen readers) and emits `load-error`; opening it again\n   retries. Checked lazy nodes pass their check on to the children once they load (`classic`).\n - Slots: `title`, `prepend`, `append`, with `{ item, level, open, selected, indeterminate,\n   active, loading, error, leaf }`.\n - Exposed: `focus()`, `openAll()`, `closeAll()`, `reveal(id)` (opens the ancestors and focuses\n   the row), `open(id, open?)`, `select(id, selected?)`.",
       "props": [
         {
           "name": "items",
           "type": "T[]",
           "required": true,
           "description": ""
+        },
+        {
+          "name": "itemValue",
+          "type": "string | (item: T): Id",
+          "required": false,
+          "default": "\"id\"",
+          "description": "Key (or function) giving each item's unique id."
+        },
+        {
+          "name": "itemTitle",
+          "type": "string | (item: T): string",
+          "required": false,
+          "default": "\"title\"",
+          "description": "Key (or function) giving each item's text."
+        },
+        {
+          "name": "itemChildren",
+          "type": "string | (item: T): T[] | undefined",
+          "required": false,
+          "default": "\"children\"",
+          "description": "Key (or function) giving each item's children; an array (even empty) makes it a parent."
+        },
+        {
+          "name": "itemDisabled",
+          "type": "string | (item: T): boolean | undefined",
+          "required": false,
+          "default": "\"disabled\"",
+          "description": "Key (or function) marking an item disabled."
         },
         {
           "name": "selectable",
@@ -5706,11 +5759,58 @@
           "description": ""
         },
         {
+          "name": "selectStrategy",
+          "type": "\"independent\" | \"leaf\" | \"classic\" | \"trunk\"",
+          "required": false,
+          "default": "\"independent\"",
+          "description": "How selection spreads through the hierarchy (see the component docs)."
+        },
+        {
+          "name": "activatable",
+          "type": "boolean",
+          "required": false,
+          "description": "Rows can be activated (`v-model:activated`) — the current item, separate from selection."
+        },
+        {
           "name": "openOnClick",
           "type": "boolean",
           "required": false,
-          "default": "true",
-          "description": ""
+          "default": "undefined",
+          "description": "Click / Enter also opens and closes parents. Default: only when the row has no other action."
+        },
+        {
+          "name": "openStrategy",
+          "type": "\"single\" | \"multiple\"",
+          "required": false,
+          "default": "\"multiple\"",
+          "description": "`single`: opening a node closes its open siblings."
+        },
+        {
+          "name": "search",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Filters the tree to matching rows and their ancestors."
+        },
+        {
+          "name": "customFilter",
+          "type": "(item: T, query: string): boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Custom match test for `search` (default: case-insensitive \"title contains\")."
+        },
+        {
+          "name": "noDataText",
+          "type": "string",
+          "required": false,
+          "default": "\"No matching items\"",
+          "description": "Shown when `search` matches nothing."
+        },
+        {
+          "name": "lines",
+          "type": "boolean",
+          "required": false,
+          "description": "Draws indent guides."
         },
         {
           "name": "load",
@@ -5718,6 +5818,13 @@
           "required": false,
           "default": "undefined",
           "description": "Loads the children of a node whose `children` is an empty array."
+        },
+        {
+          "name": "loadErrorText",
+          "type": "string",
+          "required": false,
+          "default": "\"Couldn’t load — open again to retry\"",
+          "description": "Shown on a row whose `load` failed (visually as a tooltip, and to screen readers)."
         },
         {
           "name": "label",
@@ -5745,12 +5852,24 @@
           "required": false,
           "default": "[]",
           "description": ""
+        },
+        {
+          "name": "activated",
+          "type": "null | string | number",
+          "required": false,
+          "default": "null",
+          "description": ""
         }
       ],
       "events": [
         {
           "name": "activate",
           "type": "[item: T]",
+          "description": ""
+        },
+        {
+          "name": "load-error",
+          "type": "[item: T, error: unknown]",
           "description": ""
         },
         {
@@ -5761,6 +5880,11 @@
         {
           "name": "update:opened",
           "type": "[value: Id[]]",
+          "description": ""
+        },
+        {
+          "name": "update:activated",
+          "type": "[value: Id | null]",
           "description": ""
         }
       ],
@@ -5784,7 +5908,10 @@
       "exposed": [
         "focus",
         "openAll",
-        "closeAll"
+        "closeAll",
+        "reveal",
+        "open",
+        "select"
       ]
     },
     {

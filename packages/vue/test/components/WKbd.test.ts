@@ -23,6 +23,11 @@ describe('WKbd', () => {
     expect(w.findAll('.wk-kbd__then')).toHaveLength(2)
   })
 
+  it('thenLabel localises the sequence word', () => {
+    const w = mount(WKbd, { props: { keys: 'g i', platform: 'other', thenLabel: 'dann' } })
+    expect(w.findAll('.wk-kbd__then').map((t) => t.text())).toEqual(['dann'])
+  })
+
   it('auto platform: server HTML uses the non-Apple names (hydration-safe); slot form', async () => {
     const html = await renderToString(createSSRApp({ render: () => h(WKbd, { keys: 'mod+k' }) }))
     expect(html).toContain('Ctrl')

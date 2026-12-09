@@ -1,7 +1,14 @@
 /* WBreadcrumbs — framework-neutral styles (BEM `.wk-breadcrumbs`); used by every adapter. */
 @layer wavekit.components {
-  .wk-breadcrumbs { font-family: var(--wk-font-sans); font-size: var(--wk-type-body-md-size); line-height: var(--wk-type-body-md-line-height); color: var(--wk-color-on-surface-variant); }
-  .wk-breadcrumbs__list { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 0; padding: 0; list-style: none; }
+  .wk-breadcrumbs { display: flex; align-items: center; gap: 8px; min-inline-size: 0; font-family: var(--wk-font-sans); font-size: var(--wk-type-body-md-size); line-height: var(--wk-type-body-md-line-height); color: var(--wk-color-on-surface-variant); }
+  .wk-breadcrumbs__prepend { display: inline-flex; flex: none; align-items: center; }
+  .wk-breadcrumbs__list { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 4px; min-inline-size: 0; margin: 0; padding: 0; list-style: none; }
+  /* max-items="auto": one line; crumbs collapse into "…" (and, as a last resort, truncate) instead of wrapping */
+  .wk-breadcrumbs__list--auto { flex-wrap: nowrap; }
+  .wk-breadcrumbs__list--measuring { overflow: hidden; }
+  .wk-breadcrumbs__list--measuring > .wk-breadcrumbs__item { flex-shrink: 0; }
+  .wk-breadcrumbs__item--probe { position: absolute; visibility: hidden; pointer-events: none; }
+  .wk-breadcrumbs__item--ellipsis { flex: none; }
   .wk-breadcrumbs__item { display: inline-flex; align-items: center; gap: 4px; min-inline-size: 0; }
   /* The separator is decoration: drawn in CSS (empty alt text) so it is never announced. */
   .wk-breadcrumbs__item:not(:first-child, .wk-breadcrumbs__item--custom-separator)::before {
@@ -11,21 +18,30 @@
     padding-inline-end: 4px;
     color: var(--wk-color-outline);
   }
-  .wk-breadcrumbs__item:not(:first-child, .wk-breadcrumbs__item--custom-separator):dir(rtl)::before { transform: scaleX(-1); }
-  .wk-breadcrumbs[data-separator] .wk-breadcrumbs__item:dir(rtl)::before { transform: none; }
+  /* No RTL transform: '›' is Bidi_Mirrored, so the browser already draws it as '‹' in RTL text
+     (flipping it again pointed the chevrons backwards). Custom text separators mirror the same way. */
   .wk-breadcrumbs__separator { display: inline-flex; color: var(--wk-color-outline); }
   .wk-breadcrumbs__link {
-    display: inline-block;
-    max-inline-size: 24ch;
-    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-inline-size: 0;
+    max-inline-size: var(--wk-breadcrumbs-item-max-width, 24ch);
     padding: 4px 6px;
     margin: -4px -6px;
     border-radius: var(--wk-radius-xs);
     color: inherit;
     text-decoration: none;
-    text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .wk-breadcrumbs__text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
+  /* A truncated link shows its whole title while it has keyboard focus (tooltips need a mouse). */
+  a.wk-breadcrumbs__link:focus-visible { max-inline-size: none; }
+  .wk-breadcrumbs__icon { display: inline-flex; flex: none; inline-size: 18px; block-size: 18px; }
+  .wk-breadcrumbs__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-breadcrumbs__link--icon-only { padding-inline: 4px; margin-inline: -4px; }
+  /* links inside the collapse menu look like menu labels */
+  .wk-breadcrumbs__menu-link { color: inherit; text-decoration: none; }
   a.wk-breadcrumbs__link { color: var(--wk-color-primary); }
   @media (hover: hover) { a.wk-breadcrumbs__link:hover { text-decoration: underline; } }
   a.wk-breadcrumbs__link:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 0; }

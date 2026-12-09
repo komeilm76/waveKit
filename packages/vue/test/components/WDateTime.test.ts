@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -267,6 +269,18 @@ describe('WTimePicker', () => {
     ;[...document.querySelectorAll<HTMLButtonElement>('.wk-time-panel .wk-date-picker__action')].find((b) => b.textContent === 'OK')!.click()
     await flush()
     expect(value.value).toBe('22:25')
+  })
+
+  it('RTL: hh:mm sits in an LTR group (stylesheet-backed) while AM/PM stays outside it', async () => {
+    host(WTimePicker, '09:30', { locale: 'en-US' })
+    document.querySelector<HTMLButtonElement>('.wk-date-picker__toggle')!.click()
+    await flush()
+    const hm = document.querySelector('.wk-time-panel__hm')!
+    expect(hm.querySelectorAll('.wk-time-panel__segment')).toHaveLength(2)
+    expect(hm.querySelector('.wk-time-panel__period')).toBeNull()
+    expect(document.querySelector('.wk-time-panel__period')).not.toBeNull()
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/time-picker.css'), 'utf8')
+    expect(css).toMatch(/\.wk-time-panel__hm\s*\{[^}]*direction:\s*ltr/)
   })
 
   it('typing into a segment and Enter confirms', async () => {

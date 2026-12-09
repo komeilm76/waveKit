@@ -23,23 +23,49 @@
   .wk-tree__item:focus-visible::before { opacity: var(--wk-state-focus); }
   .wk-tree__item:not(.wk-tree__item--disabled):active::before { opacity: var(--wk-state-pressed); }
   .wk-tree__item--selected { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
+  .wk-tree__item--active { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); font-weight: 500; }
   .wk-tree__item--disabled { opacity: 0.38; cursor: default; }
   .wk-tree__toggle { display: inline-grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px; border-radius: var(--wk-radius-full); color: var(--wk-color-on-surface-variant); }
   .wk-tree__toggle svg { inline-size: 20px; block-size: 20px; fill: currentColor; transition: rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-tree__toggle svg:dir(rtl) { scale: -1 1; }
   .wk-tree__toggle--open svg { rotate: 90deg; }
   .wk-tree__toggle--open svg:dir(rtl) { rotate: -90deg; }
-  .wk-tree__toggle--leaf { inline-size: 8px; }
+  /* Leaves keep the toggle's width, so a leaf's title lines up with its sibling folders' titles. */
+  .wk-tree__toggle--leaf { visibility: hidden; }
+  .wk-tree__toggle:not(.wk-tree__toggle--leaf) { cursor: pointer; }
+  .wk-tree__toggle .wk-tree__error-icon { fill: var(--wk-color-error); rotate: none; }
+  .wk-tree__item--error .wk-tree__title { color: var(--wk-color-error); }
   .wk-tree__spinner { inline-size: 16px; block-size: 16px; border: 2px solid var(--wk-color-secondary-container); border-block-start-color: var(--wk-color-primary); border-radius: var(--wk-radius-full); animation: wk-tree-spin 0.9s linear infinite; }
   @keyframes wk-tree-spin { to { transform: rotate(1turn); } }
   .wk-tree__check { box-sizing: border-box; display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; margin-inline: 3px 7px; border: 2px solid var(--wk-color-on-surface-variant); border-radius: 2px; }
   .wk-tree__check svg { inline-size: 14px; block-size: 14px; fill: var(--wk-color-on-primary); opacity: 0; }
-  .wk-tree__check--on { border-color: var(--wk-color-primary); background-color: var(--wk-color-primary); }
-  .wk-tree__check--on svg { opacity: 1; }
+  .wk-tree__check { cursor: pointer; }
+  .wk-tree__check--on, .wk-tree__check--mixed { border-color: var(--wk-color-primary); background-color: var(--wk-color-primary); }
+  .wk-tree__check--on svg, .wk-tree__check--mixed svg { opacity: 1; }
+  .wk-tree__item--disabled .wk-tree__check { cursor: default; }
   .wk-tree__prepend, .wk-tree__append { display: inline-flex; flex: none; align-items: center; color: var(--wk-color-on-surface-variant); }
   .wk-tree__append { margin-inline-start: auto; }
   .wk-tree__title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-tree__match { border-radius: 2px; background-color: var(--wk-color-tertiary-container); color: var(--wk-color-on-tertiary-container); font-weight: 600; }
+  .wk-tree__empty { padding: 12px 16px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); }
+  /* Indent guides: one hairline per ancestor level, centred under that ancestor's chevron
+     (row padding 4px + half the 32px toggle = 20px; 24px per level). */
+  .wk-tree--lines .wk-tree__item::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 20px;
+    inline-size: calc(var(--wk-tree-level, 0) * 24px);
+    background-image: repeating-linear-gradient(to right, var(--wk-color-outline-variant) 0 1px, transparent 1px 24px);
+    pointer-events: none;
+  }
+  .wk-tree--lines .wk-tree__item:dir(rtl)::after { background-image: repeating-linear-gradient(to left, var(--wk-color-outline-variant) 0 1px, transparent 1px 24px); }
   @media (prefers-reduced-motion: reduce) { .wk-tree__toggle svg { transition: none; } .wk-tree__spinner { animation-duration: 2.4s; } }
   [data-wk-reduced-motion='true'] .wk-tree__toggle svg { transition: none; }
-  @media (forced-colors: active) { .wk-tree__item--selected { outline: 2px solid Highlight; outline-offset: -2px; } .wk-tree__check--on { background-color: Highlight; border-color: Highlight; } }
+  @media (forced-colors: active) {
+    .wk-tree__item--selected, .wk-tree__item--active { outline: 2px solid Highlight; outline-offset: -2px; }
+    .wk-tree__check--on, .wk-tree__check--mixed { background-color: Highlight; border-color: Highlight; }
+    .wk-tree__match { outline: 1px solid Mark; }
+    .wk-tree--lines .wk-tree__item::after { background-image: repeating-linear-gradient(to right, CanvasText 0 1px, transparent 1px 24px); }
+  }
 }
