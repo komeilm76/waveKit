@@ -57,6 +57,43 @@ describe('WCard', () => {
     expect(mount(WCard, { props: { tilt: true } }).find('.wk-card__glare').exists()).toBe(true)
     expect(mount(WCard, { props: { tilt: true, glare: false } }).find('.wk-card__glare').exists()).toBe(false)
   })
+
+  it('disabled interactive card: announced, not focusable, no click, no press, no tilt', async () => {
+    const w = mount(WCard, { props: { interactive: true, disabled: true, tilt: true }, slots: { default: 'Body' } })
+    expect(w.attributes('role')).toBe('button')
+    expect(w.attributes('aria-disabled')).toBe('true')
+    expect(w.attributes('tabindex')).toBeUndefined()
+    expect(w.classes()).toEqual(expect.arrayContaining(['wk-card--disabled']))
+    expect(w.classes()).not.toContain('wk-card--interactive')
+    expect(w.find('.wk-card__glare').exists()).toBe(false)
+    await w.trigger('click')
+    await w.trigger('keydown', { key: 'Enter' })
+    await w.trigger('pointerdown')
+    expect(w.emitted('click')).toBeUndefined()
+    expect(w.attributes('data-pressed')).toBeUndefined()
+    await w.setProps({ disabled: false })
+    expect(w.attributes('tabindex')).toBe('0')
+    expect(w.attributes('aria-disabled')).toBeUndefined()
+  })
+
+  it('disabled link drops its href but keeps link semantics', () => {
+    const w = mount(WCard, { props: { href: '/post/1', disabled: true } })
+    expect(w.element.tagName).toBe('A')
+    expect(w.attributes('href')).toBeUndefined()
+    expect(w.attributes('role')).toBe('link')
+    expect(w.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('disabled overlay: the button is natively disabled, the actions stay usable', async () => {
+    const w = mount(WCard, {
+      props: { interactive: true, disabled: true },
+      slots: { header: 'Title', actions: () => h('button', { id: 'act' }, 'Share') },
+    })
+    expect(w.get('.wk-card__overlay').attributes('disabled')).toBeDefined()
+    await w.get('.wk-card__overlay').trigger('click')
+    expect(w.emitted('click')).toBeUndefined()
+    expect(w.get('#act').attributes('disabled')).toBeUndefined()
+  })
 })
 
 describe('WGlass', () => {

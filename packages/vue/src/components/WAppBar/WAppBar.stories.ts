@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { iconSvg, icons } from '../../stories/icons.ts'
+import WButton from '../WButton/WButton.vue'
 import WAppBar from './WAppBar.vue'
 
-const btn = 'class="wk-scaffold__menu"'
 const meta = {
   title: 'Navigation/App bar',
   component: WAppBar,
@@ -10,6 +10,7 @@ const meta = {
   argTypes: {
     variant: { control: 'inline-radio', options: ['small', 'center', 'medium', 'large'] },
     scroll: { control: 'inline-radio', options: ['none', 'elevate', 'hide', 'collapse'] },
+    position: { control: 'inline-radio', options: ['sticky', 'fixed', 'static'] },
   },
   parameters: {
     layout: 'fullscreen',
@@ -26,14 +27,14 @@ type Story = StoryObj<typeof meta>
 
 export const Playground: Story = {
   render: (args) => ({
-    components: { WAppBar },
+    components: { WAppBar, WButton },
     setup: () => ({ args, back: iconSvg(icons.arrowBack), search: iconSvg(icons.search), more: iconSvg(icons.more) }),
     template: `<div id="appbar-scroller" style="block-size:460px;overflow:auto;border:1px solid var(--wk-color-outline-variant)">
       <WAppBar v-bind="args" scroll-target="#appbar-scroller">
-        <template #leading><button ${btn} aria-label="Back"><span v-html="back" style="display:inline-flex;font-size:24px" /></button></template>
+        <template #leading><WButton variant="text" color="neutral" icon aria-label="Back"><span v-html="back" /></WButton></template>
         <template #actions>
-          <button ${btn} aria-label="Search"><span v-html="search" style="display:inline-flex;font-size:24px" /></button>
-          <button ${btn} aria-label="More"><span v-html="more" style="display:inline-flex;font-size:24px" /></button>
+          <WButton variant="text" color="neutral" icon aria-label="Search"><span v-html="search" /></WButton>
+          <WButton variant="text" color="neutral" icon aria-label="More"><span v-html="more" /></WButton>
         </template>
       </WAppBar>
       <p v-for="n in 40" :key="n" style="margin:0;padding:12px 16px">Message {{ n }}</p>

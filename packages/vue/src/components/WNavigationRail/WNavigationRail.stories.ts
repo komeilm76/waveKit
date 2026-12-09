@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
+import WButton from '../WButton/WButton.vue'
 import WFab from '../WFab/WFab.vue'
 import { demoNavItems } from '../WNavigationScaffold/nav-story-data.ts'
 import WNavigationRail from './WNavigationRail.vue'
@@ -25,12 +26,12 @@ type Story = StoryObj<typeof meta>
 
 export const Playground: Story = {
   render: (args) => ({
-    components: { WNavigationRail, WFab },
+    components: { WNavigationRail, WFab, WButton },
     setup: () => ({ args, v: ref<string | number | null>('home'), expanded: ref(Boolean(args.expanded)), menu: iconSvg(icons.menu), edit: iconSvg(icons.edit) }),
     template: `<div style="display:flex;block-size:520px">
       <WNavigationRail v-bind="args" v-model="v" :expanded="expanded">
         <template #header>
-          <button type="button" class="wk-scaffold__menu" :aria-expanded="expanded ? 'true' : 'false'" aria-label="Toggle labels" @click="expanded = !expanded"><span v-html="menu" style="display:inline-flex;font-size:24px" /></button>
+          <WButton variant="text" color="neutral" icon :aria-expanded="expanded ? 'true' : 'false'" aria-label="Toggle labels" @click="expanded = !expanded"><span v-html="menu" /></WButton>
           <WFab :icon="edit" label="Compose" :extended="expanded" lowered />
         </template>
       </WNavigationRail>

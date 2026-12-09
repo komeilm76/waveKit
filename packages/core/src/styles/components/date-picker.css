@@ -53,7 +53,8 @@
     font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
     cursor: pointer;
   }
-  .wk-date-picker__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-date-picker__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); background-color: color-mix(in oklab, var(--wk-color-primary) calc(var(--wk-state-focus) * 100%), transparent); }
+  .wk-date-picker__action:not(:disabled):active { background-color: color-mix(in oklab, var(--wk-color-primary) calc(var(--wk-state-pressed) * 100%), transparent); }
   @media (hover: hover) {
     .wk-date-picker__action:hover { background-color: color-mix(in oklch, var(--wk-color-primary) calc(var(--wk-state-hover) * 100%), transparent); }
   }

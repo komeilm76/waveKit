@@ -147,4 +147,28 @@ describe('scroll progress', () => {
     await nextTick()
     expect(w.find('.wk-scroll-progress__bar').attributes('style')).toContain('scaleX(0.25)')
   })
+
+  it('WScrollProgress follows a container that arrives after setup (template ref: null first)', async () => {
+    const box = document.createElement('div')
+    document.body.appendChild(box)
+    Object.defineProperties(box, { scrollHeight: { value: 1000 }, clientHeight: { value: 500 } })
+    const container = ref<HTMLElement | null>(null)
+    const w = m(defineComponent({ setup: () => () => h(WScrollProgress, { container: container.value }) }))
+    container.value = box
+    await nextTick()
+    // Not the page timeline: the native class must be gone once a container is known.
+    expect(w.find('.wk-scroll-progress').classes()).not.toContain('wk-scroll-progress--native')
+    box.scrollTop = 250
+    box.dispatchEvent(new Event('scroll'))
+    await frame()
+    await nextTick()
+    expect(w.find('.wk-scroll-progress__bar').attributes('style')).toContain('scaleX(0.5)')
+  })
+
+  it('WScrollProgress server-renders the JS fallback (browser support is decided after mount)', async () => {
+    const { renderToString } = await import('@vue/server-renderer')
+    const { createSSRApp } = await import('vue')
+    const html = await renderToString(createSSRApp({ render: () => h(WScrollProgress) }))
+    expect(html).not.toContain('wk-scroll-progress--native')
+  })
 })

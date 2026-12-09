@@ -71,3 +71,23 @@ export const Vertical: Story = {
   parameters: { layout: 'fullscreen' },
 }
 
+/**
+ * `none` (colourless) and `light` (a faint white wash) keep the theme's text colour, so they suit
+ * content that follows the colour mode (left). `dark` (a black wash) always has a white
+ * foreground, for dark content such as photos and video in either mode (right).
+ */
+export const Tints: Story = {
+  render: () => ({
+    components: { WGlassToolbar, WButton },
+    setup: () => ({ ic, panels: [{ bg: 'sb-backdrop sb-backdrop--themed', tints: ['none', 'light'] }, { bg: 'sb-backdrop', tints: ['dark'] }] as const }),
+    template: `<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); min-block-size: 100vh">
+      <div v-for="p in panels" :key="p.bg" :class="p.bg" style="border-radius: 0; align-content: center; gap: 32px">
+        <WGlassToolbar v-for="t in p.tints" :key="t" :label="'Playback (' + t + ')'" :tint="t">
+          <WButton variant="text" icon aria-label="Previous"><span v-html="ic.prev" /></WButton>
+          <WButton variant="text" icon aria-label="Play"><span v-html="ic.play" /></WButton>
+          <WButton variant="text" icon aria-label="Next"><span v-html="ic.next" /></WButton>
+        </WGlassToolbar>
+      </div>
+    </div>`,
+  }),
+}

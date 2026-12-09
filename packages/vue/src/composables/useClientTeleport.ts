@@ -18,10 +18,19 @@ import { getCurrentInstance, inject, onMounted, ref, ssrContextKey, type Ref } f
  * and test environments define) the branch is skipped, so server output and hydration agree.
  */
 export function useClientTeleport(): Readonly<Ref<boolean>> {
+  return useClientSettled()
+}
+
+/**
+ * Internal: `false` on the server and while this component is being hydrated, `true` after mount
+ * (and from the start for plain client mounts). Gate any markup that depends on the browser
+ * (window size, feature support) behind it so server output and hydration agree.
+ */
+export function useClientSettled(): Readonly<Ref<boolean>> {
   const instance = getCurrentInstance()
   const isServer = typeof window === 'undefined' || (instance != null && inject(ssrContextKey, null) != null)
   const hydrating = !isServer && instance?.vnode.el != null
   const ready = ref(!isServer && !hydrating)
-  if (!ready.value) onMounted(() => (ready.value = true))
+  if (!ready.value && instance) onMounted(() => (ready.value = true))
   return ready
 }

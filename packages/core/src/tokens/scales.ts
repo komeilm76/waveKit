@@ -112,11 +112,15 @@ export function windowSizeClass(width: number): WindowSizeClass {
   return 'compact'
 }
 
-/** State-layer opacities: interactive feedback is a translucent overlay of the content colour. */
+/**
+ * State-layer opacities: interactive feedback is a translucent overlay of the content colour.
+ * Current M3 values (pressed is 10 %, like focus; 12 % was the Material 2 value). Components add
+ * their own press motion (shape morph, squish), so pressed stays distinguishable from focus.
+ */
 export const stateOpacity = {
   hover: '0.08',
   focus: '0.10',
-  pressed: '0.12',
+  pressed: '0.10',
   dragged: '0.16',
   'disabled-content': '0.38',
   'disabled-container': '0.12',

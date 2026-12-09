@@ -153,6 +153,10 @@
   .wk-button--tertiary { --_c: var(--wk-color-tertiary); --_on: var(--wk-color-on-tertiary); --_container: var(--wk-color-tertiary-container); --_on-container: var(--wk-color-on-tertiary-container); }
   .wk-button--error { --_c: var(--wk-color-error); --_on: var(--wk-color-on-error); --_container: var(--wk-color-error-container); --_on-container: var(--wk-color-on-error-container); }
   .wk-button--success { --_c: var(--wk-color-success); --_on: var(--wk-color-on-success); --_container: var(--wk-color-success-container); --_on-container: var(--wk-color-on-success-container); }
+  /* Neutral (M3 standard icon buttons, app-bar actions): on-surface-variant; filled is the
+     inverse surface, tonal the highest surface container. */
+  .wk-button--neutral { --_c: var(--wk-color-on-surface-variant); --_on: var(--wk-color-inverse-on-surface); --_container: var(--wk-color-surface-container-highest); --_on-container: var(--wk-color-on-surface); }
+  .wk-button--neutral.wk-button--filled { --_c: var(--wk-color-inverse-surface); }
   .wk-button--warning { --_c: var(--wk-color-warning); --_on: var(--wk-color-on-warning); --_container: var(--wk-color-warning-container); --_on-container: var(--wk-color-on-warning-container); }
 
   /* Variants */

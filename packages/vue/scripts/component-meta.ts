@@ -56,6 +56,12 @@ function expandType(type: string, schema: PropertyMetaSchema): string {
   return type.replace(/ \| undefined$/, '')
 }
 
+/** Keys of `defineExpose({ a, b: c, d })` in an SFC (shorthand and `key: value` entries). */
+function declaredExposes(source: string): Set<string> {
+  const body = /defineExpose\(\{([\s\S]*?)\}\)/.exec(source)?.[1] ?? ''
+  return new Set([...body.matchAll(/(?:^|,)\s*([A-Za-z_$][\w$]*)\s*(?=[:,]|$)/g)].map((m) => m[1]!))
+}
+
 export function collectMeta(): WaveKitMeta {
   const pkg = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as { name: string; version: string }
   const index = readFileSync(path.join(root, 'src/index.ts'), 'utf8')
@@ -68,10 +74,11 @@ export function collectMeta(): WaveKitMeta {
   const components: ComponentMeta[] = exportedComponents(index).map(([name, rel]) => {
     const file = path.join(root, 'src', rel)
     const meta = checker.getComponentMeta(file)
+    const source = readFileSync(file, 'utf8')
     return {
       name,
       file: `src/${rel}`,
-      description: leadingDoc(readFileSync(file, 'utf8'), name),
+      description: leadingDoc(source, name),
       props: meta.props
         .filter((p) => !p.global)
         .map((p) => ({
@@ -83,7 +90,14 @@ export function collectMeta(): WaveKitMeta {
         })),
       events: meta.events.map((e) => ({ name: e.name, type: e.type, description: e.description })),
       slots: meta.slots.map((s) => ({ name: s.name, type: s.type, description: s.description })),
-      exposed: meta.exposed.filter((e) => !e.name.startsWith('$') && !meta.props.some((p) => p.name === e.name)).map((e) => e.name),
+      // vue-component-meta drops an exposed name that is also a prop (WPopover exposes `anchor`,
+      // the resolved anchor element), so the SFC's own defineExpose keys are merged back in.
+      exposed: [
+        ...new Set([
+          ...meta.exposed.filter((e) => !e.name.startsWith('$') && !meta.props.some((p) => p.name === e.name)).map((e) => e.name),
+          ...declaredExposes(source),
+        ]),
+      ],
     }
   })
 

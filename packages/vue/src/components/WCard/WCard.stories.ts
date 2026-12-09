@@ -9,7 +9,7 @@ const art = (hue: number) =>
 const meta = {
   title: 'Components/Card',
   component: WCard,
-  args: { variant: 'elevated', interactive: false, tilt: false, glare: true, tiltMax: 8, padding: 'md', mediaRatio: '16 / 9' },
+  args: { variant: 'elevated', interactive: false, tilt: false, glare: true, tiltMax: 8, padding: 'md', mediaRatio: '16 / 9', disabled: false },
   argTypes: {
     variant: { control: 'inline-radio', options: ['elevated', 'filled', 'outlined', 'glass'] },
     padding: { control: 'inline-radio', options: ['none', 'sm', 'md', 'lg'] },
@@ -22,6 +22,8 @@ const meta = {
           'squish, ripple, keyboard focus. `tilt` adds a spring-driven **3D perspective tilt** with a moving glare and parallax',
           'depth on the media layer. Tilt runs for mouse and pen only, because tilting under a finger feels broken, and is disabled under reduced motion.',
           '`mediaRatio` reserves space for the image up front, so there is no layout shift.',
+          '`disabled` turns off the primary action (announced as disabled, not focusable) and dims the content to 38 %;',
+          'buttons in the `actions` slot are yours, so disable them too.',
         ].join(' '),
       },
     },
@@ -53,6 +55,20 @@ export const Variants: Story = {
       <WCard v-for="v in variants" :key="v" v-bind="args" :variant="v" interactive>
         <template #header><strong style="text-transform: capitalize">{{ v }}</strong></template>
         Hover me with a mouse, press me with a finger.
+      </WCard></div>`,
+  }),
+}
+
+export const Disabled: Story = {
+  render: (args) => ({
+    components: { WCard, WButton },
+    setup: () => ({ args, variants: ['elevated', 'filled', 'outlined'], img: art(200) }),
+    template: `<div class="sb-grid" style="inline-size: min(800px, var(--sb-avail))">
+      <WCard v-for="v in variants" :key="v" v-bind="args" :variant="v" interactive disabled media-ratio="21 / 9">
+        <template #media><img :src="img" alt="" /></template>
+        <template #header><strong style="text-transform: capitalize">{{ v }}</strong></template>
+        Unavailable until the trail reopens.
+        <template #actions><WButton variant="text" disabled>Notify me</WButton></template>
       </WCard></div>`,
   }),
 }

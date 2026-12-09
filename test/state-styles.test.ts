@@ -64,6 +64,83 @@ describe('state styles — hover', () => {
   })
 })
 
+describe('state styles — completeness', () => {
+  /** Split on top-level commas only (keeps `:is(a, b)` lists intact). */
+  const splitTop = (sel: string): string[] => {
+    const out: string[] = []
+    let depth = 0
+    let cur = ''
+    for (const ch of sel) {
+      if (ch === '(') depth++
+      if (ch === ')') depth--
+      if (ch === ',' && depth === 0) {
+        out.push(cur)
+        cur = ''
+      } else cur += ch
+    }
+    return [...out, cur]
+  }
+  /** `.wk-block__element` classes of the compound that carries the state (modifiers stripped;
+   *  an `:is()` list yields each of its members). */
+  const targets = (selector: string, state: string): string[] => {
+    const before = selector.slice(0, selector.indexOf(state)).trim()
+    // Last compound: walk back to the last top-level combinator.
+    let depth = 0
+    let i = before.length - 1
+    for (; i >= 0; i--) {
+      const ch = before[i]!
+      if (ch === ')') depth++
+      if (ch === '(') depth--
+      if (depth === 0 && /[\s>+~]/.test(ch)) break
+    }
+    const compound = before.slice(i + 1).replace(/:not\([^()]*\)/g, '')
+    const list = compound.match(/^:is\((.*)\)$/)
+    const parts = list ? splitTop(list[1]!) : [compound]
+    return parts.flatMap((p) => p.trim().match(/^\.wk-[a-z0-9_-]+/)?.[0].replace(/--[a-z0-9-]+$/, '') ?? [])
+  }
+  const mentions = (selector: string, cls: string) => new RegExp(`\\${cls}(?![a-z0-9_]|-(?!-))`).test(selector)
+  // Hover targets whose focus/pressed feedback lives on another element (or that cannot be focused
+  // or pressed at all). Everything else that reacts to hover must react to focus and press too.
+  const allow: Record<string, string> = {
+    '.wk-switch': 'focus and press live on .wk-switch__track (the focusable control)',
+    '.wk-glass-switch': 'focus on .wk-glass-switch__track; press is the JS --pressed modifier on the root',
+    '.wk-field__container': 'the input inside is focused (:focus-within / --focused); fields are not pressable',
+    '.wk-search__bar': 'hosts a text input like a field: pressing focuses it (--focused), no pressed layer',
+    '.wk-data-table__row': 'rows are not focusable (row-click is a documented pointer shortcut; the real action lives in a focusable cell control), so there is no pressed or focus state; hover only aids reading across',
+    '.wk-chip__remove': 'tabindex=-1 (keyboard users remove with Backspace/Delete on the chip); pressed is styled',
+  }
+
+  const hovered = () =>
+    new Set(all.flatMap((r) => splitTop(r.selector).filter((p) => p.includes(':hover')).flatMap((p) => targets(p, ':hover'))))
+  const gaps = (cls: string) => {
+    const has = (re: RegExp) => all.some((r) => splitTop(r.selector).some((p) => mentions(p, cls) && re.test(p)))
+    return [...(has(/:focus-visible|:focus-within|--focused/) ? [] : ['focus']), ...(has(/:active|\[data-pressed\]|--pressed/) ? [] : ['pressed'])]
+  }
+
+  it('every control that reacts to hover also has focus and pressed states', () => {
+    // Parser sanity: members of :is() lists and modifier-only hovers are found.
+    expect([...hovered()]).toEqual(expect.arrayContaining(['.wk-calendar__title', '.wk-calendar__arrow', '.wk-calendar__year', '.wk-button', '.wk-chip__remove']))
+    expect(hovered().size).toBeGreaterThan(30)
+    const missing = [...hovered()].filter((c) => !(c in allow)).flatMap((c) => gaps(c).map((g) => `${c}: ${g}`))
+    expect(missing).toEqual([])
+  })
+
+  it('the allowlist has no stale or unneeded entries', () => {
+    const h = hovered()
+    expect(Object.keys(allow).filter((k) => !h.has(k) || gaps(k).length === 0)).toEqual([])
+  })
+})
+
+describe('state styles — field actions', () => {
+  it('trailing actions (clear, reveal) get the 12px M3 edge in outlined fields too', () => {
+    // Outlined fields end with the <fieldset> outline, so a `:last-child` condition never matched.
+    const rule = rules('field.css').find((r) => r.selector.includes('.wk-field__container:has(') && r.body.includes('padding-inline-end: 12px'))
+    expect(rule?.selector).toContain('> .wk-field__action')
+    expect(rule?.selector).not.toContain(':last-child')
+    expect(rules('field.css').find((r) => r.selector === '.wk-field__action svg')?.body).toContain('inline-size: 24px')
+  })
+})
+
 describe('state styles — pressed', () => {
   // Components whose disabled root sets `pointer-events: none` cannot become :active, and some
   // controls have no disabled state at all; everything else must exclude disabled explicitly.

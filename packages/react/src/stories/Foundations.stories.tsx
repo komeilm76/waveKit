@@ -14,7 +14,7 @@ const meta = {
   args: { children: 'Save changes', variant: 'filled', color: 'primary', size: 'md', shape: 'round' },
   argTypes: {
     variant: { control: 'inline-radio', options: ['filled', 'tonal', 'outlined', 'text', 'elevated', 'glass'] },
-    color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] },
+    color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'] },
     size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     shape: { control: 'inline-radio', options: ['round', 'square'] },
   },

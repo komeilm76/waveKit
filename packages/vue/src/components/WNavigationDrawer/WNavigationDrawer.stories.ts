@@ -50,7 +50,7 @@ export const Standard: Story = {
     setup: () => ({ args, v: ref<string | number | null>('home') }),
     template: `<div style="display:flex;block-size:420px;border:1px solid var(--wk-color-outline-variant)">
       <WNavigationDrawer v-bind="args" v-model="v" />
-      <div style="flex:1;padding:24px">Selected: <strong>{{ v }}</strong></div>
+      <div style="flex:1 0 7em;padding:16px">Selected: <strong>{{ v }}</strong></div>
     </div>`,
   }),
 }

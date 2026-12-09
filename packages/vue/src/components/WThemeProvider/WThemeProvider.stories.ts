@@ -61,3 +61,30 @@ export const PresetsAndShape: Story = {
     </div>`,
   }),
 }
+
+/**
+ * Providers nest: each subtree can force its own colour mode, motion personality and
+ * reduced-motion policy (`user` follows the OS). The left panel is driven by the controls.
+ */
+export const NestedModes: Story = {
+  args: { theme: 'light', motion: 'expressive', reducedMotion: 'user' },
+  argTypes: {
+    theme: { control: 'inline-radio', options: ['auto', 'light', 'dark'] },
+    motion: { control: 'inline-radio', options: ['standard', 'expressive'] },
+    reducedMotion: { control: 'inline-radio', options: ['user', 'always', 'never'] },
+  },
+  render: (args) => ({
+    components: { WThemeProvider, WButton, WCard },
+    setup: () => ({ args }),
+    template: `<div class="sb-grid" style="inline-size: min(640px, var(--sb-avail))">
+      <WThemeProvider v-bind="args" style="padding: 16px; border-radius: var(--wk-radius-lg); background: var(--wk-color-surface); color: var(--wk-color-on-surface)">
+        <WCard variant="outlined"><template #header><strong>Controlled</strong></template>{{ args.theme }} · {{ args.motion }} · reduced motion: {{ args.reducedMotion }}</WCard>
+        <div class="sb-row" style="margin-block-start: 12px"><WButton>Press me</WButton><WButton variant="tonal">Tonal</WButton></div>
+      </WThemeProvider>
+      <WThemeProvider theme="dark" motion="standard" reduced-motion="always" style="padding: 16px; border-radius: var(--wk-radius-lg); background: var(--wk-color-surface); color: var(--wk-color-on-surface)">
+        <WCard variant="outlined"><template #header><strong>Nested dark</strong></template>dark · standard · reduced motion: always</WCard>
+        <div class="sb-row" style="margin-block-start: 12px"><WButton>Press me</WButton><WButton variant="tonal">Tonal</WButton></div>
+      </WThemeProvider>
+    </div>`,
+  }),
+}

@@ -8,7 +8,7 @@ const meta = {
   component: WButton,
   argTypes: {
     variant: { control: 'inline-radio', options: ['filled', 'tonal', 'outlined', 'text', 'elevated', 'glass'] },
-    color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] },
+    color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'] },
     size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     shape: { control: 'inline-radio', options: ['round', 'square'] },
   },
@@ -49,7 +49,7 @@ export const Variants: Story = {
 export const Colors: Story = {
   render: (args) => ({
     components: { WButton },
-    setup: () => ({ args, colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'], variants: ['filled', 'tonal', 'outlined'] }),
+    setup: () => ({ args, colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'], variants: ['filled', 'tonal', 'outlined'] }),
     template: `<div class="sb-col">
       <div v-for="v in variants" :key="v" class="sb-row">
         <WButton v-for="c in colors" :key="c" v-bind="args" :variant="v" :color="c">{{ c }}</WButton>

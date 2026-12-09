@@ -143,5 +143,6 @@
   }
   @media (hover: hover) { .wk-list-item__quick-btn:hover { background-color: var(--wk-color-surface-container-highest); color: var(--wk-color-on-surface); } }
   .wk-list-item__quick-btn:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-list-item__quick-btn:not(:disabled):active { background-color: var(--wk-color-surface-container-highest); color: var(--wk-color-on-surface); }
   @media (prefers-reduced-motion: reduce) { .wk-list-item__content { transition: none; } }
 }

@@ -16,7 +16,7 @@ const meta = {
   component: WMenu,
   args: { items, placement: 'bottom-start', keepOpen: false, disabled: false },
   argTypes: {
-    placement: { control: 'select', options: ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top', 'top-end', 'right-start', 'left-start'] },
+    placement: { control: 'select', options: ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top', 'top-end', 'left-start', 'left', 'left-end', 'right-start', 'right', 'right-end'] },
   },
   parameters: {
     docs: {

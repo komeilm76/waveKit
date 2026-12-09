@@ -63,7 +63,13 @@
     transition-delay: calc(var(--i) * 30ms);
   }
   .wk-fab-menu__item:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
-  @media (hover: hover) { .wk-fab-menu__item:hover { box-shadow: var(--wk-elevation-2); filter: brightness(0.97); } }
+  /* State layers as a background image: the item's transform (open animation) and elevation
+     shadow stay untouched. */
+  @media (hover: hover) {
+    .wk-fab-menu__item:not([aria-disabled='true']):hover { box-shadow: var(--wk-elevation-2); background-image: linear-gradient(color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent), color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent)); }
+  }
+  .wk-fab-menu__item:focus-visible { background-image: linear-gradient(color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent), color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent)); }
+  .wk-fab-menu__item:not([aria-disabled='true']):active { box-shadow: var(--wk-elevation-1); background-image: linear-gradient(color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent), color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent)); }
   .wk-fab-menu__item[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
   @media (prefers-reduced-motion: reduce) {
     .wk-fab-menu__item { transform: none; transition-property: opacity; }

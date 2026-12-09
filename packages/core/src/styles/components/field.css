@@ -28,7 +28,8 @@
   }
   /* M3: 12 px edge padding beside a leading/trailing icon, 16 px between icon and text. */
   .wk-field__container:has(> .wk-field__icon--leading) { padding-inline-start: 12px; }
-  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action:last-child) { padding-inline-end: 12px; }
+  /* Not `:last-child`: outlined fields end with the <fieldset> outline, so the action never is. */
+  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action) { padding-inline-end: 12px; }
   .wk-field__icon--leading { margin-inline-end: 4px; }
   .wk-field__icon--trailing { margin-inline-start: 4px; }
   .wk-field__body { position: relative; flex: 1; min-inline-size: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
@@ -166,7 +167,7 @@
     cursor: pointer;
     outline: none;
   }
-  .wk-field__action svg { inline-size: 22px; block-size: 22px; fill: currentColor; }
+  .wk-field__action svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
   .wk-field__action::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
   @media (hover: hover) { .wk-field__action:hover::before { opacity: var(--wk-state-hover); } }
   .wk-field__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }

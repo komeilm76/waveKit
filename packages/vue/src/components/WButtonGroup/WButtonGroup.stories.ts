@@ -24,7 +24,7 @@ const meta = {
   argTypes: {
     variant: { control: 'inline-radio', options: ['standard', 'connected'] },
     buttonVariant: { control: 'inline-radio', options: ['filled', 'tonal', 'outlined', 'elevated', 'text', 'glass'] },
-    color: { control: 'inline-radio', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] },
+    color: { control: 'inline-radio', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'] },
     size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     select: { control: 'inline-radio', options: ['none', 'single', 'multiple'] },
   },
@@ -77,7 +77,7 @@ export const IconToolbarMultiple: Story = {
 export const Colours: Story = {
   render: (args) => ({
     components: { WButtonGroup },
-    setup: () => ({ args, v: ref<ButtonGroupValue | null>('week'), colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] as const }),
+    setup: () => ({ args, v: ref<ButtonGroupValue | null>('week'), colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'] as const }),
     template: `<div class="sb-col" style="align-items:flex-start">
       <WButtonGroup v-for="c in colors" :key="c" v-bind="args" :color="c" :label="c + ' range'" variant="connected" select="single" v-model="v" />
     </div>`,

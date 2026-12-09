@@ -119,7 +119,7 @@ Chromium against the running Storybook:
 | 35 | Multi-select WCombobox | The floated label overlapped the chips (it floats from the vertical centre, and chips make the field taller) | The label is pinned to its single-row position when chips are present |
 | 36 | Fields with an error | Focused and unfocused looked identical (both 2 px) | Error at rest is 1 px in the error colour; focus thickens to 2 px |
 | 37 | Checkbox, tabs, chips, menu items, select options, list items, nav items | Pressed feedback on **disabled** controls (the disabled checkbox box shrank; a press-drag selected its label) | Every `:active` rule excludes disabled; checkbox/radio labels are `user-select: none` |
-| 38 | Checkbox, radio | No focus or pressed state layer; the unselected layer used the accent colour | M3 layers: on-surface when unselected, accent when selected; focus 10 %, pressed 12 % |
+| 38 | Checkbox, radio | No focus or pressed state layer; the unselected layer used the accent colour | M3 layers: on-surface when unselected, accent when selected; focus 10 %, pressed 10 % (`--wk-state-*`) |
 | 39 | WSwitch | Disabled + on looked like a faded enabled switch (blanket opacity) | M3 disabled colours for track, border and handle |
 | 40 | WButton (WButtonGroup icon items) | A default slot that rendered only a `v-if` comment produced an empty label whose flex gap pushed the icon 4 px off-centre | `.wk-button__label:empty { display: none }`; WButtonGroup passes the default slot only with a label. An icon-only WButton also sizes an icon placed in its default slot |
 | 41 | Connected WButtonGroup, WSplitButton | Inner corners rendered square: a 9999 px radius next to an 8 px one makes CSS scale every radius of the box down to ~0. The xl split button also never got its inner radius (selector typo) | Finite pill radius `calc(var(--_h) / 2)`; selector fixed |
@@ -130,10 +130,31 @@ Chromium against the running Storybook:
 | 46 | WStepper | The error "!" was a hairline next to bold step numbers | Heavier glyph |
 | 47 | Smaller gaps | `search.css` hover was not gated; the scaffold menu button had no pressed state and overrode `fill="none"` icons; the file-upload button and the data table's card-mode sort controls had no hover/focus/pressed | Fixed. Stories: raw `<button>`s replaced by WButton/WFab, `90vw` widths that overflowed phones replaced by `var(--sb-avail)`, the canvas root capped at the viewport |
 
+### Follow-up (open items)
+
+| # | Area | Symptom | Fix |
+|---|---|---|---|
+| 48 | React WCard | A clickable card with buttons in its actions slot nested interactive elements (a button inside a `role="button"` root), unlike Vue | Ported the stretched-overlay pattern (§3.2); both adapters also gained `disabled`, locked by parity contracts |
+| 49 | App-bar, rail and scaffold actions | No neutral icon-button colour; stories borrowed a private class | `color="neutral"` (on-surface-variant) on WButton |
+| 50 | Stepper, snackbar host, chip remove, FAB menu, data-table sort, date-picker actions, file-upload remove, list quick buttons, search bar, theme-editor swatches, calendar | Missing hover, focus or pressed layers (the calendar's selected-day hover lost to an `:is()` rule) | Layers added; calendar layers are currentColor gradients that work on every fill. New completeness gate in `test/state-styles.test.ts` (it parses `:is()` lists) |
+| 51 | WScrollProgress | With a `container`, the native scroll timeline still tracked the page; SSR decided on `CSS.supports` during setup | The native timeline is used only after mount and only without a container; SSR always emits the JS fallback |
+| 52 | Outlined fields with a trailing action | The 12 px trailing padding never applied: the rule used `:last-child`, but the outline `<fieldset>` is the last child | Rule no longer depends on child order; action glyph 24 px, edge 12 px as in M3 |
+| 53 | `component-meta.json` | `vue-component-meta` silently drops exposed names that are also props (WPopover `anchor`, WCombobox `open`, WSearch `open`) | The generator unions the SFC's `defineExpose` keys |
+| 54 | WNavigationScaffold, WSelect, WPagination, WChipGroup, WStepper, WDatePicker, WTimePicker, WDataTable | **Hydration mismatch on desktop clients:** the server renders the compact layout, but `useWindowSizeClass` read `matchMedia` during hydration and rendered the expanded one | While a component hydrates, `useWindowSizeClass` reports the server's `compact`, then switches right after mount; plain client mounts still get the real size on the first render. `test/components/size-hydration.test.ts` hydrates all ten size-dependent components at 1440 px. React was already correct (`useSyncExternalStore` uses the server snapshot while hydrating) |
+| 55 | Pagination, drawer at 390 px | Earlier listed as "not meant for phones" | Pagination fits (`FromTotal` story); the drawer is `min(360px, 100vw − 56px)` |
+
+Corrections to the first pass: the badge's −10.4 px offset was a measurement artefact (the
+wrapper, not the glyph); the RTL button-group finding is resolved; pagination and the drawer at
+390 px are fixed (#55). A **stuck-after-release** sweep (real mouse press, release, move away,
+compare computed styles, `::before`/`::after` opacity, `data-pressed` and `:focus-visible` after
+900 ms) found nothing stuck. Its only diffs were expected: a sorted column, a menu left open, and
+`:focus-visible` caused by the probe pressing Escape.
+
 Checked and kept as designed: menus and listboxes move focus/the active option on `pointermove`
 instead of styling `:hover`; the M3 Expressive slider handle narrows on press and has no hover
-layer; FAB glyphs (the "add" path fills 14 of 24 units) are correctly sized; `variant="full"`
-pagination and a standard drawer are not meant for 390 px.
+layer; FAB glyphs (the "add" path fills 14 of 24 units) are correctly sized; the search bar has a
+hover layer but no pressed layer (pressing it focuses the input); WDataTable rows have hover only,
+because `row-click` is a documented pointer shortcut and rows are not focusable.
 
 ## 3. Patterns to apply to every component (Vue now, React/Angular when porting)
 
@@ -203,6 +224,6 @@ exists, so a component rename cannot silently break high-contrast support.
   unmounted) or focus a null-checked ref.
 
 ## 5. Numbers
-- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review, 81 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
-- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB (28.6 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
+- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review) **→ 1766** (open-items follow-up, 82 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
+- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB → 195.69 kB (29.0 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
 - Typecheck and build: clean.

@@ -107,6 +107,44 @@ describe('WChip', () => {
 })
 
 describe('WCard', () => {
+  it('with actions, the primary action is an overlay button named by the header (no nesting)', () => {
+    const onClick = vi.fn()
+    render(
+      <WCard interactive header="Trip" actions={<button type="button">Share</button>} onClick={onClick}>
+        Body
+      </WCard>,
+    )
+    const overlay = screen.getByRole('button', { name: 'Trip' })
+    expect(overlay.className).toBe('wk-card__overlay')
+    expect(overlay.closest('[role="button"]:not(.wk-card__overlay)')).toBeNull()
+    fireEvent.click(overlay)
+    expect(onClick).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Share' }))
+    expect(onClick).toHaveBeenCalledTimes(1)
+  })
+
+  it('disabled: announced, not focusable, never clicks', () => {
+    const onClick = vi.fn()
+    const { rerender, container } = render(
+      <WCard interactive disabled onClick={onClick}>
+        Off
+      </WCard>,
+    )
+    const card = screen.getByRole('button', { name: 'Off' })
+    expect(card.getAttribute('aria-disabled')).toBe('true')
+    expect(card.hasAttribute('tabindex')).toBe(false)
+    fireEvent.click(card)
+    fireEvent.keyDown(card, { key: 'Enter' })
+    fireEvent.pointerDown(card)
+    expect(onClick).not.toHaveBeenCalled()
+    expect(card.hasAttribute('data-pressed')).toBe(false)
+    rerender(<WCard href="/x" disabled header="T" actions={<button type="button">A</button>} />)
+    const link = container.querySelector('.wk-card__overlay')!
+    expect(link.tagName).toBe('A')
+    expect(link.hasAttribute('href')).toBe(false)
+    expect(link.getAttribute('aria-disabled')).toBe('true')
+  })
+
   it('is a keyboard-operable button when interactive', () => {
     const onClick = vi.fn()
     render(

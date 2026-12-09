@@ -83,6 +83,7 @@
   @media (hover: hover) {
     .wk-file-upload__remove:hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
   }
+  .wk-file-upload__remove:not(:disabled):active { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-pressed) * 100%), transparent); }
   .wk-file-upload-item-enter-active, .wk-file-upload-item-move {
     transition:
       transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),

@@ -57,6 +57,7 @@
     cursor: pointer;
   }
   .wk-data-table__sort:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-data-table__sort:not(:disabled):active { background-color: color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
   .wk-data-table__th--sorted { color: var(--wk-color-on-surface) !important; }
   .wk-data-table__arrow {
     inline-size: 18px;

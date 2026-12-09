@@ -1,7 +1,8 @@
 /* WNavigationDrawer — framework-neutral styles (BEM `.wk-navigation-drawer`); used by every adapter. */
 @layer wavekit.components {
   .wk-nav-drawer { font-family: var(--wk-font-sans); color: var(--wk-color-on-surface-variant); }
-  .wk-nav-drawer--standard { inline-size: 360px; max-inline-size: 100%; block-size: 100%; background-color: var(--wk-color-surface); overflow-y: auto; }
+  /* Like the modal drawer, never wider than the viewport minus 56px, so some content stays visible. */
+  .wk-nav-drawer--standard { inline-size: min(360px, calc(100vw - 56px)); max-inline-size: 100%; block-size: 100%; background-color: var(--wk-color-surface); overflow-y: auto; }
   .wk-nav-drawer--modal { position: fixed; inset: 0; z-index: var(--wk-z-modal); }
   .wk-nav-drawer__scrim {
     position: absolute;

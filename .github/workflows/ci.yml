@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Typecheck before building: vitest passing does not mean the types (or SFC templates) do.
+      - run: npm run typecheck
+      - run: npm run build
+      # Includes the story audit (axe, SSR, hydration), the parity suite, the CSS state guards and
+      # the component-meta sync check.
+      - run: npm run test:coverage
+      - name: CSS size
+        run: |
+          ls -l packages/vue/dist/*.css | awk '{ print $5, $9 }' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage
+          path: coverage/
+          if-no-files-found: ignore
+
+  storybook:
+    name: Storybooks build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @wavekit/core
+      - run: npm run build-storybook
+      - run: npm run build-storybook:react

@@ -86,6 +86,19 @@
     outline-offset: calc(-1 * var(--wk-focus-ring-width));
   }
 
+  /* Disabled (M3): the container fades to 38 % (elevated keeps its level-1 shadow, filled has
+     none), an outline fades to `outline` at 12 %, and the content to 38 %. The actions row is left
+     alone: its buttons are the app's and dim themselves when disabled. */
+  .wk-card--disabled {
+    --_bg-disabled: var(--_bg);
+    background-color: color-mix(in srgb, var(--_bg-disabled) 38%, transparent);
+    cursor: default;
+  }
+  .wk-card--elevated.wk-card--disabled { --_bg-disabled: var(--wk-color-surface); }
+  .wk-card--outlined.wk-card--disabled { border-color: color-mix(in srgb, var(--wk-color-outline) 12%, transparent); }
+  .wk-card--disabled > :is(.wk-card__media, .wk-card__header, .wk-card__body) { opacity: var(--wk-state-disabled-content); }
+  .wk-card__overlay:disabled, .wk-card__overlay[aria-disabled='true'] { cursor: default; }
+
   /* Tilt is driven by JS springs → disable the CSS transform transition to avoid double easing */
   .wk-card--tilt { transition-property: box-shadow, background-color; will-change: transform; }
   .wk-card__glare {

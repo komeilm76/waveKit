@@ -196,3 +196,26 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **Scroll regions need `min-inline-size: 0`** as flex/grid items, or they widen the page.
 - **Every pressed rule must exclude disabled** (or live under a root with `pointer-events: none`),
   and a focused error field must still look different from an unfocused one.
+
+## Open-items follow-up (v1.0)
+- **State layers as currentColor gradients work on any fill.** A `background-color` hover override
+  loses to more specific selected/today rules; `background-image: linear-gradient(color-mix(in
+  oklch, currentColor X%, transparent) ×2)` stacks on top of whatever fill the element already has.
+- **Parse selectors with `:is()` in mind.** A naive `split(',')` cuts `:is(a, b):hover` apart; split
+  only at top-level commas and expand `:is()` lists before checking which classes have which states.
+- **In current M3, pressed equals focus (0.10).** 0.12 was M2. Press motion (the shape squish) keeps
+  pressed distinguishable.
+- **Decide browser-only things after mount.** Template refs are null in setup, and `CSS.supports`
+  and `matchMedia` do not exist on the server. Anything that changes markup must render the server
+  answer first, then switch.
+- **Media queries during hydration:** a component hydrating server HTML must render with the
+  server's answer (no window, so `compact`) and switch after mount; a plain client mount can use the
+  real value on the first render. Detect hydration via `instance.vnode.el` being set during setup
+  (`useClientSettled`). React's `useSyncExternalStore` does this through `getServerSnapshot`.
+- **`:last-child` breaks when decoration comes last.** The outlined field's `<fieldset>` outline is
+  the last child, so `.action:last-child` never matched. Don't key layout on child order when the
+  component injects decorative children.
+- **`vue-component-meta` drops exposed names that are also props** (`open`, `anchor`). It cannot be
+  recovered from its output, so merge the SFC's `defineExpose` keys yourself.
+- **Mouse-only conveniences need an accessible twin.** `row-click` on non-focusable rows is fine
+  only if each row also has a real link or button.

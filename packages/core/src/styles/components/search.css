@@ -20,6 +20,8 @@
       box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-search--focused .wk-search__bar { box-shadow: var(--wk-elevation-1); }
+  /* M3 hover layer on the bar (a background image, so it sits over the container colour). */
+  @media (hover: hover) { .wk-search:not(.wk-search--open) .wk-search__bar:hover { background-image: linear-gradient(color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent), color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent)); } }
   /* Docked view open: the bar and the suggestion surface read as one card. */
   .wk-search--open .wk-search__bar { border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: none; }
 

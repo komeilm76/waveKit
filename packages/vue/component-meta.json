@@ -259,7 +259,7 @@
         },
         {
           "name": "color",
-          "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
+          "type": "\"neutral\" | \"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
           "required": false,
           "default": "\"primary\"",
           "description": ""
@@ -392,7 +392,7 @@
         },
         {
           "name": "color",
-          "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
+          "type": "\"neutral\" | \"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
           "required": false,
           "default": "\"primary\"",
           "description": ""
@@ -550,7 +550,7 @@
     {
       "name": "WCard",
       "file": "src/components/WCard/WCard.vue",
-      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).",
+      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).\n- `disabled`: the primary action (whole card, link or overlay) stops responding and is\n  announced as disabled; the content dims to the M3 38 %. Buttons in the `actions` slot belong\n  to the app: disable them yourself (they are left undimmed so they don't fade twice).",
       "props": [
         {
           "name": "variant",
@@ -611,6 +611,12 @@
           "type": "string | number",
           "required": false,
           "default": "\"16 / 9\"",
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
           "description": ""
         }
       ],
@@ -1102,7 +1108,11 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus",
+        "open",
+        "close"
+      ]
     },
     {
       "name": "WDataTable",
@@ -3253,7 +3263,8 @@
       "exposed": [
         "close",
         "surface",
-        "surfaceId"
+        "surfaceId",
+        "anchor"
       ]
     },
     {
@@ -3820,7 +3831,8 @@
         "focus",
         "close",
         "submit",
-        "clear"
+        "clear",
+        "open"
       ]
     },
     {
@@ -4227,7 +4239,7 @@
         },
         {
           "name": "color",
-          "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
+          "type": "\"neutral\" | \"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
           "required": false,
           "default": "\"primary\"",
           "description": ""
@@ -5243,7 +5255,7 @@
     },
     {
       "name": "useWindowSizeClass",
-      "description": "Material 3 window size class (compact / medium / expanded / large / xlarge), driven by\nmedia queries (no resize listeners, no layout reads).\n/"
+      "description": "Material 3 window size class (compact / medium / expanded / large / xlarge), driven by\nmedia queries (no resize listeners, no layout reads).\n\nSSR: the server cannot know the window, so it renders `compact`; while a component hydrates it\nalso reports `compact` (matching the server markup) and switches to the real class right after\nmount. Plain client mounts get the real class from the first render.\n/"
     }
   ],
   "directives": [

@@ -40,7 +40,8 @@
       border: 1px solid ButtonText;
     }
     :is(.wk-button, .wk-fab, .wk-card__overlay):disabled,
-    :is(.wk-button, .wk-fab)[aria-disabled='true'] {
+    :is(.wk-button, .wk-fab)[aria-disabled='true'],
+    .wk-card--disabled {
       border-color: GrayText;
       color: GrayText;
     }

@@ -9,7 +9,7 @@ const meta = {
   component: WPopover,
   args: { placement: 'bottom-start', offset: 8, matchWidth: false, autoFocus: true, closeOnFocusOut: false, label: 'Filters' },
   argTypes: {
-    placement: { control: 'select', options: ['bottom-start', 'bottom', 'bottom-end', 'top', 'right', 'left'] },
+    placement: { control: 'select', options: ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top', 'top-end', 'left-start', 'left', 'left-end', 'right-start', 'right', 'right-end'] },
   },
   parameters: {
     docs: {

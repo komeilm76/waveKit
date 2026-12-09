@@ -9,7 +9,7 @@ const meta = {
   title: 'Effects/Transitions',
   component: WTransition,
   args: { name: 'fade-up', spring: true, stagger: 40 },
-  argTypes: { name: { control: 'select', options: transitionPresets } },
+  argTypes: { name: { control: 'select', options: transitionPresets }, mode: { control: 'inline-radio', options: ['default', 'out-in', 'in-out'] } },
   parameters: {
     docs: {
       description: {

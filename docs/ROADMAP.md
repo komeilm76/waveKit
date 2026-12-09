@@ -119,16 +119,24 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - New variant stories: divider insets/vertical/labelled, button group and split button colours, chip scroll row, vertical glass toolbar.
 - New gate `test/state-styles.test.ts`. Total tests: 1704 in 81 files.
 
+**Open-items follow-up delivered:**
+- **WCard `disabled`** (Vue and React, parity-locked): `aria-disabled`, no tabindex, a link drops its `href`, the overlay button is natively disabled, no ripple, tilt or pressed state; the actions slot stays usable. React WCard got the stretched overlay for nested actions that Vue already had.
+- **Neutral icon buttons:** `color="neutral"` on WButton (on-surface-variant) for app-bar, rail and scaffold actions; the stories use it instead of borrowing `.wk-scaffold__menu`.
+- **State gaps:** a completeness gate in `test/state-styles.test.ts` (every interactive class has hover, focus and pressed, or a documented exemption). It closed gaps in the stepper, snackbar host, chip remove, FAB menu, data-table sort, date-picker actions, file-upload remove, list quick buttons, search bar hover and theme-editor swatches. Calendar layers use currentColor, so selected days get layers too. The FAB rests lower.
+- **Pressed opacity is 0.10** (current M3, equal to focus; 0.12 was M2).
+- **390 px:** pagination (`FromTotal` story) and the drawer (`min(360px, 100vw − 56px)`) fit phones.
+- **Fixes:** WScrollProgress followed the page instead of its `container`; outlined fields never got the 12 px trailing padding next to an action; `component-meta.json` dropped exposed names that are also props (WPopover `anchor`, WCombobox `open`, WSearch `open`); eight window-size-dependent components hydrated with a mismatch on desktop clients.
+- **Variant stories:** scroll progress, app-bar positions, menu and popover placements, transition modes, FAB-menu colours, glass tints, chip wrapping, presence swap modes, nested theme modes, a disabled card.
+- **CI:** `.github/workflows/ci.yml` runs typecheck, build, tests with coverage and the CSS size on every push to main and every PR, and builds both Storybooks.
+- Total tests: 1766 in 82 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
-- Roving tab focus for WButtonGroup, WChipGroup, WNavigationBar/Rail, WStepper and WSplitButton.
+- Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item). WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
 - Decide whether WNavItem is public.
-- WPopover's `anchor` expose is missing from `component-meta.json` (the generator drops it).
 - Vertical sliders and slider marks.
-- Window-size-dependent markup in WNavigationScaffold, WSelect and others is resolved during setup; check those for hydration on desktop-sized clients like WSearch does.
-- WCard has no `disabled` state (M3 defines one).
-- App-bar actions have no dedicated icon-button style (stories borrow `.wk-scaffold__menu`); WButton has no neutral `on-surface-variant` colour for them.
-- Rerun the headless state/geometry pass (§2c) in CI with the Playwright visual-regression job.
+- WDataTable `row-click` is a pointer shortcut only (documented); an opt-in focusable-row or grid mode is undecided.
+- A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
 1. **Port the other 40 components to React** (including WRangeSlider, multi-select WCombobox and WSearch):

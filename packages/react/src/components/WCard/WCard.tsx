@@ -4,11 +4,16 @@
  * - Variants: elevated, filled, outlined, glass.
  * - `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable. Rendered as
  *   <a> with `href`, as a button-like element otherwise: the whole card is one target.
+ *   With `actions` the card cannot itself be a button/link (interactive controls must not nest):
+ *   the root stays a container and a full-size overlay <button>/<a>, named by the header, is the
+ *   primary action, with the actions stacked above it (the "stretched primary action" pattern).
  * - `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax depth on
  *   the media layer. Mouse/pen only; disabled under reduced motion.
  * - `mediaRatio`: reserves the media box (no layout shift).
+ * - `disabled`: the primary action stops responding and is announced as disabled; the content
+ *   dims. Buttons passed in `actions` are the app's to disable.
  */
-import { useState, type ElementType, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type HTMLAttributes } from 'react'
+import { useId, useState, type ElementType, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type HTMLAttributes } from 'react'
 import { useRipple } from '../../hooks/useRipple.ts'
 import { useTilt } from '../../hooks/useTilt.ts'
 import { cx } from '../../internal/cx.ts'
@@ -16,7 +21,7 @@ import { chain } from '../../internal/events.ts'
 import { useMergedRefs } from '../../internal/refs.ts'
 import { WAspectRatio } from '../WAspectRatio/WAspectRatio.tsx'
 
-export interface WCardProps extends Omit<HTMLAttributes<HTMLElement>, 'actions' | 'as' | 'children' | 'className' | 'glare' | 'header' | 'href' | 'interactive' | 'media' | 'mediaRatio' | 'onClick' | 'padding' | 'ref' | 'tilt' | 'tiltMax' | 'variant'> {
+export interface WCardProps extends Omit<HTMLAttributes<HTMLElement>, 'actions' | 'as' | 'children' | 'className' | 'disabled' | 'glare' | 'header' | 'href' | 'interactive' | 'media' | 'mediaRatio' | 'onClick' | 'padding' | 'ref' | 'tilt' | 'tiltMax' | 'variant'> {
   variant?: 'elevated' | 'filled' | 'outlined' | 'glass'
   interactive?: boolean
   tilt?: boolean
@@ -26,6 +31,7 @@ export interface WCardProps extends Omit<HTMLAttributes<HTMLElement>, 'actions' 
   as?: ElementType
   padding?: 'none' | 'sm' | 'md' | 'lg'
   mediaRatio?: string | number
+  disabled?: boolean
   media?: ReactNode
   header?: ReactNode
   actions?: ReactNode
@@ -45,6 +51,7 @@ export function WCard({
   as,
   padding = 'md',
   mediaRatio = '16 / 9',
+  disabled = false,
   media,
   header,
   actions,
@@ -55,14 +62,26 @@ export function WCard({
   ...rest
 }: WCardProps) {
   const [pressed, setPressed] = useState(false)
-  const Tag: ElementType = as ?? (href ? 'a' : 'div')
   const clickable = interactive || Boolean(href)
-  const ripple = useRipple({ disabled: !clickable })
-  const tiltRef = useTilt(tilt, { max: tiltMax })
+  const live = clickable && !disabled
+  const overlay = clickable && actions != null
+  const Tag: ElementType = as ?? (href && !overlay ? 'a' : 'div')
+  const uid = useId()
+  const headerId = `wk-card-header-${uid}`
+  const bodyId = `wk-card-body-${uid}`
+  const ripple = useRipple({ disabled: !live })
+  const tiltRef = useTilt(tilt && !disabled, { max: tiltMax })
   const merged = useMergedRefs<HTMLElement>(ref, ripple, tiltRef)
+  const labelledBy = header != null ? headerId : children != null ? bodyId : undefined
+  const ariaDisabled = disabled || undefined
+  // A disabled link keeps link semantics but loses its href (the standard disabled-link pattern).
+  const linkAttrs = { href: disabled ? undefined : href, role: disabled ? 'link' : undefined, 'aria-disabled': ariaDisabled }
+  const rootAction =
+    !clickable || overlay ? {} : href ? linkAttrs : { role: 'button', tabIndex: disabled ? undefined : 0, 'aria-disabled': ariaDisabled }
 
   const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
-    if (!clickable || href) return
+    // In overlay mode the native <button>/<a> handles Enter/Space itself.
+    if (!live || href || overlay) return
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault()
       e.currentTarget.click()
@@ -74,31 +93,49 @@ export function WCard({
     <Tag
       {...rest}
       ref={merged}
-      href={href}
-      role={clickable && !href ? 'button' : undefined}
-      tabIndex={clickable && !href ? 0 : undefined}
-      className={cx('wk-card', `wk-card--${variant}`, `wk-card--pad-${padding}`, { 'wk-card--interactive': clickable, 'wk-card--tilt': tilt }, className)}
+      {...rootAction}
+      className={cx(
+        'wk-card',
+        `wk-card--${variant}`,
+        `wk-card--pad-${padding}`,
+        { 'wk-card--interactive': live, 'wk-card--disabled': disabled, 'wk-card--tilt': tilt && !disabled },
+        className,
+      )}
       data-pressed={pressed ? '' : undefined}
-      onClick={(e: MouseEvent<HTMLElement>) => clickable && onClick?.(e)}
+      onClick={(e: MouseEvent<HTMLElement>) => live && onClick?.(e)}
       onKeyDown={chain(onKeyDown, rest.onKeyDown)}
-      onPointerDown={chain(() => setPressed(clickable), rest.onPointerDown)}
+      onPointerDown={chain(() => setPressed(live), rest.onPointerDown)}
       onPointerUp={chain(() => setPressed(false), rest.onPointerUp)}
       onPointerLeave={chain(() => setPressed(false), rest.onPointerLeave)}
       onPointerCancel={chain(() => setPressed(false), rest.onPointerCancel)}
     >
+      {overlay &&
+        (href ? (
+          <a className="wk-card__overlay" {...linkAttrs} aria-labelledby={labelledBy} />
+        ) : (
+          <button className="wk-card__overlay" type="button" disabled={disabled || undefined} aria-labelledby={labelledBy} />
+        ))}
       {media != null && (
         <div className="wk-card__media">
           <WAspectRatio ratio={mediaRatio}>{media}</WAspectRatio>
         </div>
       )}
-      {header != null && <div className="wk-card__header">{header}</div>}
-      {children != null && <div className="wk-card__body">{children}</div>}
+      {header != null && (
+        <div id={overlay ? headerId : undefined} className="wk-card__header">
+          {header}
+        </div>
+      )}
+      {children != null && (
+        <div id={overlay ? bodyId : undefined} className="wk-card__body">
+          {children}
+        </div>
+      )}
       {actions != null && (
         <div className="wk-card__actions" onClick={stop} onPointerDown={stop}>
           {actions}
         </div>
       )}
-      {tilt && glare && <span className="wk-card__glare" aria-hidden="true" />}
+      {tilt && glare && !disabled && <span className="wk-card__glare" aria-hidden="true" />}
     </Tag>
   )
 }

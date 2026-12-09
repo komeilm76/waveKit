@@ -52,7 +52,7 @@ export const Large: Story = { ...Playground, args: { size: 'lg', variant: 'eleva
 export const Colours: Story = {
   render: (args) => ({
     components: { WSplitButton },
-    setup: () => ({ args, colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] as const }),
+    setup: () => ({ args, colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'] as const }),
     template: `<div class="sb-col" style="align-items:flex-start">
       <div v-for="c in colors" :key="c" class="sb-row">
         <WSplitButton v-bind="args" :color="c" />

@@ -20,7 +20,7 @@ These principles combine the research (M3, Ant Design values, Animate.css etique
 4. **Naturalness**: does it match physical intuition (springs, momentum, rubber-banding)?
 
 ## 3. Feedback and state
-- **Every interaction gets immediate feedback.** States are hover (8 %), focus (10 %), pressed (12 %) and dragged (16 %), drawn as overlay opacities (`--wk-state-*`), as in M3.
+- **Every interaction gets immediate feedback.** States are hover (8 %), focus (10 %), pressed (10 %) and dragged (16 %), drawn as overlay opacities (`--wk-state-*`), as in current M3 (pressed was 12 % in Material 2). Press motion (shape morph, squish) keeps pressed distinguishable from focus.
 - **Hover only exists where hover exists.** It is gated by `@media (hover: hover)`, so touch devices never get "sticky hover".
 - **Pressed state is physical.** Buttons scale down slightly and their corners morph (round → squarer), using a fast spatial spring.
 - **Disabled ≠ invisible.** `aria-disabled` keeps controls focusable and discoverable, and clicks are swallowed.

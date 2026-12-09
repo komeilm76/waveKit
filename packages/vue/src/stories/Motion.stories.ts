@@ -71,11 +71,11 @@ export const ShapeMorph: StoryObj = {
   render: () => ({
     setup: () => ({ flipped: ref(false), round: ref(false) }),
     template: `<div class="sb-row" style="gap: 48px">
-      <button @click="round = !round" :style="{ inlineSize: '120px', blockSize: '120px', border: 0, cursor: 'pointer', background: 'var(--wk-color-tertiary-container)', color: 'var(--wk-color-on-tertiary-container)',
+      <button class="sb-press" @click="round = !round" :style="{ inlineSize: '120px', blockSize: '120px', border: 0, cursor: 'pointer', background: 'var(--wk-color-tertiary-container)', color: 'var(--wk-color-on-tertiary-container)',
         borderRadius: round ? '60px' : '16px', transform: round ? 'rotate(45deg) scale(.9)' : 'none',
         transition: 'border-radius var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial), transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial)' }">Tap to morph</button>
       <div style="perspective: 800px">
-        <button @click="flipped = !flipped" aria-label="Flip card" :style="{ position: 'relative', inlineSize: '160px', blockSize: '220px', border: 0, padding: 0, background: 'none', cursor: 'pointer',
+        <button class="sb-press" @click="flipped = !flipped" aria-label="Flip card" :style="{ position: 'relative', inlineSize: '160px', blockSize: '220px', border: 0, padding: 0, background: 'none', cursor: 'pointer',
           transformStyle: 'preserve-3d', transform: flipped ? 'rotateY(180deg)' : 'none', transition: 'transform var(--wk-spring-slow-spatial-duration) var(--wk-spring-slow-spatial)' }">
           <span style="position: absolute; inset: 0; display: grid; place-items: center; border-radius: 20px; backface-visibility: hidden; background: var(--wk-color-primary); color: var(--wk-color-on-primary); font: 600 18px var(--wk-font-sans)">Front</span>
           <span style="position: absolute; inset: 0; display: grid; place-items: center; border-radius: 20px; backface-visibility: hidden; transform: rotateY(180deg); background: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); font: 600 18px var(--wk-font-sans)">Back</span>
@@ -95,9 +95,9 @@ export const AttentionSeekers: StoryObj = {
       }
       return { list, active, play }
     },
+    components: { WButton },
     template: `<div class="sb-row">
-      <button v-for="n in list" :key="n" @click="play(n)" :class="['wk-animate', active === n && 'wk-animate--' + n]" @animationend="active = null"
-        style="padding: 12px 16px; border: 0; border-radius: 12px; background: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); font: 500 13px var(--wk-font-sans); cursor: pointer">{{ n }}</button>
+      <WButton v-for="n in list" :key="n" variant="tonal" color="secondary" shape="square" size="sm" @click="play(n)" :class="['wk-animate', active === n && 'wk-animate--' + n]" @animationend="active = null">{{ n }}</WButton>
     </div>`,
   }),
   parameters: { docs: { description: { story: 'Animate.css-style utilities. They carry no information, so they are **removed** under reduced motion, not just shortened.' } } },

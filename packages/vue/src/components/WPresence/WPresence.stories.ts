@@ -69,3 +69,30 @@ export const GridStagger: Story = {
     </div>`,
   }),
 }
+
+/**
+ * Single child swapped by `key`. `mode` decides the overlap: `default` runs exit and enter
+ * together, `out-in` waits for the exit, `in-out` lets the new one enter first.
+ */
+export const SwapModes: Story = {
+  name: 'Swap modes',
+  args: { mode: 'out-in' },
+  argTypes: { mode: { control: 'inline-radio', options: ['default', 'out-in', 'in-out'] } },
+  render: (args) => ({
+    components: { WPresence, WMotion, WButton },
+    setup() {
+      const words = ['Draft', 'In review', 'Published']
+      const i = ref(0)
+      return { args, words, i, next: () => (i.value = (i.value + 1) % words.length) }
+    },
+    template: `<div class="sb-col" style="padding: 24px; align-items: start">
+      <WButton @click="next">Next status</WButton>
+      <div style="display: grid; min-block-size: 64px; min-inline-size: 200px">
+        <WPresence v-bind="args">
+          <WMotion :key="i" :initial="{ opacity: 0, y: 16 }" :animate="{ opacity: 1, y: 0 }" :exit="{ opacity: 0, y: -16 }"
+            class="sb-tile" style="grid-area: 1 / 1">{{ words[i] }}</WMotion>
+        </WPresence>
+      </div>
+    </div>`,
+  }),
+}

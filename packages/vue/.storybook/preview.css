@@ -32,6 +32,15 @@ html, body { margin: 0; }
     radial-gradient(circle at 60% 75%, #06d6a0 0 14%, transparent 15%),
     repeating-linear-gradient(45deg, #1b1f3b 0 18px, #262b55 18px 36px);
 }
+/* Follows the colour mode (light stripes in light mode, the dark default otherwise). */
+[data-wk-theme='light'] .sb-backdrop--themed {
+  color: #1b1f3b;
+  background:
+    radial-gradient(circle at 20% 30%, #ff9f87 0 12%, transparent 13%),
+    radial-gradient(circle at 75% 25%, #ffe08f 0 10%, transparent 11%),
+    radial-gradient(circle at 60% 75%, #7debc8 0 14%, transparent 15%),
+    repeating-linear-gradient(45deg, #eef0fb 0 18px, #dfe3f6 18px 36px);
+}
 .sb-tile {
   display: grid;
   place-items: center;
@@ -45,3 +54,8 @@ html, body { margin: 0; }
   cursor: pointer;
 }
 .sb-tile:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 3px; }
+/* Raw demo targets that are themselves the animated shape (shape morph, flip card). */
+.sb-press { -webkit-tap-highlight-color: transparent; }
+@media (hover: hover) { .sb-press:hover { filter: brightness(0.96); } }
+.sb-press:active { filter: brightness(0.9); }
+.sb-press:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 3px; }

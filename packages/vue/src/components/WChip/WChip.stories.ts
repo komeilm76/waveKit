@@ -68,3 +68,17 @@ export const ScrollRow: Story = {
   }),
 }
 
+
+/** \`layout="wrap"\` — chips wrap onto several lines at every width (phones too), e.g. for a settings sheet. */
+export const WrapAlways: Story = {
+  render: () => ({
+    components: { WChip, WChipGroup },
+    setup: () => ({ v: ref<string[]>(['Outdoors']), tags: ['Today', 'This week', 'Free entry', 'Outdoors', 'Family', 'Accessible', 'Late night', 'Live music'] }),
+    template: `<div class="sb-col" style="inline-size: min(360px, var(--sb-avail))">
+      <WChipGroup v-model="v" multiple layout="wrap" label="Event filters">
+        <WChip v-for="t in tags" :key="t" variant="filter" :value="t" :label="t" />
+      </WChipGroup>
+      <p>Selected: <code>{{ v }}</code></p>
+    </div>`,
+  }),
+}

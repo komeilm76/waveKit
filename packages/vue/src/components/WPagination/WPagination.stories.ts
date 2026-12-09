@@ -31,6 +31,6 @@ export const FromTotal: Story = {
   render: () => ({
     components: { WPagination },
     setup: () => ({ page: ref(5) }),
-    template: `<WPagination v-model:page="page" :total="1234" :page-size="25" :siblings="2" variant="full" />`,
+    template: `<WPagination v-model:page="page" :total="1234" :page-size="25" :siblings="2" />`,
   }),
 }

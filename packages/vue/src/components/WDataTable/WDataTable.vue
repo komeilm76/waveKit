@@ -79,7 +79,15 @@ const sort = defineModel<SortRule[]>('sort', { default: () => [] })
 const search = defineModel<string>('search', { default: '' })
 const page = defineModel<number>('page', { default: 1 })
 const selected = defineModel<Key[]>('selected', { default: () => [] })
-const emit = defineEmits<{ 'row-click': [row: T, event: MouseEvent] }>()
+const emit = defineEmits<{
+  /**
+   * A pointer shortcut only: rows are not focusable (that would turn the table into an
+   * interactive grid), so keyboard and screen-reader users cannot trigger it. Always also
+   * put the row's primary action in a focusable cell control, such as a link or button in a
+   * `#cell-*` slot.
+   */
+  'row-click': [row: T, event: MouseEvent]
+}>()
 defineSlots<
   Record<`cell-${string}`, (p: { row: T; value: unknown; column: DataTableColumn<T> }) => unknown> & {
     toolbar?: (p: { selected: Key[] }) => unknown

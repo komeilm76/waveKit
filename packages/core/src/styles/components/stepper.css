@@ -24,6 +24,9 @@
     button.wk-stepper__header:hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
   }
   .wk-stepper__header:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  button.wk-stepper__header:focus-visible { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-focus) * 100%), transparent); }
+  /* Only navigable steps render as <button>, so a pressed header is never a disabled one. */
+  button.wk-stepper__header:not(:disabled):active { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-pressed) * 100%), transparent); }
   .wk-stepper__icon {
     display: inline-grid;
     flex: none;

@@ -51,13 +51,15 @@
   }
   @media (hover: hover) {
     .wk-fab:not([aria-disabled='true']):hover { box-shadow: var(--wk-elevation-4); }
+    /* M3 lowered FAB: level 1 at rest and pressed, level 2 on hover. */
+    .wk-fab--lowered:not([aria-disabled='true']):hover { box-shadow: var(--wk-elevation-2); }
     .wk-fab:not([aria-disabled='true']):hover::before { opacity: var(--wk-state-hover); }
   }
   .wk-fab:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: var(--wk-focus-ring-offset); }
   .wk-fab:focus-visible::before { opacity: var(--wk-state-focus); }
   .wk-fab[data-pressed] { border-radius: var(--_radius-pressed); transform: scale(0.96); box-shadow: var(--wk-elevation-3); }
   .wk-fab[data-pressed]::before { opacity: var(--wk-state-pressed); }
-  .wk-fab--lowered, .wk-fab--lowered[data-pressed] { box-shadow: var(--wk-elevation-1); }
+  .wk-fab--lowered, .wk-fab--lowered[data-pressed]:not([aria-disabled='true']) { box-shadow: var(--wk-elevation-1); }
   .wk-fab[aria-disabled='true'] {
     cursor: not-allowed;
     box-shadow: none;

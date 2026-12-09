@@ -70,6 +70,7 @@
   @media (hover: hover) { .wk-snackbar__action:hover::before, .wk-snackbar__close:hover::before { opacity: var(--wk-state-hover); } }
   .wk-snackbar__action:active::before, .wk-snackbar__close:active::before { opacity: var(--wk-state-pressed); }
   .wk-snackbar__action:focus-visible, .wk-snackbar__close:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-snackbar__action:focus-visible::before, .wk-snackbar__close:focus-visible::before { opacity: var(--wk-state-focus); }
 
   .wk-snackbar-enter-from { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.96); }
   .wk-snackbar-enter-active {
