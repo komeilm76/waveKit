@@ -67,6 +67,10 @@
     text-align: start;
     outline: none;
   }
+  /* dir="auto"-style bidi with page-direction alignment (see .wk-field__input) */
+  .wk-search__input { unicode-bidi: plaintext; }
+  .wk-search__input:where(:dir(ltr)) { text-align: left; }
+  .wk-search__input:where(:dir(rtl)) { text-align: right; }
   .wk-search__input::placeholder,
   .wk-search__placeholder { color: var(--wk-color-on-surface-variant); opacity: 1; }
   .wk-search__input::-webkit-search-cancel-button,

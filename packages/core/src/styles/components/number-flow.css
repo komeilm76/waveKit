@@ -7,8 +7,10 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--_lh);
     white-space: nowrap;
+    unicode-bidi: isolate;
   }
-  .wk-number-flow__parts { position: relative; display: inline-flex; align-items: flex-start; }
+  /* parts arrive in visual order (visualNumberParts) — never let an RTL context reverse the digits */
+  .wk-number-flow__parts { position: relative; display: inline-flex; align-items: flex-start; direction: ltr; }
   .wk-number-flow__digit {
     position: relative;
     display: inline-block;

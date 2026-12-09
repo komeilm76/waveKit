@@ -54,7 +54,7 @@ export const CombinedTime: Story = {
       return { h, m, out: computed(() => `${String(h.value).padStart(2, '0')}:${String(m.value).padStart(2, '0')}`) }
     },
     template: `<div style="display:grid;gap:12px;justify-items:center">
-      <div role="group" aria-label="Alarm time" style="display:flex;align-items:center;gap:8px">
+      <div role="group" aria-label="Alarm time" style="display:flex;align-items:center;gap:8px;direction:ltr">
         <WScrollField v-model="h" label="Hours" hide-label :max="23" loop :pad="2" />
         <span aria-hidden="true" style="font:400 36px/1 var(--wk-font-sans);color:var(--wk-color-on-surface-variant)">:</span>
         <WScrollField v-model="m" label="Minutes" hide-label :max="59" :step="5" loop :pad="2" />

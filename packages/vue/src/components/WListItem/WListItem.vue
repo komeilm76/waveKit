@@ -10,12 +10,17 @@
  *    a 10 ms haptic tick confirms it. Releasing commits; dragging back cancels.
  *  - Dismissing actions fly the row out and emit `action`; the parent removes the item and
  *    WList collapses its height so the rest glide up. `dismiss: false` snaps back.
- *  - Sides follow the writing direction: `startAction` is revealed by swiping toward the end.
+ *  - Sides follow the writing direction: `startAction` is revealed by swiping toward the end
+ *    (rightward in LTR, leftward in RTL); its icon sits on the uncovered edge either way.
+ *  - Mouse drags swipe too (`swipeWithMouse`, default on); text selection and native link drag
+ *    are suppressed once a drag passes the slop. Set `:swipe-with-mouse="false"` to opt out.
+ *  - If the parent keeps the item after a dismissing action (e.g. an undo-less error), the row
+ *    slides back instead of staying off-screen.
  *  - **Never swipe-only**: the same actions are real buttons, revealed on hover (fine
  *    pointers) and on keyboard focus — and always available to screen readers.
  */
-import { createDragSession, getDirection, rubberBand, shouldDismiss } from '@wavekit/core'
-import { computed, getCurrentInstance, ref } from 'vue'
+import { createDragSession, getDirection, rubberBand, shouldDismiss, suppressNextClick } from '@wavekit/core'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import type { SwipeAction } from './types.ts'
@@ -38,7 +43,7 @@ const props = withDefaults(
     threeLine?: boolean
     startAction?: SwipeAction
     endAction?: SwipeAction
-    /** Allow mouse drags to swipe too (default touch / pen only — mice select text). */
+    /** Allow mouse drags to swipe (default `true`; `false` = touch / pen only). */
     swipeWithMouse?: boolean
     /** Commit distance as a fraction of the row width. */
     swipeThreshold?: number
@@ -50,6 +55,7 @@ const props = withDefaults(
     href: undefined,
     startAction: undefined,
     endAction: undefined,
+    swipeWithMouse: true,
     swipeThreshold: 0.4,
   },
 )
@@ -80,31 +86,41 @@ const dragging = ref(false)
 const armed = ref(false)
 const leaving = ref(false)
 const root = ref<HTMLElement | null>(null)
-let rtl = false
+// Reactive: the background's icon side depends on it. Read on mount and at every drag start.
+const rtl = ref(false)
+let unmounted = false
+onMounted(() => (rtl.value = getDirection(root.value) === 'rtl'))
+onBeforeUnmount(() => (unmounted = true))
 // One pointer at a time; touch slop before anything moves; horizontal must beat vertical by 20 %.
 const drag = createDragSession({ axis: 'x', bias: 1.2 })
-let suppressClick = false
 const hasSwipe = computed(() => Boolean(props.startAction || props.endAction) && !props.disabled)
 
 /** Action revealed by a given physical offset sign (+ = moved right). */
 function actionFor(dx: number): SwipeAction | undefined {
   if (dx === 0) return undefined
-  const towardEnd = rtl ? dx < 0 : dx > 0
+  const towardEnd = rtl.value ? dx < 0 : dx > 0
   return towardEnd ? props.startAction : props.endAction
 }
 const revealed = computed(() => actionFor(offset.value))
+/** The uncovered strip is at the inline **end** when the row moved toward the start
+ * (left in LTR, right in RTL) — the icon must sit there, not under the row. */
+const revealedAtEnd = computed(() => (rtl.value ? offset.value > 0 : offset.value < 0))
 const width = () => root.value?.offsetWidth || 360
 
 function onPointerDown(e: PointerEvent) {
   if (!hasSwipe.value || leaving.value || e.button > 0) return
   if (e.pointerType === 'mouse' && !props.swipeWithMouse) return
   if (!drag.start(e)) return
-  rtl = getDirection(root.value) === 'rtl'
+  rtl.value = getDirection(root.value) === 'rtl'
 }
 function onPointerMove(e: PointerEvent) {
   const m = drag.move(e)
   if (m?.phase !== 'dragging') return
-  if (m.started) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  if (m.started) {
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+    // a mouse drag would otherwise start selecting the row's text
+    if (e.pointerType === 'mouse') getSelection()?.removeAllRanges()
+  }
   const dx = m.delta
   dragging.value = true
   // No action on this side → resist instead of revealing an empty background.
@@ -126,8 +142,8 @@ function onPointerCancel(e: PointerEvent) {
 function onPointerUp(e: PointerEvent) {
   const release = drag.end(e)
   if (!release) return
-  suppressClick = true
-  setTimeout(() => (suppressClick = false), 0)
+  // the release of a swipe is not a click on the row
+  suppressNextClick(e.currentTarget)
   dragging.value = false
   const action = actionFor(offset.value)
   const commit = action && shouldDismiss(offset.value, width(), release.velocity, { distanceRatio: props.swipeThreshold })
@@ -139,7 +155,7 @@ function onPointerUp(e: PointerEvent) {
   trigger(action, 'swipe', Math.sign(offset.value))
 }
 
-function trigger(action: SwipeAction, via: 'swipe' | 'button', sign = rtl ? -1 : 1) {
+function trigger(action: SwipeAction, via: 'swipe' | 'button', sign = rtl.value ? -1 : 1) {
   if (action.dismiss === false) {
     offset.value = 0
     emit('action', action, via)
@@ -152,11 +168,20 @@ function trigger(action: SwipeAction, via: 'swipe' | 'button', sign = rtl ? -1 :
   leaving.value = true
   offset.value = sign * width() * 1.1
   // Emit once the row is off-screen; the list then collapses the gap.
-  setTimeout(() => emit('action', action, via), 180)
+  setTimeout(async () => {
+    if (unmounted) return
+    emit('action', action, via)
+    await nextTick()
+    // The parent kept the item (validation failed, confirm declined…): bring the row back.
+    if (!unmounted) {
+      leaving.value = false
+      offset.value = 0
+    }
+  }, 180)
 }
 
 function onClick(e: MouseEvent) {
-  if (suppressClick || props.disabled) {
+  if (props.disabled) {
     e.preventDefault()
     e.stopPropagation()
     return
@@ -185,7 +210,7 @@ const quickActions = computed(() => [props.startAction, props.endAction].filter(
   >
     <div
       v-if="hasSwipe"
-      :class="['wk-list-item__swipe-bg', revealed && `wk-list-item__swipe-bg--${revealed.color ?? (revealed === endAction ? 'error' : 'primary')}`, { 'wk-list-item__swipe-bg--end': offset < 0 }]"
+      :class="['wk-list-item__swipe-bg', revealed && `wk-list-item__swipe-bg--${revealed.color ?? (revealed === endAction ? 'error' : 'primary')}`, { 'wk-list-item__swipe-bg--end': revealedAtEnd }]"
       aria-hidden="true"
     >
       <span v-if="revealed" class="wk-list-item__swipe-icon">
@@ -209,6 +234,7 @@ const quickActions = computed(() => [props.startAction, props.endAction].filter(
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
       @lostpointercapture.self="onPointerCancel"
+      @dragstart="hasSwipe && $event.preventDefault()"
     >
       <span v-if="$slots.leading" class="wk-list-item__leading"><slot name="leading" /></span>
       <span class="wk-list-item__text">

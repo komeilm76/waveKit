@@ -146,8 +146,8 @@ describe('WList / WListItem', () => {
     el.dispatchEvent(pointer('pointercancel', { pointerType: 'touch' }))
   })
 
-  it('sides without an action rubber-band; vertical drags and mouse drags do nothing', async () => {
-    const { events } = mountList({ startAction: archive })
+  it('sides without an action rubber-band; vertical drags and opted-out mouse drags do nothing', async () => {
+    const { events } = mountList({ startAction: archive, swipeWithMouse: false })
     const el = content(0)
     el.dispatchEvent(pointer('pointerdown', { clientX: 200, clientY: 0, pointerType: 'touch' }))
     el.dispatchEvent(pointer('pointermove', { clientX: 100, clientY: 0, pointerType: 'touch' }))
@@ -172,6 +172,82 @@ describe('WList / WListItem', () => {
     } finally {
       document.documentElement.removeAttribute('dir')
     }
+  })
+
+  it('mouse drags swipe by default (desktop) and do not leave a text selection behind', async () => {
+    const { events } = mountList({ startAction: archive })
+    const sel = getSelection()!
+    sel.selectAllChildren(content(0))
+    swipe(content(0), [30, 120, 250], 0, 'mouse')
+    expect(sel.toString()).toBe('')
+    await new Promise((r) => setTimeout(r, 220))
+    expect(events).toEqual(['a:archive:swipe'])
+  })
+
+  it('native link/image drag is blocked on swipeable rows only', () => {
+    mountList({ startAction: archive, href: '/m/1' })
+    const ev = new Event('dragstart', { bubbles: true, cancelable: true })
+    content(0).dispatchEvent(ev)
+    expect(ev.defaultPrevented).toBe(true)
+    mounted.splice(0).forEach((w) => w.unmount())
+    mountList({ href: '/m/1' })
+    const ev2 = new Event('dragstart', { bubbles: true, cancelable: true })
+    content(0).dispatchEvent(ev2)
+    expect(ev2.defaultPrevented).toBe(false)
+  })
+
+  it('the background icon sits on the uncovered edge — in LTR and in RTL', async () => {
+    const bg = () => items()[0]!.querySelector<HTMLElement>('.wk-list-item__swipe-bg')!
+    const drag = async (x: number) => {
+      const el = content(0)
+      el.dispatchEvent(pointer('pointerdown', { clientX: 200, clientY: 50, pointerType: 'touch' }))
+      el.dispatchEvent(pointer('pointermove', { clientX: 200 + x, clientY: 50, pointerType: 'touch' }))
+      await nextTick()
+      const out = { label: bg().textContent?.trim(), end: bg().classList.contains('wk-list-item__swipe-bg--end') }
+      el.dispatchEvent(pointer('pointercancel', { clientX: 200 + x, clientY: 50, pointerType: 'touch' }))
+      await nextTick()
+      return out
+    }
+    mountList({ startAction: archive, endAction: del })
+    // LTR: moving right uncovers the left (= start) edge; moving left uncovers the right (= end) edge
+    expect(await drag(60)).toEqual({ label: 'Archive', end: false })
+    expect(await drag(-60)).toEqual({ label: 'Delete', end: true })
+    mounted.splice(0).forEach((w) => w.unmount())
+    document.documentElement.setAttribute('dir', 'rtl')
+    try {
+      mountList({ startAction: archive, endAction: del })
+      await nextTick()
+      // RTL: moving left uncovers the right edge, which is the inline START — not the end
+      expect(await drag(-60)).toEqual({ label: 'Archive', end: false })
+      expect(await drag(60)).toEqual({ label: 'Delete', end: true })
+    } finally {
+      document.documentElement.removeAttribute('dir')
+    }
+  })
+
+  it('a dismissing action the parent declines (item kept) slides the row back and re-enables swiping', async () => {
+    const events: string[] = []
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(WList, { animated: false }, () => [
+            h(WListItem, { key: 'k', headline: 'Kept', startAction: archive, onAction: (a: SwipeAction) => events.push(a.value) }),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    mounted.push(w)
+    swipe(content(0), [30, 120, 250])
+    await nextTick()
+    expect(items()[0]!.classList).toContain('wk-list-item--leaving')
+    await new Promise((r) => setTimeout(r, 220))
+    await nextTick()
+    expect(events).toEqual(['archive'])
+    expect(items()[0]!.classList).not.toContain('wk-list-item--leaving')
+    expect(content(0).style.transform).toBe('')
+    swipe(content(0), [30, 120, 250])
+    await new Promise((r) => setTimeout(r, 220))
+    expect(events).toEqual(['archive', 'archive'])
   })
 
   it('dismiss:false snaps back and emits immediately', async () => {

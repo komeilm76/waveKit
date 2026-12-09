@@ -1,6 +1,7 @@
 /* WKbd — framework-neutral styles (BEM `.wk-kbd`); used by every adapter. */
 @layer wavekit.components {
-  .wk-kbd { display: inline-flex; align-items: center; gap: 4px; font-family: var(--wk-font-sans); font-size: var(--wk-type-label-md-size); line-height: 1; color: var(--wk-color-on-surface-variant); vertical-align: middle; white-space: nowrap; }
+  /* shortcut sequences (Ctrl + K) are Latin key names and read left-to-right in every script, as in OS menus */
+  .wk-kbd { display: inline-flex; align-items: center; gap: 4px; font-family: var(--wk-font-sans); font-size: var(--wk-type-label-md-size); line-height: 1; color: var(--wk-color-on-surface-variant); vertical-align: middle; white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
   .wk-kbd__key, .wk-kbd--key {
     box-sizing: border-box;
     display: inline-flex;

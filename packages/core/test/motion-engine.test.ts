@@ -17,6 +17,7 @@ import {
   staggerDelays,
   transformString,
   viewProgress,
+  visualNumberParts,
   withViewTransition,
 } from '../src/index.ts'
 
@@ -146,6 +147,30 @@ describe('text and numbers', () => {
     const p = numberParts(42, 'fa-IR')
     expect(p.map((x) => x.digit)).toEqual([4, 2])
     expect(p[0]!.text).toBe('۴')
+  })
+
+  it('visualNumberParts keeps LTR formats as-is and reorders RTL-marked formats like bidi (digit runs intact)', () => {
+    const txt = (ps: { text: string }[]) => ps.map((p) => p.text).join('')
+    // plain / Latin formats: unchanged order — the row is laid out LTR in every direction
+    const en = numberParts(1280, 'en-US', { style: 'currency', currency: 'EUR' })
+    expect(visualNumberParts(en)).toBe(en)
+    // ALM-marked Arabic minus (arab digits) renders on the right of the digits, as bidi does: "١٢٣-"
+    const minus = visualNumberParts(numberParts(-123, 'ar-u-nu-arab'))
+    expect(txt(minus).replace(/[\u061c\u200e\u200f]/g, '')).toBe('١٢٣-')
+    // LRM-marked minus (Persian) stays LTR: "−۱۲۳"
+    const fa = numberParts(-123, 'fa-IR')
+    expect(visualNumberParts(fa)).toBe(fa)
+    // RLM-marked Hebrew currency: "<RLM>1,280.00 <RLM>₪" → visually "₪ 1,280.00" (shekel on the left)
+    const he = visualNumberParts(numberParts(1280, 'he-IL', { style: 'currency', currency: 'ILS' }))
+    const vis = txt(he).replace(/[\u200e\u200f]/g, '')
+    expect(vis.trim().startsWith('₪')).toBe(true)
+    expect(vis).toContain('1,280.00')
+    // Arabic unit: number run first in logical order → rightmost visually, unit on the left
+    const unit = visualNumberParts(numberParts(1280, 'ar-u-nu-arab', { style: 'unit', unit: 'kilometer-per-hour' }))
+    const digits = unit.filter((p) => p.type === 'digit').map((p) => p.key)
+    expect(digits).toEqual(['i3', 'i2', 'i1', 'i0']) // place-value order preserved inside the run
+    const firstDigit = unit.findIndex((p) => p.type === 'digit')
+    expect(unit.slice(0, firstDigit).some((p) => /[\u0600-\u06ff]/.test(p.text) && p.type === 'symbol')).toBe(true)
   })
 })
 

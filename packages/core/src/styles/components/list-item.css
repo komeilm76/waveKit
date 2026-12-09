@@ -20,7 +20,8 @@
     box-sizing: border-box;
     min-block-size: 56px;
     margin: 0;
-    padding: 8px 24px 8px 16px;
+    padding-block: 8px;
+    padding-inline: 16px 24px;
     border: 0;
     background-color: inherit;
     color: inherit;
@@ -36,7 +37,7 @@
   .wk-list-item--2-line .wk-list-item__content { min-block-size: 72px; }
   .wk-list-item--3-line .wk-list-item__content { min-block-size: 88px; align-items: flex-start; padding-block: 12px; }
   .wk-list-item--swipeable .wk-list-item__content { touch-action: pan-y pinch-zoom; }
-  .wk-list-item--swiping .wk-list-item__content { transition: none; user-select: none; }
+  .wk-list-item--swiping .wk-list-item__content { transition: none; user-select: none; -webkit-user-select: none; }
   .wk-list-item--leaving .wk-list-item__content { transition: transform 180ms var(--wk-ease-emphasized-accelerate); }
   /* state layer */
   .wk-list-item--interactive .wk-list-item__content { cursor: pointer; }
@@ -129,6 +130,13 @@
   .wk-list-item:focus-within .wk-list-item__quick { opacity: 1; clip-path: none; }
   @media (hover: hover) and (pointer: fine) { .wk-list-item:hover .wk-list-item__quick { opacity: 1; clip-path: none; } }
   .wk-list-item--swiping .wk-list-item__quick, .wk-list-item--leaving .wk-list-item__quick { opacity: 0; clip-path: inset(50%); }
+  /* The quick actions take the trailing slot's place (Gmail-style: the date gives way to the
+     actions), so the metadata underneath never peeks through the gaps between the buttons. If
+     focus is inside an interactive trailing control, it stays and the actions step aside. */
+  .wk-list-item--swipeable .wk-list-item__trailing { transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  .wk-list-item--swipeable:focus-within .wk-list-item__trailing:not(:focus-within) { opacity: 0; }
+  @media (hover: hover) and (pointer: fine) { .wk-list-item--swipeable:hover .wk-list-item__trailing:not(:focus-within) { opacity: 0; } }
+  .wk-list-item--swipeable:has(.wk-list-item__trailing:focus-within) .wk-list-item__quick { opacity: 0; clip-path: inset(50%); }
   .wk-list-item__quick-btn {
     display: inline-grid;
     place-items: center;

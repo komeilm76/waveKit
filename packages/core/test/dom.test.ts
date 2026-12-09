@@ -139,6 +139,28 @@ describe('lockScroll', () => {
     expect(isScrollLocked()).toBe(false)
     expect(document.documentElement.style.overflow).toBe('')
   })
+  it('keeps the scrollbar gutter (side-agnostic, so RTL left scrollbars work) and restores it', () => {
+    const root = document.documentElement
+    const iw = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(1015)
+    Object.defineProperty(root, 'clientWidth', { configurable: true, get: () => 1000 })
+    const supports = vi.spyOn(CSS, 'supports').mockReturnValue(true)
+    const release = lockScroll()
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('stable')
+    expect(root.style.paddingRight).toBe('') // no physical padding hack
+    release()
+    expect(root.style.getPropertyValue('scrollbar-gutter')).toBe('')
+    // fallback: adds to the author padding instead of replacing it
+    supports.mockReturnValue(false)
+    root.style.paddingRight = '10px'
+    const r2 = lockScroll()
+    expect(root.style.paddingRight).toBe('25px')
+    r2()
+    expect(root.style.paddingRight).toBe('10px')
+    root.style.paddingRight = ''
+    supports.mockRestore()
+    iw.mockRestore()
+    delete (root as unknown as Record<string, unknown>).clientWidth
+  })
 })
 
 describe('attachTilt', () => {

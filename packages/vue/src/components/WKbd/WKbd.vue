@@ -10,13 +10,23 @@
  *  - Symbols are hidden from screen readers and replaced by their names ("Command K").
  *  - The platform is resolved after mount (`platform="auto"`), so server HTML and hydration match.
  *    Server HTML uses the non-Apple names.
+ *  - The row is always left-to-right (bidi-isolated), also in RTL pages — key names are Latin and
+ *    shortcuts read like OS menus. Localise the sequence word with `thenLabel`.
  *  - Without `keys`, the default slot is wrapped as a single key.
  */
 import { computed, onMounted, ref } from 'vue'
 
 defineOptions({ name: 'WKbd' })
 
-const props = withDefaults(defineProps<{ keys?: string; platform?: 'auto' | 'apple' | 'other' }>(), { keys: undefined, platform: 'auto' })
+const props = withDefaults(
+  defineProps<{
+    keys?: string
+    platform?: 'auto' | 'apple' | 'other'
+    /** Word between the steps of a sequence (`"g i"`) — localise it (e.g. `"ثم"`, `"dann"`). */
+    thenLabel?: string
+  }>(),
+  { keys: undefined, platform: 'auto', thenLabel: 'then' },
+)
 defineSlots<{ default?: () => unknown }>()
 
 const apple = ref(props.platform === 'apple')
@@ -69,7 +79,7 @@ const steps = computed(() => (props.keys ?? '').trim().split(/\s+/).filter(Boole
   <kbd v-if="!keys" class="wk-kbd wk-kbd--key"><slot /></kbd>
   <kbd v-else class="wk-kbd">
     <template v-for="(combo, s) in steps" :key="s">
-      <span v-if="s > 0" class="wk-kbd__then">then</span>
+      <span v-if="s > 0" class="wk-kbd__then">{{ thenLabel }}</span>
       <template v-for="(k, i) in combo" :key="i">
         <span v-if="i > 0" class="wk-kbd__plus" aria-hidden="true">+</span>
         <kbd class="wk-kbd__key">

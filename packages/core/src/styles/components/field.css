@@ -50,6 +50,13 @@
     caret-color: var(--_accent);
   }
   .wk-field__input::placeholder { color: var(--wk-color-on-surface-variant); opacity: 0.7; }
+  /* Bidi like dir="auto": each value keeps its own reading order (a "9:30 AM" or an e-mail address
+     in an RTL form, Arabic typed into an LTR one) while the alignment follows the page direction.
+     Chromium ignores text-align: match-parent inside inputs, hence the explicit per-direction rules
+     (zero-specificity :where() so component modifiers such as the split number input still win). */
+  .wk-field__input { unicode-bidi: plaintext; }
+  .wk-field__input:where(:dir(ltr)) { text-align: left; }
+  .wk-field__input:where(:dir(rtl)) { text-align: right; }
   textarea.wk-field__input { resize: vertical; field-sizing: content; min-block-size: calc(var(--wk-type-body-lg-line-height) * 2); max-block-size: 40vh; }
   .wk-field--multiline .wk-field__container { align-items: flex-start; padding-block: 24px 8px; }
   .wk-field__affix { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-lg-size); }

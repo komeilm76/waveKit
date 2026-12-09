@@ -53,3 +53,28 @@ export function numberParts(value: number, locales?: string | string[], options:
   }
   return out
 }
+
+/** Hebrew / Arabic (incl. presentation forms) letters, plus the RLM and ALM marks. */
+const STRONG_RTL = /[\u0590-\u05FF\u0600-\u065F\u066D-\u06EF\u06FA-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFF\u061C\u200F]/
+const isNumericPart = (p: NumberPart) => p.type === 'digit' || /^(g\d|decimal$|i\d|f\d)/.test(p.key)
+
+/**
+ * Parts in **visual left-to-right order**, for laying them out in a `direction: ltr` flex row.
+ *
+ * A row of separate glyph boxes doesn't get the Unicode bidi algorithm that plain text gets, and a
+ * flex row in an RTL context would reverse the digits ("1,280" → "082,1"). Numbers read
+ * left-to-right in every script, so the row is always LTR; when the formatted string carries
+ * strong RTL characters (an Arabic unit, Arabic percent/minus marks) the runs are reordered as
+ * bidi would order them — runs reversed, each digit run kept intact. Keys are untouched, so
+ * enter/leave/move animations still track place values.
+ */
+export function visualNumberParts(parts: NumberPart[]): NumberPart[] {
+  if (!parts.some((p) => STRONG_RTL.test(p.text))) return parts
+  const runs: NumberPart[][] = []
+  for (const p of parts) {
+    const last = runs[runs.length - 1]
+    if (last && isNumericPart(p) && isNumericPart(last[last.length - 1]!)) last.push(p)
+    else runs.push([p])
+  }
+  return runs.reverse().flat()
+}

@@ -243,6 +243,8 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
     >
       <div ref="panel" class="wk-time-panel">
         <div class="wk-time-panel__display">
+          <!-- hh:mm always reads left-to-right (also in RTL); the AM/PM group still follows the page direction -->
+          <span class="wk-time-panel__hm">
           <input
             class="wk-time-panel__segment"
             :class="{ 'wk-time-panel__segment--active': mode === 'hour' }"
@@ -274,6 +276,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
             @keydown="onSegmentKey($event, 'minute')"
             @change="onSegmentInput($event, 'minute')"
           />
+          </span>
           <div v-if="is12" class="wk-time-panel__period" role="group">
             <button type="button" :aria-pressed="!pm" @click="setPeriod(false)">{{ periods[0] }}</button>
             <button type="button" :aria-pressed="pm" @click="setPeriod(true)">{{ periods[1] }}</button>

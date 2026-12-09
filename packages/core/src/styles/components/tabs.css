@@ -94,6 +94,9 @@
   .wk-tabs-forward-leave-active, .wk-tabs-backward-leave-active { transition: transform var(--wk-duration-short3) var(--wk-ease-emphasized-accelerate), opacity var(--wk-duration-short3) linear; }
   .wk-tabs-forward-enter-from, .wk-tabs-backward-leave-to { opacity: 0; transform: translateX(var(--wk-animate-distance)); }
   .wk-tabs-forward-leave-to, .wk-tabs-backward-enter-from { opacity: 0; transform: translateX(calc(var(--wk-animate-distance) * -1)); }
+  /* RTL: the next tab sits to the left, so its panel comes in from the left */
+  .wk-tabs-forward-enter-from:dir(rtl), .wk-tabs-backward-leave-to:dir(rtl) { transform: translateX(calc(var(--wk-animate-distance) * -1)); }
+  .wk-tabs-forward-leave-to:dir(rtl), .wk-tabs-backward-enter-from:dir(rtl) { transform: translateX(var(--wk-animate-distance)); }
   @media (prefers-reduced-motion: reduce) { .wk-tabs__indicator { transition-duration: 0ms !important; } }
   [data-wk-reduced-motion='true'] .wk-tabs__indicator { transition-duration: 0ms !important; }
 }

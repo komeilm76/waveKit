@@ -5,10 +5,13 @@
  * re-rendering everything. Any `Intl.NumberFormat` options (currency, percent, compact,
  * units, signs) and numbering system (Arabic-Indic, Persian…) work.
  *
+ * RTL: numbers read left-to-right in every script, so the glyph row is always LTR (bidi-isolated);
+ * formats carrying RTL marks/units (Hebrew currency, Arabic units) are ordered as plain text would be.
+ *
  * Accessibility: screen readers get the formatted value once, from a visually hidden copy;
  * the animated glyphs are `aria-hidden`. Reduced motion: digits change instantly.
  */
-import { digitGlyphs, numberParts } from '@wavekit/core'
+import { digitGlyphs, numberParts, visualNumberParts } from '@wavekit/core'
 import { computed, ref, watch } from 'vue'
 import NumberFlowDigit from './NumberFlowDigit.vue'
 
@@ -26,7 +29,8 @@ const props = withDefaults(
 )
 
 const formatter = computed(() => new Intl.NumberFormat(props.locales, props.format))
-const parts = computed(() => numberParts(props.value, props.locales, props.format))
+// Visual LTR order — the glyph row is laid out `direction: ltr` so digits never reverse in RTL.
+const parts = computed(() => visualNumberParts(numberParts(props.value, props.locales, props.format)))
 const glyphs = computed(() => digitGlyphs(props.locales, formatter.value.resolvedOptions().numberingSystem))
 const text = computed(() => formatter.value.format(props.value))
 const dir = ref(0)

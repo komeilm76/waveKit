@@ -49,7 +49,7 @@ export const Vertical: Story = {
   render: () => ({
     components: { WSlider },
     setup: () => ({ a: ref(60), b: ref(30), c: ref(0) }),
-    template: `<div style="display:flex;gap:40px;align-items:end;padding:16px 0 16px 72px">
+    template: `<div style="display:flex;gap:40px;align-items:end;padding-block:16px;padding-inline-start:72px">
       <WSlider v-model="a" orientation="vertical" label="Volume" />
       <WSlider v-model="b" orientation="vertical" size="lg" label="Bass" />
       <WSlider v-model="c" orientation="vertical" size="md" centered :min="-12" :max="12" label="Treble" />

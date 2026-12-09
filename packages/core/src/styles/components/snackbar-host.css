@@ -23,7 +23,8 @@
     inline-size: 100%;
     max-inline-size: 600px;
     min-block-size: 48px;
-    padding: 4px 8px 4px 16px;
+    padding-block: 4px;
+    padding-inline: 16px 8px;
     border-radius: var(--wk-radius-xs);
     background-color: var(--wk-color-inverse-surface);
     color: var(--wk-color-inverse-on-surface);

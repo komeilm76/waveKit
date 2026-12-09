@@ -2,7 +2,7 @@
 @layer wavekit.components {
   .wk-otp { display: inline-flex; flex-direction: column; gap: 8px; font-family: var(--wk-font-sans); max-inline-size: 100%; }
   .wk-otp__label { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); line-height: var(--wk-type-body-sm-line-height); }
-  .wk-otp__field { position: relative; display: inline-flex; max-inline-size: 100%; }
+  .wk-otp__field { position: relative; display: inline-flex; max-inline-size: 100%; direction: ltr; } /* codes fill left-to-right in every script */
   .wk-otp__slots { display: flex; gap: 8px; min-inline-size: 0; }
   .wk-otp__slot {
     box-sizing: border-box;

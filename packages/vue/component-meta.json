@@ -2928,7 +2928,7 @@
     {
       "name": "WListItem",
       "file": "src/components/WListItem/WListItem.vue",
-      "description": "WListItem — M3 list item: 1–3 lines (56 / 72 / 88 px), leading and trailing slots,\ninteractive as a button (`@click`) or a link (`href`), with state layer + ripple.\n\nSwipe actions (`startAction` / `endAction`) — the mobile mail pattern:\n - Touch / pen drags reveal the action behind the item, 1:1 under the finger; vertical\n   movement scrolls the page (axis lock after the touch slop, `touch-action: pan-y`).\n - Past the commit point (40 % of the width, or a flick) the icon pops and, on Android,\n   a 10 ms haptic tick confirms it. Releasing commits; dragging back cancels.\n - Dismissing actions fly the row out and emit `action`; the parent removes the item and\n   WList collapses its height so the rest glide up. `dismiss: false` snaps back.\n - Sides follow the writing direction: `startAction` is revealed by swiping toward the end.\n - **Never swipe-only**: the same actions are real buttons, revealed on hover (fine\n   pointers) and on keyboard focus — and always available to screen readers.",
+      "description": "WListItem — M3 list item: 1–3 lines (56 / 72 / 88 px), leading and trailing slots,\ninteractive as a button (`@click`) or a link (`href`), with state layer + ripple.\n\nSwipe actions (`startAction` / `endAction`) — the mobile mail pattern:\n - Touch / pen drags reveal the action behind the item, 1:1 under the finger; vertical\n   movement scrolls the page (axis lock after the touch slop, `touch-action: pan-y`).\n - Past the commit point (40 % of the width, or a flick) the icon pops and, on Android,\n   a 10 ms haptic tick confirms it. Releasing commits; dragging back cancels.\n - Dismissing actions fly the row out and emit `action`; the parent removes the item and\n   WList collapses its height so the rest glide up. `dismiss: false` snaps back.\n - Sides follow the writing direction: `startAction` is revealed by swiping toward the end\n   (rightward in LTR, leftward in RTL); its icon sits on the uncovered edge either way.\n - Mouse drags swipe too (`swipeWithMouse`, default on); text selection and native link drag\n   are suppressed once a drag passes the slop. Set `:swipe-with-mouse=\"false\"` to opt out.\n - If the parent keeps the item after a dismissing action (e.g. an undo-less error), the row\n   slides back instead of staying off-screen.\n - **Never swipe-only**: the same actions are real buttons, revealed on hover (fine\n   pointers) and on keyboard focus — and always available to screen readers.",
       "props": [
         {
           "name": "headline",
@@ -3000,7 +3000,8 @@
           "name": "swipeWithMouse",
           "type": "boolean",
           "required": false,
-          "description": "Allow mouse drags to swipe too (default touch / pen only — mice select text)."
+          "default": "true",
+          "description": "Allow mouse drags to swipe (default `true`; `false` = touch / pen only)."
         },
         {
           "name": "swipeThreshold",
@@ -3791,7 +3792,7 @@
     {
       "name": "WNumberFlow",
       "file": "src/components/WNumberFlow/WNumberFlow.vue",
-      "description": "WNumberFlow — animated numbers (odometer). Each digit rolls to its new value on a spring;\ndigits are keyed by **place value**, so 999 → 1 000 adds one digit (sliding in) instead of\nre-rendering everything. Any `Intl.NumberFormat` options (currency, percent, compact,\nunits, signs) and numbering system (Arabic-Indic, Persian…) work.\n\nAccessibility: screen readers get the formatted value once, from a visually hidden copy;\nthe animated glyphs are `aria-hidden`. Reduced motion: digits change instantly.",
+      "description": "WNumberFlow — animated numbers (odometer). Each digit rolls to its new value on a spring;\ndigits are keyed by **place value**, so 999 → 1 000 adds one digit (sliding in) instead of\nre-rendering everything. Any `Intl.NumberFormat` options (currency, percent, compact,\nunits, signs) and numbering system (Arabic-Indic, Persian…) work.\n\nRTL: numbers read left-to-right in every script, so the glyph row is always LTR (bidi-isolated);\nformats carrying RTL marks/units (Hebrew currency, Arabic units) are ordered as plain text would be.\n\nAccessibility: screen readers get the formatted value once, from a visually hidden copy;\nthe animated glyphs are `aria-hidden`. Reduced motion: digits change instantly.",
       "props": [
         {
           "name": "value",
@@ -5479,7 +5480,7 @@
     {
       "name": "WKbd",
       "file": "src/components/WKbd/WKbd.vue",
-      "description": "WKbd — a keyboard shortcut, e.g. `<WKbd keys=\"mod+k\" />` → ⌘ K on Apple platforms, Ctrl K\nelsewhere.\n\n - Renders the HTML pattern for key combinations: `<kbd>` around one `<kbd>` per key.\n - `keys`: keys joined by `+`. A space separates a sequence (`\"g i\"` = press g, then i). `mod`\n   means ⌘ on Apple platforms and Ctrl elsewhere. `alt`, `shift`, `ctrl`, `meta`, `enter`, `esc`,\n   `up`/`down`/`left`/`right`, `backspace`, `tab` and `space` get their usual symbols.\n - Symbols are hidden from screen readers and replaced by their names (\"Command K\").\n - The platform is resolved after mount (`platform=\"auto\"`), so server HTML and hydration match.\n   Server HTML uses the non-Apple names.\n - Without `keys`, the default slot is wrapped as a single key.",
+      "description": "WKbd — a keyboard shortcut, e.g. `<WKbd keys=\"mod+k\" />` → ⌘ K on Apple platforms, Ctrl K\nelsewhere.\n\n - Renders the HTML pattern for key combinations: `<kbd>` around one `<kbd>` per key.\n - `keys`: keys joined by `+`. A space separates a sequence (`\"g i\"` = press g, then i). `mod`\n   means ⌘ on Apple platforms and Ctrl elsewhere. `alt`, `shift`, `ctrl`, `meta`, `enter`, `esc`,\n   `up`/`down`/`left`/`right`, `backspace`, `tab` and `space` get their usual symbols.\n - Symbols are hidden from screen readers and replaced by their names (\"Command K\").\n - The platform is resolved after mount (`platform=\"auto\"`), so server HTML and hydration match.\n   Server HTML uses the non-Apple names.\n - The row is always left-to-right (bidi-isolated), also in RTL pages — key names are Latin and\n   shortcuts read like OS menus. Localise the sequence word with `thenLabel`.\n - Without `keys`, the default slot is wrapped as a single key.",
       "props": [
         {
           "name": "keys",
@@ -5494,6 +5495,13 @@
           "required": false,
           "default": "\"auto\"",
           "description": ""
+        },
+        {
+          "name": "thenLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"then\"",
+          "description": "Word between the steps of a sequence (`\"g i\"`) — localise it (e.g. `\"ثم\"`, `\"dann\"`)."
         }
       ],
       "events": [],
