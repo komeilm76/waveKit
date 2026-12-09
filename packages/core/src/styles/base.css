@@ -26,6 +26,14 @@
     box-sizing: border-box;
   }
 
+  /* Component-owned elements are border-box even without `.wk-app`: sizes such as a 40 px button
+     with a 1 px border must not depend on the host app's reset. Host elements are never touched. */
+  :where([class^='wk-'], [class*=' wk-']),
+  :where([class^='wk-'], [class*=' wk-'])::before,
+  :where([class^='wk-'], [class*=' wk-'])::after {
+    box-sizing: border-box;
+  }
+
   /* Shared focus ring: only for keyboard users (:focus-visible), high contrast, offset. */
   :root {
     --wk-focus-ring-width: 3px;

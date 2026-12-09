@@ -4,4 +4,9 @@
   .wk-glass-toolbar__inner { display: flex; align-items: center; gap: 4px; }
   .wk-glass-toolbar--vertical .wk-glass-toolbar__inner { flex-direction: column; }
   .wk-glass-toolbar__inner > .wk-divider { align-self: stretch; margin: 6px 2px; }
+  /* Text buttons take the glass foreground (white on the dark tint) instead of the theme primary,
+     which is unreadable on a refracted backdrop; disabled dims that colour rather than switching
+     to on-surface, which vanished on the dark tint. */
+  .wk-glass-toolbar .wk-button--text { --_fg: currentColor; }
+  .wk-glass-toolbar .wk-button--text[aria-disabled='true']:not(.wk-button--loading) { color: color-mix(in oklab, currentColor 38%, transparent); }
 }

@@ -26,6 +26,11 @@
     cursor: text;
     transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
+  /* M3: 12 px edge padding beside a leading/trailing icon, 16 px between icon and text. */
+  .wk-field__container:has(> .wk-field__icon--leading) { padding-inline-start: 12px; }
+  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action:last-child) { padding-inline-end: 12px; }
+  .wk-field__icon--leading { margin-inline-end: 4px; }
+  .wk-field__icon--trailing { margin-inline-start: 4px; }
   .wk-field__body { position: relative; flex: 1; min-inline-size: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
   .wk-field__row { display: flex; align-items: baseline; gap: 2px; }
   .wk-field__input {
@@ -53,7 +58,9 @@
     inset-inline-start: 0;
     inset-block-start: 50%;
     max-inline-size: 100%;
+    /* Clip only horizontally: with line-height 1, \`overflow: hidden\` cut off descenders (g, j, p, q, y). */
     overflow: hidden;
+    overflow: clip visible;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: var(--_label-color);
@@ -68,6 +75,8 @@
   }
   .wk-field__label:dir(rtl) { transform-origin: right center; }
   .wk-field--multiline .wk-field__label { inset-block-start: 12px; transform: none; }
+  /* Zero-height copy of the label that gives value-only fields (WSelect) the label's natural width. */
+  .wk-field__sizer { display: block; block-size: 0; overflow: hidden; visibility: hidden; white-space: nowrap; font-size: var(--wk-type-body-lg-size); line-height: 1; pointer-events: none; }
   .wk-field__required { color: var(--wk-color-error); margin-inline-start: 2px; }
 
   /* Filled */
@@ -82,12 +91,13 @@
     inset-block-end: 0;
     block-size: 1px;
     background-color: var(--wk-color-on-surface-variant);
-    box-shadow: 0 1px 0 0 var(--_accent);
     transform-origin: center;
     transition: block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial), background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-field--filled.wk-field--focused .wk-field__container::after,
-  .wk-field--filled.wk-field--error .wk-field__container::after { block-size: 2px; background-color: var(--_accent); }
+  /* Error at rest: 1 px in the error colour; focus (error or not) thickens to 2 px, so a focused
+     error field is still distinguishable from an unfocused one (M3). */
+  .wk-field--filled.wk-field--error .wk-field__container::after { background-color: var(--_accent); }
+  .wk-field--filled.wk-field--focused .wk-field__container::after { block-size: 2px; background-color: var(--_accent); }
   @media (hover: hover) {
     .wk-field--filled:not(.wk-field--disabled) .wk-field__container:hover { background-color: color-mix(in oklab, var(--wk-color-surface-container-highest), var(--wk-color-on-surface) 8%); }
     .wk-field--outlined:not(.wk-field--disabled):not(.wk-field--focused) .wk-field__container:hover .wk-field__outline { border-color: var(--wk-color-on-surface); }
@@ -109,8 +119,8 @@
     min-inline-size: 0;
     transition: border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), border-width var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-field--focused .wk-field__outline,
-  .wk-field--error .wk-field__outline { border-color: var(--_accent); border-width: 2px; padding-inline: 11px; }
+  .wk-field--error .wk-field__outline { border-color: var(--_accent); }
+  .wk-field--focused .wk-field__outline { border-color: var(--_accent); border-width: 2px; padding-inline: 11px; }
   .wk-field__notch {
     float: unset;
     inline-size: auto;
@@ -125,7 +135,11 @@
   }
   .wk-field__notch > span { display: inline-block; padding-inline: 4px; }
   .wk-field--outlined.wk-field--floated .wk-field__notch { max-inline-size: 100%; transition-duration: var(--wk-duration-short4); }
-  .wk-field--outlined.wk-field--floated .wk-field__label { transform: translateY(calc(-50% - var(--_h) / 2)) scale(0.75); }
+  .wk-field--outlined.wk-field--floated .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(-50% - var(--_h) / 2)) scale(0.75); }
+  /* With a leading icon the floated label moves into the notch at the start edge (12 + 4 px), like
+     M3/MDC; otherwise the outline would strike through it. Shift = 12 (pad) + 24 (icon) + 16 (gap) − 16. */
+  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: -36px; }
+  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: 36px; }
   .wk-field--outlined.wk-field--multiline.wk-field--floated .wk-field__label { transform: translateY(-32px) scale(0.75); }
   .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: 16px; }
   .wk-field--outlined.wk-field--multiline .wk-field__label { inset-block-start: 4px; }
@@ -138,7 +152,8 @@
     block-size: 24px;
     color: var(--wk-color-on-surface-variant);
   }
-  .wk-field__icon > :is(svg, img) { inline-size: 24px; block-size: 24px; }
+  .wk-field__icon { --wk-icon-size: 24px; }
+  .wk-field__icon > img { inline-size: 24px; block-size: 24px; }
   .wk-field__action {
     position: relative;
     inline-size: 40px;

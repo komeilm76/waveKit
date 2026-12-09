@@ -2,7 +2,11 @@
 @layer wavekit.components {
   .wk-chip-group { display: flex; gap: 8px; }
   .wk-chip-group--wrap { flex-wrap: wrap; }
+  /* Scroll row: take the width it is given and scroll. Without min-inline-size: 0 a flex/grid
+     parent sizes it to the whole chip row (min-width: auto) and the page scrolls sideways. */
   .wk-chip-group--scroll {
+    min-inline-size: 0;
+    max-inline-size: 100%;
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x proximity;

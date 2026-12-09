@@ -42,7 +42,7 @@ export const Multiple: Story = {
   render: (args) => ({
     components: { WCombobox },
     setup: () => ({ args, v: ref<string[]>(['Falkenstein', 'Plauen']) }),
-    template: `<div style="inline-size: min(420px, 90vw)"><WCombobox v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>`,
+    template: `<div style="inline-size: min(420px, var(--sb-avail))"><WCombobox v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>`,
   }),
 }
 

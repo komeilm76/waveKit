@@ -25,7 +25,7 @@ export const Playground: Story = {
   render: (args) => ({
     components: { WRangeSlider },
     setup: () => ({ args, v: ref<[number, number]>([200, 650]) }),
-    template: `<div style="inline-size: min(420px, 90vw); padding-top: 48px"><WRangeSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>`,
+    template: `<div style="inline-size: min(420px, var(--sb-avail)); padding-top: 48px"><WRangeSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>`,
   }),
 }
 

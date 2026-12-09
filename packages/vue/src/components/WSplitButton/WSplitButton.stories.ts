@@ -47,3 +47,18 @@ export const Playground: Story = {
 }
 export const Tonal: Story = { ...Playground, args: { variant: 'tonal' } }
 export const Large: Story = { ...Playground, args: { size: 'lg', variant: 'elevated' } }
+
+/** Every colour role in the default (filled) and tonal variants. */
+export const Colours: Story = {
+  render: (args) => ({
+    components: { WSplitButton },
+    setup: () => ({ args, colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] as const }),
+    template: `<div class="sb-col" style="align-items:flex-start">
+      <div v-for="c in colors" :key="c" class="sb-row">
+        <WSplitButton v-bind="args" :color="c" />
+        <WSplitButton v-bind="args" :color="c" variant="tonal" />
+      </div>
+    </div>`,
+  }),
+}
+

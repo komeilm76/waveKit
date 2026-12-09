@@ -11,6 +11,8 @@
     font-size: var(--wk-type-body-lg-size);
     color: var(--wk-color-on-surface);
     -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .wk-checkbox--error { --_c: var(--wk-color-error); --_on: var(--wk-color-on-error); }
   .wk-checkbox__control {
@@ -23,6 +25,8 @@
     color: var(--_c);
     flex: none;
   }
+  /* M3: the state layer is on-surface while unselected, the accent once selected (or in error). */
+  .wk-checkbox:not(.wk-checkbox--checked):not(.wk-checkbox--error) .wk-checkbox__control::before { background-color: var(--wk-color-on-surface); }
   .wk-checkbox__control::before {
     content: '';
     position: absolute;
@@ -35,6 +39,8 @@
   @media (hover: hover) {
     .wk-checkbox:not(.wk-checkbox--disabled):hover .wk-checkbox__control::before { opacity: var(--wk-state-hover); }
   }
+  .wk-checkbox:has(.wk-checkbox__input:focus-visible) .wk-checkbox__control::before { opacity: var(--wk-state-focus); }
+  .wk-checkbox:not(.wk-checkbox--disabled):active .wk-checkbox__control::before { opacity: var(--wk-state-pressed); }
   .wk-checkbox__input {
     position: absolute;
     inset: 0;
@@ -71,15 +77,19 @@
   }
   .wk-checkbox--checked .wk-checkbox__box { background-color: var(--_c); border-color: var(--_c); }
   .wk-checkbox--checked .wk-checkbox__mark { stroke-dashoffset: 0; transition-delay: 50ms; }
-  .wk-checkbox__input:active + .wk-checkbox__box { transform: scale(0.85); }
+  .wk-checkbox:not(.wk-checkbox--disabled) .wk-checkbox__input:active + .wk-checkbox__box { transform: scale(0.85); }
   .wk-checkbox__input:focus-visible + .wk-checkbox__box {
     outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
     outline-offset: var(--wk-focus-ring-offset);
   }
   .wk-checkbox--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
-  .wk-checkbox--disabled .wk-checkbox__box { opacity: 0.38; }
+  /* M3 disabled: on-surface outline/container at 38 %, surface-coloured mark. */
+  .wk-checkbox--disabled { --_c: var(--wk-color-on-surface); --_on: var(--wk-color-surface); }
+  .wk-checkbox--disabled .wk-checkbox__box { opacity: 0.38; border-color: var(--wk-color-on-surface); }
   @media (prefers-reduced-motion: reduce) {
     .wk-checkbox__mark { transition-duration: 0ms; }
-    .wk-checkbox__input:active + .wk-checkbox__box { transform: none; }
+    .wk-checkbox .wk-checkbox__input:active + .wk-checkbox__box { transform: none; }
   }
+  [data-wk-reduced-motion='true'] .wk-checkbox__mark { transition-duration: 0ms; }
+  [data-wk-reduced-motion='true'] .wk-checkbox .wk-checkbox__input:active + .wk-checkbox__box { transform: none; }
 }

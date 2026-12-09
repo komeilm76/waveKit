@@ -88,6 +88,53 @@ and that every v-model behaves like a model.
 | 28 | WChip in WCombobox chips | `tabindex`/`@keydown` passed as undeclared props (TS error, silent at runtime) | `v-bind` of an attrs object |
 | 29 | WSearch (new) | Two `search` landmarks with the same name in the full-screen view (axe `landmark-unique`) | The view header is not a landmark; the modal dialog is named |
 
+## 2c. Interaction states and positioning (headless Chrome)
+
+jsdom has no layout and no pseudo-classes, so this pass drove every story in a real headless
+Chromium against the running Storybook:
+
+- **States:** real mouse hover (Chrome must be launched with `--blink-settings=primaryHoverType=2,…`;
+  by default it reports `(hover: none)`), keyboard focus, a real `mouse.down` for pressed (CDP
+  `forcePseudoState(:active)` cannot trigger `[data-pressed]`), and release. Each control is checked
+  for a visible change in every state, no reaction while disabled, and no state stuck after release.
+- **Geometry:** icons centred in their box (±0.6 px) and filling their slot, text centred (±1 px),
+  icon/text alignment, clipped text, overlapping text, horizontal page overflow. Run in LTR, RTL
+  and at 390 px wide.
+- Every finding was confirmed with a screenshot before it was fixed (several were measurement
+  artefacts: a badge wrapper, the switch icon riding on its thumb, a deliberately smaller glyph).
+
+| Gate | File | What it proves |
+|---|---|---|
+| **State styles** | `test/state-styles.test.ts` | Every `:hover` rule sits inside `@media (hover: hover)`; no `:active` rule applies to a disabled control (exemptions must be roots with `pointer-events: none`, and that is asserted too); icon slots size wrapped SVGs at zero specificity and keep explicit `fill`; border-box for every `wk-*` element; field label/indicator/padding rules; finite pill radii in mixed-corner groups; scroll regions shrink as flex items |
+| **Markup** | `WSelect`, `WButton`, `WActions`, `WList` tests | Select label sizer; no empty button labels; WDivider renders a childless `<hr>` on the server |
+| **Story audit** | `test/audit/stories.audit.test.ts` | 8 new variant stories (divider insets/vertical/labelled, button group and split button colours, chip scroll row, vertical glass toolbar) go through axe, SSR and hydration. It caught bug #45 at once |
+
+| # | Area | Symptom | Fix |
+|---|---|---|---|
+| 30 | Every icon slot (button, chip, field, FAB, menu, list, nav, search) | Icons wrapped in an element (`<span v-html>`, icon components) rendered at their `1em` attribute (14 px) and sat on the text baseline, 1 px low; without the `.wk-app` reset components were content-box | `icon-slot.css`: one zero-specificity contract that sizes any nested SVG to the slot's `--wk-icon-size` and centres wrappers; `base.css` gives every `wk-*` element border-box |
+| 31 | WDatePicker, WTimePicker | The calendar/clock toggle icon was 8 px off-centre and had no hover/focus/pressed state | A 40 px round icon button centred on the 24 px slot (`margin: -8px`), state layers, 48 px target |
+| 32 | Fields | 16 px side padding next to icons (M3: 12); with a leading icon the outlined label floated into the outline (struck through); a filled field showed an accent line at rest | M3 icon padding; the floated label shifts into the notch (`--_label-x`, RTL-aware); resting indicator neutral |
+| 33 | Field labels | Descenders (g, j, p, q, y) clipped: `line-height: 1` with `overflow: hidden` | `overflow: clip visible` (horizontal ellipsis only) |
+| 34 | WSelect, WCombobox | In shrink-to-fit layouts the field collapsed to the width of its value and truncated the label ("Top…") | Block-level popover anchor; WSelect renders a zero-height, `aria-hidden` copy of the label that gives the field its natural width |
+| 35 | Multi-select WCombobox | The floated label overlapped the chips (it floats from the vertical centre, and chips make the field taller) | The label is pinned to its single-row position when chips are present |
+| 36 | Fields with an error | Focused and unfocused looked identical (both 2 px) | Error at rest is 1 px in the error colour; focus thickens to 2 px |
+| 37 | Checkbox, tabs, chips, menu items, select options, list items, nav items | Pressed feedback on **disabled** controls (the disabled checkbox box shrank; a press-drag selected its label) | Every `:active` rule excludes disabled; checkbox/radio labels are `user-select: none` |
+| 38 | Checkbox, radio | No focus or pressed state layer; the unselected layer used the accent colour | M3 layers: on-surface when unselected, accent when selected; focus 10 %, pressed 12 % |
+| 39 | WSwitch | Disabled + on looked like a faded enabled switch (blanket opacity) | M3 disabled colours for track, border and handle |
+| 40 | WButton (WButtonGroup icon items) | A default slot that rendered only a `v-if` comment produced an empty label whose flex gap pushed the icon 4 px off-centre | `.wk-button__label:empty { display: none }`; WButtonGroup passes the default slot only with a label. An icon-only WButton also sizes an icon placed in its default slot |
+| 41 | Connected WButtonGroup, WSplitButton | Inner corners rendered square: a 9999 px radius next to an 8 px one makes CSS scale every radius of the box down to ~0. The xl split button also never got its inner radius (selector typo) | Finite pill radius `calc(var(--_h) / 2)`; selector fixed |
+| 42 | WButtonGroup | Overflowed phone screens | Never wider than its container: side padding gives way first (`min(var(--_px), 2.5vw + 4px)`), labels ellipsize as a last resort |
+| 43 | WChipGroup (scroll row), WDataTable | As flex/grid items they widened the page instead of scrolling | `min-inline-size: 0` on the scroll regions |
+| 44 | WGlassToolbar | Text buttons were theme-primary on the glass and a disabled one vanished on the dark tint | Text buttons inherit the glass foreground; disabled dims that colour |
+| 45 | WDivider | **SSR hydration mismatch** for every unlabelled divider: the `v-if` comment inside a void `<hr>` is moved out by the HTML parser. A slot label was put inside an `<hr>` | Two template branches (the `<hr>` has no children); any label (prop or slot) renders a `div role="separator"` |
+| 46 | WStepper | The error "!" was a hairline next to bold step numbers | Heavier glyph |
+| 47 | Smaller gaps | `search.css` hover was not gated; the scaffold menu button had no pressed state and overrode `fill="none"` icons; the file-upload button and the data table's card-mode sort controls had no hover/focus/pressed | Fixed. Stories: raw `<button>`s replaced by WButton/WFab, `90vw` widths that overflowed phones replaced by `var(--sb-avail)`, the canvas root capped at the viewport |
+
+Checked and kept as designed: menus and listboxes move focus/the active option on `pointermove`
+instead of styling `:hover`; the M3 Expressive slider handle narrows on press and has no hover
+layer; FAB glyphs (the "add" path fills 14 of 24 units) are correctly sized; `variant="full"`
+pagination and a standard drawer are not meant for 390 px.
+
 ## 3. Patterns to apply to every component (Vue now, React/Angular when porting)
 
 ### 3.1 Attribute routing for wrapper-rooted controls
@@ -146,7 +193,8 @@ exists, so a component rename cannot silently break high-contrast support.
 
 ## 4. Sweeps that came back clean (and how to rerun them)
 - **Hover gating:** every `:hover` rule sits inside `@media (hover: hover)`, so there are no sticky
-  hovers after a tap. Check by parsing the CSS with brace tracking (a grep cannot see nesting).
+  hovers after a tap. Now enforced by `test/state-styles.test.ts` (brace tracking; a grep cannot see
+  nesting). The first manual sweep had missed `search.css`.
 - **Mouse-only events:** there are no `mouseenter`/`mousedown`/… handlers in either adapter; pointer
   events are used everywhere.
 - **RTL arrow keys:** every horizontal roving widget flips arrows in RTL (`navigationIntent(key, orientation, rtl)`).
@@ -155,6 +203,6 @@ exists, so a component rename cannot silently break high-contrast support.
   unmounted) or focus a null-checked ref.
 
 ## 5. Numbers
-- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch). This includes 324 story-audit tests, 163 DOM-less SSR tests and the regression suites.
-- CSS: 175.06 kB → 179.13 kB → 183.73 kB (27.7 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
+- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review, 81 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
+- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB (28.6 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
 - Typecheck and build: clean.

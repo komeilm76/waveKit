@@ -1,10 +1,11 @@
 /* WDataTable — framework-neutral styles (BEM `.wk-data-table`); used by every adapter. */
 @layer wavekit.components {
-  .wk-data-table { --_row: 52px; --_pad: 16px; display: flex; flex-direction: column; gap: 12px; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
+  .wk-data-table { --_row: 52px; --_pad: 16px; display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
   .wk-data-table--compact { --_row: 40px; --_pad: 12px; }
   .wk-data-table__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .wk-data-table__search { flex: 1 1 240px; max-inline-size: 360px; }
   .wk-data-table__scroll {
+    min-inline-size: 0; /* as a flex/grid item: scroll inside, don't widen the page */
     overflow: auto;
     border: 1px solid var(--wk-color-outline-variant);
     border-radius: var(--wk-radius-lg);
@@ -91,7 +92,10 @@
     background-color: var(--wk-color-surface);
     color: var(--wk-color-on-surface);
     font: inherit;
+    cursor: pointer;
   }
+  @media (hover: hover) { .wk-data-table__card-sort select:hover { border-color: var(--wk-color-on-surface); } }
+  .wk-data-table__card-sort select:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; border-color: var(--wk-color-primary); }
   .wk-data-table__card-dir {
     display: inline-grid;
     place-items: center;
@@ -103,6 +107,10 @@
     color: var(--wk-color-on-secondary-container);
     cursor: pointer;
   }
+  .wk-data-table__card-dir { -webkit-tap-highlight-color: transparent; transition: box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) { .wk-data-table__card-dir:hover { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent); } }
+  .wk-data-table__card-dir:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent); }
+  .wk-data-table__card-dir:not(:disabled):active { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
   .wk-data-table__card-dir svg { inline-size: 22px; block-size: 22px; transition: rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-data-table__cards { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .wk-data-table__card {

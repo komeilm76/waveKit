@@ -1,6 +1,7 @@
 /* All component styles, dependency-ordered: a component's CSS comes after the components it
    renders, so its overrides win at equal specificity. Import à la carte from
    `@wavekit/core/styles/components/<name>.css`, keeping dependencies first. */
+@import './icon-slot.css';
 @import './field.css';
 @import './app-bar.css';
 @import './aspect-ratio.css';

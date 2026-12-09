@@ -276,6 +276,9 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
             <span v-if="label" :id="ids.label" class="wk-field__label">
               {{ label }}<span v-if="required" class="wk-field__required" aria-hidden="true">*</span>
             </span>
+            <!-- Invisible copy: the absolutely positioned label adds no intrinsic width, so in
+                 shrink-to-fit layouts the field would collapse to its value and truncate the label. -->
+            <span v-if="label" class="wk-field__sizer" aria-hidden="true">{{ label }}{{ required ? ' *' : '' }}</span>
             <div class="wk-field__row">
               <span :id="`${uid}-value`" :class="['wk-field__input', 'wk-select__value', { 'wk-select__value--placeholder': !display }]">
                 {{ display || placeholder || '\u00a0' }}

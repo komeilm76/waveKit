@@ -110,6 +110,15 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **WSearch** (Vue): M3 search bar with a docked suggestion view (medium+) and a full-screen modal search view (compact), server suggestions, the suggestion and content slots, and SSR-exact hydration.
 - Total tests: 1636 in 80 files.
 
+**State and positioning review delivered (Vue):**
+- Every story driven in headless Chrome (real hover, keyboard focus, mouse press; geometry in LTR, RTL and at 390 px). 18 bug groups fixed (see [Stability audit](./Knowledge/stability-audit.md) §2c), including an SSR hydration mismatch in WDivider.
+- One icon-slot contract (`icon-slot.css`) for every place that renders an app icon; border-box for every `wk-*` element.
+- M3 field details: 12 px icon padding, notch label with a leading icon, error focus, descenders.
+- No pressed feedback on disabled controls; M3 focus/pressed layers for checkbox and radio; M3 disabled switch.
+- Phone widths: button groups shrink, scroll regions stop widening the page.
+- New variant stories: divider insets/vertical/labelled, button group and split button colours, chip scroll row, vertical glass toolbar.
+- New gate `test/state-styles.test.ts`. Total tests: 1704 in 81 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - Roving tab focus for WButtonGroup, WChipGroup, WNavigationBar/Rail, WStepper and WSplitButton.
@@ -117,6 +126,9 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - WPopover's `anchor` expose is missing from `component-meta.json` (the generator drops it).
 - Vertical sliders and slider marks.
 - Window-size-dependent markup in WNavigationScaffold, WSelect and others is resolved during setup; check those for hydration on desktop-sized clients like WSearch does.
+- WCard has no `disabled` state (M3 defines one).
+- App-bar actions have no dedicated icon-button style (stories borrow `.wk-scaffold__menu`); WButton has no neutral `on-surface-variant` colour for them.
+- Rerun the headless state/geometry pass (§2c) in CI with the Playwright visual-regression job.
 
 **Remaining for v1.0:**
 1. **Port the other 40 components to React** (including WRangeSlider, multi-select WCombobox and WSearch):

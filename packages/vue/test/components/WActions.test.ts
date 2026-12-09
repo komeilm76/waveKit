@@ -47,6 +47,12 @@ describe('WButtonGroup', () => {
     expect(btns()[3]!.classes()).toContain('wk-button--icon')
   })
 
+  it('icon-only items render no empty label (it added a flex gap that pushed the icon off-centre)', () => {
+    const { btns } = setup({})
+    expect(btns()[3]!.find('.wk-button__label').exists()).toBe(false)
+    expect(btns()[0]!.find('.wk-button__label').text()).toBe('Day')
+  })
+
   it('single select toggles; mandatory keeps one selected; selected becomes filled', async () => {
     const { v, btns, w } = setup({ select: 'single', variant: 'connected' }, 'day')
     expect(btns()[0]!.attributes('aria-pressed')).toBe('true')

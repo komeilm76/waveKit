@@ -14,7 +14,7 @@ type Story = StoryObj<typeof meta>
 const svg = `data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200"><rect width="300" height="200" fill="#493cdb"/><circle cx="150" cy="100" r="70" fill="#b8c2ff"/></svg>')}`
 
 export const Playground: Story = {
-  render: (args) => ({ components: { WAspectRatio }, setup: () => ({ args, svg }), template: `<div style="inline-size: min(480px, 90vw); border-radius: 16px; overflow: hidden"><WAspectRatio v-bind="args"><img :src="svg" alt="Circle illustration" /></WAspectRatio></div>` }),
+  render: (args) => ({ components: { WAspectRatio }, setup: () => ({ args, svg }), template: `<div style="inline-size: min(480px, var(--sb-avail)); border-radius: 16px; overflow: hidden"><WAspectRatio v-bind="args"><img :src="svg" alt="Circle illustration" /></WAspectRatio></div>` }),
 }
 
 export const Ratios: Story = {

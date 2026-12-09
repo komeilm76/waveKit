@@ -44,7 +44,7 @@
     -webkit-tap-highlight-color: transparent;
   }
   .wk-search__action::before { content: ''; position: absolute; inset: 4px; border-radius: inherit; background-color: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
-  .wk-search__action:hover::before { opacity: var(--wk-state-hover); }
+  @media (hover: hover) { .wk-search__action:hover::before { opacity: var(--wk-state-hover); } }
   .wk-search__action:active::before { opacity: var(--wk-state-pressed); }
   .wk-search__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -4px; }
   .wk-search__action:dir(rtl) svg { transform: scaleX(-1); }

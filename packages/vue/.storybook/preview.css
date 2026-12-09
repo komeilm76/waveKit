@@ -1,6 +1,10 @@
 /* Storybook canvas only — not shipped. */
 html, body { margin: 0; }
 .sb-wk-root {
+  /* Width available to a story in the centred layout: viewport − Storybook's 16 px gutters − our 24 px padding. */
+  --sb-avail: calc(100vw - 80px);
+  /* Never wider than the viewport, so components that cap themselves at 100% get a real width. */
+  max-inline-size: calc(100vw - 32px);
   min-block-size: 100%;
   padding: 24px;
   box-sizing: border-box;
@@ -8,7 +12,7 @@ html, body { margin: 0; }
   color: var(--wk-color-on-surface);
   border-radius: 12px;
 }
-.sb-wk-root--full { min-block-size: 100vh; border-radius: 0; padding: 0; }
+.sb-wk-root--full { min-block-size: 100vh; max-inline-size: none; border-radius: 0; padding: 0; }
 .sb-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .sb-col { display: flex; flex-direction: column; gap: 16px; }
 .sb-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }

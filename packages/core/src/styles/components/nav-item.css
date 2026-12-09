@@ -64,13 +64,14 @@
     transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   @media (hover: hover) { .wk-nav-item:not([aria-disabled='true']):hover .wk-nav-item__indicator::after { opacity: var(--wk-state-hover); } }
-  .wk-nav-item:active .wk-nav-item__indicator::after { opacity: var(--wk-state-pressed); }
+  .wk-nav-item:not([aria-disabled='true']):active .wk-nav-item__indicator::after { opacity: var(--wk-state-pressed); }
   .wk-nav-item:focus-visible .wk-nav-item__indicator { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-nav-item--active { color: var(--wk-color-on-surface); }
   .wk-nav-item--active .wk-nav-item__icon { color: var(--wk-color-on-secondary-container); }
   .wk-nav-item--active .wk-nav-item__label { font-weight: 700; }
   .wk-nav-item__svg { display: inline-flex; inline-size: 24px; block-size: 24px; }
-  .wk-nav-item__svg > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-nav-item__svg > svg { display: block; inline-size: 100%; block-size: 100%; }
+  .wk-nav-item__svg > svg:not([fill]) { fill: currentColor; }
   .wk-nav-item[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
   .wk-nav-item__label { white-space: nowrap; transition: font-weight var(--wk-duration-short2) linear; }
 
@@ -86,6 +87,6 @@
   .wk-nav-item--inline .wk-nav-item__indicator::before { transform: scaleX(0.6); transform-origin: left center; }
   .wk-nav-item--inline:dir(rtl) .wk-nav-item__indicator::before { transform-origin: right center; }
   .wk-nav-item--inline.wk-nav-item--active .wk-nav-item__indicator::before { transform: none; }
-  .wk-nav-item--inline .wk-nav-item__label { flex: 1; text-align: start; overflow: hidden; text-overflow: ellipsis; }
+  .wk-nav-item--inline .wk-nav-item__label { flex: 1; min-inline-size: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wk-nav-item--inline.wk-nav-item--active { color: var(--wk-color-on-secondary-container); }
 }

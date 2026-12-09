@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
+import WButton from '../WButton/WButton.vue'
 import WStepper from './WStepper.vue'
 
 const steps = [
@@ -28,15 +29,15 @@ type Story = StoryObj<typeof meta>
 
 export const Playground: Story = {
   render: (args) => ({
-    components: { WStepper },
+    components: { WStepper, WButton },
     setup: () => ({ args, step: ref(0) }),
     template: `
       <WStepper v-bind="args" v-model="step">
         <template #default="{ step: s, next, prev, isFirst, isLast }">
           <p>Content for <strong>{{ s.title }}</strong>.</p>
           <div style="display: flex; gap: 8px">
-            <button type="button" :disabled="isFirst" @click="prev">Back</button>
-            <button type="button" @click="next">{{ isLast ? 'Finish' : 'Continue' }}</button>
+            <WButton variant="text" :disabled="isFirst" @click="prev">Back</WButton>
+            <WButton @click="next">{{ isLast ? 'Finish' : 'Continue' }}</WButton>
           </div>
         </template>
       </WStepper>`,

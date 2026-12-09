@@ -5,6 +5,7 @@ import { useForm } from '../../composables/useForm.ts'
 import WCheckbox from '../WCheckbox/WCheckbox.vue'
 import WDatePicker from '../WDatePicker/WDatePicker.vue'
 import WTextField from '../WTextField/WTextField.vue'
+import WButton from '../WButton/WButton.vue'
 import WForm from './WForm.vue'
 
 const meta = {
@@ -27,7 +28,7 @@ const taken = (v: unknown) => new Promise<true | string>((r) => setTimeout(() =>
 export const SignUp: Story = {
   args: { form: undefined as never },
   render: () => ({
-    components: { WForm, WTextField, WCheckbox, WDatePicker },
+    components: { WForm, WTextField, WCheckbox, WDatePicker, WButton },
     setup: () => {
       const result = ref('')
       const form = useForm({
@@ -55,8 +56,8 @@ export const SignUp: Story = {
         <WCheckbox v-bind="form.field('terms')" :error="!!form.errors.value.terms" label="I accept the terms" />
         <p v-if="form.errors.value.terms" style="margin: 0; color: var(--wk-color-error)">{{ form.errors.value.terms }}</p>
         <div style="display: flex; gap: 8px">
-          <button type="submit" :disabled="form.isSubmitting.value">{{ form.isSubmitting.value ? 'Creating…' : 'Create account' }}</button>
-          <button type="reset">Reset</button>
+          <WButton type="submit" :loading="form.isSubmitting.value">{{ form.isSubmitting.value ? 'Creating…' : 'Create account' }}</WButton>
+          <WButton type="reset" variant="text">Reset</WButton>
         </div>
         <output v-if="result">{{ result }}</output>
       </WForm>`,

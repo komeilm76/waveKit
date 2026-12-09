@@ -51,14 +51,13 @@
     pointer-events: none;
   }
   @media (hover: hover) { .wk-list-item--interactive:not(.wk-list-item--disabled) .wk-list-item__content:hover::after { opacity: var(--wk-state-hover); } }
-  .wk-list-item--interactive .wk-list-item__content:active::after { opacity: var(--wk-state-pressed); }
+  .wk-list-item--interactive:not(.wk-list-item--disabled) .wk-list-item__content:active::after { opacity: var(--wk-state-pressed); }
   .wk-list-item__content:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(-1 * var(--wk-focus-ring-width)); }
   .wk-list-item--active .wk-list-item__content { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
   .wk-list-item--disabled .wk-list-item__content { opacity: 0.38; cursor: not-allowed; }
 
   .wk-list-item__leading, .wk-list-item__trailing { display: inline-flex; align-items: center; flex: none; color: var(--wk-color-on-surface-variant); }
-  .wk-list-item__leading :where(svg) { inline-size: 24px; block-size: 24px; fill: currentColor; }
-  .wk-list-item__trailing { font-size: var(--wk-type-label-sm-size); }
+    .wk-list-item__trailing { font-size: var(--wk-type-label-sm-size); }
   .wk-list-item__text { display: flex; flex-direction: column; flex: 1; min-inline-size: 0; }
   .wk-list-item__headline {
     overflow: hidden;
@@ -112,7 +111,7 @@
   .wk-list-item--armed .wk-list-item__swipe-bg--tertiary { background-color: var(--wk-color-tertiary); color: var(--wk-color-on-tertiary); }
   .wk-list-item--armed .wk-list-item__swipe-bg--error { background-color: var(--wk-color-error); color: var(--wk-color-on-error); }
   .wk-list-item__svg { display: inline-flex; inline-size: 24px; block-size: 24px; }
-  .wk-list-item__svg > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-list-item__svg > svg { inline-size: 100%; block-size: 100%; }
 
   /* quick-action buttons: keyboard focus or hover with a fine pointer; always in the a11y tree */
   .wk-list-item__quick {

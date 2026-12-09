@@ -169,3 +169,30 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   the same name fails axe `landmark-unique`; the dialog's own name is enough.
 - **Copy SVG paths from `stories/icons.ts` programmatically; never retype them.**
 
+## Interaction states and positioning (v1.0)
+- **Check states in a real browser, with real input.** jsdom has no layout or pseudo-classes.
+  Headless Chrome reports `(hover: none)` unless launched with
+  `--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4`,
+  and `CSS.forcePseudoState(:active)` cannot trigger components that press via `[data-pressed]`:
+  use `mouse.down()`. Thresholds of ±1 px missed a real 1 px offset; use ±0.6 px for icons.
+- **Never style app icons with `> svg`.** Apps wrap icons (`<span v-html>`, icon components); the SVG
+  then falls back to its `width="1em"` attribute and the text baseline. Target any descendant SVG,
+  inside `:where()` so component and app rules still win (layered rules also beat SVG presentation
+  attributes), and only set `fill` on SVGs without one (stroke icon sets ship `fill="none"`).
+- **Don't rely on an app-level reset for box sizing.** Components rendered outside `.wk-app` were
+  content-box; `:where([class^='wk-'], [class*=' wk-'])` costs nothing and makes them self-contained.
+- **`overflow: hidden` with `line-height: 1` clips descenders.** For single-line ellipsis use
+  `overflow: clip visible`.
+- **Mixing a 9999 px radius with small corners squares them off:** when adjacent radii exceed the
+  box, CSS scales *all* radii of that box by the same factor. Use `calc(var(--_h) / 2)` for pills.
+- **`$slots.default` is truthy for a slot that renders only a `v-if` comment.** Pass the slot
+  conditionally (`<template v-if="…" #default>`) and hide `:empty` wrappers in CSS.
+- **Void elements cannot hold a `v-if` comment.** `<hr><!--v-if--></hr>` is reparsed as siblings and
+  breaks hydration; branch the whole element instead. And an HTML comment at the top of a template
+  turns the component into a fragment (attrs stop falling through): put notes in the script.
+- **Absolutely positioned labels add no intrinsic width.** A field whose only in-flow content is
+  its value shrinks to that value in shrink-to-fit layouts; a zero-height, `aria-hidden` copy of
+  the label restores the natural width.
+- **Scroll regions need `min-inline-size: 0`** as flex/grid items, or they widen the page.
+- **Every pressed rule must exclude disabled** (or live under a root with `pointer-events: none`),
+  and a focused error field must still look different from an unfocused one.

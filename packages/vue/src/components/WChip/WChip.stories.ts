@@ -27,7 +27,7 @@ export const FilterGroup: Story = {
   render: () => ({
     components: { WChip, WChipGroup },
     setup: () => ({ v: ref<string[]>(['vegan']), tags: ['Vegetarian', 'Vegan', 'Gluten-free', 'Nut-free', 'Halal', 'Kosher', 'Low-carb', 'Spicy'] }),
-    template: `<div class="sb-col">
+    template: `<div class="sb-col" style="max-inline-size: var(--sb-avail)">
       <WChipGroup v-model="v" multiple label="Dietary filters">
         <WChip v-for="t in tags" :key="t" variant="filter" :value="t.toLowerCase()" :label="t" />
       </WChipGroup>
@@ -53,3 +53,18 @@ export const Suggestions: Story = {
     template: `<WChipGroup label="Suggested replies"><WChip variant="suggestion" label="Sounds good!" /><WChip variant="suggestion" label="On my way" /><WChip variant="suggestion" label="Can we talk later?" /></WChipGroup>`,
   }),
 }
+
+/** \`layout="scroll"\` — the single-line row phones use by default (\`auto\`), forced here at every width. */
+export const ScrollRow: Story = {
+  render: () => ({
+    components: { WChip, WChipGroup },
+    setup: () => ({ v: ref<string[]>([]), tags: ['Today', 'This week', 'Free entry', 'Outdoors', 'Family', 'Accessible', 'Late night', 'Live music'] }),
+    template: `<div class="sb-col" style="inline-size: min(360px, var(--sb-avail))">
+      <WChipGroup v-model="v" multiple layout="scroll" label="Event filters">
+        <WChip v-for="t in tags" :key="t" variant="filter" :value="t" :label="t" />
+      </WChipGroup>
+      <p>Selected: <code>{{ v }}</code></p>
+    </div>`,
+  }),
+}
+

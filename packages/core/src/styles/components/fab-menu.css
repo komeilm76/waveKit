@@ -16,7 +16,8 @@
       transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-fab-menu__icon svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-fab-menu__icon svg { display: block; inline-size: 100%; block-size: 100%; }
+  .wk-fab-menu__icon svg:not([fill]) { fill: currentColor; }
   .wk-fab-menu__icon--close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
   .wk-fab-menu--open .wk-fab-menu__icon--open { opacity: 0; transform: rotate(90deg) scale(0.6); }
   .wk-fab-menu--open .wk-fab-menu__icon--close { opacity: 1; transform: none; }

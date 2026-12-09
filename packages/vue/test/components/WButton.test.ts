@@ -71,4 +71,10 @@ describe('WButton', () => {
     await w.trigger('pointerup')
     expect(w.attributes('data-pressed')).toBeUndefined()
   })
+
+  it('renders no label element when the default slot is not provided', () => {
+    const w = mount(WButton, { props: { icon: true }, attrs: { 'aria-label': 'Like' }, slots: { leading: '<svg viewBox="0 0 24 24"></svg>' } })
+    expect(w.find('.wk-button__label').exists()).toBe(false)
+    expect(w.find('.wk-button__icon svg').exists()).toBe(true)
+  })
 })

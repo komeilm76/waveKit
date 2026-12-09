@@ -2,25 +2,44 @@
 @layer wavekit.components {
   .wk-date-picker, .wk-time-picker { display: inline-block; min-inline-size: 220px; }
   :is(.wk-date-picker, .wk-time-picker) .wk-field { inline-size: 100%; }
+  /* Calendar / clock toggle in the field's trailing icon slot (24 px): a 40 px round action centred on
+     the slot (margin -8px on every side), with a 48 px touch target and the usual state layer. */
   .wk-date-picker__toggle {
+    position: relative;
     display: inline-grid;
     place-items: center;
+    flex: none;
     inline-size: 40px;
     block-size: 40px;
-    margin-inline-end: -8px;
+    margin: -8px;
+    padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
     color: var(--wk-color-on-surface-variant);
     cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
   }
-  .wk-date-picker__toggle::before { content: ''; position: absolute; inline-size: 48px; block-size: 48px; }
-  .wk-date-picker__toggle svg { inline-size: 24px; block-size: 24px; }
-  .wk-date-picker__toggle:disabled { opacity: 0.38; cursor: default; }
-  .wk-date-picker__toggle:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-date-picker__toggle::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-date-picker__toggle::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
+  .wk-date-picker__toggle svg { position: relative; inline-size: 24px; block-size: 24px; }
   @media (hover: hover) {
-    .wk-date-picker__toggle:not(:disabled):hover { background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-hover) * 100%), transparent); }
+    .wk-date-picker__toggle:not(:disabled):hover::before { opacity: var(--wk-state-hover); }
   }
+  .wk-date-picker__toggle:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -2px; }
+  .wk-date-picker__toggle:focus-visible::before { opacity: var(--wk-state-focus); }
+  .wk-date-picker__toggle:not(:disabled):active::before { opacity: var(--wk-state-pressed); }
+  .wk-date-picker__toggle:disabled { opacity: 0.38; cursor: not-allowed; }
   .wk-date-picker__popover { padding: 0; border-radius: var(--wk-radius-xl); background-color: var(--wk-color-surface-container-high); }
   .wk-date-picker__sheet-calendar { margin-inline: auto; }
   .wk-date-picker__action {

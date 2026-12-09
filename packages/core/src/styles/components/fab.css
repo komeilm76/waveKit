@@ -66,8 +66,8 @@
   }
 
   .wk-fab__icon { display: grid; place-items: center; inline-size: var(--_size); block-size: var(--_size); }
-  .wk-fab__svg, .wk-fab__icon > svg { display: inline-flex; inline-size: var(--_icon); block-size: var(--_icon); }
-  .wk-fab__svg > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-fab__icon { --wk-icon-size: var(--_icon); }
+  .wk-fab__svg { display: inline-flex; inline-size: var(--_icon); block-size: var(--_icon); }
   .wk-fab__label-track { min-inline-size: 0; overflow: hidden; }
   .wk-fab__label {
     display: block;

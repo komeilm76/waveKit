@@ -51,12 +51,12 @@
     transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   @media (hover: hover) { .wk-chip:not(.wk-chip--disabled) .wk-chip__action:hover::before { opacity: var(--wk-state-hover); } }
-  .wk-chip__action:active::before { opacity: var(--wk-state-pressed); }
+  .wk-chip:not(.wk-chip--disabled) .wk-chip__action:active::before { opacity: var(--wk-state-pressed); }
   .wk-chip__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-chip--has-leading .wk-chip__action { padding-inline-start: 8px; }
   .wk-chip--input .wk-chip__action { padding-inline-end: 8px; }
-  .wk-chip__leading, .wk-chip__trailing { display: inline-flex; align-items: center; justify-content: center; font-size: 18px; }
-  .wk-chip__leading > :is(svg, img), .wk-chip__trailing > :is(svg, img) { inline-size: 18px; block-size: 18px; }
+  .wk-chip__leading, .wk-chip__trailing { --wk-icon-size: 18px; display: inline-flex; align-items: center; justify-content: center; }
+  .wk-chip__leading > img, .wk-chip__trailing > img { inline-size: 18px; block-size: 18px; }
   .wk-chip__leading > img { border-radius: 50%; inline-size: 24px; block-size: 24px; }
   /* Filter check mark: the leading slot grows from 0 → 18 px so the label slides over. */
   .wk-chip--filter .wk-chip__leading {

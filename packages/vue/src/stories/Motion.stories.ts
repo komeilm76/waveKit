@@ -55,11 +55,11 @@ export const SpringRace: StoryObj = {
   render: () => ({
     components: { WButton },
     setup: () => ({ on: ref(false), names: ['fast-spatial', 'default-spatial', 'slow-spatial'] }),
-    template: `<div class="sb-col" style="inline-size: min(640px, 90vw)">
+    template: `<div class="sb-col" style="inline-size: min(640px, var(--sb-avail))">
       <WButton @click="on = !on">Run</WButton>
       <div v-for="n in names" :key="n" style="position: relative; block-size: 56px; border-radius: 28px; background: var(--wk-color-surface-container)">
         <div :style="{ position: 'absolute', insetBlock: '4px', insetInlineStart: '4px', inlineSize: '48px', borderRadius: '24px', background: 'var(--wk-color-primary)',
-          transform: on ? 'translateX(calc(min(640px, 90vw) - 56px))' : 'none',
+          transform: on ? 'translateX(calc(min(640px, var(--sb-avail)) - 56px))' : 'none',
           transition: 'transform var(--wk-spring-' + n + '-duration) var(--wk-spring-' + n + ')' }" />
         <span style="position: absolute; inset-inline-start: 64px; inset-block: 0; display: grid; align-items: center; font: 500 13px var(--wk-font-sans)">{{ n }}</span>
       </div></div>`,

@@ -113,7 +113,14 @@
 
   /* Disabled */
   .wk-switch--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
-  .wk-switch--disabled .wk-switch__track { opacity: 0.38; }
+  /* M3 disabled colours (not a blanket opacity, which left a pale primary track when on). */
+  .wk-switch--disabled .wk-switch__track {
+    background-color: color-mix(in oklab, var(--wk-color-surface-container-highest) 12%, transparent);
+    border-color: color-mix(in oklab, var(--wk-color-on-surface) 12%, transparent);
+  }
+  .wk-switch--disabled .wk-switch__handle { background-color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); color: var(--wk-color-surface-container-highest); }
+  .wk-switch--disabled.wk-switch--on .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-on-surface) 12%, transparent); border-color: transparent; }
+  .wk-switch--disabled.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-surface); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
 
   @media (prefers-reduced-motion: reduce) {
     .wk-switch__thumb, .wk-switch__handle { transition-duration: 0ms; }

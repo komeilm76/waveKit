@@ -1,6 +1,6 @@
 /* WCombobox — framework-neutral styles (BEM `.wk-combobox`); used by every adapter. */
 @layer wavekit.components {
-  .wk-combobox .wk-popover-anchor { display: flex; }
+  .wk-combobox .wk-popover-anchor { display: block; } /* block: the field container must fill the field width */
   .wk-combobox .wk-select__chevron { cursor: pointer; }
   .wk-combobox--open .wk-select__chevron svg { transform: rotate(180deg); }
   .wk-combobox__spinner { margin-inline-end: 4px; color: var(--wk-color-primary); }
@@ -8,7 +8,11 @@
   /* multiple: chips wrap inline with the text; the field grows with them */
   .wk-combobox--multiple .wk-field__row { flex-wrap: wrap; align-items: center; gap: 6px; }
   .wk-combobox--has-chips .wk-field__row { padding-block: 6px; }
-  .wk-combobox--has-chips.wk-field--filled.wk-field--has-label .wk-field__row { padding-block-start: 22px; }
+  /* The label floats relative to the body's vertical centre; chips make the field taller (and
+     wrap to more rows), which dragged the label down into them. Pin it to where it sits in a
+     single-row 56 px field and start the chips below it. */
+  .wk-combobox--has-chips .wk-field__label { inset-block-start: 28px; }
+  .wk-combobox--has-chips.wk-field--filled.wk-field--has-label .wk-field__row { padding-block-start: 26px; }
   .wk-combobox__chips { display: contents; }
   .wk-combobox__chips .wk-chip { max-inline-size: 100%; }
   .wk-combobox--multiple .wk-field__input { flex: 1 0 8ch; min-inline-size: 8ch; }

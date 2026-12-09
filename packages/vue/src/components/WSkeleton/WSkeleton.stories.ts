@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
+import WButton from '../WButton/WButton.vue'
 import WSkeleton from './WSkeleton.vue'
 
 const meta = {
@@ -28,14 +29,14 @@ export const Playground: Story = {
 
 export const CardPlaceholder: Story = {
   render: () => ({
-    components: { WSkeleton },
+    components: { WSkeleton, WButton },
     setup: () => {
       const loading = ref(true)
       return { loading }
     },
     template: `
       <div style="display: grid; gap: 12px; max-inline-size: 360px">
-        <button type="button" @click="loading = !loading">{{ loading ? 'Show content' : 'Show skeleton' }}</button>
+        <WButton variant="tonal" size="sm" @click="loading = !loading">{{ loading ? 'Show content' : 'Show skeleton' }}</WButton>
         <article :aria-busy="loading" style="display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: 16px; border-radius: 16px; background: var(--wk-color-surface-container-low)">
           <template v-if="loading">
             <WSkeleton shape="circle" width="56px" />

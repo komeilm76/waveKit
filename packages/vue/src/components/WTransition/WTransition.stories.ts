@@ -62,7 +62,7 @@ export const StaggeredList: Story = {
       const shuffle = () => (items.value = [...items.value].sort(() => Math.random() - 0.5))
       return { args, items, add, remove, shuffle }
     },
-    template: `<div class="sb-col" style="inline-size: min(360px, 90vw)">
+    template: `<div class="sb-col" style="inline-size: min(360px, var(--sb-avail))">
       <div class="sb-row"><WButton size="sm" @click="add">Add</WButton><WButton size="sm" variant="tonal" @click="shuffle">Shuffle</WButton></div>
       <WTransition v-bind="args" group tag="ul" appear style="list-style: none; margin: 0; padding: 0; display: grid; gap: 8px">
         <li v-for="(i, idx) in items" :key="i" :data-index="idx" style="display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 16px; border-radius: 12px; background: var(--wk-color-surface-container-high)">

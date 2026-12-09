@@ -32,8 +32,13 @@
     color: var(--wk-color-on-primary);
     font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
     cursor: pointer;
-    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+    -webkit-tap-highlight-color: transparent;
+    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial), box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
+  /* State layer as an inset shadow in the content colour (the button has no pseudo-element to spare). */
+  @media (hover: hover) { .wk-file-upload__button:hover { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent); } }
+  .wk-file-upload__button:focus-visible { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent); }
+  .wk-file-upload__button:active { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
   .wk-file-upload__button--tonal { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
   .wk-file-upload__button:active { scale: 0.96; }
   .wk-file-upload__button:focus-visible, .wk-file-upload__remove:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }

@@ -72,7 +72,7 @@ export const Virtual10k: Story = {
   render: () => ({
     components: { WDataTable },
     setup: () => ({ columns, many }),
-    template: `<WDataTable :columns="columns" :rows="many" caption="5,000 rows, virtualised" virtual height="480px" density="compact" :row-height="40" card-mode="never" searchable />`,
+    template: `<div style="max-inline-size: var(--sb-avail)"><WDataTable :columns="columns" :rows="many" caption="5,000 rows, virtualised" virtual height="480px" density="compact" :row-height="40" card-mode="never" searchable /></div>`,
   }),
 }
 

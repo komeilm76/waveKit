@@ -1,0 +1,59 @@
+/*
+ * Icon slots — one contract for every place that renders an app-provided icon.
+ *
+ * Apps pass icons in many shapes: a bare <svg>, an <img>, an icon component, a <span v-html> wrapper,
+ * nested wrappers, or an icon-font ligature (<span class="material-symbols-rounded">add</span>).
+ * Rules that only target `> svg` miss every wrapped icon: the SVG then falls back to its
+ * width="1em" attribute and sits on the text baseline (≈1 px low, too small).
+ *
+ *  - Each slot sets `--wk-icon-size` (and `font-size`, so icon fonts match).
+ *  - Any SVG/IMG at any depth fills that size and is `display: block` (no baseline offset).
+ *  - Direct wrapper elements become centring flex boxes.
+ *  - An icon-only WButton treats its default slot like an icon slot too, so
+ *    `<WButton icon aria-label="…"><svg …/></WButton>` works without the #leading slot.
+ *
+ * Everything is wrapped in `:where()` (specificity 0): a component's own rules (avatar, checkbox,
+ * filter check mark…) and the app's classes always win. Layered rules also beat SVG width/height
+ * presentation attributes.
+ */
+@layer wavekit.components {
+  :where(
+      .wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon,
+      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-nav-item__icon,
+      .wk-search__leading
+    ) {
+    line-height: 1;
+  }
+  /* Sized slots (list-item slots also host avatars, checkboxes and thumbnails, so only their
+     SVGs are sized). */
+  :where(.wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-menu__icon, .wk-nav-item__icon, .wk-search__leading) {
+    font-size: var(--wk-icon-size, 24px);
+  }
+  :where(
+      .wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon,
+      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-nav-item__icon,
+      .wk-search__leading
+    )
+    :where(svg) {
+    display: block;
+    flex: none;
+    inline-size: var(--wk-icon-size, 24px);
+    block-size: var(--wk-icon-size, 24px);
+  }
+  /* Theme colour for path-only icons; never override an explicit fill (stroke icon sets such as
+     Lucide/Feather ship fill="none", and a layered CSS rule would beat that attribute). */
+  :where(
+      .wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon,
+      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-nav-item__icon,
+      .wk-search__leading
+    )
+    :where(svg:not([fill])) {
+    fill: currentColor;
+  }
+  :where(.wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon, .wk-menu__icon, .wk-search__leading)
+    > :where(:not(svg, img)) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}

@@ -29,9 +29,17 @@
     border-radius: var(--wk-radius-full);
     background: none;
     color: var(--wk-color-on-surface-variant);
+    font-size: 24px;
+    line-height: 1;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-scaffold__menu svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  /* Any icon shape (bare or wrapped svg); an explicit fill (stroke icon sets) is kept. */
+  .wk-scaffold__menu svg { display: block; inline-size: 24px; block-size: 24px; }
+  .wk-scaffold__menu svg:not([fill]) { fill: currentColor; }
+  .wk-scaffold__menu > :not(svg) { display: inline-flex; }
   @media (hover: hover) { .wk-scaffold__menu:hover { background-color: color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent); } }
-  .wk-scaffold__menu:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-scaffold__menu:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); background-color: color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent); }
+  .wk-scaffold__menu:active { background-color: color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
 }

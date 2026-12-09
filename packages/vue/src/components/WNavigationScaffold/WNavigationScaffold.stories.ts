@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
-import WButton from '../WButton/WButton.vue'
+import WFab from '../WFab/WFab.vue'
 import WNavigationScaffold from './WNavigationScaffold.vue'
 import { demoNavItems } from './nav-story-data.ts'
 
@@ -25,10 +25,10 @@ type Story = StoryObj<typeof meta>
 
 export const Adaptive: Story = {
   render: (args) => ({
-    components: { WNavigationScaffold, WButton },
+    components: { WNavigationScaffold, WFab },
     setup: () => ({ args, v: ref<string | number | null>('inbox'), edit: iconSvg(icons.edit), search: iconSvg(icons.search) }),
     template: `<WNavigationScaffold v-bind="args" v-model="v">
-      <template #rail-header><WButton variant="tonal" aria-label="Compose"><span v-html="edit" style="display:inline-flex" /></WButton></template>
+      <template #rail-header><WFab :icon="edit" label="Compose" :extended="false" lowered /></template>
       <template #actions><button class="wk-scaffold__menu" aria-label="Search"><span v-html="search" style="display:inline-flex;font-size:24px" /></button></template>
       <div style="padding:16px">
         <h2 style="margin-block-start:0;text-transform:capitalize">{{ v }}</h2>

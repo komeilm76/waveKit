@@ -187,5 +187,18 @@ describe('WSelect', () => {
     await flush()
     expect(opts()).toHaveLength(150)
   })
-})
 
+  it('renders a hidden, zero-height copy of the label so shrink-to-fit fields never truncate it', () => {
+    mountSelect({ required: true })
+    const sizer = document.querySelector('.wk-field__sizer')!
+    expect(sizer.getAttribute('aria-hidden')).toBe('true')
+    expect(sizer.textContent).toBe('Fruit *')
+    // the accessible name still comes from the real label only
+    expect(document.querySelector('[role="combobox"]')!.getAttribute('aria-labelledby')).not.toContain(sizer.id || '__none__')
+  })
+
+  it('omits the sizer without a label', () => {
+    mountSelect({ label: undefined, 'aria-label': 'Fruit' })
+    expect(document.querySelector('.wk-field__sizer')).toBeNull()
+  })
+})

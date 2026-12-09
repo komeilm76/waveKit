@@ -30,7 +30,7 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const template = `<WCard v-bind="args" style="inline-size: min(320px, 90vw)">
+const template = `<WCard v-bind="args" style="inline-size: min(320px, var(--sb-avail))">
   <template #media><img :src="img" alt="Abstract mountains at sunset" /></template>
   <template #header><h3 style="margin:0; font-size: var(--wk-type-title-lg-size)">Dolomites trail</h3>
     <p style="margin:4px 0 0; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size)">12 km · 4 h · Moderate</p></template>
@@ -49,7 +49,7 @@ export const Variants: Story = {
   render: (args) => ({
     components: { WCard },
     setup: () => ({ args, variants: ['elevated', 'filled', 'outlined'] }),
-    template: `<div class="sb-grid" style="inline-size: min(800px, 90vw)">
+    template: `<div class="sb-grid" style="inline-size: min(800px, var(--sb-avail))">
       <WCard v-for="v in variants" :key="v" v-bind="args" :variant="v" interactive>
         <template #header><strong style="text-transform: capitalize">{{ v }}</strong></template>
         Hover me with a mouse, press me with a finger.

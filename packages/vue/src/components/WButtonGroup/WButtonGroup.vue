@@ -77,7 +77,7 @@ function onClick(item: ButtonGroupItem, e: MouseEvent) {
         @click="onClick(item, $event)"
       >
         <template v-if="item.icon" #leading><span class="wk-button-group__svg" aria-hidden="true" v-html="item.icon" /></template>
-        <template v-if="item.label">{{ item.label }}</template>
+        <template v-if="item.label" #default>{{ item.label }}</template>
       </WButton>
     </slot>
   </div>

@@ -4,8 +4,17 @@
   .wk-button-group--block { display: flex; }
   .wk-button-group--block > .wk-button { flex: 1; }
   .wk-button-group--xs, .wk-button-group--sm { gap: 4px; }
+  /* Narrow screens: never wider than the container. Side padding gives way first (down to
+     ~14 px on a 390 px phone; unchanged on wide screens), then labels ellipsize as a last
+     resort — icon buttons keep their square size and the full text stays the accessible name. */
+  .wk-button-group { max-inline-size: 100%; }
+  .wk-button-group > .wk-button { --_gpx: min(var(--_px), 2.5vw + 4px); }
+  .wk-button-group > .wk-button:not(.wk-button--icon) { flex-shrink: 1; min-inline-size: 0; padding-inline: var(--_gpx); }
+  .wk-button-group > .wk-button:not(.wk-button--icon) > .wk-button__content { min-inline-size: 0; }
+  .wk-button-group > .wk-button:not(.wk-button--icon) .wk-button__label { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; }
   .wk-button-group__svg { display: inline-flex; inline-size: 100%; block-size: 100%; }
-  .wk-button-group__svg > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-button-group__svg > svg { display: block; inline-size: 100%; block-size: 100%; }
+  .wk-button-group__svg > svg:not([fill]) { fill: currentColor; }
 
   /* ── standard: pressed button widens, neighbours yield ── */
   .wk-button-group--standard > .wk-button {
@@ -13,9 +22,9 @@
     transition-duration: var(--wk-spring-fast-spatial-duration), var(--wk-spring-fast-spatial-duration), var(--wk-spring-fast-spatial-duration), var(--wk-spring-fast-spatial-duration), var(--wk-spring-default-effects-duration), var(--wk-spring-default-effects-duration), var(--wk-spring-default-effects-duration), var(--wk-spring-default-effects-duration);
     transition-timing-function: var(--wk-spring-fast-spatial), var(--wk-spring-fast-spatial), var(--wk-spring-fast-spatial), var(--wk-spring-fast-spatial), var(--wk-spring-default-effects), var(--wk-spring-default-effects), var(--wk-spring-default-effects), var(--wk-spring-default-effects);
   }
-  .wk-button-group--standard > .wk-button[data-pressed] { transform: none; padding-inline: calc(var(--_px) * 1.3); }
+  .wk-button-group--standard > .wk-button[data-pressed] { transform: none; padding-inline: calc(var(--_gpx) * 1.3); }
   .wk-button-group--standard > .wk-button:has(+ .wk-button[data-pressed]),
-  .wk-button-group--standard > .wk-button[data-pressed] + .wk-button { padding-inline: calc(var(--_px) * 0.7); }
+  .wk-button-group--standard > .wk-button[data-pressed] + .wk-button { padding-inline: calc(var(--_gpx) * 0.7); }
   .wk-button-group--standard > .wk-button--icon[data-pressed] { inline-size: calc(var(--_h) * 1.25); }
   .wk-button-group--standard > .wk-button--icon:has(+ .wk-button[data-pressed]),
   .wk-button-group--standard > .wk-button[data-pressed] + .wk-button--icon { inline-size: calc(var(--_h) * 0.85); }
@@ -23,6 +32,9 @@
 
   /* ── connected: segmented, selected morphs to round ── */
   .wk-button-group--connected { gap: 2px; }
+  /* Mixed corners need a finite "full" radius: with 9999px next to an 8px corner, CSS scales every
+     radius of the box down proportionally (sum > box height), which squared off the inner corners. */
+  .wk-button-group--connected > .wk-button--round { --_radius: calc(var(--_h) / 2); }
   .wk-button-group--connected > .wk-button { --_inner: var(--wk-radius-sm); border-radius: var(--_inner); }
   .wk-button-group--connected.wk-button-group--lg > .wk-button,
   .wk-button-group--connected.wk-button-group--xl > .wk-button { --_inner: var(--wk-radius-md); }
@@ -34,6 +46,6 @@
   @media (prefers-reduced-motion: reduce) {
     .wk-button-group--standard > .wk-button[data-pressed],
     .wk-button-group--standard > .wk-button:has(+ .wk-button[data-pressed]),
-    .wk-button-group--standard > .wk-button[data-pressed] + .wk-button { padding-inline: var(--_px); }
+    .wk-button-group--standard > .wk-button[data-pressed] + .wk-button { padding-inline: var(--_gpx); }
   }
 }

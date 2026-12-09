@@ -18,14 +18,14 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Playground: Story = {
-  render: (args) => ({ components: { WSlider }, setup: () => ({ args, v: ref(40) }), template: `<div style="inline-size: min(420px, 90vw); padding-top: 48px"><WSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>` }),
+  render: (args) => ({ components: { WSlider }, setup: () => ({ args, v: ref(40) }), template: `<div style="inline-size: min(420px, var(--sb-avail)); padding-top: 48px"><WSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>` }),
 }
 
 export const Stepped: Story = { ...Playground, args: { label: 'Rating', min: 0, max: 10, step: 1, ticks: true } }
 
 export const Formatted: Story = {
   args: { label: 'Opacity', min: 0, max: 1, step: 0.05, format: (v: number) => `${Math.round(v * 100)} %` },
-  render: (args) => ({ components: { WSlider }, setup: () => ({ args, v: ref(0.6) }), template: `<div style="inline-size: min(420px, 90vw); padding-top: 48px"><WSlider v-bind="args" v-model="v" /><div :style="{ opacity: v, height: '48px', borderRadius: '12px', background: 'var(--wk-color-primary)', marginTop: '16px' }" /></div>` }),
+  render: (args) => ({ components: { WSlider }, setup: () => ({ args, v: ref(0.6) }), template: `<div style="inline-size: min(420px, var(--sb-avail)); padding-top: 48px"><WSlider v-bind="args" v-model="v" /><div :style="{ opacity: v, height: '48px', borderRadius: '12px', background: 'var(--wk-color-primary)', marginTop: '16px' }" /></div>` }),
 }
 
 export const Disabled: Story = { ...Playground, args: { disabled: true } }

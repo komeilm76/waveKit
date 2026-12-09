@@ -1,5 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
+import { iconSvg, icons } from '../../stories/icons.ts'
+import WButton from '../WButton/WButton.vue'
+import WDivider from '../WDivider/WDivider.vue'
 import WGlassMagnifier from '../WGlassMagnifier/WGlassMagnifier.vue'
 import WGlassSlider from '../WGlassSlider/WGlassSlider.vue'
 import WGlassSwitch from '../WGlassSwitch/WGlassSwitch.vue'
@@ -21,17 +24,17 @@ const meta = {
 export default meta
 type Story = StoryObj<typeof meta>
 
-const iconBtn = 'border: 0; background: transparent; color: white; inline-size: 44px; block-size: 44px; border-radius: 999px; font-size: 18px; cursor: pointer'
+const ic = { prev: iconSvg(icons.skipPrevious), play: iconSvg(icons.play), next: iconSvg(icons.skipNext), stop: iconSvg(icons.stop) }
 export const Controls: Story = {
   render: () => ({
-    components: { WGlassToolbar, WGlassSwitch, WGlassSlider },
-    setup: () => ({ on: ref(true), vol: ref(40), iconBtn }),
+    components: { WGlassToolbar, WGlassSwitch, WGlassSlider, WButton },
+    setup: () => ({ on: ref(true), vol: ref(40), ic }),
     template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; align-content: center; gap: 40px">
       <WGlassToolbar label="Playback" tint="dark">
-        <button :style="iconBtn" aria-label="Previous">⏮</button>
-        <button :style="iconBtn" aria-label="Play">▶</button>
-        <button :style="iconBtn" aria-label="Next">⏭</button>
-        <button :style="iconBtn" aria-label="Shuffle" disabled style="opacity: .4">🔀</button>
+        <WButton variant="text" icon aria-label="Previous"><span v-html="ic.prev" /></WButton>
+        <WButton variant="text" icon aria-label="Play"><span v-html="ic.play" /></WButton>
+        <WButton variant="text" icon aria-label="Next"><span v-html="ic.next" /></WButton>
+        <WButton variant="text" icon aria-label="Stop" disabled><span v-html="ic.stop" /></WButton>
       </WGlassToolbar>
       <WGlassSwitch v-model="on"><span style="color: white">Wi-Fi {{ on ? 'on' : 'off' }}</span></WGlassSwitch>
       <div style="inline-size: min(320px, 80vw)"><WGlassSlider v-model="vol" label="Volume" :value-text="v => v + '%'" /></div>
@@ -49,3 +52,22 @@ export const Magnifier: Story = {
     </WGlassMagnifier>`,
   }),
 }
+
+/** Vertical orientation (arrow Up/Down move between items) with a divider between groups. */
+export const Vertical: Story = {
+  render: () => ({
+    components: { WGlassToolbar, WButton, WDivider },
+    setup: () => ({ ic }),
+    template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; align-content: center">
+      <WGlassToolbar label="Playback" tint="dark" orientation="vertical">
+        <WButton variant="text" icon aria-label="Previous"><span v-html="ic.prev" /></WButton>
+        <WButton variant="text" icon aria-label="Play"><span v-html="ic.play" /></WButton>
+        <WButton variant="text" icon aria-label="Next"><span v-html="ic.next" /></WButton>
+        <WDivider decorative />
+        <WButton variant="text" icon aria-label="Stop" disabled><span v-html="ic.stop" /></WButton>
+      </WGlassToolbar>
+    </div>`,
+  }),
+  parameters: { layout: 'fullscreen' },
+}
+

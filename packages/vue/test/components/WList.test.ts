@@ -218,4 +218,18 @@ describe('WDivider', () => {
     expect(d.attributes('role')).toBe('presentation')
     expect(d.attributes('aria-orientation')).toBeUndefined()
   })
+
+  it('a slot label also switches to a div separator (<hr> cannot hold children)', () => {
+    const w = mount(WDivider, { slots: { default: 'or' } })
+    expect(w.element.tagName).toBe('DIV')
+    expect(w.attributes('role')).toBe('separator')
+    expect(w.classes()).toContain('wk-divider--labelled')
+  })
+
+  it('server-renders an unlabelled <hr> with no children, so hydration matches', async () => {
+    const { renderToString } = await import('@vue/server-renderer')
+    const { createSSRApp } = await import('vue')
+    const html = await renderToString(createSSRApp({ render: () => h(WDivider, { inset: 'start' }) }))
+    expect(html).toBe('<hr class="wk-divider wk-divider--inset-start">')
+  })
 })

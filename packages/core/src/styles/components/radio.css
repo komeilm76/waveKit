@@ -10,6 +10,8 @@
     font-size: var(--wk-type-body-lg-size);
     color: var(--wk-color-on-surface);
     -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
   }
   .wk-radio--error { --_c: var(--wk-color-error); }
   .wk-radio__control {
@@ -34,6 +36,9 @@
   @media (hover: hover) {
     .wk-radio:not(.wk-radio--disabled):hover .wk-radio__control::before { opacity: var(--wk-state-hover); }
   }
+  .wk-radio:not(.wk-radio--checked):not(.wk-radio--error) .wk-radio__control::before { background-color: var(--wk-color-on-surface); }
+  .wk-radio:has(.wk-radio__input:focus-visible) .wk-radio__control::before { opacity: var(--wk-state-focus); }
+  .wk-radio:not(.wk-radio--disabled):active .wk-radio__control::before { opacity: var(--wk-state-pressed); }
   .wk-radio__input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; z-index: 1; }
   .wk-radio__input:focus-visible ~ .wk-radio__ring { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 10px; }
   .wk-radio__ring {
@@ -57,6 +62,8 @@
   }
   .wk-radio--checked .wk-radio__dot { transform: scale(1); }
   .wk-radio:not(.wk-radio--disabled):active .wk-radio__dot { transform: scale(0.6); }
+  @media (prefers-reduced-motion: reduce) { .wk-radio .wk-radio__dot { transition-duration: 0ms; } }
+  [data-wk-reduced-motion='true'] .wk-radio .wk-radio__dot { transition-duration: 0ms; }
   .wk-radio__text { display: flex; flex-direction: column; padding-inline-end: 8px; }
   .wk-radio__desc { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); }
   .wk-radio--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }

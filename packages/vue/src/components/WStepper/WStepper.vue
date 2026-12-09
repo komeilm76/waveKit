@@ -109,7 +109,7 @@ defineExpose({ next, prev, goTo })
           @click="canGo(i) && goTo(i)"
         >
           <span class="wk-stepper__icon" aria-hidden="true">
-            <svg v-if="step.error" viewBox="0 0 24 24"><path d="M11 7h2v7h-2Zm0 9h2v2h-2Z" fill="currentColor" /></svg>
+            <svg v-if="step.error" viewBox="0 0 24 24"><path d="M10.5 5h3v9.5h-3Zm0 11.5h3v3h-3Z" fill="currentColor" /></svg>
             <svg v-else-if="isDone(i)" viewBox="0 0 24 24"><path d="m9.55 18-5.7-5.7 1.43-1.42 4.27 4.27 9.17-9.17 1.43 1.42Z" fill="currentColor" /></svg>
             <template v-else>{{ i + 1 }}</template>
           </span>

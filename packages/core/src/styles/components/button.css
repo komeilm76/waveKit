@@ -19,6 +19,7 @@
     --_radius: var(--wk-radius-full);
     --_radius-pressed: var(--wk-radius-md);
     --_font-size: var(--wk-type-label-lg-size);
+    --_icon: 20px;
 
     position: relative;
     display: inline-flex;
@@ -100,14 +101,21 @@
       opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
       transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
+  /* Icon box: fixed per size (M3: 18–24 dp beside a label, 24 dp in icon buttons); any icon shape is
+     centred and sized by icon-slot.css. */
   .wk-button__icon {
+    --wk-icon-size: var(--_icon);
     display: inline-flex;
-    inline-size: 1.25em;
-    block-size: 1.25em;
+    flex: none;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
     align-items: center;
     justify-content: center;
   }
-  .wk-button__icon > :is(svg, img) { inline-size: 100%; block-size: 100%; }
+  .wk-button__icon > img { inline-size: 100%; block-size: 100%; }
+  /* A slot that rendered nothing (e.g. only a v-if comment) must not add a flex gap. */
+  .wk-button__label:empty { display: none; }
+  .wk-button--icon .wk-button__label { display: inline-flex; align-items: center; justify-content: center; inline-size: var(--_icon); block-size: var(--_icon); --wk-icon-size: var(--_icon); }
   .wk-button--loading .wk-button__content { opacity: 0; transform: scale(0.9); }
   .wk-button__spinner {
     position: absolute;
@@ -126,16 +134,18 @@
   .wk-button-spinner-leave-to { opacity: 0; transform: scale(0.6); }
 
   /* Sizes */
-  .wk-button--xs { --_h: 28px; --_px: 12px; --_gap: 4px; --_font-size: var(--wk-type-label-md-size); --_radius-pressed: var(--wk-radius-sm); }
-  .wk-button--sm { --_h: 32px; --_px: 16px; --_gap: 6px; --_font-size: var(--wk-type-label-lg-size); --_radius-pressed: var(--wk-radius-sm); }
+  .wk-button--xs { --_h: 28px; --_px: 12px; --_gap: 4px; --_icon: 16px; --_font-size: var(--wk-type-label-md-size); --_radius-pressed: var(--wk-radius-sm); }
+  .wk-button--sm { --_h: 32px; --_px: 16px; --_gap: 6px; --_icon: 18px; --_font-size: var(--wk-type-label-lg-size); --_radius-pressed: var(--wk-radius-sm); }
   .wk-button--md { --_h: 40px; --_px: 20px; }
-  .wk-button--lg { --_h: 48px; --_px: 24px; --_font-size: var(--wk-type-title-md-size); --_radius-pressed: var(--wk-radius-lg); }
-  .wk-button--xl { --_h: 56px; --_px: 28px; --_gap: 10px; --_font-size: var(--wk-type-title-lg-size); --_radius-pressed: var(--wk-radius-lg); }
+  .wk-button--lg { --_h: 48px; --_px: 24px; --_icon: 22px; --_font-size: var(--wk-type-title-md-size); --_radius-pressed: var(--wk-radius-lg); }
+  .wk-button--xl { --_h: 56px; --_px: 28px; --_gap: 10px; --_icon: 24px; --_font-size: var(--wk-type-title-lg-size); --_radius-pressed: var(--wk-radius-lg); }
   .wk-button--square { --_radius: var(--wk-radius-md); --_radius-pressed: var(--wk-radius-sm); }
   .wk-button--xl.wk-button--square,
   .wk-button--lg.wk-button--square { --_radius: var(--wk-radius-lg); }
   .wk-button--icon { padding-inline: 0; inline-size: var(--_h); }
-  .wk-button--icon .wk-button__icon { inline-size: 50%; block-size: 50%; min-inline-size: 18px; min-block-size: 18px; }
+  .wk-button--icon { --_icon: 24px; }
+  .wk-button--icon.wk-button--xs { --_icon: 18px; }
+  .wk-button--icon.wk-button--sm { --_icon: 20px; }
   .wk-button--block { display: flex; inline-size: 100%; }
 
   /* Colours */

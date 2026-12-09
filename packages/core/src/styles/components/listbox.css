@@ -1,7 +1,7 @@
 /* Shared listbox chrome (popover list, options, check, spacers, chevron) — used by
    WSelect and WCombobox. */
 @layer wavekit.components {
-  .wk-select .wk-popover-anchor { display: flex; }
+  .wk-select .wk-popover-anchor { display: block; } /* block: the field container must fill the field width */
   .wk-select__trigger { cursor: pointer; outline: none; user-select: none; -webkit-tap-highlight-color: transparent; }
   .wk-field--disabled .wk-select__trigger { cursor: not-allowed; }
   .wk-select__value { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -30,7 +30,7 @@
   .wk-select__list--sheet .wk-select__option { min-block-size: 56px; padding-inline: 24px; }
   .wk-select__option::before { content: ''; position: absolute; inset: 0; background-color: var(--wk-color-on-surface); opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
   .wk-select__option--active::before { opacity: var(--wk-state-hover); }
-  .wk-select__option:active::before { opacity: var(--wk-state-pressed); }
+  .wk-select__option:not([aria-disabled='true']):active::before { opacity: var(--wk-state-pressed); }
   .wk-select__option[aria-selected='true'] { color: var(--wk-color-primary); background-color: color-mix(in oklab, var(--wk-color-secondary-container) 60%, transparent); }
   .wk-select__option[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
   .wk-select__check { display: inline-flex; inline-size: 24px; block-size: 24px; flex: none; }
