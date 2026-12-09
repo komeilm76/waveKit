@@ -32,16 +32,21 @@ function moveTo(x: number, y: number) {
   const { maxX, maxY } = bounds()
   position.value = { x: clamp(x, 0, maxX), y: clamp(y, 0, maxY) }
 }
+let dragId: number | null = null
 function onPointerDown(e: PointerEvent) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
+  // One pointer owns the lens: a second finger must not re-grab it mid-drag.
+  if ((e.pointerType === 'mouse' && e.button !== 0) || dragId !== null) return
+  dragId = e.pointerId
   dragging.value = true
   grab = { x: e.clientX - position.value.x, y: e.clientY - position.value.y }
   ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
 }
 function onPointerMove(e: PointerEvent) {
-  if (dragging.value) moveTo(e.clientX - grab.x, e.clientY - grab.y)
+  if (dragging.value && e.pointerId === dragId) moveTo(e.clientX - grab.x, e.clientY - grab.y)
 }
-function onPointerUp() {
+function onPointerUp(e: PointerEvent) {
+  if (e.pointerId !== dragId) return
+  dragId = null
   dragging.value = false
 }
 function onKeydown(e: KeyboardEvent) {
@@ -72,7 +77,7 @@ const lensStyle = computed(() => ({
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
-      @lostpointercapture="onPointerUp"
+      @lostpointercapture.self="onPointerUp"
       @keydown="onKeydown"
     >
       <WGlass

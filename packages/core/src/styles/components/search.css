@@ -13,7 +13,7 @@
     padding-inline: 4px;
   }
   .wk-search__bar {
-    border-radius: var(--wk-radius-full);
+    border-radius: 28px; /* half the 56 px bar; finite so it animates and mixes with square corners */
     background-color: var(--wk-color-surface-container-high);
     transition:
       border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),

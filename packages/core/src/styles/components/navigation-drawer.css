@@ -24,7 +24,7 @@
     box-shadow: var(--wk-elevation-1);
     overflow-y: auto;
     overscroll-behavior: contain;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     transform: translate3d(var(--_drag, 0px), 0, 0);
     transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
     outline: none;

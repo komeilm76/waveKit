@@ -138,7 +138,10 @@ export function WSlider({
         onPointerMove={onMove}
         onPointerUp={onUp}
         onPointerCancel={onUp}
-        onLostPointerCapture={onUp}
+        onLostPointerCapture={(e) => {
+          // A descendant losing its implicit touch capture bubbles here; only our own capture ends the drag.
+          if (e.target === e.currentTarget) onUp()
+        }}
       >
         <span className="wk-slider__track" aria-hidden="true">
           <span className="wk-slider__fill" />

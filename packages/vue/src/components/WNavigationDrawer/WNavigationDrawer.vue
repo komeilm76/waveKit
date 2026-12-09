@@ -12,13 +12,13 @@
  * Content: `items` (+ optional `sections` headings via `header`/default slots).
  */
 import {
-  DRAG_START_THRESHOLD,
+  createDragSession,
   createFocusTrap,
-  createVelocityTracker,
   getDirection,
   lockScroll,
   rubberBand,
   shouldDismiss,
+  suppressNextClick,
   type FocusTrap,
 } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
@@ -117,47 +117,37 @@ onBeforeUnmount(() => {
 
 /* ── swipe to close ── */
 const closingSign = computed(() => (dir.value === 'rtl' ? 1 : -1)) // direction that closes
-let drag: { x: number; y: number; id: number; axis: 'x' | 'y' | null } | null = null
-const velocity = createVelocityTracker()
+// Vertical intent = scrolling the list; let it be (the session rejects it).
+const drag = createDragSession({ axis: 'x' })
 function onPointerDown(e: PointerEvent) {
   if (!props.modal || e.button > 0) return
-  drag = { x: e.clientX, y: e.clientY, id: e.pointerId, axis: null }
-  velocity.reset()
-  velocity.add(e.clientX, e.timeStamp)
+  drag.start(e)
 }
 function onPointerMove(e: PointerEvent) {
-  if (!drag || e.pointerId !== drag.id) return
-  const dx = e.clientX - drag.x
-  const dy = e.clientY - drag.y
-  velocity.add(e.clientX, e.timeStamp)
-  if (!drag.axis) {
-    if (Math.hypot(dx, dy) < DRAG_START_THRESHOLD) return
-    // Vertical intent = scrolling the list; let it be.
-    drag.axis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y'
-    if (drag.axis === 'x') (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
-  if (drag.axis !== 'x') return
+  const m = drag.move(e)
+  if (m?.phase !== 'dragging') return
+  if (m.started) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  const dx = m.delta
   dragging.value = true
   const toward = dx * closingSign.value // positive = toward the closing edge
   dragX.value = toward >= 0 ? dx : rubberBand(toward) * closingSign.value
 }
 /** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
  * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
-function onPointerCancel() {
-  if (!drag) return
-  drag = null
+function onPointerCancel(e: PointerEvent) {
+  if (!drag.cancel(e)) return
   dragging.value = false
   dragX.value = 0
 }
-function onPointerUp() {
-  if (!drag) return
-  const wasX = drag.axis === 'x'
-  drag = null
-  if (!wasX) return
+function onPointerUp(e: PointerEvent) {
+  const release = drag.end(e)
+  if (!release) return
   dragging.value = false
+  // Releasing a drag over a nav link must not follow it.
+  suppressNextClick(panel.value)
   const distance = dragX.value * closingSign.value
   const width = panel.value?.offsetWidth || 320
-  if (distance > 0 && shouldDismiss(distance, width, velocity.velocity() * closingSign.value)) close('swipe')
+  if (distance > 0 && shouldDismiss(distance, width, release.velocity * closingSign.value)) close('swipe')
   else dragX.value = 0
 }
 </script>
@@ -194,7 +184,7 @@ function onPointerUp() {
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
           @pointercancel="onPointerCancel"
-          @lostpointercapture="onPointerCancel"
+          @lostpointercapture.self="onPointerCancel"
         >
           <nav :aria-label="label" class="wk-nav-drawer__content">
             <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>

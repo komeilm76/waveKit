@@ -3,7 +3,10 @@
  * WSlider — single-value slider (WAI-ARIA slider pattern).
  *
  * - Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking
- *   outside the element). Touch uses `touch-action: pan-y` so vertical page scroll still works.
+ *   outside the element). Grabbing the thumb off-centre never moves the value (grab offset).
+ * - Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page
+ *   scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.
+ *   If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.
  * - The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a
  *   value bubble pops up above the finger, where it is not hidden by the thumb.
  * - Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.
@@ -11,7 +14,7 @@
  * - `change` fires on commit (release / key press) and only when the value actually changed,
  *   like a native range input; `update:modelValue` tracks every step while dragging.
  */
-import { clamp, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
+import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
@@ -70,32 +73,92 @@ function set(v: number): number | null {
   return next
 }
 
+/** The pointer that owns the drag (other fingers are ignored). */
+let dragId: number | null = null
+/** A touch press that has not yet shown whether it is a slider drag or a page scroll. */
+let pending: { x: number; y: number; id: number; onThumb: boolean } | null = null
+/** Offset of the press from the thumb centre when the thumb itself was grabbed. */
+let grab = 0
+
+const thumbEl = () => track.value?.querySelector<HTMLElement>('[role="slider"]') ?? null
+/** Presses on the thumb's own hit area (44 px wide) keep their offset; track presses jump. */
+function grabAt(x: number, onThumb: boolean) {
+  const r = thumbEl()?.getBoundingClientRect()
+  grab = onThumb && r ? grabOffset(x, r.left + r.width / 2, Infinity) : 0
+}
+const isOnThumb = (e: PointerEvent) => Boolean(thumbEl()?.contains(e.target as Node))
 function fromPointer(e: PointerEvent) {
   const el = track.value
   if (!el) return
-  set(props.min + trackRatio(e.clientX, el.getBoundingClientRect(), isRtl()) * range.value)
+  set(props.min + trackRatio(e.clientX - grab, el.getBoundingClientRect(), isRtl()) * range.value)
+}
+/** Start dragging; `downX` is where the press began (for the grab offset). */
+function begin(e: PointerEvent, downX: number, onThumb: boolean) {
+  dragging.value = true
+  dragId = e.pointerId
+  dragStart = value.value
+  dragLatest = value.value
+  grabAt(downX, onThumb)
+  track.value?.setPointerCapture?.(e.pointerId)
+  thumbEl()?.focus({ preventScroll: true })
 }
 
 function onDown(e: PointerEvent) {
-  if (props.disabled || e.button > 0) return
+  if (props.disabled || e.button > 0 || dragging.value || pending) return
   pointerType.value = e.pointerType
-  dragging.value = true
-  dragStart = value.value
-  dragLatest = value.value
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-  ;(e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true })
+  if (e.pointerType === 'touch') {
+    pending = { x: e.clientX, y: e.clientY, id: e.pointerId, onThumb: isOnThumb(e) }
+    return
+  }
+  begin(e, e.clientX, isOnThumb(e))
   fromPointer(e)
 }
 function onMove(e: PointerEvent) {
-  if (dragging.value) fromPointer(e)
+  if (pending && e.pointerId === pending.id) {
+    const dx = e.clientX - pending.x
+    const dy = e.clientY - pending.y
+    if (Math.hypot(dx, dy) < dragSlop('touch')) return
+    const down = pending
+    pending = null
+    if (Math.abs(dx) <= Math.abs(dy)) return // a page scroll; the browser takes it
+    begin(e, down.x, down.onThumb)
+    fromPointer(e)
+    return
+  }
+  if (dragging.value && e.pointerId === dragId) fromPointer(e)
 }
-function onUp() {
-  if (!dragging.value) return
+function onUp(e: PointerEvent) {
+  if (pending && e.pointerId === pending.id) {
+    // A tap: jump to it (a tap on the thumb itself keeps the value).
+    const down = pending
+    pending = null
+    dragStart = dragLatest = value.value
+    grabAt(down.x, down.onThumb)
+    thumbEl()?.focus({ preventScroll: true })
+    fromPointer(e)
+    const start = dragStart
+    const end = dragLatest
+    dragStart = dragLatest = null
+    if (end !== start) emit('change', end)
+    return
+  }
+  if (!dragging.value || e.pointerId !== dragId) return
   dragging.value = false
+  dragId = null
   const start = dragStart
   const end = dragLatest
   dragStart = dragLatest = null
   if (end !== null && end !== start) emit('change', end)
+}
+/** The browser took the gesture over (scroll, pinch-zoom): revert, never commit. */
+function onCancel(e: PointerEvent) {
+  if (pending?.id === e.pointerId) pending = null
+  if (!dragging.value || e.pointerId !== dragId) return
+  dragging.value = false
+  dragId = null
+  const start = dragStart
+  dragStart = dragLatest = null
+  if (start !== null && start !== value.value) model.value = start
 }
 
 function onKeydown(e: KeyboardEvent) {
@@ -122,8 +185,8 @@ function onKeydown(e: KeyboardEvent) {
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
-      @pointercancel="onUp"
-      @lostpointercapture="onUp"
+      @pointercancel="onCancel"
+      @lostpointercapture.self="onUp"
     >
       <span class="wk-slider__track" aria-hidden="true">
         <span class="wk-slider__fill" />

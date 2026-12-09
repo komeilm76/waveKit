@@ -57,7 +57,7 @@
   :is(.wk-calendar__title, .wk-calendar__arrow:not(:disabled), .wk-calendar__year, .wk-calendar__day:not([aria-disabled])):active {
     background-image: linear-gradient(color-mix(in oklch, currentColor calc(var(--wk-state-pressed) * 100%), transparent), color-mix(in oklch, currentColor calc(var(--wk-state-pressed) * 100%), transparent));
   }
-  .wk-calendar__viewport { position: relative; overflow: hidden; touch-action: pan-y; }
+  .wk-calendar__viewport { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; }
   .wk-calendar__grid { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
   .wk-calendar__weekday { block-size: 36px; padding: 0; color: var(--wk-color-on-surface-variant); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1 var(--wk-font-sans); }
   .wk-calendar__weekday abbr { text-decoration: none; }

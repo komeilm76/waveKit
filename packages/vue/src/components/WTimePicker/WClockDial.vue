@@ -48,18 +48,22 @@ function valueAt(e: PointerEvent): number {
   const inner = !props.hour12 && props.mode === 'hour' && dist < (outerR.value + innerR.value) / 2
   return dialValue(angle, props.mode, { inner, hour12: props.hour12, step: props.mode === 'minute' ? props.step : 1 })
 }
+let dragId: number | null = null
 function onDown(e: PointerEvent) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
+  // One pointer owns the gesture: a second finger must not yank the hand elsewhere.
+  if ((e.pointerType === 'mouse' && e.button !== 0) || dragging.value) return
   dragging.value = true
+  dragId = e.pointerId
   face.value?.setPointerCapture?.(e.pointerId)
   emit('input', valueAt(e))
 }
 function onMove(e: PointerEvent) {
-  if (dragging.value) emit('input', valueAt(e))
+  if (dragging.value && e.pointerId === dragId) emit('input', valueAt(e))
 }
 function onUp(e: PointerEvent) {
-  if (!dragging.value) return
+  if (!dragging.value || e.pointerId !== dragId) return
   dragging.value = false
+  dragId = null
   emit('commit', valueAt(e))
 }
 </script>
@@ -73,8 +77,8 @@ function onUp(e: PointerEvent) {
     @pointerdown="onDown"
     @pointermove="onMove"
     @pointerup="onUp"
-    @pointercancel="dragging = false"
-    @lostpointercapture="dragging = false"
+    @pointercancel="(dragging = false), (dragId = null)"
+    @lostpointercapture.self="(dragging = false), (dragId = null)"
   >
     <span class="wk-clock-dial__hand" :style="{ blockSize: `${hand.length}px`, rotate: `${hand.angle}deg` }" />
     <span class="wk-clock-dial__center" />

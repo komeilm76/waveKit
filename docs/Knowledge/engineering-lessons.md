@@ -219,3 +219,31 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   recovered from its output, so merge the SFC's `defineExpose` keys yourself.
 - **Mouse-only conveniences need an accessible twin.** `row-click` on non-focusable rows is fine
   only if each row also has a real link or button.
+
+## Button shape, expansion panels and gesture precision (v1.0)
+- **Never animate a radius from 9999 px.** Springs with overshoot push the value past the
+  target, and CSS clamps a too-large radius by scaling every corner of the box, so the corners
+  jump between shapes. Use the finite pill radius `calc(height / 2)`.
+- **`background-image` does not transition.** State layers built from gradients appear at once;
+  animate opacity on a pseudo-element if a fade is needed.
+- **Test touch gestures with real touch input, not only jsdom.** On touch the browser captures the
+  pointer implicitly to the element under the finger. Capturing on the surface then fires a
+  *bubbling* `lostpointercapture` from that child, which a handler on the surface sees as its own
+  capture loss. Listen with `.self` (or check `target === currentTarget`). jsdom has no implicit
+  capture, so only a browser run found this.
+- **Don't capture on pointerdown in a container that holds buttons.** Capture retargets the
+  following click to the container, so mouse clicks on the button are lost. Skip interactive
+  targets and capture once the movement passes the slop.
+- **Slop depends on the pointer:** about 4 px for a mouse, 8 px for a finger. Measure the drag from
+  where the slop ended, or the surface jumps. Exception: a control whose handle sits under the
+  finger (a switch thumb) should track the finger's absolute position.
+- **Measure velocity at release time,** over the last ~100 ms only. Otherwise a flick, a pause and
+  a lift still reads as a flick, and a slight settle-back as the finger lifts cancels an armed
+  swipe.
+- **Scope click suppression to the surface and release it on the next pointerdown.** A global
+  capture-phase blocker swallowed an unrelated later click.
+- **One pointer owns a gesture.** Check `pointerId` on move, up and cancel, or a second finger
+  steers or ends it.
+- **Sliders on touch must leave vertical scrolling to the page:** wait for the slop, drag only on
+  horizontal motion, and jump on a tap at release. `pointercancel` must revert.
+- **Keep pinch-zoom:** `touch-action: pan-y pinch-zoom`, never plain `pan-y` or `none`.

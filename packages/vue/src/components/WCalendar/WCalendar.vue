@@ -23,6 +23,7 @@ import {
   isInRange,
   isSameDate,
   monthGrid,
+  swipeIntent,
   toISODate,
   today as getToday,
   weekdayNames,
@@ -171,17 +172,19 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 /* swipe to change month */
-let swipe: { x: number; y: number; id: number } | null = null
+let swipe: { x: number; y: number; t: number; id: number } | null = null
 function onPointerDown(e: PointerEvent) {
-  if (e.pointerType !== 'mouse') swipe = { x: e.clientX, y: e.clientY, id: e.pointerId }
+  if (e.pointerType !== 'mouse' && !swipe) swipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }
+}
+function onPointerCancel(e: PointerEvent) {
+  if (swipe?.id === e.pointerId) swipe = null
 }
 function onPointerUp(e: PointerEvent) {
   if (!swipe || swipe.id !== e.pointerId) return
-  const dx = e.clientX - swipe.x
-  const dy = e.clientY - swipe.y
+  const dir = swipeIntent(e.clientX - swipe.x, e.clientY - swipe.y, e.timeStamp - swipe.t)
   swipe = null
-  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
-  const forward = (dx < 0) !== (getDirection(root.value) === 'rtl')
+  if (!dir) return
+  const forward = (dir < 0) !== (getDirection(root.value) === 'rtl')
   if (forward ? canNext.value : canPrev.value) shiftMonth(forward ? 1 : -1)
 }
 
@@ -247,7 +250,7 @@ defineExpose({ focus: focusActive, setFocus, shiftMonth })
       </button>
     </div>
 
-    <div v-else class="wk-calendar__viewport" @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="swipe = null">
+    <div v-else class="wk-calendar__viewport" @pointerdown="onPointerDown" @pointerup="onPointerUp" @pointercancel="onPointerCancel">
       <Transition :name="`wk-calendar-${slide}`">
         <table :key="`${view.year}-${view.month}`" role="grid" class="wk-calendar__grid" :aria-label="title" @keydown="onKeydown" @pointerleave="hovered = null">
           <thead>

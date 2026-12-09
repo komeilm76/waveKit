@@ -32,7 +32,7 @@
     font-size: var(--wk-type-body-md-size);
     line-height: var(--wk-type-body-md-line-height);
     pointer-events: auto;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     user-select: none;
     transform: translate3d(var(--_x, 0), 0, 0);
     opacity: var(--_o, 1);

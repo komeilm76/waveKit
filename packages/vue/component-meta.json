@@ -652,6 +652,174 @@
       "exposed": []
     },
     {
+      "name": "WExpansionPanels",
+      "file": "src/components/WExpansionPanels/WExpansionPanels.vue",
+      "description": "WExpansionPanels — a group of WExpansionPanel (an accordion) under one v-model.\n\n- **Single** (default): opening a panel closes the open one; `v-model` is the open panel's\n  `value` or `null`. Add `mandatory` to keep exactly one open (WAI-ARIA: the open header then\n  reports `aria-disabled`).\n- **Multiple**: any number open; `v-model` is an array.\n- **Layout:** `connected` (default) panels share one surface with dividers; `separated` panels\n  are individual cards with a gap.\n- **Keyboard** (WAI-ARIA accordion): Tab visits every header; ↑/↓ move between headers,\n  Home/End jump to the first/last; Enter/Space toggle.\n- Content stays in the DOM while collapsed (hidden with `visibility`), so it is server-rendered,\n  keeps its state, and is skipped by Tab and screen readers.",
+      "props": [
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mandatory",
+          "type": "boolean",
+          "required": false,
+          "description": "Single mode only: the open panel cannot be collapsed (one panel is always open)."
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"elevated\"",
+          "required": false,
+          "default": "\"elevated\"",
+          "description": ""
+        },
+        {
+          "name": "layout",
+          "type": "\"connected\" | \"separated\"",
+          "required": false,
+          "default": "\"connected\"",
+          "description": "`separated`: individual cards with a gap instead of one shared surface."
+        },
+        {
+          "name": "headingLevel",
+          "type": "2 | 3 | 4 | 5 | 6",
+          "required": false,
+          "default": "3",
+          "description": "Heading level wrapping each header button (`h2`–`h6`); match your page outline."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "null | string | number | DisclosureValue[]",
+          "required": false,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: DisclosureValue | DisclosureValue[] | null]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: DisclosureValue | DisclosureValue[] | null]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WExpansionPanel",
+      "file": "src/components/WExpansionPanel/WExpansionPanel.vue",
+      "description": "WExpansionPanel — a header that expands to reveal content (WAI-ARIA accordion/disclosure).\n\nUse inside WExpansionPanels for an accordion, or on its own with `v-model:open`.\nThe header is a real `<button aria-expanded>` inside a heading (`heading-level`); the content is\na labelled region. Content stays rendered while collapsed (hidden with `visibility`, so it is\nskipped by Tab and screen readers) and animates its height with the motion scheme's spring.\n\nSlots: `title`, `subtitle`, `icon` (leading), `default` (content), `actions` (footer buttons).",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "subtitle",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Supporting text under the title (e.g. the current setting)."
+        },
+        {
+          "name": "value",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "Identifies the panel in WExpansionPanels' v-model (defaults to an auto id)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"elevated\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Standalone only; inside WExpansionPanels the group's variant applies."
+        },
+        {
+          "name": "headingLevel",
+          "type": "2 | 3 | 4 | 5 | 6",
+          "required": false,
+          "default": "undefined",
+          "description": "Standalone only (`h2`–`h6`); inside WExpansionPanels the group's level applies."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Standalone open state. Inside a group it mirrors the group's state (and is written back on toggle)."
+        }
+      ],
+      "events": [
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "toggle",
+          "type": "[open: boolean]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "subtitle",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "icon",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
       "name": "WCheckbox",
       "file": "src/components/WCheckbox/WCheckbox.vue",
       "description": "WCheckbox — uses a real (visually hidden) `<input type=\"checkbox\">`, so forms, labels,\nscreen readers, autofill and browser validation all work natively. The visual box draws\nits check mark with an animated SVG stroke and pops with a spatial spring.\n\nv-model accepts a boolean, or an array when `value` is set (checkbox groups).",
@@ -2290,7 +2458,7 @@
     {
       "name": "WListItem",
       "file": "src/components/WListItem/WListItem.vue",
-      "description": "WListItem — M3 list item: 1–3 lines (56 / 72 / 88 px), leading and trailing slots,\ninteractive as a button (`@click`) or a link (`href`), with state layer + ripple.\n\nSwipe actions (`startAction` / `endAction`) — the mobile mail pattern:\n - Touch / pen drags reveal the action behind the item, 1:1 under the finger; vertical\n   movement scrolls the page (axis lock after 4 px, `touch-action: pan-y`).\n - Past the commit point (40 % of the width, or a flick) the icon pops and, on Android,\n   a 10 ms haptic tick confirms it. Releasing commits; dragging back cancels.\n - Dismissing actions fly the row out and emit `action`; the parent removes the item and\n   WList collapses its height so the rest glide up. `dismiss: false` snaps back.\n - Sides follow the writing direction: `startAction` is revealed by swiping toward the end.\n - **Never swipe-only**: the same actions are real buttons, revealed on hover (fine\n   pointers) and on keyboard focus — and always available to screen readers.",
+      "description": "WListItem — M3 list item: 1–3 lines (56 / 72 / 88 px), leading and trailing slots,\ninteractive as a button (`@click`) or a link (`href`), with state layer + ripple.\n\nSwipe actions (`startAction` / `endAction`) — the mobile mail pattern:\n - Touch / pen drags reveal the action behind the item, 1:1 under the finger; vertical\n   movement scrolls the page (axis lock after the touch slop, `touch-action: pan-y`).\n - Past the commit point (40 % of the width, or a flick) the icon pops and, on Android,\n   a 10 ms haptic tick confirms it. Releasing commits; dragging back cancels.\n - Dismissing actions fly the row out and emit `action`; the parent removes the item and\n   WList collapses its height so the rest glide up. `dismiss: false` snaps back.\n - Sides follow the writing direction: `startAction` is revealed by swiping toward the end.\n - **Never swipe-only**: the same actions are real buttons, revealed on hover (fine\n   pointers) and on keyboard focus — and always available to screen readers.",
       "props": [
         {
           "name": "headline",
@@ -3555,7 +3723,7 @@
     {
       "name": "WRangeSlider",
       "file": "src/components/WRangeSlider/WRangeSlider.vue",
-      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward. Touch keeps `pan-y` so the\n  page still scrolls vertically.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).",
+      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward, and grabbing collapsed\n  thumbs picks the one you then drag toward. Grabbing a thumb off-centre never moves it.\n- Touch waits for the touch slop: horizontal starts a drag, vertical is a page scroll (no value\n  change), a tap jumps on release. If the browser takes over (pointercancel), the range reverts.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).",
       "props": [
         {
           "name": "min",
@@ -4051,7 +4219,7 @@
     {
       "name": "WSlider",
       "file": "src/components/WSlider/WSlider.vue",
-      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Touch uses `touch-action: pan-y` so vertical page scroll still works.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
+      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
       "props": [
         {
           "name": "min",

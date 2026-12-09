@@ -1,0 +1,156 @@
+/* WExpansionPanels / WExpansionPanel — framework-neutral styles (BEM); used by every adapter. */
+@layer wavekit.components {
+  .wk-expansion-panels {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+  }
+  .wk-expansion-panels--separated { gap: 8px; }
+
+  /* Surfaces: a connected group draws one surface; separated and standalone panels draw their own. */
+  .wk-expansion-panels--connected,
+  .wk-expansion-panel--elevated,
+  .wk-expansion-panel--filled,
+  .wk-expansion-panel--outlined {
+    border-radius: var(--wk-radius-lg);
+    overflow: clip;
+  }
+  .wk-expansion-panels--elevated,
+  .wk-expansion-panel--elevated { background-color: var(--wk-color-surface-container-low); box-shadow: var(--wk-elevation-1); }
+  .wk-expansion-panels--filled,
+  .wk-expansion-panel--filled { background-color: var(--wk-color-surface-container-highest); }
+  .wk-expansion-panels--outlined,
+  .wk-expansion-panel--outlined { background-color: var(--wk-color-surface); border: 1px solid var(--wk-color-outline-variant); }
+  .wk-expansion-panels--connected > .wk-expansion-panel + .wk-expansion-panel { border-block-start: 1px solid var(--wk-color-outline-variant); }
+
+  .wk-expansion-panel {
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+  }
+  .wk-expansion-panel__heading { margin: 0; font: inherit; }
+
+  /* Header: a full-width button. Content first, chevron trailing at the M3 12–16 px edge. */
+  .wk-expansion-panel__header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    inline-size: 100%;
+    min-block-size: 56px;
+    padding-block: 8px;
+    padding-inline: 24px 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  @media (hover: hover) {
+    .wk-expansion-panel__header:not(:disabled):not([aria-disabled='true']):hover { background-image: linear-gradient(color-mix(in oklch, currentColor calc(var(--wk-state-hover) * 100%), transparent), color-mix(in oklch, currentColor calc(var(--wk-state-hover) * 100%), transparent)); }
+  }
+  .wk-expansion-panel__header:focus-visible {
+    background-image: linear-gradient(color-mix(in oklch, currentColor calc(var(--wk-state-focus) * 100%), transparent), color-mix(in oklch, currentColor calc(var(--wk-state-focus) * 100%), transparent));
+    /* inset, so the clipped surface cannot cut it off */
+    outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
+    outline-offset: calc(var(--wk-focus-ring-width) * -1);
+  }
+  .wk-expansion-panel__header:not(:disabled):not([aria-disabled='true']):active { background-image: linear-gradient(color-mix(in oklch, currentColor calc(var(--wk-state-pressed) * 100%), transparent), color-mix(in oklch, currentColor calc(var(--wk-state-pressed) * 100%), transparent)); }
+  .wk-expansion-panel__header[aria-disabled='true'] { cursor: default; }
+  .wk-expansion-panel__header:disabled { cursor: default; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
+
+  .wk-expansion-panel__icon {
+    --wk-icon-size: 24px;
+    display: inline-flex;
+    flex: none;
+    inline-size: 24px;
+    block-size: 24px;
+    align-items: center;
+    justify-content: center;
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-expansion-panel__header:disabled .wk-expansion-panel__icon { color: inherit; }
+  .wk-expansion-panel__text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-inline-size: 0; }
+  .wk-expansion-panel__title {
+    font-size: var(--wk-type-title-md-size);
+    font-weight: var(--wk-type-title-md-weight);
+    line-height: var(--wk-type-title-md-line-height);
+    letter-spacing: var(--wk-type-title-md-tracking);
+    overflow-wrap: anywhere;
+  }
+  .wk-expansion-panel__subtitle {
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+    letter-spacing: var(--wk-type-body-md-tracking);
+    overflow-wrap: anywhere;
+  }
+  .wk-expansion-panel__header:disabled .wk-expansion-panel__subtitle { color: inherit; }
+  .wk-expansion-panel__chevron {
+    flex: none;
+    inline-size: 24px;
+    block-size: 24px;
+    fill: currentColor;
+    color: var(--wk-color-on-surface-variant);
+    transition: rotate var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-expansion-panel__header:disabled .wk-expansion-panel__chevron { color: inherit; }
+  .wk-expansion-panel--open > .wk-expansion-panel__heading .wk-expansion-panel__chevron { rotate: 180deg; }
+
+  /*
+   * Height animation without measuring: a one-row grid going 0fr → 1fr. Collapsed content keeps
+   * its layout and state but is `visibility: hidden` (out of the tab order and the accessibility
+   * tree). Visibility flips at the start of opening and at the end of closing.
+   */
+  .wk-expansion-panel__region {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      visibility 0s linear var(--wk-spring-default-spatial-duration);
+  }
+  .wk-expansion-panel--open > .wk-expansion-panel__region {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition:
+      grid-template-rows var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      visibility 0s;
+  }
+  .wk-expansion-panel__clip { min-block-size: 0; overflow: hidden; }
+  .wk-expansion-panel__body {
+    padding: 0 24px 16px;
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+    letter-spacing: var(--wk-type-body-md-tracking);
+  }
+  .wk-expansion-panel__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 16px 12px;
+    border-block-start: 1px solid var(--wk-color-outline-variant);
+  }
+
+  /* Disabled (like a disabled card): the panel's own surface loses elevation and dims; an open
+     panel's text dims too. Actions are left alone: they are the app's buttons and dim themselves. */
+  .wk-expansion-panel--disabled.wk-expansion-panel--elevated { box-shadow: none; background-color: color-mix(in srgb, var(--wk-color-surface) 38%, transparent); }
+  .wk-expansion-panel--disabled.wk-expansion-panel--filled { background-color: color-mix(in srgb, var(--wk-color-surface-container-highest) 38%, transparent); }
+  .wk-expansion-panel--disabled.wk-expansion-panel--outlined { border-color: color-mix(in srgb, var(--wk-color-outline) 12%, transparent); }
+  .wk-expansion-panel--disabled .wk-expansion-panel__body { opacity: var(--wk-state-disabled-content); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wk-expansion-panel__region,
+    .wk-expansion-panel--open > .wk-expansion-panel__region,
+    .wk-expansion-panel__chevron { transition: none; }
+  }
+  [data-wk-reduced-motion='true'] :is(.wk-expansion-panel__region, .wk-expansion-panel__chevron),
+  [data-wk-reduced-motion='true'] .wk-expansion-panel--open > .wk-expansion-panel__region { transition: none; }
+}

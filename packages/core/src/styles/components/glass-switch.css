@@ -11,7 +11,7 @@
     border-radius: var(--wk-radius-full);
     background-color: color-mix(in oklch, var(--wk-color-on-surface) 18%, transparent);
     cursor: inherit;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
     /* invisible 48 px target */
     outline-offset: 2px;
   }

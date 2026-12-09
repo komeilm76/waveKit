@@ -44,7 +44,7 @@
     flex: none;
     border-radius: 50%;
     background-color: var(--wk-color-surface-container-highest);
-    touch-action: none;
+    touch-action: pinch-zoom;
     cursor: pointer;
     user-select: none;
   }

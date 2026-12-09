@@ -11,6 +11,7 @@
  *   scrolling stays native (`touch-action: pan-y`).
  * - Direction-aware panel transitions (content slides in from the side you navigated to).
  */
+import { swipeIntent } from '@wavekit/core'
 import { computed, nextTick, onMounted, ref, useId, useSlots, watch } from 'vue'
 import type { TabItem } from './types.ts'
 
@@ -126,20 +127,21 @@ onMounted(() => {
 })
 
 /* swipe between panels */
-let swipe: { x: number; y: number; t: number } | null = null
+let swipe: { x: number; y: number; t: number; id: number } | null = null
 function onPanelDown(e: PointerEvent) {
-  if (!props.swipeable || e.pointerType === 'mouse') return
-  swipe = { x: e.clientX, y: e.clientY, t: performance.now() }
+  if (!props.swipeable || e.pointerType === 'mouse' || swipe) return // one finger owns the swipe
+  swipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }
+}
+function onPanelCancel(e: PointerEvent) {
+  if (swipe?.id === e.pointerId) swipe = null
 }
 function onPanelUp(e: PointerEvent) {
-  if (!swipe) return
-  const dx = e.clientX - swipe.x
-  const dy = e.clientY - swipe.y
-  const dt = performance.now() - swipe.t
+  if (!swipe || swipe.id !== e.pointerId) return
+  const dir = swipeIntent(e.clientX - swipe.x, e.clientY - swipe.y, e.timeStamp - swipe.t)
   swipe = null
-  if (Math.abs(dx) < 48 || Math.abs(dx) < Math.abs(dy) * 1.5 || dt > 600) return
+  if (!dir) return
   const rtl = list.value ? getComputedStyle(list.value).direction === 'rtl' : false
-  const forward = (dx < 0) !== rtl
+  const forward = (dir < 0) !== rtl
   const target = nextEnabled(selectedIndex.value, forward ? 1 : -1)
   if ((forward && target > selectedIndex.value) || (!forward && target < selectedIndex.value)) select(target, false)
 }
@@ -188,7 +190,7 @@ function onPanelUp(e: PointerEvent) {
       :aria-labelledby="tabId(selectedIndex)"
       @pointerdown="onPanelDown"
       @pointerup="onPanelUp"
-      @pointercancel="swipe = null"
+      @pointercancel="onPanelCancel"
     >
       <Transition :name="`wk-tabs-${direction}`" mode="out-in">
         <div :key="selectedItem.value" class="wk-tabs__panel">

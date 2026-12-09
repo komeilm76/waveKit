@@ -6,10 +6,11 @@
     display: inline-grid;
     place-items: center;
     min-inline-size: 40px;
-    block-size: 40px;
+    block-size: var(--_h);
     padding-inline: 8px;
     border: 0;
-    border-radius: var(--wk-radius-full);
+    --_h: 40px;
+    border-radius: calc(var(--_h) / 2); /* finite, so the morph to the current page's shape animates */
     background: transparent;
     color: var(--wk-color-on-surface-variant);
     font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
@@ -37,7 +38,7 @@
   }
   .wk-pagination__button:disabled { opacity: 0.38; cursor: default; }
   .wk-pagination__ellipsis { display: inline-grid; place-items: center; min-inline-size: 32px; color: var(--wk-color-on-surface-variant); }
-  .wk-pagination--compact .wk-pagination__button { min-inline-size: 48px; block-size: 48px; }
+  .wk-pagination--compact .wk-pagination__button { --_h: 48px; min-inline-size: 48px; }
   .wk-pagination__status { padding-inline: 12px; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / 1.4 var(--wk-font-sans); color: var(--wk-color-on-surface); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .wk-pagination__button:not(:disabled):active { scale: 1; } }
 }

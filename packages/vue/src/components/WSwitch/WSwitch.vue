@@ -8,6 +8,7 @@
  * - Optional subtle haptic tick on touch devices that support `navigator.vibrate`.
  * - Participates in native forms through a hidden input when `name` is set.
  */
+import { dragSlop } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 
 // class/style go on the root; everything else (aria-*, data-*, listeners) on the switch itself,
@@ -37,7 +38,7 @@ const switchId = computed(() => props.id ?? `wk-switch-${autoId}`)
 const track = ref<HTMLElement | null>(null)
 const pressed = ref(false)
 const dragX = ref<number | null>(null)
-let start: { x: number; offset: number; travel: number; pointerType: string } | null = null
+let start: { x: number; offset: number; travel: number; pointerType: string; id: number; slop: number } | null = null
 let suppressClick = false
 let lastPointer = 'mouse'
 
@@ -55,23 +56,27 @@ function travelPx(): number {
 }
 
 function onPointerDown(e: PointerEvent) {
-  if (props.disabled || e.button > 0) return
+  // One pointer owns the gesture: a second finger neither restarts nor steers it.
+  if (props.disabled || e.button > 0 || start) return
   pressed.value = true
   const travel = travelPx()
-  start = { x: e.clientX, offset: model.value ? travel : 0, travel, pointerType: e.pointerType }
+  start = { x: e.clientX, offset: model.value ? travel : 0, travel, pointerType: e.pointerType, id: e.pointerId, slop: dragSlop(e.pointerType) }
   ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
 }
 
 function onPointerMove(e: PointerEvent) {
-  if (!start) return
+  if (!start || e.pointerId !== start.id) return
   const dx = e.clientX - start.x
-  if (dragX.value === null && Math.abs(dx) < 3) return
+  // A tap that wobbles (a finger rolls ~5 px) must stay a tap — the pointer-specific slop decides.
+  if (dragX.value === null && Math.abs(dx) < start.slop) return
+  // The thumb sits under the finger, so it tracks the finger's absolute travel (catching up on the
+  // slop) rather than lagging it — "past halfway" means where the finger is.
   const dir = getComputedStyle(e.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1
   dragX.value = Math.min(start.travel, Math.max(0, start.offset + dx * dir))
 }
 
 function onPointerUp(e: PointerEvent) {
-  if (!start) return
+  if (!start || e.pointerId !== start.id) return
   const s = start
   start = null
   pressed.value = false
@@ -91,7 +96,8 @@ function onPointerUp(e: PointerEvent) {
 
 /** Also bound to `lostpointercapture`: capture can vanish without pointerup/cancel, which would
  * otherwise leave `start` set and make the next plain hover drag the thumb. */
-function onPointerCancel() {
+function onPointerCancel(e?: PointerEvent) {
+  if (start && e && e.pointerId !== start.id) return
   start = null
   pressed.value = false
   dragX.value = null
@@ -136,7 +142,7 @@ function onNativeClick() {
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
-      @lostpointercapture="onPointerCancel"
+      @lostpointercapture.self="onPointerCancel"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span class="wk-switch__thumb" :style="thumbStyle">

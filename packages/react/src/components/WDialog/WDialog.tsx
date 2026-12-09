@@ -10,7 +10,7 @@
  * - `persistent`: outside click / Esc gives a gentle "nope" pulse instead of closing.
  */
 import {
-  DRAG_START_THRESHOLD,
+  dragSlop,
   createFocusTrap,
   createVelocityTracker,
   getDirection,
@@ -201,22 +201,25 @@ export function WDialog({
   }
 
   /* ── drag to dismiss (sheet) ── */
-  const drag = useRef<{ startY: number; id: number } | null>(null)
+  const drag = useRef<{ startY: number; id: number; slop: number } | null>(null)
   const velocity = useMemo(() => createVelocityTracker(), [])
   const dragYRef = useRef(0)
   const onDragStart = (e: PointerEvent<HTMLElement>) => {
-    if (!asSheet || e.button > 0) return
-    drag.current = { startY: e.clientY, id: e.pointerId }
+    // A press on a header button (close, actions) is that button's click, never a drag. Capturing
+    // here would retarget its click to the header and swallow it (mouse) — capture once dragging.
+    if (!asSheet || e.button > 0 || drag.current) return
+    if ((e.target as Element).closest?.('button, a[href], input, select, textarea, [role="button"]')) return
+    drag.current = { startY: e.clientY, id: e.pointerId, slop: dragSlop(e.pointerType) }
     velocity.reset()
     velocity.add(e.clientY, e.timeStamp)
-    e.currentTarget.setPointerCapture?.(e.pointerId)
   }
   const onDragMove = (e: PointerEvent<HTMLElement>) => {
     const d = drag.current
     if (!d || e.pointerId !== d.id) return
     const dy = e.clientY - d.startY
     velocity.add(e.clientY, e.timeStamp)
-    if (!dragging && Math.abs(dy) < DRAG_START_THRESHOLD) return
+    if (!dragging && Math.abs(dy) < d.slop) return
+    if (!dragging) e.currentTarget.setPointerCapture?.(e.pointerId)
     setDragging(true)
     // Rubber band upward: resistance grows the further you pull.
     dragYRef.current = dy >= 0 ? dy : rubberBand(dy)
@@ -244,7 +247,9 @@ export function WDialog({
     dragYRef.current = 0
     setDragY(0)
   }
-  const dragHandlers = { onPointerDown: onDragStart, onPointerMove: onDragMove, onPointerUp: onDragEnd, onPointerCancel: onDragCancel, onLostPointerCapture: onDragCancel }
+  const dragHandlers = { onPointerDown: onDragStart, onPointerMove: onDragMove, onPointerUp: onDragEnd, onPointerCancel: onDragCancel,
+    // A descendant losing its implicit touch capture bubbles here; only our own capture ends the drag.
+    onLostPointerCapture: (e: { target: EventTarget; currentTarget: EventTarget }) => e.target === e.currentTarget && onDragCancel() }
 
   const activatorProps: WDialogActivatorProps = {
     onClick: () => setOpen(true),

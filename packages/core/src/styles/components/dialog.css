@@ -115,7 +115,7 @@
     place-items: center;
     block-size: 24px;
     cursor: grab;
-    touch-action: none;
+    touch-action: pinch-zoom;
   }
   .wk-dialog__grabber > span {
     inline-size: 32px;
@@ -124,7 +124,7 @@
     background-color: var(--wk-color-on-surface-variant);
     opacity: 0.4;
   }
-  .wk-dialog--sheet .wk-dialog__header { padding-block-start: 4px; touch-action: none; }
+  .wk-dialog--sheet .wk-dialog__header { padding-block-start: 4px; touch-action: pinch-zoom; }
   .wk-dialog--sheet .wk-dialog__body { overflow: auto; }
   .wk-dialog-sheet-enter-active .wk-dialog__panel { transition: transform var(--_enter) var(--wk-spring-default-spatial); }
   .wk-dialog-sheet-leave-active .wk-dialog__panel { transition: transform var(--_leave) var(--wk-ease-emphasized-accelerate); }

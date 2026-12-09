@@ -31,6 +31,17 @@ export function trackRatio(clientX: number, rect: { left: number; width: number 
 }
 
 /**
+ * Where a press landed relative to the thumb's centre, when it landed on the thumb (within
+ * `radius` px, normally half the touch target); 0 for a press on the bare track. Subtract it
+ * from every pointer position of the drag: grabbing a thumb off-centre must not move the value
+ * (the M3 handle is 4 px wide inside a 48 px target, so the jump could be 10 % of the track).
+ */
+export function grabOffset(clientX: number, thumbCenterX: number, radius = 24): number {
+  const d = clientX - thumbCenterX
+  return Math.abs(d) <= radius ? d : 0
+}
+
+/**
  * The value a key press moves to, or `null` when the key is not a slider key.
  * Arrows ±step (Left/Right flipped in RTL), PageUp/PageDown ±max(step, 10 % of the range),
  * Home/End jump to the (thumb's) min/max.

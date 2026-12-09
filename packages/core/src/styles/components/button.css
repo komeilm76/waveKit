@@ -16,7 +16,10 @@
     --_h: 40px;
     --_px: 20px;
     --_gap: 8px;
-    --_radius: var(--wk-radius-full);
+    /* Pill = half the height, never 9999px: radii are interpolated numerically, so a spring from
+       9999px to 12px overshoots to a negative value (painted as 0, i.e. sharp corners) and the
+       visible part of the morph is squeezed into one frame. */
+    --_radius: calc(var(--_h) / 2);
     --_radius-pressed: var(--wk-radius-md);
     --_font-size: var(--wk-type-label-lg-size);
     --_icon: 20px;

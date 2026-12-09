@@ -130,6 +130,12 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **CI:** `.github/workflows/ci.yml` runs typecheck, build, tests with coverage and the CSS size on every push to main and every PR, and builds both Storybooks.
 - Total tests: 1766 in 82 files.
 
+**Button shape, expansion panels and gesture precision delivered (Vue, plus React fixes):**
+- **Button corners** no longer flicker on press and release: finite pill radius everywhere a radius animates, locked by a `shape morphs` gate.
+- **WExpansionPanels / WExpansionPanel** (Vue): single, multiple and mandatory modes; connected or separated groups; elevated, filled and outlined variants; standalone panels; heading levels; subtitle, icon and action slots; animated grid rows with reduced motion; forced colours; disabled styling.
+- **Gesture precision** (see [Stability audit](./Knowledge/stability-audit.md) rows 57–67): real touch drags no longer die when the finger starts on a child element; per-pointer slop; one pointer per gesture; release velocity measured at release; flicks for tabs and calendar months; slider grab offset, touch scrolling over sliders and cancel-revert; switch taps that wobble; the bottom-sheet close button works with a mouse; pinch-zoom is never blocked. New core helpers: `createDragSession`, `dragSlop`, `swipeIntent`, `suppressNextClick`, `grabOffset`. React received the capture-loss fix (WSlider, WSwitch, WDialog) and the sheet fix.
+- Total tests: 1864 in 85 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item). WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
@@ -139,13 +145,15 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 40 components to React** (including WRangeSlider, multi-select WCombobox and WSearch):
+1. **Port the other 41 components to React** (including WRangeSlider, multi-select WCombobox, WSearch and WExpansionPanels):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.
    - Data and forms: the date and time pickers, DataTable, Pagination, Stepper, Form, FileUpload, Skeleton.
    - Motion: Motion, Presence, NumberFlow, TextReveal, StackCards, ScrollProgress.
    - Glass controls and the ThemeEditor.
+   - Lists, menus and selection also include ExpansionPanels.
+   - React's WSlider and WTabs still use the older gesture code: port touch slop, grab offset, cancel-revert and `swipeIntent` from Vue, and use `createDragSession` for every swipe surface that gets ported.
    - Port with the audit patterns: attribute routing, `aria-controls` only while open, the card overlay, client-only teleports while hydrating, and `open && ready` focus watchers.
 2. **`@wavekit/angular`:** signals and standalone components, with the parity contracts extended to a third renderer.
 3. **Shared story specs:** generate both Storybooks' stories from the parity contracts.

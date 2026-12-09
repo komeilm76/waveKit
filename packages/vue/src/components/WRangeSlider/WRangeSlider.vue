@@ -4,8 +4,10 @@
  *
  * - `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).
  * - Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing
- *   between two collapsed thumbs picks the direction you pressed toward. Touch keeps `pan-y` so the
- *   page still scrolls vertically.
+ *   between two collapsed thumbs picks the direction you pressed toward, and grabbing collapsed
+ *   thumbs picks the one you then drag toward. Grabbing a thumb off-centre never moves it.
+ * - Touch waits for the touch slop: horizontal starts a drag, vertical is a page scroll (no value
+ *   change), a tap jumps on release. If the browser takes over (pointercancel), the range reverts.
  * - Each thumb is its own `role="slider"` tab stop with a name ("Minimum"/"Maximum", see `labels`)
  *   and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a
  *   `role="group"` labelled by `label`.
@@ -13,7 +15,7 @@
  * - `change` fires on commit and only when the range actually changed, like a native range input.
  * - Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).
  */
-import { closestThumb, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
+import { closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 
 // class/style go on the root; other attributes (data-*, listeners) on the group element.
@@ -84,36 +86,101 @@ function move(thumb: 0 | 1, target: number): RangeValue | null {
   return next
 }
 
-function valueAt(e: PointerEvent): number {
+function valueAtX(clientX: number): number {
   const el = track.value!
-  return props.min + trackRatio(e.clientX, el.getBoundingClientRect(), isRtl()) * span.value
+  return props.min + trackRatio(clientX, el.getBoundingClientRect(), isRtl()) * span.value
+}
+
+/** The pointer that owns the drag (other fingers are ignored). */
+let dragId: number | null = null
+/** Offset of the press from the grabbed thumb's centre (0 for track presses). */
+let grab = 0
+/** A press whose thumb or intent is not decided yet: touch (drag or page scroll?) or collapsed thumbs (which one?). */
+let pending: { x: number; y: number; id: number; hit: -1 | 0 | 1; collapsed: boolean } | null = null
+
+const centreOf = (thumb: 0 | 1) => {
+  const r = thumbEls[thumb]?.getBoundingClientRect()
+  return r ? r.left + r.width / 2 : 0
+}
+/** Both thumbs as close as they may get: a grab cannot tell which one the user means yet. */
+const isCollapsed = () => value.value[1] - value.value[0] <= Math.max(props.minDistance, 0) + Number.EPSILON
+
+function begin(e: PointerEvent, thumb: 0 | 1, downX: number, onThumb: boolean) {
+  active.value = thumb
+  raised.value = thumb
+  dragId = e.pointerId
+  dragStart = [...value.value]
+  latest = null
+  grab = onThumb ? downX - centreOf(thumb) : 0
+  track.value?.setPointerCapture?.(e.pointerId)
+  thumbEls[thumb]?.focus({ preventScroll: true })
+}
+/** Thumb for a press at `downX`; for collapsed thumbs, the one the movement `dx` heads toward. */
+function pickThumb(p: NonNullable<typeof pending>, dx: number): 0 | 1 {
+  if (p.collapsed && p.hit >= 0 && dx !== 0) return (dx < 0) !== (getDirection(track.value) === 'rtl') ? 0 : 1
+  return p.hit === -1 ? closestThumb(valueAtX(p.x), value.value) : p.hit
 }
 
 function onDown(e: PointerEvent) {
-  if (props.disabled || e.button > 0 || !track.value) return
+  if (props.disabled || e.button > 0 || !track.value || active.value !== null || pending) return
   pointerType = e.pointerType
-  const target = valueAt(e)
   // Pressing a thumb itself always grabs that thumb (even when the other one is closer).
-  const hit = thumbEls.findIndex((t) => t !== null && t.contains(e.target as Node))
-  const thumb: 0 | 1 = hit === 0 || hit === 1 ? hit : closestThumb(target, value.value)
-  active.value = thumb
-  raised.value = thumb
-  dragStart = [...value.value]
-  latest = null
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-  thumbEls[thumb]?.focus({ preventScroll: true })
-  if (hit < 0) move(thumb, target)
+  const found = thumbEls.findIndex((t) => t !== null && t.contains(e.target as Node))
+  const hit = (found === 0 || found === 1 ? found : -1) as -1 | 0 | 1
+  const p = { x: e.clientX, y: e.clientY, id: e.pointerId, hit, collapsed: hit >= 0 && isCollapsed() }
+  if (e.pointerType === 'touch' || p.collapsed) {
+    pending = p
+    if (p.collapsed && e.pointerType !== 'touch') track.value.setPointerCapture?.(e.pointerId)
+    return
+  }
+  const thumb = pickThumb(p, 0)
+  begin(e, thumb, e.clientX, hit >= 0)
+  if (hit < 0) move(thumb, valueAtX(e.clientX))
 }
 function onMove(e: PointerEvent) {
-  if (active.value !== null) move(active.value, valueAt(e))
+  if (pending && e.pointerId === pending.id) {
+    const dx = e.clientX - pending.x
+    const dy = e.clientY - pending.y
+    if (Math.hypot(dx, dy) < dragSlop(e.pointerType)) return
+    const p = pending
+    pending = null
+    if (e.pointerType === 'touch' && Math.abs(dx) <= Math.abs(dy)) return // a page scroll
+    begin(e, pickThumb(p, dx), p.x, p.hit >= 0)
+  }
+  if (active.value !== null && e.pointerId === dragId) move(active.value, valueAtX(e.clientX - grab))
 }
-function onUp() {
-  if (active.value === null) return
+function onUp(e: PointerEvent) {
+  if (pending && e.pointerId === pending.id) {
+    // A tap: a tap on a thumb only focuses it; a tap on the track moves the closer thumb there.
+    const p = pending
+    pending = null
+    const thumb = pickThumb(p, 0)
+    raised.value = thumb
+    thumbEls[thumb]?.focus({ preventScroll: true })
+    if (p.hit >= 0) return
+    latest = null
+    const written = move(thumb, valueAtX(p.x))
+    latest = null
+    if (written) emit('change', [...written])
+    return
+  }
+  if (active.value === null || e.pointerId !== dragId) return
   active.value = null
+  dragId = null
   const start = dragStart
   const end = latest
   dragStart = latest = null
   if (start && end && !same(start, end)) emit('change', [...end])
+}
+/** The browser took the gesture over (scroll, pinch-zoom): revert, never commit. */
+function onCancel(e: PointerEvent) {
+  if (pending?.id === e.pointerId) pending = null
+  if (active.value === null || e.pointerId !== dragId) return
+  active.value = null
+  dragId = null
+  const start = dragStart
+  dragStart = latest = null
+  if (start && !same(start, value.value)) model.value = start
 }
 
 function onKeydown(thumb: 0 | 1, e: KeyboardEvent) {
@@ -159,8 +226,8 @@ const thumbAria = (thumb: 0 | 1) => {
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
-      @pointercancel="onUp"
-      @lostpointercapture="onUp"
+      @pointercancel="onCancel"
+      @lostpointercapture.self="onUp"
     >
       <span class="wk-slider__track" aria-hidden="true">
         <span class="wk-slider__fill" />

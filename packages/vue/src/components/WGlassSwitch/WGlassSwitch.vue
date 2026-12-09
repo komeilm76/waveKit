@@ -8,7 +8,7 @@
  * Native `<button role="switch">`: Space/Enter, focus ring, labels and form semantics work.
  * Touch: tap toggles; dragging the thumb past halfway decides the value on release.
  */
-import { clamp, getDirection } from '@wavekit/core'
+import { clamp, dragSlop, getDirection } from '@wavekit/core'
 import { computed, ref } from 'vue'
 import WGlass from '../WGlass/WGlass.vue'
 
@@ -26,6 +26,8 @@ const pressed = ref(false)
 const drag = ref<number | null>(null) // 0…1 while dragging
 let startX = 0
 let moved = false
+let dragId: number | null = null
+let slop = 8
 let suppressClick = false
 
 const rtl = () => getDirection(btn.value) === 'rtl'
@@ -37,22 +39,28 @@ function set(v: boolean) {
   emit('change', v)
 }
 function onPointerDown(e: PointerEvent) {
-  if (props.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return
+  // One pointer owns the gesture: a second finger neither restarts nor steers it.
+  if (props.disabled || (e.pointerType === 'mouse' && e.button !== 0) || dragId !== null) return
   pressed.value = true
+  dragId = e.pointerId
+  slop = dragSlop(e.pointerType)
   startX = e.clientX
   moved = false
   btn.value?.setPointerCapture?.(e.pointerId)
 }
 function onPointerMove(e: PointerEvent) {
-  if (!pressed.value) return
-  const dx = (e.clientX - startX) * (rtl() ? -1 : 1)
-  if (!moved && Math.abs(dx) < 4) return
+  if (!pressed.value || e.pointerId !== dragId) return
+  // A tap that wobbles (a finger rolls ~5 px) must stay a tap — the pointer-specific slop decides.
+  if (!moved && Math.abs(e.clientX - startX) < slop) return
+  // The thumb sits under the finger: it tracks the finger's absolute travel (no lag by the slop).
   moved = true
+  const dx = (e.clientX - startX) * (rtl() ? -1 : 1)
   drag.value = clamp((model.value ? 1 : 0) + dx / TRAVEL, 0, 1)
 }
-function onPointerUp() {
-  if (!pressed.value) return
+function onPointerUp(e: PointerEvent) {
+  if (!pressed.value || e.pointerId !== dragId) return
   pressed.value = false
+  dragId = null
   if (moved && drag.value !== null) {
     set(drag.value >= 0.5)
     suppressClick = true // the click that follows a drag must not toggle again
@@ -64,7 +72,9 @@ function onPointerUp() {
 }
 /** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
  * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
-function onPointerCancel() {
+function onPointerCancel(e?: PointerEvent) {
+  if (dragId !== null && e && e.pointerId !== dragId) return
+  dragId = null
   pressed.value = false
   drag.value = null
 }
@@ -96,7 +106,7 @@ function onClick() {
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
-      @lostpointercapture="onPointerCancel"
+      @lostpointercapture.self="onPointerCancel"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span class="wk-glass-switch__fill" />

@@ -32,7 +32,7 @@
     border-radius: var(--wk-radius-full);
     background-color: var(--wk-color-surface-container-highest);
     cursor: inherit;
-    touch-action: pan-y; /* horizontal drags belong to the switch, vertical scroll to the page */
+    touch-action: pan-y pinch-zoom; /* horizontal drags belong to the switch, vertical scroll to the page */
     outline: none;
     transition:
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),

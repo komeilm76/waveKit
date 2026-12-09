@@ -27,7 +27,10 @@
         .wk-fab,
         .wk-glass,
         .wk-nav-drawer__panel,
-        .wk-skeleton
+        .wk-skeleton,
+        .wk-expansion-panels--connected,
+        .wk-expansion-panels--separated > .wk-expansion-panel,
+        .wk-expansion-panel:not(.wk-expansion-panels > *)
       ) {
       border: 1px solid CanvasText;
     }
@@ -45,6 +48,8 @@
       border-color: GrayText;
       color: GrayText;
     }
+    .wk-expansion-panel__header:disabled { color: GrayText; }
+    .wk-expansion-panel__header:focus-visible { outline-color: Highlight; }
 
     /*
      * State indicators that ARE a background (switch track/thumb, slider fill/thumb, radio dot,

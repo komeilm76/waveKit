@@ -29,15 +29,15 @@ if (typeof window !== 'undefined') {
 
 <script setup lang="ts">
 import {
-  DRAG_START_THRESHOLD,
+  createDragSession,
   createFocusTrap,
-  createVelocityTracker,
   getDirection,
   getSpring,
   lockScroll,
   rubberBand,
   settleTime,
   shouldDismiss,
+  suppressNextClick,
   type FocusTrap,
 } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
@@ -198,40 +198,40 @@ function onEnter(el: Element) {
 }
 
 /* ── drag to dismiss (sheet) ── */
-let drag: { startY: number; id: number } | null = null
-const velocity = createVelocityTracker()
+// The grabber and header are drag handles (`touch-action: pinch-zoom`): only vertical travel counts.
+const drag = createDragSession({ axis: 'y', crossAxis: 'free' })
 function onDragStart(e: PointerEvent) {
   if (!asSheet.value || e.button > 0) return
-  drag = { startY: e.clientY, id: e.pointerId }
-  velocity.reset()
-  velocity.add(e.clientY, e.timeStamp)
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  // Controls in the header (the close button) keep their click: capturing the pointer on the header
+  // retargets the click to the header, which broke the close button for mouse and pen.
+  if ((e.target as Element).closest('button, a, input, select, textarea, [role="button"]')) return
+  drag.start(e)
 }
 function onDragMove(e: PointerEvent) {
-  if (!drag || e.pointerId !== drag.id) return
-  const dy = e.clientY - drag.startY
-  velocity.add(e.clientY, e.timeStamp)
-  if (!dragging.value && Math.abs(dy) < DRAG_START_THRESHOLD) return
+  const m = drag.move(e)
+  if (m?.phase !== 'dragging') return
+  // Capture only once it is really a drag, so a plain press never retargets a click.
+  if (m.started) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  const dy = m.delta
   dragging.value = true
   // Rubber band upward: resistance grows the further you pull.
   dragY.value = dy >= 0 ? dy : rubberBand(dy)
 }
 /** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
  * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
-function onDragCancel() {
-  if (!drag) return
-  drag = null
+function onDragCancel(e: PointerEvent) {
+  if (!drag.cancel(e)) return
   dragging.value = false
   dragY.value = 0
 }
-function onDragEnd() {
-  if (!drag) return
-  drag = null
-  if (!dragging.value) return
+function onDragEnd(e: PointerEvent) {
+  const release = drag.end(e)
+  if (!release) return
   dragging.value = false
+  suppressNextClick(e.currentTarget)
   const height = panel.value?.offsetHeight ?? 400
   // Shared thresholds (core/dom/gesture.ts): > 30 % of the height or a > 0.6 px/ms flick.
-  if (!props.persistent && dragY.value > 0 && shouldDismiss(dragY.value, height, velocity.velocity())) {
+  if (!props.persistent && dragY.value > 0 && shouldDismiss(dragY.value, height, release.velocity)) {
     close('drag')
   } else {
     dragY.value = 0
@@ -286,7 +286,7 @@ const activatorProps = computed(() => ({
             @pointermove="onDragMove"
             @pointerup="onDragEnd"
             @pointercancel="onDragCancel"
-            @lostpointercapture="onDragCancel"
+            @lostpointercapture.self="onDragCancel"
           >
             <span />
           </div>
@@ -297,7 +297,7 @@ const activatorProps = computed(() => ({
             @pointermove="onDragMove"
             @pointerup="onDragEnd"
             @pointercancel="onDragCancel"
-            @lostpointercapture="onDragCancel"
+            @lostpointercapture.self="onDragCancel"
           >
             <h2 v-if="title || $slots.title" :id="titleId" class="wk-dialog__title"><slot name="title">{{ title }}</slot></h2>
             <WButton

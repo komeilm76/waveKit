@@ -49,7 +49,7 @@
     margin: 0;
     opacity: 0;
     cursor: pointer;
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
   }
   .wk-glass-slider__input:disabled { cursor: default; }
   .wk-glass-slider:has(.wk-glass-slider__input:focus-visible) .wk-glass-slider__thumb.wk-glass {

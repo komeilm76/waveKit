@@ -7,7 +7,7 @@
     inset-inline-start: 0;
     border-radius: 50%;
     cursor: grab;
-    touch-action: none;
+    touch-action: pinch-zoom;
     will-change: transform;
   }
   .wk-glass-magnifier__lens:dir(rtl) { inset-inline-start: auto; left: 0; }

@@ -80,7 +80,7 @@
   .wk-tabs__list[data-moving='left'] .wk-tabs__indicator { transition: left var(--_fast), right var(--_slow); }
   .wk-tabs--secondary .wk-tabs__indicator { block-size: 2px; border-radius: 0; }
 
-  .wk-tabs__panels { position: relative; overflow: hidden; touch-action: pan-y; outline: none; }
+  .wk-tabs__panels { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; outline: none; }
   .wk-tabs__panels:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-tabs__panel { padding-block: 16px; }
   .wk-tabs-forward-enter-active, .wk-tabs-backward-enter-active { transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial), opacity var(--wk-duration-short4) linear; }

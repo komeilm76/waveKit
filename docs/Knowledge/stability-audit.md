@@ -143,6 +143,35 @@ Chromium against the running Storybook:
 | 54 | WNavigationScaffold, WSelect, WPagination, WChipGroup, WStepper, WDatePicker, WTimePicker, WDataTable | **Hydration mismatch on desktop clients:** the server renders the compact layout, but `useWindowSizeClass` read `matchMedia` during hydration and rendered the expanded one | While a component hydrates, `useWindowSizeClass` reports the server's `compact`, then switches right after mount; plain client mounts still get the real size on the first render. `test/components/size-hydration.test.ts` hydrates all ten size-dependent components at 1440 px. React was already correct (`useSyncExternalStore` uses the server snapshot while hydrating) |
 | 55 | Pagination, drawer at 390 px | Earlier listed as "not meant for phones" | Pagination fits (`FromTotal` story); the drawer is `min(360px, 100vw − 56px)` |
 
+
+### Button shape, expansion panels and gesture precision
+
+Gestures were checked with real touch input in headless Chrome (touchscreen emulation at 390 px)
+as well as with jsdom tests. Each of the new tests fails against the code before this change.
+
+| # | Area | Symptom | Fix |
+|---|---|---|---|
+| 56 | WButton (pill), WSplitButton, pagination, search bar | **Corner flicker on press and release:** the radius morphed from a 9999 px pill, and the overshooting `linear()` spring briefly pushed it past the target, so the corners jumped through about three shapes. Connected groups were spared because their radii are finite | Finite pill radius `calc(var(--_h) / 2)` everywhere a radius animates. Guard: `shape morphs` in `test/state-styles.test.ts` |
+| 57 | Every touch surface (list swipe, sheet, drawer, snackbar, sliders, switches, magnifier, clock dial) | **Real touch drags died after the first few pixels.** On touch, the browser implicitly captures the pointer to the element under the finger (a headline, a thumb). When the surface captured the pointer itself, that child fired a *bubbling* `lostpointercapture`, and the surface's own handler treated it as "capture lost" and cancelled. jsdom never fires implicit capture, so no test saw it | `@lostpointercapture.self` (Vue) and a `target === currentTarget` check (React WSlider, WSwitch, WDialog). Verified in Chrome: a list row now follows the finger 10 → 244 px and archives; the slider reaches 80 instead of stopping at 25 |
+| 58 | Bottom sheet (Vue and React) | A **mouse click on the header's close button did nothing**: `setPointerCapture` on pointerdown, on the header that contains the button, retargets the click to the header | No capture on a press that lands on a button, link or field; capture only once the motion passes the slop |
+| 59 | List swipe, snackbar, drawer, sheet | 4 px start threshold for every pointer: a wobbly touch tap became a drag, and the surface jumped by the threshold when the drag began | Per-pointer slop `dragSlop()` (mouse 4, pen 6, touch 8); motion is measured from where the slop ended. A shared `createDragSession` (core) decides axis locking (the list swipe needs 1.2× more horizontal than vertical motion) |
+| 60 | All swipe and drag surfaces | A second finger could restart, steer or end the gesture | One pointer owns each gesture (pointer id checked on move, up and cancel) |
+| 61 | Swipe-to-dismiss and the sheet | Release velocity was taken from the last samples whenever they were, so a flick, a pause and a lift still counted as a flick. Two px of reverse motion as the finger lifted cancelled a swipe that was far past the threshold | `velocity(now)` uses only samples from the last 100 ms. Reverse motion cancels only when it is faster than 0.3 px/ms (`cancelVelocity`) |
+| 62 | Drawer, sheet | The click that ends a drag could activate the nav item under the finger. The first fix, a window-level click blocker, swallowed an unrelated later click (it broke a WNavigationScaffold test) | `suppressNextClick(surface)` blocks only the next click on that surface and is released by the next pointerdown or task |
+| 63 | WTabs, WCalendar flick | Short quick flicks were ignored (a fixed 48 px distance), any finger lifting ended the swipe, and `pointercancel` was not handled | `swipeIntent()`: at least 1.5× more horizontal than vertical, and either ≥ 48 px within 600 ms or a ≥ 24 px flick at ≥ 0.5 px/ms. Pointer ids are tracked and cancel resets the swipe |
+| 64 | WSlider, WRangeSlider | Grabbing the thumb off-centre jumped the value under the pointer; a vertical page scroll that started on a slider changed it; `pointercancel` kept the half-dragged value; collapsed range thumbs always moved the raised one | The grab offset is kept (`grabOffset`). Touch waits for the slop: horizontal motion drags, vertical motion leaves the slider to the page, a tap jumps on release. Cancel reverts and emits no `change`. Collapsed thumbs are chosen by drag direction (RTL aware) |
+| 65 | WSwitch, WGlassSwitch | A touch tap that wobbled 5 px became a short "drag", so the switch did not toggle **and** the click was swallowed. A second finger could steer the thumb | Per-pointer slop and pointer ownership. The thumb still tracks the finger's absolute travel because it sits under the finger |
+| 66 | WGlassMagnifier, WClockDial | A second finger re-grabbed the lens or yanked the clock hand | Pointer ownership |
+| 67 | All gesture surfaces | `touch-action: pan-y` / `none` blocked pinch-zoom (WCAG 1.4.4) | `pan-y pinch-zoom` / `pinch-zoom`, enforced by the `touch` gate in `test/state-styles.test.ts` |
+
+New component: **WExpansionPanels / WExpansionPanel** (Vue). M3 expansion panels (Material
+Design 3 has no accordion component; this follows its list and card guidance plus the WAI-ARIA
+accordion pattern): single, multiple and mandatory modes; connected or separated groups; elevated,
+filled and outlined variants; standalone panels; heading levels; subtitle, icon and action slots.
+The header is a real `<button aria-expanded>` inside a heading, and the open/close animation
+animates grid rows with a reduced-motion fallback. Disabled panels dim like disabled cards. The
+inset focus ring and forced colours are covered.
+
 Corrections to the first pass: the badge's −10.4 px offset was a measurement artefact (the
 wrapper, not the glyph); the RTL button-group finding is resolved; pagination and the drawer at
 390 px are fixed (#55). A **stuck-after-release** sweep (real mouse press, release, move away,
@@ -224,6 +253,6 @@ exists, so a component rename cannot silently break high-contrast support.
   unmounted) or focus a null-checked ref.
 
 ## 5. Numbers
-- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review) **→ 1766** (open-items follow-up, 82 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
-- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB → 195.69 kB (29.0 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
+- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review) **→ 1766** (open-items follow-up, 82 files) **→ 1864** (button shape, expansion panels, gesture precision; 85 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
+- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB → 195.69 kB → 201.58 kB (29.4 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
 - Typecheck and build: clean.

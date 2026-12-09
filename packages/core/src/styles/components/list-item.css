@@ -35,7 +35,7 @@
   }
   .wk-list-item--2-line .wk-list-item__content { min-block-size: 72px; }
   .wk-list-item--3-line .wk-list-item__content { min-block-size: 88px; align-items: flex-start; padding-block: 12px; }
-  .wk-list-item--swipeable .wk-list-item__content { touch-action: pan-y; }
+  .wk-list-item--swipeable .wk-list-item__content { touch-action: pan-y pinch-zoom; }
   .wk-list-item--swiping .wk-list-item__content { transition: none; user-select: none; }
   .wk-list-item--leaving .wk-list-item__content { transition: transform 180ms var(--wk-ease-emphasized-accelerate); }
   /* state layer */

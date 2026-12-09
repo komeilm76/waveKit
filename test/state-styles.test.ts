@@ -282,7 +282,41 @@ describe('misc fixes', () => {
 
   it('mixed-corner groups use a finite pill radius (9999px next to 8px scaled the small corners to ~0)', () => {
     expect(css('button-group')).toContain('.wk-button-group--connected > .wk-button--round { --_radius: calc(var(--_h) / 2); }')
-    expect(css('split-button')).toContain('.wk-split-button .wk-button--round { --_radius: calc(var(--_h) / 2); }')
+    // WButton's own pill is finite, so split buttons inherit it (see also 'shape morphs')
+    expect(css('button')).toMatch(/\.wk-button \{[^}]*--_radius: calc\(var\(--_h\) \/ 2\);/)
+  })
+})
+
+describe('shape morphs', () => {
+  /** Classes whose own rule animates border-radius. */
+  const animated = new Set(
+    all
+      .filter((r) => /transition[^;]*border-radius/.test(r.body))
+      .flatMap((r) => r.selector.split(',').map((part) => part.trim().match(/\.wk-[\w-]+(?=[^.]*$)/)?.[0] ?? ''))
+      .filter(Boolean),
+  )
+  it('finds the animated shapes (sanity)', () => {
+    expect([...animated]).toEqual(expect.arrayContaining(['.wk-button', '.wk-fab', '.wk-pagination__button', '.wk-search__bar']))
+  })
+  it('animated radii are finite: 9999px is interpolated numerically, so a spring overshoots it below 0 (sharp corners) and the visible morph collapses into one frame', () => {
+    const offenders = all
+      .filter((r) => r.selector.split(',').some((part) => {
+        const subject = part.trim().match(/\.wk-[\w-]+(?=[^.]*$)/)?.[0]
+        return subject != null && animated.has(subject)
+      }))
+      .filter((r) => /(?:border(?:-[\w-]+)?-radius|--_radius[\w-]*|--_inner)\s*:\s*[^;]*(?:--wk-radius-full|9999px)/.test(r.body))
+      .map((r) => `${r.file}: ${r.selector}`)
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('touch', () => {
+  it('gesture surfaces never block pinch-zoom (WCAG 1.4.4): pan-y/none become `pan-y pinch-zoom`/`pinch-zoom`', () => {
+    const offenders = all
+      .flatMap((r) => [...r.body.matchAll(/touch-action\s*:\s*([^;]+)/g)].map((m) => ({ r, value: m[1]!.trim() })))
+      .filter(({ value }) => !/^(auto|manipulation)$/.test(value) && !value.includes('pinch-zoom'))
+      .map(({ r, value }) => `${r.file}: ${r.selector} { touch-action: ${value} }`)
+    expect(offenders).toEqual([])
   })
 })
 

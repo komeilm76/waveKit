@@ -2,9 +2,8 @@
 @layer wavekit.components {
   .wk-split-button { display: inline-flex; align-items: stretch; gap: 2px; }
   .wk-split-button .wk-popover-anchor { display: inline-flex; }
-  /* Mixed corners need a finite "full" radius: with 9999px next to an 8px corner, CSS scales every
-     radius of the box down proportionally (sum > box height), which squared off the inner corners. */
-  .wk-split-button .wk-button--round { --_radius: calc(var(--_h) / 2); }
+  /* Mixed corners need a finite "full" radius (WButton's pill is already `calc(var(--_h) / 2)`): with
+     9999px next to an 8px corner, CSS scales every radius of the box down proportionally. */
   .wk-split-button .wk-split-button__main { border-start-end-radius: var(--wk-radius-sm); border-end-end-radius: var(--wk-radius-sm); }
   .wk-split-button .wk-split-button__toggle {
     inline-size: calc(var(--_h) * 0.9);
@@ -13,7 +12,7 @@
   }
   .wk-split-button--lg .wk-split-button__main, .wk-split-button--xl .wk-split-button__main { border-start-end-radius: var(--wk-radius-md); border-end-end-radius: var(--wk-radius-md); }
   .wk-split-button--lg .wk-split-button__toggle, .wk-split-button--xl .wk-split-button__toggle { border-start-start-radius: var(--wk-radius-md); border-end-start-radius: var(--wk-radius-md); }
-  .wk-split-button--open .wk-split-button__toggle.wk-split-button__toggle { inline-size: var(--_h); border-radius: var(--wk-radius-full); }
+  .wk-split-button--open .wk-split-button__toggle.wk-split-button__toggle { inline-size: var(--_h); border-radius: calc(var(--_h) / 2); }
   .wk-split-button__chevron {
     fill: currentColor;
     transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);

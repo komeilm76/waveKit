@@ -148,6 +148,35 @@ describe('WDialog', () => {
       await at('pointermove', 600) // a hover after a lost capture must not drag
       expect(dialog.classList.contains('wk-dialog--dragging')).toBe(false)
     })
+
+    it('a press on the header close button never captures the pointer (its click must reach it)', async () => {
+      await openSheet()
+      const header = document.querySelector<HTMLElement>('.wk-dialog__header')!
+      const close = document.querySelector<HTMLElement>('.wk-dialog__header .wk-dialog__close')!
+      expect(close).not.toBeNull()
+      const capture = vi.fn()
+      header.setPointerCapture = capture
+      await act(() => void close.dispatchEvent(pointer('pointerdown', { clientY: 20 })))
+      await act(() => void close.dispatchEvent(pointer('pointermove', { clientY: 120 })))
+      expect(capture).not.toHaveBeenCalled()
+      expect(document.querySelector('.wk-dialog--dragging')).toBeNull()
+    })
+
+    it('touch: a tap that wobbles 6 px is not a drag; capture starts only once it is one', async () => {
+      await openSheet()
+      const grabber = document.querySelector<HTMLElement>('.wk-dialog__grabber')!
+      const capture = vi.fn()
+      grabber.setPointerCapture = capture
+      const at = (type: string, y: number) => act(() => void grabber.dispatchEvent(pointer(type, { clientY: y, pointerType: 'touch' })))
+      await at('pointerdown', 100)
+      await at('pointermove', 106)
+      expect(document.querySelector('.wk-dialog--dragging')).toBeNull()
+      expect(capture).not.toHaveBeenCalled()
+      await at('pointermove', 160)
+      expect(document.querySelector('.wk-dialog--dragging')).toBeTruthy()
+      expect(capture).toHaveBeenCalledTimes(1)
+      await at('pointerup', 160)
+    })
   })
 
   it('opens from the activator as a labelled, described modal', async () => {

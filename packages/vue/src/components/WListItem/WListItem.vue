@@ -5,7 +5,7 @@
  *
  * Swipe actions (`startAction` / `endAction`) — the mobile mail pattern:
  *  - Touch / pen drags reveal the action behind the item, 1:1 under the finger; vertical
- *    movement scrolls the page (axis lock after 4 px, `touch-action: pan-y`).
+ *    movement scrolls the page (axis lock after the touch slop, `touch-action: pan-y`).
  *  - Past the commit point (40 % of the width, or a flick) the icon pops and, on Android,
  *    a 10 ms haptic tick confirms it. Releasing commits; dragging back cancels.
  *  - Dismissing actions fly the row out and emit `action`; the parent removes the item and
@@ -14,7 +14,7 @@
  *  - **Never swipe-only**: the same actions are real buttons, revealed on hover (fine
  *    pointers) and on keyboard focus — and always available to screen readers.
  */
-import { DRAG_START_THRESHOLD, createVelocityTracker, getDirection, rubberBand, shouldDismiss } from '@wavekit/core'
+import { createDragSession, getDirection, rubberBand, shouldDismiss } from '@wavekit/core'
 import { computed, getCurrentInstance, ref } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
@@ -81,9 +81,9 @@ const armed = ref(false)
 const leaving = ref(false)
 const root = ref<HTMLElement | null>(null)
 let rtl = false
-let drag: { x: number; y: number; id: number; axis: 'x' | 'y' | null } | null = null
+// One pointer at a time; touch slop before anything moves; horizontal must beat vertical by 20 %.
+const drag = createDragSession({ axis: 'x', bias: 1.2 })
 let suppressClick = false
-const velocity = createVelocityTracker()
 const hasSwipe = computed(() => Boolean(props.startAction || props.endAction) && !props.disabled)
 
 /** Action revealed by a given physical offset sign (+ = moved right). */
@@ -98,23 +98,14 @@ const width = () => root.value?.offsetWidth || 360
 function onPointerDown(e: PointerEvent) {
   if (!hasSwipe.value || leaving.value || e.button > 0) return
   if (e.pointerType === 'mouse' && !props.swipeWithMouse) return
+  if (!drag.start(e)) return
   rtl = getDirection(root.value) === 'rtl'
-  drag = { x: e.clientX, y: e.clientY, id: e.pointerId, axis: null }
-  velocity.reset()
-  velocity.add(e.clientX, e.timeStamp)
 }
 function onPointerMove(e: PointerEvent) {
-  if (!drag || e.pointerId !== drag.id) return
-  const dx = e.clientX - drag.x
-  const dy = e.clientY - drag.y
-  velocity.add(e.clientX, e.timeStamp)
-  if (!drag.axis) {
-    if (Math.hypot(dx, dy) < DRAG_START_THRESHOLD) return
-    drag.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y'
-    if (drag.axis === 'y') return
-    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
-  if (drag.axis !== 'x') return
+  const m = drag.move(e)
+  if (m?.phase !== 'dragging') return
+  if (m.started) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  const dx = m.delta
   dragging.value = true
   // No action on this side → resist instead of revealing an empty background.
   offset.value = actionFor(dx) ? dx : rubberBand(dx)
@@ -126,25 +117,20 @@ function onPointerMove(e: PointerEvent) {
 }
 /** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
  * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
-function onPointerCancel() {
-  if (!drag) return
-  const wasX = drag.axis === 'x'
-  drag = null
-  if (!wasX) return
+function onPointerCancel(e: PointerEvent) {
+  if (!drag.cancel(e)) return
   dragging.value = false
   armed.value = false
   offset.value = 0
 }
-function onPointerUp() {
-  if (!drag) return
-  const wasX = drag.axis === 'x'
-  drag = null
-  if (!wasX) return
+function onPointerUp(e: PointerEvent) {
+  const release = drag.end(e)
+  if (!release) return
   suppressClick = true
   setTimeout(() => (suppressClick = false), 0)
   dragging.value = false
   const action = actionFor(offset.value)
-  const commit = action && shouldDismiss(offset.value, width(), velocity.velocity(), { distanceRatio: props.swipeThreshold })
+  const commit = action && shouldDismiss(offset.value, width(), release.velocity, { distanceRatio: props.swipeThreshold })
   armed.value = false
   if (!action || !commit) {
     offset.value = 0
@@ -222,7 +208,7 @@ const quickActions = computed(() => [props.startAction, props.endAction].filter(
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
-      @lostpointercapture="onPointerCancel"
+      @lostpointercapture.self="onPointerCancel"
     >
       <span v-if="$slots.leading" class="wk-list-item__leading"><slot name="leading" /></span>
       <span class="wk-list-item__text">

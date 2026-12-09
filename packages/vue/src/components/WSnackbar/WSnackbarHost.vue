@@ -13,7 +13,7 @@
  *  - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable
  *    by Tab, and the message stays while focused.
  */
-import { createVelocityTracker, DRAG_START_THRESHOLD, shouldDismiss, type Toast, type ToastQueue } from '@wavekit/core'
+import { createDragSession, shouldDismiss, type Toast, type ToastQueue } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
 import { getGlobalSnackbarQueue, SNACKBAR_KEY } from '../../composables/useSnackbar.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
@@ -71,45 +71,40 @@ const dragX = ref(0)
 const exitDir = ref(0)
 const dragging = ref(false)
 const el = ref<HTMLElement | null>(null)
-const tracker = createVelocityTracker()
-let start: { x: number; y: number; id: number } | null = null
+const drag = createDragSession({ axis: 'x' })
 
 function onPointerDown(e: PointerEvent) {
-  if (e.button > 0 || (e.target as HTMLElement).closest('button')) return
-  start = { x: e.clientX, y: e.clientY, id: e.pointerId }
-  tracker.reset()
-  tracker.add(e.clientX, e.timeStamp)
-  queue.pause()
+  if (e.button > 0 || (e.target as HTMLElement).closest('button, a')) return
+  if (drag.start(e)) queue.pause()
 }
 function onPointerMove(e: PointerEvent) {
-  if (!start || e.pointerId !== start.id) return
-  const dx = e.clientX - start.x
-  tracker.add(e.clientX, e.timeStamp)
-  if (!dragging.value) {
-    if (Math.abs(e.clientY - start.y) > Math.abs(dx) && Math.abs(e.clientY - start.y) > DRAG_START_THRESHOLD) return end()
-    if (Math.abs(dx) < DRAG_START_THRESHOLD) return
-    dragging.value = true
-    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
-  dragX.value = dx
+  const m = drag.move(e)
+  if (!m) return
+  if (m.phase === 'rejected') return cancel(e) // vertical: not a dismiss gesture
+  if (m.phase !== 'dragging') return
+  if (m.started) (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  dragging.value = true
+  dragX.value = m.delta
 }
 /** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
  * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
-function cancel() {
-  if (!start) return
-  start = null
+function cancel(e: PointerEvent) {
+  if (!drag.active) return
+  drag.cancel(e)
+  if (drag.active) return // another pointer's event
   queue.resume()
   dragging.value = false
   dragX.value = 0
 }
-function end() {
-  if (!start) return
-  start = null
+function end(e: PointerEvent) {
+  if (!drag.active) return
+  const release = drag.end(e)
+  if (drag.active) return // another pointer's event
   queue.resume()
-  if (!dragging.value) return
   dragging.value = false
+  if (!release) return
   const width = el.value?.offsetWidth || 320
-  if (current.value && shouldDismiss(dragX.value, width, tracker.velocity(), { distanceRatio: 0.35 })) {
+  if (current.value && shouldDismiss(release.delta, width, release.velocity, { distanceRatio: 0.35 })) {
     exitDir.value = Math.sign(dragX.value)
     queue.dismiss(current.value.id, 'swipe')
   } else {
@@ -167,7 +162,7 @@ const regions = [
             @pointermove="onPointerMove"
             @pointerup="end"
             @pointercancel="cancel"
-            @lostpointercapture="cancel"
+            @lostpointercapture.self="cancel"
           >
             <slot :toast="current" :dismiss="() => queue.dismiss(current!.id, 'close')">
               <span class="wk-snackbar__message">{{ current.message }}</span>
