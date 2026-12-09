@@ -51,6 +51,13 @@
   .wk-tabs__tab[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
   .wk-tabs__label { display: inline-flex; align-items: center; gap: 6px; transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-tabs__tab:not([aria-disabled='true']):active .wk-tabs__label { transform: scale(0.95); }
+  /* Icons: stacked above the label (primary, 64 px tabs) or inline before it. */
+  .wk-tabs__icon { display: inline-flex; flex: none; inline-size: 24px; block-size: 24px; font-size: 24px; }
+  .wk-tabs__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-tabs--icons-stacked .wk-tabs__tab { min-block-size: 64px; }
+  .wk-tabs__text { display: inline-flex; align-items: center; gap: 6px; }
+  .wk-tabs--icons-stacked .wk-tabs__label { flex-direction: column; gap: 2px; }
+  .wk-tabs--icons-inline .wk-tabs__label { gap: 8px; }
   .wk-tabs__badge {
     min-inline-size: 16px;
     padding: 0 4px;

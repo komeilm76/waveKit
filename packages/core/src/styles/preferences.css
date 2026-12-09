@@ -27,10 +27,15 @@
         .wk-fab,
         .wk-glass,
         .wk-nav-drawer__panel,
+        .wk-toolbar--floating > .wk-toolbar__bar,
         .wk-skeleton,
         .wk-expansion-panels--connected,
         .wk-expansion-panels--separated > .wk-expansion-panel,
-        .wk-expansion-panel:not(.wk-expansion-panels > *)
+        .wk-expansion-panel:not(.wk-expansion-panels > *),
+        .wk-side-sheet--modal .wk-side-sheet__panel,
+        .wk-list--segmented > .wk-list-item,
+        .wk-loading-indicator--contained,
+        .wk-carousel__item
       ) {
       border: 1px solid CanvasText;
     }

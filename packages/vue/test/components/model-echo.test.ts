@@ -58,6 +58,12 @@ const cases: Array<[string, Component, Record<string, unknown>, string, unknown,
   ['WPopover', W.WPopover, { label: 'P' }, 'open', false, true],
   ['WNavigationDrawer (open)', W.WNavigationDrawer, { items: nav, modal: true }, 'open', false, true],
   ['WFabMenu', W.WFabMenu, { items: nav }, 'open', false, true],
+  ['WButton (toggle)', W.WButton, { icon: true, 'aria-label': 'Fav' }, 'selected', false, true],
+  ['WSideSheet', W.WSideSheet, { title: 'S' }, 'open', false, true],
+  ['WSideSheet (standard)', W.WSideSheet, { title: 'S', modal: false }, 'open', false, true],
+  ['WScrollField', W.WScrollField, { label: 'S' }, 'modelValue', 3, 8],
+  ['WScrollField (loop)', W.WScrollField, { label: 'S', loop: true, max: 59 }, 'modelValue', 58, 2],
+  ['WDateRangePicker', W.WDateRangePicker, { label: 'R' }, 'modelValue', ['2026-03-10', '2026-03-12'], ['2026-04-01', '2026-04-05']],
 ]
 
 /**

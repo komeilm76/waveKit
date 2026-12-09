@@ -35,3 +35,22 @@ export const Placements: Story = {
     </div>`,
   }),
 }
+
+export const Rich: Story = {
+  render: () => ({
+    components: { WTooltip, WButton },
+    setup: () => ({}),
+    template: `<div style="display:flex;gap:48px;padding:140px 16px 16px;flex-wrap:wrap">
+      <WTooltip variant="rich" title="Grid view" text="Shows photos as a dense grid. Pinch to change the column count." placement="top">
+        <WButton variant="tonal">Rich (no actions)</WButton>
+      </WTooltip>
+      <WTooltip variant="rich" title="Auto-backup is off" text="New photos stay on this device only. Turn on backup to keep them safe in your account." placement="top">
+        <WButton variant="outlined">Rich with actions</WButton>
+        <template #actions="{ close }">
+          <WButton variant="text" @click="close()">Turn on</WButton>
+          <WButton variant="text" @click="close()">Not now</WButton>
+        </template>
+      </WTooltip>
+    </div>`,
+  }),
+}

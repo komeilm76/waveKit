@@ -59,3 +59,21 @@ export const Scrollable: Story = {
     template: `<div style="max-inline-size: 420px"><WTabs v-bind="args" v-model="tab"><template #default="{ item }">Selected: {{ item.label }}</template></WTabs></div>`,
   }),
 }
+
+const tabIcon = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${d}"/></svg>`
+const iconTabs = [
+  { value: 'flights', label: 'Flights', icon: tabIcon('M10.18 9 3 13.5V15l7.18-2.25V17L8.5 18.5V20l3.5-1 3.5 1v-1.5L13.82 17v-4.25L21 15v-1.5L13.82 9V4.5a1.5 1.5 0 0 0-3 0Z') },
+  { value: 'trips', label: 'Trips', icon: tabIcon('M14 6V4h-4v2Zm-10 2v11h16V8Zm16-2q.83 0 1.41.59T22 8v11q0 .83-.59 1.41T20 21H4q-.83 0-1.41-.59T2 19V8q0-.83.59-1.41T4 6h4V4q0-.83.59-1.41T10 2h4q.83 0 1.41.59T16 4v2Z'), badge: 3 },
+  { value: 'saved', label: 'Saved', icon: tabIcon('m12 21-1.45-1.3q-2.53-2.27-4.17-3.93T3.75 12.8Q2.75 11.5 2.38 10.4T2 8.15Q2 5.8 3.58 4.22T7.5 2.65q1.3 0 2.47.55T12 4.75q.85-1 2.03-1.55t2.47-.55q2.35 0 3.93 1.57T22 8.15q0 1.15-.37 2.25t-1.38 2.4q-1 1.3-2.63 2.97T13.45 19.7Z') },
+]
+
+export const WithIcons: Story = {
+  render: () => ({
+    components: { WTabs },
+    setup: () => ({ items: iconTabs, a: ref('flights'), b: ref('trips') }),
+    template: `<div style="display:grid;gap:24px;inline-size:min(520px, var(--sb-avail))">
+      <WTabs v-model="a" :items="items" align="stretch" label="Travel (primary, stacked icons)" />
+      <WTabs v-model="b" :items="items" variant="secondary" align="stretch" label="Travel (secondary, inline icons)" />
+    </div>`,
+  }),
+}

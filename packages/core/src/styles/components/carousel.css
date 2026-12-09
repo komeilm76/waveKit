@@ -1,0 +1,159 @@
+/* WCarousel — framework-neutral styles (BEM `.wk-carousel`); used by every adapter.
+ * Item masks are driven per frame by `--_x` (offset), `--_s` (size) and `--_p` (0 small … 1 large). */
+@layer wavekit.components {
+  .wk-carousel {
+    --_dir: 1;
+    position: relative;
+    display: grid;
+    gap: 12px;
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+  }
+  .wk-carousel--rtl { --_dir: -1; }
+
+  .wk-carousel__track {
+    display: flex;
+    gap: var(--_gap, 8px);
+    block-size: var(--_h, 220px);
+    min-inline-size: 0;
+    padding-inline: var(--_pad, 0px);
+    scroll-padding-inline: var(--_pad, 0px);
+    overflow-x: auto;
+    overflow-y: clip;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    border-radius: var(--wk-radius-xl);
+    outline: none;
+  }
+  .wk-carousel__track::-webkit-scrollbar { display: none; }
+  .wk-carousel__track:focus-visible { outline: 2px solid var(--wk-color-secondary); outline-offset: 2px; }
+  .wk-carousel--snap .wk-carousel__track { scroll-snap-type: x mandatory; }
+  .wk-carousel--dragging .wk-carousel__track { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+
+  .wk-carousel__item {
+    position: relative;
+    flex: none;
+    inline-size: var(--_L, 240px);
+    block-size: 100%;
+    scroll-snap-align: start;
+    scroll-snap-stop: normal;
+  }
+  .wk-carousel__mask {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--_s, var(--_L, 240px));
+    overflow: clip;
+    border-radius: var(--wk-radius-xl);
+    background-color: var(--wk-color-surface-container-highest);
+    transform: translateX(calc(var(--_x, 0px) * var(--_dir)));
+    will-change: transform, inline-size;
+  }
+  /* Content keeps the large size, centred in the mask (subtle parallax as the mask shrinks). */
+  .wk-carousel__content {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc((var(--_s, var(--_L, 240px)) - var(--_L, 240px)) / 2);
+    inline-size: var(--_L, 240px);
+  }
+  .wk-carousel__img {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    -webkit-user-drag: none;
+    user-select: none;
+  }
+  .wk-carousel__text {
+    position: absolute;
+    /* Pinned to the visible mask (the content is wider and centred), so text never starts clipped. */
+    inset-inline: calc((var(--_L, 240px) - var(--_s, var(--_L, 240px))) / 2);
+    inset-block-end: 0;
+    display: grid;
+    gap: 2px;
+    padding: 32px 16px 16px;
+    color: #fff;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.6), transparent);
+    /* Fades out as the item shrinks below ~70 % of the way to large. */
+    opacity: clamp(0, calc(var(--_p, 1) * 3.4 - 2.4), 1);
+    pointer-events: none;
+  }
+  .wk-carousel__label {
+    font-size: var(--wk-type-title-md-size);
+    font-weight: 500;
+    line-height: var(--wk-type-title-md-line-height);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wk-carousel__supporting {
+    font-size: var(--wk-type-body-sm-size);
+    line-height: var(--wk-type-body-sm-line-height);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Stretched action: the whole mask is the hit target. */
+  .wk-carousel__action {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-drag: none;
+  }
+  .wk-carousel__action::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--wk-color-on-surface);
+    opacity: 0;
+    transition: opacity var(--wk-duration-short2) linear;
+  }
+  @media (hover: hover) {
+    .wk-carousel__action:hover::after { opacity: 0.08; }
+  }
+  .wk-carousel__action:not(:disabled):active::after { opacity: 0.1; }
+  .wk-carousel__action:focus-visible { outline: 3px solid var(--wk-color-secondary); outline-offset: -3px; }
+  .wk-carousel__action:disabled, .wk-carousel__action[aria-disabled='true'] { cursor: default; }
+  .wk-carousel__action:disabled::after, .wk-carousel__action[aria-disabled='true']::after { opacity: 0; }
+
+  .wk-carousel__controls { display: flex; justify-content: flex-end; gap: 8px; }
+  .wk-carousel--rtl .wk-carousel__chevron { transform: scaleX(-1); }
+
+  /* Uncontained: equal items cut off by the edge, no masking, free scrolling. */
+  .wk-carousel--uncontained .wk-carousel__track { border-radius: 0; }
+
+  /* Full-screen: one edge-to-edge item at a time, vertical paging; fills its container. */
+  .wk-carousel--full-screen { block-size: 100%; grid-template-rows: minmax(0, 1fr); }
+  .wk-carousel--full-screen .wk-carousel__track {
+    flex-direction: column;
+    gap: 0;
+    block-size: var(--_h, 100%);
+    min-block-size: 320px;
+    padding: 0;
+    overflow: clip auto;
+    overscroll-behavior-block: contain;
+    border-radius: 0;
+  }
+  .wk-carousel--full-screen.wk-carousel--snap .wk-carousel__track { scroll-snap-type: y mandatory; }
+  .wk-carousel--full-screen .wk-carousel__item { inline-size: 100%; block-size: 100%; scroll-snap-stop: always; }
+  .wk-carousel--full-screen .wk-carousel__mask { inline-size: 100%; transform: none; border-radius: 0; }
+  .wk-carousel--full-screen .wk-carousel__content { inset-inline-start: 0; inline-size: 100%; }
+  .wk-carousel--full-screen .wk-carousel__text { inset-inline: 0; opacity: 1; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wk-carousel__track { scroll-behavior: auto; }
+    .wk-carousel__action::after { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .wk-carousel__mask { border: 1px solid CanvasText; }
+    .wk-carousel__text { color: CanvasText; background: Canvas; forced-color-adjust: none; }
+  }
+}

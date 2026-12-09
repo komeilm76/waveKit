@@ -44,3 +44,6 @@ export const Playground: Story = {
 export const CenterAligned: Story = { ...Playground, args: { variant: 'center', title: 'Photos' } }
 export const LargeCollapsing: Story = { ...Playground, args: { variant: 'large', scroll: 'collapse', title: 'Good morning' } }
 export const MediumHideOnScroll: Story = { ...Playground, args: { variant: 'medium', scroll: 'hide', title: 'Library' } }
+export const WithSubtitle: Story = { ...Playground, args: { variant: 'small', title: 'Inbox', subtitle: '12 unread' } }
+export const FlexibleMedium: Story = { ...Playground, args: { variant: 'medium', scroll: 'collapse', title: 'Weekend trip to Saxon Switzerland and the Elbe Sandstone Mountains', subtitle: '3 travellers · 14–16 March', titleLines: 2 } }
+export const FlexibleLarge: Story = { ...Playground, args: { variant: 'large', scroll: 'collapse', title: 'Good morning', subtitle: 'Saturday, 6 December' } }

@@ -10,6 +10,10 @@
  * - The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a
  *   value bubble pops up above the finger, where it is not hidden by the thumb.
  * - Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.
+ * - M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill
+ *   grows from the middle of the range, for values around a neutral point like balance or
+ *   exposure) and `orientation="vertical"` (value grows upward; a vertical touch drag adjusts it and a
+ *   horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).
  * - Haptic tick on step changes for touch (where supported).
  * - `change` fires on commit (release / key press) and only when the value actually changed,
  *   like a native range input; `update:modelValue` tracks every step while dragging.
@@ -34,8 +38,12 @@ const props = withDefaults(
     ticks?: boolean
     format?: (value: number) => string
     name?: string
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+    /** Fill from the middle of the range instead of from `min`. */
+    centered?: boolean
+    orientation?: 'horizontal' | 'vertical'
   }>(),
-  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined },
+  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal' },
 )
 const model = defineModel<number>({ default: 0 })
 const emit = defineEmits<{ change: [value: number] }>()
@@ -60,8 +68,19 @@ const tickCount = computed(() => {
   return props.ticks && n <= 20 ? n : 0
 })
 
+const vertical = computed(() => props.orientation === 'vertical')
+/** Centred fill: from the middle of the range to the value (either side). */
+const fillStyle = computed(() => {
+  if (!props.centered) return {}
+  const p = percent.value
+  return { '--_f0': `${Math.min(50, p)}%`, '--_fs': `${Math.abs(p - 50)}%` }
+})
+
 const bounds = () => ({ min: props.min, max: props.max, step: props.step })
-const isRtl = () => (track.value ? getComputedStyle(track.value).direction === 'rtl' : false)
+// The vertical axis is never mirrored in RTL.
+const isRtl = () => (!vertical.value && track.value ? getComputedStyle(track.value).direction === 'rtl' : false)
+/** The pointer coordinate along the slider axis. */
+const along = (e: { clientX: number; clientY: number }) => (vertical.value ? e.clientY : e.clientX)
 
 /** Writes the snapped value and returns it, or null when nothing changed. */
 function set(v: number): number | null {
@@ -84,13 +103,16 @@ const thumbEl = () => track.value?.querySelector<HTMLElement>('[role="slider"]')
 /** Presses on the thumb's own hit area (44 px wide) keep their offset; track presses jump. */
 function grabAt(x: number, onThumb: boolean) {
   const r = thumbEl()?.getBoundingClientRect()
-  grab = onThumb && r ? grabOffset(x, r.left + r.width / 2, Infinity) : 0
+  grab = onThumb && r ? grabOffset(x, vertical.value ? r.top + r.height / 2 : r.left + r.width / 2, Infinity) : 0
 }
 const isOnThumb = (e: PointerEvent) => Boolean(thumbEl()?.contains(e.target as Node))
 function fromPointer(e: PointerEvent) {
   const el = track.value
   if (!el) return
-  set(props.min + trackRatio(e.clientX - grab, el.getBoundingClientRect(), isRtl()) * range.value)
+  const r = el.getBoundingClientRect()
+  // Vertical: the bottom is `min` (ratio measured upward).
+  const ratio = vertical.value ? (r.height > 0 ? clamp((r.bottom - (e.clientY - grab)) / r.height, 0, 1) : 0) : trackRatio(e.clientX - grab, r, isRtl())
+  set(props.min + ratio * range.value)
 }
 /** Start dragging; `downX` is where the press began (for the grab offset). */
 function begin(e: PointerEvent, downX: number, onThumb: boolean) {
@@ -110,7 +132,7 @@ function onDown(e: PointerEvent) {
     pending = { x: e.clientX, y: e.clientY, id: e.pointerId, onThumb: isOnThumb(e) }
     return
   }
-  begin(e, e.clientX, isOnThumb(e))
+  begin(e, along(e), isOnThumb(e))
   fromPointer(e)
 }
 function onMove(e: PointerEvent) {
@@ -120,8 +142,9 @@ function onMove(e: PointerEvent) {
     if (Math.hypot(dx, dy) < dragSlop('touch')) return
     const down = pending
     pending = null
-    if (Math.abs(dx) <= Math.abs(dy)) return // a page scroll; the browser takes it
-    begin(e, down.x, down.onThumb)
+    // Movement across the slider axis is a page scroll; the browser takes it.
+    if (vertical.value ? Math.abs(dy) <= Math.abs(dx) : Math.abs(dx) <= Math.abs(dy)) return
+    begin(e, vertical.value ? down.y : down.x, down.onThumb)
     fromPointer(e)
     return
   }
@@ -133,7 +156,7 @@ function onUp(e: PointerEvent) {
     const down = pending
     pending = null
     dragStart = dragLatest = value.value
-    grabAt(down.x, down.onThumb)
+    grabAt(vertical.value ? down.y : down.x, down.onThumb)
     thumbEl()?.focus({ preventScroll: true })
     fromPointer(e)
     const start = dragStart
@@ -174,14 +197,25 @@ function onKeydown(e: KeyboardEvent) {
 
 <template>
   <div
-    :class="['wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused }, $attrs.class]"
+    :class="[
+      'wk-slider',
+      {
+        [`wk-slider--${size}`]: size !== 'xs',
+        'wk-slider--disabled': disabled,
+        'wk-slider--active': dragging,
+        'wk-slider--focused': focused,
+        'wk-slider--centered': centered,
+        'wk-slider--vertical': vertical,
+      },
+      $attrs.class,
+    ]"
     :style="($attrs.style as any)"
   >
     <span v-if="label" :id="`wk-slider-label-${uid}`" class="wk-slider__label">{{ label }}</span>
     <div
       ref="track"
       class="wk-slider__hit"
-      :style="{ '--_p': `${percent}%` }"
+      :style="{ '--_p': `${percent}%`, ...fillStyle }"
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
@@ -190,7 +224,12 @@ function onKeydown(e: KeyboardEvent) {
     >
       <span class="wk-slider__track" aria-hidden="true">
         <span class="wk-slider__fill" />
-        <span v-for="i in Math.max(0, tickCount - 1)" :key="i" class="wk-slider__tick" :style="{ insetInlineStart: `${(i / tickCount) * 100}%` }" />
+        <span
+          v-for="i in Math.max(0, tickCount - 1)"
+          :key="i"
+          class="wk-slider__tick"
+          :style="vertical ? { insetBlockEnd: `${(i / tickCount) * 100}%` } : { insetInlineStart: `${(i / tickCount) * 100}%` }"
+        />
       </span>
       <span
         class="wk-slider__thumb"
@@ -202,7 +241,7 @@ function onKeydown(e: KeyboardEvent) {
         :aria-valuetext="format ? display : undefined"
         :aria-labelledby="label ? `wk-slider-label-${uid}` : undefined"
         :aria-disabled="disabled ? 'true' : undefined"
-        :aria-orientation="'horizontal'"
+        :aria-orientation="orientation"
         @keydown="onKeydown"
         @focus="focused = true"
         @blur="focused = false"

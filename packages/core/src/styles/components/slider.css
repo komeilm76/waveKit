@@ -1,12 +1,17 @@
 /* WSlider — framework-neutral styles (BEM `.wk-slider`); used by every adapter. */
 @layer wavekit.components {
-  .wk-slider { display: flex; flex-direction: column; gap: 4px; font-family: var(--wk-font-sans); color: var(--wk-color-on-surface); min-inline-size: 120px; }
+  .wk-slider { --_track: 16px; --_thumb: 44px; --_track-r: var(--wk-radius-full); display: flex; flex-direction: column; gap: 4px; font-family: var(--wk-font-sans); color: var(--wk-color-on-surface); min-inline-size: 120px; }
+  /* M3 Expressive sizes: track height, handle height, track corner. */
+  .wk-slider--sm { --_track: 24px; --_thumb: 44px; }
+  .wk-slider--md { --_track: 40px; --_thumb: 52px; --_track-r: 12px; }
+  .wk-slider--lg { --_track: 56px; --_thumb: 68px; --_track-r: 16px; }
+  .wk-slider--xl { --_track: 96px; --_thumb: 108px; --_track-r: 28px; }
   .wk-slider__label { font-size: var(--wk-type-label-lg-size); font-weight: var(--wk-type-label-lg-weight); color: var(--wk-color-on-surface-variant); }
   .wk-slider__hit {
     position: relative;
     display: flex;
     align-items: center;
-    block-size: var(--wk-target-min);
+    block-size: max(var(--wk-target-min), calc(var(--_thumb) + 4px));
     cursor: pointer;
     touch-action: pan-y pinch-zoom;
     -webkit-tap-highlight-color: transparent;
@@ -15,8 +20,8 @@
   .wk-slider__track {
     position: relative;
     inline-size: 100%;
-    block-size: 16px;
-    border-radius: var(--wk-radius-full);
+    block-size: var(--_track);
+    border-radius: var(--_track-r);
     background-color: var(--wk-color-secondary-container);
     overflow: hidden;
   }
@@ -43,7 +48,7 @@
     position: absolute;
     inset-inline-start: var(--_p);
     inline-size: 4px;
-    block-size: 44px;
+    block-size: var(--_thumb);
     margin-inline-start: -2px;
     border-radius: var(--wk-radius-full);
     background-color: var(--wk-color-primary);
@@ -56,7 +61,7 @@
   }
   .wk-slider__thumb::before { content: ''; position: absolute; inset: -4px -20px; }
   .wk-slider--active .wk-slider__thumb,
-  .wk-slider__thumb--active { inline-size: 2px; margin-inline-start: -1px; block-size: 48px; }
+  .wk-slider__thumb--active { inline-size: 2px; margin-inline-start: -1px; block-size: calc(var(--_thumb) + 4px); }
   .wk-slider__thumb:focus-visible { box-shadow: 0 0 0 6px var(--wk-color-surface), 0 0 0 calc(6px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
   .wk-slider__bubble {
     position: absolute;
@@ -92,6 +97,55 @@
   .wk-slider--range .wk-slider__fill { inset-inline-start: var(--_p0); inline-size: calc(var(--_p1) - var(--_p0)); border-radius: 0; }
   .wk-slider--range .wk-slider__thumb { z-index: 1; }
   .wk-slider--range .wk-slider__thumb--raised { z-index: 2; }
+  /* Centred: the fill runs from the middle of the range to the value. A small mark shows the middle. */
+  .wk-slider--centered .wk-slider__fill { inset-inline-start: var(--_f0, 50%); inline-size: var(--_fs, 0%); border-radius: 0; }
+  .wk-slider--centered .wk-slider__track::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 4px;
+    block-size: 4px;
+    margin: -2px 0 0 -2px;
+    border-radius: 50%;
+    background-color: var(--wk-color-on-secondary-container);
+  }
+
+  /* Vertical: value grows upward; length from --wk-slider-length (default 200px). */
+  .wk-slider--vertical { min-inline-size: 0; align-items: center; }
+  .wk-slider--vertical .wk-slider__hit {
+    flex-direction: column;
+    justify-content: center;
+    inline-size: max(var(--wk-target-min), calc(var(--_thumb) + 4px));
+    block-size: var(--wk-slider-length);
+    touch-action: pan-x pinch-zoom;
+  }
+  .wk-slider--vertical .wk-slider__track { inline-size: var(--_track); block-size: 100%; }
+  .wk-slider--vertical .wk-slider__fill { inset-inline: 0; inset-block-start: auto; inset-block-end: 0; inline-size: auto; block-size: var(--_p); }
+  .wk-slider--vertical.wk-slider--centered .wk-slider__fill { inset-inline-start: 0; inline-size: auto; inset-block-end: var(--_f0, 50%); block-size: var(--_fs, 0%); }
+  .wk-slider--vertical .wk-slider__tick { inset-block-start: auto; inset-inline-start: 50%; margin-block: 0 -2px; }
+  .wk-slider--vertical .wk-slider__thumb {
+    inset-inline-start: auto;
+    inset-block-end: var(--_p);
+    inline-size: var(--_thumb);
+    block-size: 4px;
+    margin: 0 0 -2px;
+  }
+  .wk-slider--vertical .wk-slider__thumb::before { inset: -20px -4px; }
+  .wk-slider--vertical.wk-slider--active .wk-slider__thumb { inline-size: calc(var(--_thumb) + 4px); block-size: 2px; margin: 0 0 -1px; }
+  .wk-slider--vertical .wk-slider__bubble,
+  [dir='rtl'] .wk-slider--vertical .wk-slider__bubble {
+    inset-block-end: 50%;
+    inset-inline-start: auto;
+    inset-inline-end: calc(100% + 8px);
+    transform: translateY(50%) scale(0.6);
+    transform-origin: center;
+  }
+  .wk-slider--vertical.wk-slider--active .wk-slider__bubble,
+  .wk-slider--vertical .wk-slider__thumb:focus-visible .wk-slider__bubble,
+  [dir='rtl'] .wk-slider--vertical.wk-slider--active .wk-slider__bubble,
+  [dir='rtl'] .wk-slider--vertical .wk-slider__thumb:focus-visible .wk-slider__bubble { transform: translateY(50%) scale(1); }
+
   .wk-slider--disabled { opacity: 0.38; }
   .wk-slider--disabled .wk-slider__hit { cursor: not-allowed; }
 }

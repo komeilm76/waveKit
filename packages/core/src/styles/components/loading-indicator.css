@@ -1,0 +1,27 @@
+/* WLoadingIndicator — framework-neutral styles (BEM `.wk-loading-indicator`); used by every adapter. */
+@layer wavekit.components {
+  .wk-loading-indicator {
+    --_c: var(--wk-color-primary);
+    --_container: var(--wk-color-primary-container);
+    --_on-container: var(--wk-color-on-primary-container);
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--_size, 48px);
+    block-size: var(--_size, 48px);
+    border-radius: 50%;
+    color: var(--_c);
+    vertical-align: middle;
+  }
+  .wk-loading-indicator--secondary { --_c: var(--wk-color-secondary); --_container: var(--wk-color-secondary-container); --_on-container: var(--wk-color-on-secondary-container); }
+  .wk-loading-indicator--tertiary { --_c: var(--wk-color-tertiary); --_container: var(--wk-color-tertiary-container); --_on-container: var(--wk-color-on-tertiary-container); }
+  .wk-loading-indicator--contained { background-color: var(--_container); color: var(--_on-container); }
+  .wk-loading-indicator > svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+  .wk-loading-indicator__shape { fill: currentColor; }
+  /* Uncontained, the shape may use the whole box (M3: 38 of 48 is the contained size). */
+  .wk-loading-indicator:not(.wk-loading-indicator--contained) > svg { transform: scale(1.18); }
+
+  /* Reduced motion: no morphing or turning — a gentle opacity pulse keeps it reading as busy. */
+  .wk-loading-indicator--still .wk-loading-indicator__shape { animation: wk-loading-indicator-pulse 1.6s ease-in-out infinite; }
+  @keyframes wk-loading-indicator-pulse { 50% { opacity: 0.45; } }
+}

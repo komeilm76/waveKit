@@ -92,3 +92,35 @@ describe('WTabs', () => {
     expect(w.props('modelValue')).toBe('a')
   })
 })
+
+describe('WTabs — icons', () => {
+  const svg = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0Z"/></svg>'
+  const withIcons = [
+    { value: 'a', label: 'Alpha', icon: svg },
+    { value: 'c', label: 'Gamma', icon: svg, badge: 2 },
+  ]
+
+  it('primary tabs stack icons above the label by default; the icon is hidden from AT and the name stays the label', () => {
+    const w = mountTabs({ items: withIcons })
+    expect(w.classes()).toContain('wk-tabs--icons-stacked')
+    const tab = w.findAll('[role="tab"]')[0]!
+    expect(tab.find('.wk-tabs__icon').attributes('aria-hidden')).toBe('true')
+    expect(tab.find('.wk-tabs__icon svg').exists()).toBe(true)
+    expect(tab.text()).toBe('Alpha')
+    // The badge stays in the text row (so the indicator measures the label, not icon + label side by side).
+    expect(w.findAll('[role="tab"]')[1]!.find('.wk-tabs__text .wk-tabs__badge').text()).toBe('2')
+    w.unmount()
+  })
+
+  it('secondary tabs put icons inline; iconLayout overrides; no icons → no icon class', () => {
+    const a = mountTabs({ items: withIcons, variant: 'secondary' })
+    expect(a.classes()).toContain('wk-tabs--icons-inline')
+    a.unmount()
+    const b = mountTabs({ items: withIcons, iconLayout: 'inline' })
+    expect(b.classes()).toContain('wk-tabs--icons-inline')
+    b.unmount()
+    const c = mountTabs()
+    expect(c.classes().some((x) => x.startsWith('wk-tabs--icons-'))).toBe(false)
+    c.unmount()
+  })
+})

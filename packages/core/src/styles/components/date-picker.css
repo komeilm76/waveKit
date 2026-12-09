@@ -58,4 +58,27 @@
   @media (hover: hover) {
     .wk-date-picker__action:hover { background-color: color-mix(in oklch, var(--wk-color-primary) calc(var(--wk-state-hover) * 100%), transparent); }
   }
+
+  /* Date range: label, two fields side by side (wrapping on narrow containers), supporting text. */
+  .wk-date-range-picker {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px 12px;
+    min-inline-size: 0;
+  }
+  .wk-date-range-picker > .wk-field { flex: 1 1 180px; inline-size: auto; min-inline-size: 0; }
+  .wk-date-range-picker__label {
+    flex-basis: 100%;
+    font: var(--wk-type-title-sm-weight) var(--wk-type-title-sm-size) / 1.25rem var(--wk-font-sans);
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-date-range-picker__supporting {
+    flex-basis: 100%;
+    margin: -4px 16px 0;
+    font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1rem var(--wk-font-sans);
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-date-range-picker__supporting--error { color: var(--wk-color-error); }
+  .wk-date-picker__action:disabled { opacity: 0.38; cursor: not-allowed; }
 }

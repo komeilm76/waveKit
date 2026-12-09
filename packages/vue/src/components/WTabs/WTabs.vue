@@ -25,8 +25,10 @@ const props = withDefaults(
     activation?: 'auto' | 'manual'
     swipeable?: boolean
     label?: string
+    /** Where item icons go: `stacked` above the label (primary default, 64 px tabs) or `inline` before it (secondary default). */
+    iconLayout?: 'stacked' | 'inline'
   }>(),
-  { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined },
+  { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined },
 )
 const model = defineModel<string | number>()
 const emit = defineEmits<{ change: [value: string | number] }>()
@@ -148,7 +150,14 @@ function onPanelUp(e: PointerEvent) {
 </script>
 
 <template>
-  <div :class="['wk-tabs', `wk-tabs--${variant}`, `wk-tabs--align-${align}`]">
+  <div
+    :class="[
+      'wk-tabs',
+      `wk-tabs--${variant}`,
+      `wk-tabs--align-${align}`,
+      { [`wk-tabs--icons-${iconLayout ?? (variant === 'primary' ? 'stacked' : 'inline')}`]: items.some((i) => i.icon) },
+    ]"
+  >
     <div
       ref="list"
       class="wk-tabs__list"
@@ -174,8 +183,16 @@ function onPanelUp(e: PointerEvent) {
       >
         <slot name="tab" :item="item" :selected="i === selectedIndex">
           <span class="wk-tabs__label">
-            {{ item.label }}
-            <span v-if="item.badge !== undefined" class="wk-tabs__badge">{{ item.badge }}</span>
+            <template v-if="item.icon">
+              <span class="wk-tabs__icon" aria-hidden="true" v-html="item.icon" />
+              <!-- With an icon, label + badge stay together on one row when the icon stacks above. -->
+              <span class="wk-tabs__text"
+                >{{ item.label }}<span v-if="item.badge !== undefined" class="wk-tabs__badge">{{ item.badge }}</span></span
+              >
+            </template>
+            <template v-else
+              >{{ item.label }}<span v-if="item.badge !== undefined" class="wk-tabs__badge">{{ item.badge }}</span></template
+            >
           </span>
         </slot>
       </button>

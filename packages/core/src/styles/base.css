@@ -39,6 +39,8 @@
     --wk-focus-ring-width: 3px;
     --wk-focus-ring-offset: 2px;
     --wk-focus-ring-color: var(--wk-color-primary);
+    /* Component hooks: length of a vertical WSlider / WRangeSlider. */
+    --wk-slider-length: 200px;
   }
 
   .wk-visually-hidden {

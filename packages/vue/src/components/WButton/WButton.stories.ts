@@ -116,3 +116,40 @@ export const Disabled: Story = {
   args: { disabled: true },
   render: Variants.render,
 }
+
+export const Toggle: Story = {
+  render: () => ({
+    components: { WButton },
+    setup() {
+      const variants = ['filled', 'tonal', 'outlined', 'elevated', 'text'] as const
+      const on = ref<Record<string, boolean>>({ filled: true, tonal: false, outlined: true, elevated: false, text: true })
+      const iconOn = ref<Record<string, boolean>>({ filled: false, tonal: true, outlined: false, elevated: true, text: false })
+      return { variants, on, iconOn, heart: iconSvg(icons.heart) }
+    },
+    template: `<div style="display:grid;gap:16px">
+      <div class="sb-row"><WButton v-for="v in variants" :key="v" :variant="v" v-model:selected="on[v]">{{ v }}</WButton></div>
+      <div class="sb-row"><WButton v-for="v in variants" :key="v" :variant="v" icon :aria-label="'Favourite (' + v + ')'" v-model:selected="iconOn[v]"><span v-html="heart" /></WButton></div>
+    </div>`,
+  }),
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'M3 Expressive toggle buttons: bind `v-model:selected` and the button gets `aria-pressed`. Each variant has its own unselected and selected colours, and the shape morphs on selection (round → square; square buttons go round).',
+      },
+    },
+  },
+}
+
+export const IconWidths: Story = {
+  render: () => ({
+    components: { WButton },
+    setup: () => ({ widths: ['narrow', 'default', 'wide'] as const, sizes: ['xs', 'sm', 'md', 'lg', 'xl'] as const, edit: iconSvg(icons.edit) }),
+    template: `<div style="display:grid;gap:12px">
+      <div v-for="s in sizes" :key="s" class="sb-row">
+        <WButton v-for="w in widths" :key="w" icon variant="tonal" :size="s" :width="w" :aria-label="'Edit (' + s + ', ' + w + ')'"><span v-html="edit" /></WButton>
+      </div>
+    </div>`,
+  }),
+  parameters: { docs: { description: { story: 'Icon buttons in the three M3 widths (`narrow`, `default`, `wide`) at every size. The 48 px hit area is kept for narrow buttons.' } } },
+}

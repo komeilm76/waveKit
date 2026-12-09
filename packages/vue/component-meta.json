@@ -6,7 +6,7 @@
     {
       "name": "WAppBar",
       "file": "src/components/WAppBar/WAppBar.vue",
-      "description": "WAppBar — M3 top app bar: `small`, `center`, `medium`, `large`.\n\nScroll behaviour (`scroll`):\n - `elevate` (default): flat at the top; tonal surface + shadow once content scrolls under.\n - `hide`: slides away while scrolling down, comes back on the first deliberate scroll up\n   (direction-change aware, so it never flickers) — more room for content on phones.\n - `collapse` (medium / large): the big headline shrinks into the small bar as you scroll,\n   driven by a 0→1 progress variable (no JS animation, just CSS reading `--_p`).\n\nSlots: `leading` (navigation icon), `title`, `actions` (trailing icon buttons), `bottom`\n(tabs / search). Respects the top safe-area inset (notches) when `fixed` / `sticky`.",
+      "description": "WAppBar — M3 top app bar: `small`, `center`, `medium`, `large`.\n\nScroll behaviour (`scroll`):\n - `elevate` (default): flat at the top; tonal surface + shadow once content scrolls under.\n - `hide`: slides away while scrolling down, comes back on the first deliberate scroll up\n   (direction-change aware, so it never flickers) — more room for content on phones.\n - `collapse` (medium / large): the big headline shrinks into the small bar as you scroll,\n   driven by a 0→1 progress variable (no JS animation, just CSS reading `--_p`).\n\nM3 Expressive: `subtitle` on every variant; medium / large are *flexible* — `title-lines=\"2\"` lets a\nlong headline wrap to two lines (the bar grows, and still collapses into the small bar).\n\nSlots: `leading` (navigation icon), `title`, `subtitle`, `actions` (trailing icon buttons), `bottom`\n(tabs / search). Respects the top safe-area inset (notches) when `fixed` / `sticky`.",
       "props": [
         {
           "name": "title",
@@ -49,6 +49,20 @@
           "required": false,
           "default": "\"h1\"",
           "description": ""
+        },
+        {
+          "name": "subtitle",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "titleLines",
+          "type": "1 | 2",
+          "required": false,
+          "default": "1",
+          "description": "Medium / large (flexible): let the headline wrap to two lines."
         }
       ],
       "events": [],
@@ -60,6 +74,11 @@
         },
         {
           "name": "title",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "subtitle",
           "type": "any",
           "description": ""
         },
@@ -248,7 +267,7 @@
     {
       "name": "WButton",
       "file": "src/components/WButton/WButton.vue",
-      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).",
+      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.",
       "props": [
         {
           "name": "variant",
@@ -336,9 +355,28 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "width",
+          "type": "\"default\" | \"narrow\" | \"wide\"",
+          "required": false,
+          "default": "\"default\"",
+          "description": "Icon buttons only: M3 widths (0.8×, 1×, 1.3× the height)."
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Toggle state. `undefined` (the default) = a plain button; a boolean makes it a toggle button."
         }
       ],
       "events": [
+        {
+          "name": "update:selected",
+          "type": "[value: boolean | undefined]",
+          "description": ""
+        },
         {
           "name": "click",
           "type": "[event: MouseEvent]",
@@ -650,6 +688,129 @@
         }
       ],
       "exposed": []
+    },
+    {
+      "name": "WCarousel",
+      "file": "src/components/WCarousel/WCarousel.vue",
+      "description": "WCarousel — M3 carousel: a scrolling collection of visual items (images, cards).\n\nLayouts: `multi-browse` (large → medium → small items, mirrored at the end), `hero` (one large\nitem and a peek; `align=\"center\"` peeks on both sides), `uncontained` (equal items cut off at the\nedge) and `full-screen` (one edge-to-edge item at a time, scrolling vertically).\n\nBuilt on native scrolling: touch, trackpads, wheel+shift, snapping and assistive tech work as usual.\nItems keep uniform slots; only their *mask* resizes as they move through the keylines (computed in\n`@wavekit/core`, applied per frame without re-rendering). Labels fade out as items shrink.\n\nAccessibility: a labelled `region` (`aria-roledescription=\"carousel\"`) whose scroller is focusable;\nevery item is a `group` \"slide\" named by its label or \"n of total\". Arrow keys move one item\n(mirrored in RTL; Up/Down for full-screen), Home/End jump to the ends. Focusing a masked item\nbrings it into the large position. Mice can drag to scroll; `controls` adds previous/next buttons.\n`clickable` items (or items with `href`) get a full-size stretched button/link and emit `select`.",
+      "props": [
+        {
+          "name": "items",
+          "type": "CarouselItem[]",
+          "required": false,
+          "default": "[]",
+          "description": ""
+        },
+        {
+          "name": "layout",
+          "type": "\"multi-browse\" | \"uncontained\" | \"hero\" | \"full-screen\"",
+          "required": false,
+          "default": "\"multi-browse\"",
+          "description": ""
+        },
+        {
+          "name": "align",
+          "type": "\"center\" | \"start\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": "Hero only: focal item at the start (peek after) or centred (peek on both sides)."
+        },
+        {
+          "name": "itemWidth",
+          "type": "number",
+          "required": false,
+          "default": "240",
+          "description": "Preferred large item width (px). Multi-browse lets it flex to fill the viewport exactly."
+        },
+        {
+          "name": "smallWidth",
+          "type": "number",
+          "required": false,
+          "default": "56",
+          "description": "Small item width (px), 40–56."
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "default": "8",
+          "description": ""
+        },
+        {
+          "name": "height",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "Carousel height (number = px). Full-screen defaults to filling its container."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Carousel\"",
+          "description": "Accessible name of the carousel region."
+        },
+        {
+          "name": "snap",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Snap to items. Default: on, except for `uncontained`."
+        },
+        {
+          "name": "clickable",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Items are actionable: each gets a stretched button and emits `select`."
+        },
+        {
+          "name": "controls",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Show previous / next buttons."
+        },
+        {
+          "name": "prevLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Previous\"",
+          "description": ""
+        },
+        {
+          "name": "nextLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Next\"",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "select",
+          "type": "[item: CarouselItem, index: number]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[index: number]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "item",
+          "type": "{ item: CarouselItem; index: number; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "scrollToIndex",
+        "next",
+        "prev",
+        "index"
+      ]
     },
     {
       "name": "WExpansionPanels",
@@ -967,13 +1128,13 @@
       ],
       "events": [
         {
-          "name": "click",
-          "type": "[e: MouseEvent]",
+          "name": "update:selected",
+          "type": "[value: boolean]",
           "description": ""
         },
         {
-          "name": "update:selected",
-          "type": "[value: boolean]",
+          "name": "click",
+          "type": "[e: MouseEvent]",
           "description": ""
         },
         {
@@ -1617,6 +1778,146 @@
         {
           "name": "blur",
           "type": "[e: FocusEvent]",
+          "description": ""
+        }
+      ],
+      "slots": [],
+      "exposed": []
+    },
+    {
+      "name": "WDateRangePicker",
+      "file": "src/components/WDateRangePicker/WDateRangePicker.vue",
+      "description": "WDateRangePicker — M3 date range input: two typeable fields (start, end) plus a range calendar.\n\n - Type either date in the locale's order (ISO always works); parsed on blur or Enter. Invalid,\n   unavailable or reversed dates keep the text and explain the problem on that field.\n - The calendar (Alt+↓ from either field, or the toggle) picks start then end, previewing the\n   range under the pointer / focus. Desktop: a popover that commits once both ends are picked.\n   Phones: a bottom sheet with Cancel / OK (selection staged until confirmed).\n - The two fields form a labelled `group`. Form values: `start-name` / `end-name` (ISO dates).",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Group label (visible above the two fields)."
+        },
+        {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": ""
+        },
+        {
+          "name": "min",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "max",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "isDateDisabled",
+          "type": "(iso: string): boolean",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "firstDayOfWeek",
+          "type": "0 | 1 | 2 | 3 | 4 | 5 | 6",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "startName",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "endName",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "sheet",
+          "type": "\"auto\" | \"always\" | \"never\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "{ start?: string | undefined; end?: string | undefined; open?: string | undefined; invalid?: ((example: string) => string) | undefined; unavailable?: string | undefined; order?: string | undefined; cancel?: string | undefined; ok?: string | undefined; }",
+          "required": false,
+          "default": "{}",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "DateRange",
+          "required": false,
+          "default": "[null, null]",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: DateRange]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: DateRange]",
           "description": ""
         }
       ],
@@ -2421,6 +2722,77 @@
       ]
     },
     {
+      "name": "WToolbar",
+      "file": "src/components/WToolbar/WToolbar.vue",
+      "description": "WToolbar — M3 Expressive toolbar for the actions of the current page.\n\n - `type=\"docked\"`: spans the full width at the bottom of the window (it replaces the\n   deprecated bottom app bar) — for global actions that stay the same across pages.\n - `type=\"floating\"` (default): a capsule that floats above the content — for contextual\n   actions. It can be `vertical` (larger windows) and paired with a FAB (`fab` slot).\n - `color`: `standard` (low emphasis, surface container) or `vibrant` (primary container — draws\n   attention to the controls, e.g. while in an edit mode). Neutral icon/text buttons inside\n   pick up the toolbar's content colour automatically.\n - `position=\"fixed\"` pins it: docked to the bottom edge, floating to the bottom centre (or the\n   inline-end edge when vertical), above the safe area. `hide-on-scroll` slides it away while\n   the user reads and brings it back on scroll up.\n - WAI-ARIA toolbar pattern: one tab stop, arrow keys (RTL-aware), Home/End, disabled items are\n   skipped, text fields keep their caret keys. The paired FAB is its own tab stop.\n\nDon't show a toolbar and a navigation bar at the same time (M3): use the navigation bar on\nprimary pages and a toolbar on pages with actions.",
+      "props": [
+        {
+          "name": "type",
+          "type": "\"floating\" | \"docked\"",
+          "required": false,
+          "default": "\"floating\"",
+          "description": ""
+        },
+        {
+          "name": "color",
+          "type": "\"standard\" | \"vibrant\"",
+          "required": false,
+          "default": "\"standard\"",
+          "description": ""
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "Floating toolbars only (a docked toolbar is always horizontal)."
+        },
+        {
+          "name": "position",
+          "type": "\"fixed\" | \"static\"",
+          "required": false,
+          "default": "\"static\"",
+          "description": ""
+        },
+        {
+          "name": "hideOnScroll",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "scrollTarget",
+          "type": "null | string | Window | HTMLElement",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Accessible name — a toolbar should always have one."
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "fab",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "sync"
+      ]
+    },
+    {
       "name": "WList",
       "file": "src/components/WList/WList.vue",
       "description": "WList — vertical list container (`ul`). Items added / removed animate: removed items\ncollapse their height (so the rest *slide* up instead of jumping) and new items expand in.\nReduced motion: instant.",
@@ -2443,6 +2815,13 @@
           "required": false,
           "default": "true",
           "description": "Animate insertions / removals (keyed children required)."
+        },
+        {
+          "name": "variant",
+          "type": "\"standard\" | \"segmented\"",
+          "required": false,
+          "default": "\"standard\"",
+          "description": "`segmented` (M3 Expressive): every item is its own container, separated by small gaps, with\nlarge outer corners on the group; the active item rounds fully. Dividers are not drawn."
         }
       ],
       "events": [],
@@ -2986,6 +3365,132 @@
         {
           "name": "icon",
           "type": "{ item: NavItem; active: boolean; }",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WSideSheet",
+      "file": "src/components/WSideSheet/WSideSheet.vue",
+      "description": "WSideSheet — M3 side sheet: secondary content (filters, details, settings) anchored to the\ninline-end edge (or `side=\"start\"`).\n\n - **Standard** (`modal=false`): part of the layout, an `<aside>` beside the main content. Opening\n   and closing animates its width, so the content reflows smoothly; closed, it is invisible to\n   everyone (`visibility: hidden`: no focus, no screen reader) and keeps its state.\n - **Modal** (default): over a scrim, with WAI-ARIA modal dialog semantics — focus trap and\n   restore, scroll lock, Esc, scrim click. Swipe toward its edge to close (follows the finger,\n   closes on distance or a flick, rubber-bands when pulled inward). `detached` floats it with a\n   margin and rounded corners all round.\n - `modal=\"auto\"`: modal in compact and medium windows, standard from expanded up (M3 guidance).\n - Header: optional back button (`show-back`, emits `back` — for multi-step sheets), title and a\n   close button. The `actions` slot is a footer under a divider (e.g. Apply / Cancel).",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "modal",
+          "type": "\"auto\" | boolean",
+          "required": false,
+          "default": "true",
+          "description": ""
+        },
+        {
+          "name": "side",
+          "type": "\"start\" | \"end\"",
+          "required": false,
+          "default": "\"end\"",
+          "description": ""
+        },
+        {
+          "name": "detached",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Modal only: float with a 16 px margin and rounded corners on every side."
+        },
+        {
+          "name": "width",
+          "type": "number",
+          "required": false,
+          "default": "360",
+          "description": "Sheet width in px (M3: 256–400; capped to leave 56 px of the window visible when modal)."
+        },
+        {
+          "name": "showBack",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "backLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Back\"",
+          "description": ""
+        },
+        {
+          "name": "hideClose",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Close\"",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Accessible name when there is no `title`."
+        },
+        {
+          "name": "teleport",
+          "type": "string | false",
+          "required": false,
+          "default": "\"body\"",
+          "description": ""
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "close",
+          "type": "[reason: SideSheetCloseReason]",
+          "description": ""
+        },
+        {
+          "name": "back",
+          "type": "[]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ close: (reason?: SideSheetCloseReason | undefined) => void; }",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "{ close: (reason?: SideSheetCloseReason | undefined) => void; }",
           "description": ""
         }
       ],
@@ -4004,6 +4509,125 @@
       ]
     },
     {
+      "name": "WScrollField",
+      "file": "src/components/WScrollField/WScrollField.vue",
+      "description": "WScrollField — M3 Expressive scroll field: pick a number by scrolling a wheel *or* typing it.\n\n - Scroll: drag/flick vertically (follows the finger, projects the fling, settles on a value),\n   the mouse wheel steps one value per notch, tapping a neighbour row selects it.\n - Type: focus and type digits; Enter or blur commits (clamped, or wrapped when `loop`), Escape\n   reverts. Typing never fights the wheel: the wheel hides while you type.\n - Finite (rubber band at the ends) or `loop` (wraps around, e.g. minutes).\n - Sizes follow the digits it holds: `sm` 1–2, `md` 3, `lg` 4 (default: from `max`).\n - Compose several for compound values (hours : minutes, feet + inches) — see the stories.\n\nAccessibility: the input is a native-feeling `spinbutton` (aria-valuenow/min/max/valuetext incl. the\nsuffix), labelled by `label`. ArrowUp/Down step, PageUp/PageDown step by `pageStep`, Home/End jump\nto the ends. The wheel rows are presentational (`aria-hidden`). Reduced motion settles instantly.",
+      "props": [
+        {
+          "name": "min",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": ""
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "99",
+          "description": ""
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": ""
+        },
+        {
+          "name": "pageStep",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Step for PageUp / PageDown (in values). Default: 10 steps."
+        },
+        {
+          "name": "loop",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Wrap around at the ends."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "hideLabel",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "suffix",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Unit shown after the field and read with the value (e.g. \"cm\", \"min\")."
+        },
+        {
+          "name": "pad",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Zero-pad to this many digits (e.g. 2 for minutes: 05)."
+        },
+        {
+          "name": "format",
+          "type": "(value: number): string",
+          "required": false,
+          "default": "undefined",
+          "description": "Custom display/readout text. Typing still uses plain numbers."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "number",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: number | undefined]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: number]",
+          "description": ""
+        }
+      ],
+      "slots": [],
+      "exposed": [
+        "stepBy"
+      ]
+    },
+    {
       "name": "WScrollProgress",
       "file": "src/components/WScrollProgress/WScrollProgress.vue",
       "description": "WScrollProgress — reading-progress bar. Uses a native scroll-driven animation\n(`animation-timeline: scroll()`, runs on the compositor, zero JS) where supported and a\nrAF-coalesced JS fallback elsewhere. Decorative, so hidden from assistive tech.",
@@ -4219,7 +4843,7 @@
     {
       "name": "WSlider",
       "file": "src/components/WSlider/WSlider.vue",
-      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
+      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
       "props": [
         {
           "name": "min",
@@ -4280,6 +4904,27 @@
           "type": "string",
           "required": false,
           "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"xs\"",
+          "description": ""
+        },
+        {
+          "name": "centered",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Fill from the middle of the range instead of from `min`."
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
           "description": ""
         },
         {
@@ -4373,6 +5018,58 @@
           "type": "string",
           "required": false,
           "default": "undefined",
+          "description": ""
+        }
+      ],
+      "events": [],
+      "slots": [],
+      "exposed": []
+    },
+    {
+      "name": "WLoadingIndicator",
+      "file": "src/components/WLoadingIndicator/WLoadingIndicator.vue",
+      "description": "WLoadingIndicator — the M3 Expressive loading indicator: a shape that morphs through seven\nMaterial shapes (soft burst, 9-sided cookie, pentagon, pill, sunny, 4-sided cookie, oval) on a\nspring while it turns. Use it for waits **under about five seconds** and for pull-to-refresh;\nfor longer or measurable work use WProgress.\n\n- `contained`: the shape sits in a primary-container circle (on busy backgrounds, over content,\n  or in pull-to-refresh).\n- `value` (0–`max`) makes it determinate: it morphs from a circle to a soft burst and turns half\n  a revolution as the value grows (pull-to-refresh distance, a short upload).\n- Accessibility: `role=\"progressbar\"` with `label` (default \"Loading\"); determinate values are\n  exposed as `aria-valuenow`. Pass `label=\"\"` when it only decorates something that is already\n  labelled (e.g. inside a busy button), and it is hidden from assistive technology.\n- Motion: renders a static first frame on the server, animates with `requestAnimationFrame` only\n  after mount and only while it is on screen and the tab is visible. Under reduced motion it holds\n  still and pulses its opacity instead, so it still reads as \"working\".",
+      "props": [
+        {
+          "name": "size",
+          "type": "number",
+          "required": false,
+          "default": "48",
+          "description": "Container size in px (M3: 48). The shape fills 38 / 48 of it."
+        },
+        {
+          "name": "contained",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "color",
+          "type": "\"primary\" | \"secondary\" | \"tertiary\"",
+          "required": false,
+          "default": "\"primary\"",
+          "description": ""
+        },
+        {
+          "name": "value",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Determinate progress (0–`max`). Omit for indeterminate."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "100",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading\"",
           "description": ""
         }
       ],
@@ -4699,6 +5396,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "iconLayout",
+          "type": "\"inline\" | \"stacked\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Where item icons go: `stacked` above the label (primary default, 64 px tabs) or `inline` before it (secondary default)."
         },
         {
           "name": "modelValue",
@@ -5233,7 +5937,7 @@
     {
       "name": "WTooltip",
       "file": "src/components/WTooltip/WTooltip.vue",
-      "description": "WTooltip — short, non-interactive hint for a control.\n\nWorks on every input type (most tooltip libraries ignore touch):\n - mouse: show after `delay` on hover, hide on leave (hovering the tooltip keeps it open)\n - keyboard: show immediately on focus-visible, hide on blur\n - touch: long-press (≈500 ms) shows it, auto-hides 1.5 s after release\n - Esc dismisses (WCAG 1.4.13 \"dismissible, hoverable, persistent\")\nPositions itself with `position: fixed`, flips to the opposite side when it would overflow,\nclamps to the viewport, and grows out of the trigger side.",
+      "description": "WTooltip — short, non-interactive hint for a control.\n\nWorks on every input type (most tooltip libraries ignore touch):\n - mouse: show after `delay` on hover, hide on leave (hovering the tooltip keeps it open)\n - keyboard: show immediately on focus-visible, hide on blur\n - touch: long-press (≈500 ms) shows it, auto-hides 1.5 s after release\n - Esc dismisses (WCAG 1.4.13 \"dismissible, hoverable, persistent\")\nPositions itself with `position: fixed`, flips to the opposite side when it would overflow,\nclamps to the viewport, and grows out of the trigger side.\n\n`variant=\"rich\"`: an M3 rich tooltip — optional `title`, supporting text and an `actions` slot.\nWithout actions it is still a `tooltip`. With actions it holds interactive content, so it becomes a\nnon-modal `dialog` (labelled by the title) that persists until dismissed: Tab from the trigger\nmoves into the actions, Tab past the last action continues after the trigger, Shift+Tab returns\nto it, Esc closes and restores focus, and a touch long-press keeps it open until you tap elsewhere.",
       "props": [
         {
           "name": "text",
@@ -5268,6 +5972,20 @@
           "required": false,
           "default": "8",
           "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"plain\" | \"rich\"",
+          "required": false,
+          "default": "\"plain\"",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Rich only: heading above the supporting text."
         }
       ],
       "events": [],
@@ -5280,6 +5998,16 @@
         {
           "name": "content",
           "type": "any",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "{ close: () => void; }",
           "description": ""
         }
       ],
@@ -5392,6 +6120,10 @@
     {
       "name": "useRipple",
       "description": "Attach WaveKit's touch-aware ripple to an element ref. */"
+    },
+    {
+      "name": "useRovingFocus",
+      "description": "The WAI-ARIA toolbar keyboard pattern (also used for other one-tab-stop groups): a single tab\nstop, arrow keys move between items (RTL-aware; flipped only on the horizontal axis), Home/End\njump to the ends, disabled items are skipped, and text fields keep their caret keys. The tab stop\nfollows focus however it arrives (click, programmatic), and a MutationObserver keeps it valid as\nitems appear, disappear or become disabled.\n\nBind `onKeydown` and `onFocusIn` on the container; `sync()` re-computes the tab stop.\n/"
     },
     {
       "name": "useScrollBehavior",

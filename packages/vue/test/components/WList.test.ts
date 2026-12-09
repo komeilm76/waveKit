@@ -233,3 +233,11 @@ describe('WDivider', () => {
     expect(html).toBe('<hr class="wk-divider wk-divider--inset-start">')
   })
 })
+
+describe('WList — segmented variant', () => {
+  it('adds the variant class (standard by default) in both animated and static modes', () => {
+    expect(mount(WList).classes()).toContain('wk-list--standard')
+    expect(mount(WList, { props: { variant: 'segmented' } }).classes()).toContain('wk-list--segmented')
+    expect(mount(WList, { props: { variant: 'segmented', animated: false } }).classes()).toContain('wk-list--segmented')
+  })
+})

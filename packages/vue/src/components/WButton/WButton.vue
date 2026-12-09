@@ -8,6 +8,12 @@
  * - Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.
  * - Loading keeps the button width stable (no layout shift) and announces `aria-busy`.
  * - Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).
+ * - **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button
+ *   becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours
+ *   (filled: surface container → primary; tonal: secondary container → secondary; outlined:
+ *   outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the
+ *   shape morphs on selection (round → square, square → round).
+ * - Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.
  */
 import { computed, ref, useAttrs } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
@@ -34,6 +40,8 @@ const props = withDefaults(
     href?: string
     type?: 'button' | 'submit' | 'reset'
     as?: string
+    /** Icon buttons only: M3 widths (0.8×, 1×, 1.3× the height). */
+    width?: 'narrow' | 'default' | 'wide'
   }>(),
   {
     variant: 'filled',
@@ -45,8 +53,12 @@ const props = withDefaults(
     type: 'button',
     href: undefined,
     as: undefined,
+    width: 'default',
   },
 )
+/** Toggle state. `undefined` (the default) = a plain button; a boolean makes it a toggle button. */
+const selected = defineModel<boolean | undefined>('selected', { default: undefined })
+const isToggle = computed(() => selected.value !== undefined)
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () => unknown }>()
@@ -78,6 +90,7 @@ function onClick(e: MouseEvent) {
     e.stopImmediatePropagation()
     return
   }
+  if (isToggle.value) selected.value = !selected.value
   emit('click', e)
 }
 function press(on: boolean) {
@@ -107,8 +120,16 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
       `wk-button--${color}`,
       `wk-button--${size}`,
       `wk-button--${shape}`,
-      { 'wk-button--icon': icon, 'wk-button--block': block, 'wk-button--loading': loading },
+      {
+        'wk-button--icon': icon,
+        [`wk-button--${width}`]: icon && width !== 'default',
+        'wk-button--block': block,
+        'wk-button--loading': loading,
+        'wk-button--toggle': isToggle,
+        'wk-button--selected': selected === true,
+      },
     ]"
+    :aria-pressed="isToggle ? String(selected) : (attrs['aria-pressed'] as string | undefined)"
     :aria-disabled="inactive ? 'true' : undefined"
     :aria-busy="loading ? 'true' : undefined"
     :data-pressed="pressed ? '' : undefined"

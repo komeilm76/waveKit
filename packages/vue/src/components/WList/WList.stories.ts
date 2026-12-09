@@ -87,3 +87,28 @@ export const Settings: Story = {
     </div>`,
   }),
 }
+
+export const Segmented: Story = {
+  args: { variant: 'segmented', leading: true },
+  render: (args) => ({
+    components: { WList, WListItem, WSwitch },
+    setup: () => ({ args, active: ref('b'), wifi: ref(true), gear: iconSvg(icons.settings), mail: iconSvg(icons.mail), person: iconSvg(icons.person) }),
+    template: `<div style="inline-size:min(420px, var(--sb-avail));display:grid;gap:16px">
+      <WList v-bind="args">
+        <WListItem key="a" headline="Account" supporting="ada@example.com" interactive :active="active === 'a'" @click="active = 'a'">
+          <template #leading><span v-html="person" style="display:inline-flex" /></template>
+        </WListItem>
+        <WListItem key="b" headline="Notifications" supporting="Mentions only" interactive :active="active === 'b'" @click="active = 'b'">
+          <template #leading><span v-html="mail" style="display:inline-flex" /></template>
+        </WListItem>
+        <WListItem key="c" headline="Wi-Fi" :supporting="wifi ? 'Connected' : 'Off'">
+          <template #leading><span v-html="gear" style="display:inline-flex" /></template>
+          <template #trailing><WSwitch v-model="wifi" aria-label="Wi-Fi" /></template>
+        </WListItem>
+      </WList>
+      <WList v-bind="args" :leading="false">
+        <WListItem key="x" headline="A single segmented item" supporting="Rounded on every corner" />
+      </WList>
+    </div>`,
+  }),
+}

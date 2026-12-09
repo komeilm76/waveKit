@@ -20,4 +20,22 @@
     pointer-events: none;
   }
   .wk-list--dividers.wk-list--leading > .wk-list-item + .wk-list-item::before { inset-inline-start: 72px; }
+
+  /* Segmented (M3 Expressive): separate containers with 2px gaps; big outer corners; active rounds fully. */
+  .wk-list--segmented { gap: 2px; padding: 0; background-color: transparent; }
+  .wk-list--segmented > .wk-list-item {
+    border-radius: var(--wk-radius-xs, 4px);
+    background-color: var(--wk-color-surface-container);
+    transition: border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-list--segmented > .wk-list-item:first-child { border-start-start-radius: var(--wk-radius-lg); border-start-end-radius: var(--wk-radius-lg); }
+  .wk-list--segmented > .wk-list-item:last-child { border-end-start-radius: var(--wk-radius-lg); border-end-end-radius: var(--wk-radius-lg); }
+  .wk-list--segmented > .wk-list-item.wk-list-item--active { border-radius: var(--wk-radius-lg); }
+  .wk-list--segmented.wk-list--dividers > .wk-list-item + .wk-list-item::before { content: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-list--segmented > .wk-list-item { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .wk-list--segmented > .wk-list-item { border: 1px solid CanvasText; }
+  }
 }

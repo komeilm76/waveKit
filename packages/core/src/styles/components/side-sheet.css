@@ -1,0 +1,128 @@
+/* WSideSheet — framework-neutral styles (BEM `.wk-side-sheet`); used by every adapter. */
+@layer wavekit.components {
+  .wk-side-sheet { font-family: var(--wk-font-sans); color: var(--wk-color-on-surface-variant); }
+
+  .wk-side-sheet__panel {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    inline-size: var(--_w, 360px);
+    max-inline-size: 100%;
+    block-size: 100%;
+    background-color: var(--wk-color-surface);
+  }
+  .wk-side-sheet__header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 64px;
+    padding-block: 8px;
+    padding-inline: 12px 12px;
+  }
+  .wk-side-sheet__header:not(:has(.wk-side-sheet__back)) { padding-inline-start: 24px; }
+  .wk-side-sheet__title {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-title-lg-size);
+    font-weight: 400;
+    line-height: var(--wk-type-title-lg-line-height);
+    overflow-wrap: anywhere;
+  }
+  .wk-side-sheet__close { margin-inline-start: auto; }
+  .wk-side-sheet__body {
+    flex: 1;
+    min-block-size: 0;
+    padding: 0 24px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+  }
+  .wk-side-sheet__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 16px 24px 24px;
+    border-block-start: 1px solid var(--wk-color-outline-variant);
+  }
+
+  /* Standard: a column of the layout whose width animates open and closed. */
+  .wk-side-sheet--standard {
+    flex: none;
+    inline-size: 0;
+    max-inline-size: 100%;
+    block-size: 100%;
+    overflow: clip;
+    visibility: hidden;
+    transition:
+      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      visibility 0s linear var(--wk-spring-default-spatial-duration);
+  }
+  .wk-side-sheet--standard.wk-side-sheet--open {
+    inline-size: var(--_w, 360px);
+    visibility: visible;
+    transition:
+      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      visibility 0s;
+  }
+  .wk-side-sheet--standard.wk-side-sheet--end .wk-side-sheet__panel { border-inline-start: 1px solid var(--wk-color-outline-variant); }
+  .wk-side-sheet--standard.wk-side-sheet--start .wk-side-sheet__panel { border-inline-end: 1px solid var(--wk-color-outline-variant); }
+  /* The panel keeps its width while the column grows, so text never re-wraps mid-animation. */
+  .wk-side-sheet--standard .wk-side-sheet__panel { inline-size: var(--_w, 360px); }
+
+  /* Modal: over a scrim, from the edge. */
+  .wk-side-sheet--modal { position: fixed; inset: 0; z-index: var(--wk-z-modal); }
+  .wk-side-sheet__scrim {
+    position: absolute;
+    inset: 0;
+    background-color: var(--wk-color-scrim);
+    opacity: 0.32;
+    transition: opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-side-sheet--modal .wk-side-sheet__panel {
+    position: absolute;
+    inset-block: 0;
+    inline-size: min(var(--_w, 360px), calc(100vw - 56px));
+    background-color: var(--wk-color-surface-container-low);
+    box-shadow: var(--wk-elevation-1);
+    padding-block: env(safe-area-inset-top, 0px) env(safe-area-inset-bottom, 0px);
+    touch-action: pan-y pinch-zoom;
+    transform: translate3d(var(--_drag, 0px), 0, 0);
+    transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+    outline: none;
+  }
+  .wk-side-sheet--modal.wk-side-sheet--end .wk-side-sheet__panel { inset-inline-end: 0; border-start-start-radius: var(--wk-radius-lg); border-end-start-radius: var(--wk-radius-lg); }
+  .wk-side-sheet--modal.wk-side-sheet--start .wk-side-sheet__panel { inset-inline-start: 0; border-start-end-radius: var(--wk-radius-lg); border-end-end-radius: var(--wk-radius-lg); }
+  .wk-side-sheet--detached .wk-side-sheet__panel {
+    inset-block: 16px;
+    inline-size: min(var(--_w, 360px), calc(100vw - 72px));
+    border-radius: var(--wk-radius-xl);
+  }
+  .wk-side-sheet--detached.wk-side-sheet--end .wk-side-sheet__panel { inset-inline-end: 16px; border-radius: var(--wk-radius-xl); }
+  .wk-side-sheet--detached.wk-side-sheet--start .wk-side-sheet__panel { inset-inline-start: 16px; border-radius: var(--wk-radius-xl); }
+  .wk-side-sheet--dragging .wk-side-sheet__panel { transition: none; }
+
+  /* enter / leave: slide from the sheet's own edge (physical direction depends on side and dir). */
+  .wk-side-sheet-enter-from.wk-side-sheet--end .wk-side-sheet__panel,
+  .wk-side-sheet-leave-to.wk-side-sheet--end .wk-side-sheet__panel { transform: translate3d(calc(100% + 16px), 0, 0); }
+  .wk-side-sheet-enter-from.wk-side-sheet--start .wk-side-sheet__panel,
+  .wk-side-sheet-leave-to.wk-side-sheet--start .wk-side-sheet__panel { transform: translate3d(calc(-100% - 16px), 0, 0); }
+  [dir='rtl'].wk-side-sheet-enter-from.wk-side-sheet--end .wk-side-sheet__panel,
+  [dir='rtl'].wk-side-sheet-leave-to.wk-side-sheet--end .wk-side-sheet__panel { transform: translate3d(calc(-100% - 16px), 0, 0); }
+  [dir='rtl'].wk-side-sheet-enter-from.wk-side-sheet--start .wk-side-sheet__panel,
+  [dir='rtl'].wk-side-sheet-leave-to.wk-side-sheet--start .wk-side-sheet__panel { transform: translate3d(calc(100% + 16px), 0, 0); }
+  .wk-side-sheet-enter-from .wk-side-sheet__scrim,
+  .wk-side-sheet-leave-to .wk-side-sheet__scrim { opacity: 0; }
+  .wk-side-sheet-enter-active, .wk-side-sheet-leave-active { transition: opacity var(--wk-spring-default-spatial-duration) linear; }
+  .wk-side-sheet-leave-active .wk-side-sheet__panel { transition: transform var(--wk-duration-short4) var(--wk-ease-emphasized-accelerate); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wk-side-sheet--standard, .wk-side-sheet--standard.wk-side-sheet--open { transition: none; }
+    .wk-side-sheet-enter-from .wk-side-sheet__panel, .wk-side-sheet-leave-to .wk-side-sheet__panel { transform: none !important; opacity: 0; }
+    .wk-side-sheet--modal .wk-side-sheet__panel { transition: opacity var(--wk-duration-short4) linear; }
+  }
+}

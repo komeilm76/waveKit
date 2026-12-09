@@ -247,3 +247,17 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **Sliders on touch must leave vertical scrolling to the page:** wait for the slop, drag only on
   horizontal motion, and jump on a tap at release. `pointercancel` must revert.
 - **Keep pinch-zoom:** `touch-action: pan-y pinch-zoom`, never plain `pan-y` or `none`.
+
+## Vue component gap review (December 2026)
+- **A Vue-only variant must not change the default DOM.** The parity suite compares default Vue and
+  React renders. Emit variant classes and wrappers only when the variant is active (`size !== 'xs'`,
+  wrap the tab label only when `item.icon` is set).
+- **`defineModel<number>({ default: undefined })` fails to typecheck** (no overload). Use
+  `defineModel<number>()`; the emitted value is then `number | undefined`, so test handlers take `v?: number`.
+- **Expose a component length as a token defined in `base.css :root`** (`--wk-slider-length`), not as a
+  `var(--x, fallback)`: the `tokens-usage` gate requires every referenced `--wk-*` property to be defined.
+- **Composite widgets with an inner tab sequence** (a rich tooltip with actions): handle Tab from the
+  trigger into the first action, Shift+Tab back to the trigger, and Tab past the last action out of the
+  widget. Keep the tooltip open while focus is inside it, and close it on a pointerdown elsewhere for touch.
+- **Index tuples with a literal type** (`(1 - i) as 0 | 1`). Arithmetic widens to `number`, and indexing
+  a tuple with `number` adds `undefined`.

@@ -50,7 +50,7 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **`@wavekit/core/theming`:** 7 presets (seeds + roundness + motion + fonts), a WCAG 2.2 contrast audit, URL-safe share codes with hostile-input validation, W3C DTCG 2025.10 export (springs as durations with exact physics in `$extensions`), a Figma Variables REST plan (Light/Dark modes, `codeSyntax`), and name-based reconciliation so pushes are idempotent.
 - **`@wavekit/cli`:** `init`, `theme --format css|dtcg|figma|json`, `audit` (CI exit code), `presets`, `share`, `figma export|push --dry-run` and `mcp`, with zero runtime dependencies beyond core.
 - **MCP server:** dual-era (2026-07-28 `server/discover` with per-request versions, plus legacy `initialize`). Seven tools: component search and full APIs, composables, presets, theme generation, contrast audit and setup guides.
-- **Generated component metadata:** `vue-component-meta` covers 58 components and 17 composables, with a sync guard test.
+- **Generated component metadata:** `vue-component-meta` covers 68 components and 18 composables, with a sync guard test.
 - **`llms.txt`:** plus `llms-full.txt` and per-component `.md` twins, served by Storybook.
 - **`@wavekit/nuxt`:** auto-imported components, composables and directives; a build-time theme CSS file; SSR colour mode from a cookie with no flash; verified end-to-end in Nuxt 4.
 - **Vue:**
@@ -136,16 +136,22 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **Gesture precision** (see [Stability audit](./Knowledge/stability-audit.md) rows 57–67): real touch drags no longer die when the finger starts on a child element; per-pointer slop; one pointer per gesture; release velocity measured at release; flicks for tabs and calendar months; slider grab offset, touch scrolling over sliders and cancel-revert; switch taps that wobble; the bottom-sheet close button works with a mouse; pinch-zoom is never blocked. New core helpers: `createDragSession`, `dragSlop`, `swipeIntent`, `suppressNextClick`, `grabOffset`. React received the capture-loss fix (WSlider, WSwitch, WDialog) and the sheet fix.
 - Total tests: 1864 in 85 files.
 
+**Vue component gap review delivered** (see [Vue component gap review](./Knowledge/vue-component-gap-review.md)):
+- **New components:** WLoadingIndicator (morphing M3 shapes, contained, determinate), WToolbar (docked/floating, standard/vibrant, FAB, vertical, roving focus through the new `useRovingFocus`), WSideSheet (standard/modal/detached), WCarousel (multi-browse, uncontained, hero, full-screen; core `dom/carousel.ts`), WScrollField (M3 Expressive spinbutton wheel), WDateRangePicker (typeable start/end plus a range calendar).
+- **Variants:** WButton toggle (`v-model:selected`, shape morph) and icon widths; WSlider sizes XS–XL, centred and vertical; WTabs icons (stacked/inline); WList `segmented`; WAppBar subtitle and two-line flexible titles; WTooltip `rich` with title and actions.
+- Forced-colour borders for the new elevated/background-only surfaces. The gates caught a carousel `:active` rule on disabled controls, a pinch-zoom-blocking `touch-action: none` and an undefined token before the commit.
+- Total tests: 2142 in 93 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
-- Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item). WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
+- Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
 - Decide whether WNavItem is public.
-- Vertical sliders and slider marks.
+- Slider marks with labels (vertical sliders and XS–XL sizes are done).
 - WDataTable `row-click` is a pointer shortcut only (documented); an opt-in focusable-row or grid mode is undecided.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 41 components to React** (including WRangeSlider, multi-select WCombobox, WSearch and WExpansionPanels):
+1. **Port the other 47 components to React** (including WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical, tab icons, segmented list, rich tooltip):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

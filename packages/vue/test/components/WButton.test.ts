@@ -1,4 +1,4 @@
-import { mount } from '@vue/test-utils'
+import { mount, type VueWrapper } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vitest'
 import WButton from '../../src/components/WButton/WButton.vue'
 
@@ -76,5 +76,37 @@ describe('WButton', () => {
     const w = mount(WButton, { props: { icon: true }, attrs: { 'aria-label': 'Like' }, slots: { leading: '<svg viewBox="0 0 24 24"></svg>' } })
     expect(w.find('.wk-button__label').exists()).toBe(false)
     expect(w.find('.wk-button__icon svg').exists()).toBe(true)
+  })
+
+  describe('toggle (M3 Expressive)', () => {
+    it('is a plain button (no aria-pressed) unless `selected` is bound', () => {
+      expect(mount(WButton).attributes('aria-pressed')).toBeUndefined()
+      expect(mount(WButton, { attrs: { 'aria-pressed': 'true' } }).attributes('aria-pressed')).toBe('true') // e.g. from WButtonGroup
+    })
+    it('toggles v-model:selected on click and reflects it in aria-pressed and the classes', async () => {
+      const w: VueWrapper<any> = mount(WButton, { props: { selected: false, 'onUpdate:selected': (v?: boolean) => w.setProps({ selected: v }) } })
+      expect(w.attributes('aria-pressed')).toBe('false')
+      expect(w.classes()).toContain('wk-button--toggle')
+      expect(w.classes()).not.toContain('wk-button--selected')
+      await w.trigger('click')
+      expect(w.attributes('aria-pressed')).toBe('true')
+      expect(w.classes()).toContain('wk-button--selected')
+      expect(w.emitted('click')).toHaveLength(1)
+    })
+    it('a disabled or loading toggle does not change', async () => {
+      for (const props of [{ disabled: true }, { loading: true }]) {
+        const w = mount(WButton, { props: { selected: false, ...props } })
+        await w.trigger('click')
+        expect(w.emitted('update:selected')).toBeUndefined()
+      }
+    })
+  })
+
+  it('icon widths: narrow / wide modifiers only on icon buttons', () => {
+    const a = { 'aria-label': 'Edit' }
+    expect(mount(WButton, { props: { icon: true, width: 'wide' }, attrs: a }).classes()).toContain('wk-button--wide')
+    expect(mount(WButton, { props: { icon: true, width: 'narrow' }, attrs: a }).classes()).toContain('wk-button--narrow')
+    expect(mount(WButton, { props: { icon: true }, attrs: a }).classes().some((c) => /--(narrow|wide|default)$/.test(c))).toBe(false)
+    expect(mount(WButton, { props: { width: 'wide' } }).classes()).not.toContain('wk-button--wide')
   })
 })

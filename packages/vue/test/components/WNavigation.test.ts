@@ -137,6 +137,39 @@ describe('WAppBar', () => {
     await nextTick()
     expect(w.find('header').classes()).toContain('wk-app-bar--collapsed')
   })
+  it('subtitle: under the title on small bars; under the headline on tall ones (row copy hidden until collapsed)', () => {
+    const small = mount(WAppBar, { props: { title: 'Inbox', subtitle: '12 unread' }, attachTo: document.body })
+    mounted.push(small)
+    expect(small.find('h1').text()).toBe('Inbox')
+    expect(small.find('.wk-app-bar__subtitle').text()).toBe('12 unread')
+    expect(small.find('h1 .wk-app-bar__subtitle').exists()).toBe(false) // not part of the heading
+    const tall = mount(WAppBar, { props: { title: 'Trips', subtitle: '3 travellers', variant: 'medium' }, attachTo: document.body })
+    mounted.push(tall)
+    expect(tall.find('.wk-app-bar__titles').attributes('aria-hidden')).toBe('true')
+    expect(tall.find('.wk-app-bar__headline-subtitle').text()).toBe('3 travellers')
+    expect(tall.find('header').classes()).toContain('wk-app-bar--subtitled')
+  })
+
+  it('flexible headline: a second line and a subtitle grow the headline, and collapse uses the full height', async () => {
+    const scroller = document.createElement('div')
+    document.body.appendChild(scroller)
+    const w = mount(WAppBar, {
+      props: { title: 'A long trip title that wraps', subtitle: 'Sub', variant: 'large', titleLines: 2, scroll: 'collapse', scrollTarget: scroller },
+      attachTo: document.body,
+    })
+    mounted.push(w)
+    const style = () => w.find('header').attributes('style') ?? ''
+    expect(style()).toContain('--_hh: 146px') // 88 + 34 (second line) + 24 (subtitle)
+    expect(w.find('header').classes()).toContain('wk-app-bar--two-line')
+    scroller.scrollTop = 73
+    scroller.dispatchEvent(new Event('scroll'))
+    await frame()
+    await nextTick()
+    expect(style()).toContain('--_p: 0.5')
+    // titleLines is ignored on the small bar
+    await w.setProps({ variant: 'small' })
+    expect(w.find('header').classes()).not.toContain('wk-app-bar--two-line')
+  })
 })
 
 describe('WNavigationDrawer (modal)', () => {

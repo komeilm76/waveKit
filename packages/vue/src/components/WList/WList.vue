@@ -20,8 +20,13 @@ const props = withDefaults(
     leading?: boolean
     /** Animate insertions / removals (keyed children required). */
     animated?: boolean
+    /**
+     * `segmented` (M3 Expressive): every item is its own container, separated by small gaps, with
+     * large outer corners on the group; the active item rounds fully. Dividers are not drawn.
+     */
+    variant?: 'standard' | 'segmented'
   }>(),
-  { animated: true },
+  { animated: true, variant: 'standard' },
 )
 defineSlots<{ default?: () => unknown }>()
 provide(LIST_KEY, { dividers: () => props.dividers })
@@ -80,11 +85,11 @@ function onLeave(el: Element, done: () => void) {
     v-if="animated"
     tag="ul"
     :css="false"
-    :class="['wk-list', { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"
+    :class="['wk-list', `wk-list--${variant}`, { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"
     @enter="onEnter"
     @leave="onLeave"
   >
     <slot />
   </TransitionGroup>
-  <ul v-else :class="['wk-list', { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"><slot /></ul>
+  <ul v-else :class="['wk-list', `wk-list--${variant}`, { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"><slot /></ul>
 </template>

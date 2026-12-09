@@ -9,9 +9,15 @@
  *  - Esc dismisses (WCAG 1.4.13 "dismissible, hoverable, persistent")
  * Positions itself with `position: fixed`, flips to the opposite side when it would overflow,
  * clamps to the viewport, and grows out of the trigger side.
+ *
+ * `variant="rich"`: an M3 rich tooltip — optional `title`, supporting text and an `actions` slot.
+ * Without actions it is still a `tooltip`. With actions it holds interactive content, so it becomes a
+ * non-modal `dialog` (labelled by the title) that persists until dismissed: Tab from the trigger
+ * moves into the actions, Tab past the last action continues after the trigger, Shift+Tab returns
+ * to it, Esc closes and restores focus, and a touch long-press keeps it open until you tap elsewhere.
  */
 import { getDirection } from '@wavekit/core'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
@@ -22,12 +28,28 @@ const teleportReady = useClientTeleport()
 
 type Placement = 'top' | 'bottom' | 'left' | 'right'
 const props = withDefaults(
-  defineProps<{ text?: string; placement?: Placement; delay?: number; disabled?: boolean; offset?: number }>(),
-  { placement: 'top', delay: 400, offset: 8, text: undefined },
+  defineProps<{
+    text?: string
+    placement?: Placement
+    delay?: number
+    disabled?: boolean
+    offset?: number
+    variant?: 'plain' | 'rich'
+    /** Rich only: heading above the supporting text. */
+    title?: string
+  }>(),
+  { placement: 'top', delay: 400, offset: 8, text: undefined, variant: 'plain', title: undefined },
 )
-defineSlots<{ default?: () => unknown; content?: () => unknown }>()
+defineSlots<{ default?: () => unknown; content?: () => unknown; title?: () => unknown; actions?: (p: { close: () => void }) => unknown }>()
+const slots = useSlots()
+const rich = computed(() => props.variant === 'rich')
+/** Rich with actions: interactive, so a persistent non-modal dialog instead of a tooltip. */
+const interactive = computed(() => rich.value && !!slots.actions)
+const hasTitle = computed(() => rich.value && !!(props.title || slots.title))
 
 const id = `wk-tooltip-${useId()}`
+const titleId = `${id}-title`
+const supportId = `${id}-text`
 const scope = useThemeScope()
 const trigger = ref<HTMLElement | null>(null)
 const tip = ref<HTMLElement | null>(null)
@@ -61,7 +83,8 @@ function onPointerEnter(e: PointerEvent) {
   if (e.pointerType === 'mouse' || e.pointerType === 'pen') show()
 }
 function onPointerLeave(e: PointerEvent) {
-  if (e.pointerType === 'mouse' || e.pointerType === 'pen') hide(100)
+  // A longer grace period when the pointer may be travelling to the tooltip's actions.
+  if (e.pointerType === 'mouse' || e.pointerType === 'pen') hide(interactive.value ? 300 : 100)
 }
 function onPointerDown(e: PointerEvent) {
   if (e.pointerType !== 'touch') {
@@ -74,7 +97,48 @@ function onPointerDown(e: PointerEvent) {
 function onPointerUp(e: PointerEvent) {
   if (e.pointerType !== 'touch') return
   if (longPress) clearTimeout(longPress)
-  if (open.value) hide(1500)
+  // Interactive rich tooltips persist until a tap elsewhere (see onDocPointerDown).
+  if (open.value && !interactive.value) hide(1500)
+}
+function onDocPointerDown(e: PointerEvent) {
+  if (!open.value || !interactive.value) return
+  const n = e.target as Node
+  if (trigger.value?.contains(n) || tip.value?.contains(n)) return
+  hide()
+}
+const triggerEl = () => trigger.value?.firstElementChild as HTMLElement | null
+const focusables = () => [...(tip.value?.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"]), input, select, textarea') ?? [])]
+function onFocusOut(e: FocusEvent) {
+  if (interactive.value && tip.value?.contains(e.relatedTarget as Node)) return
+  hide()
+}
+function onTipFocusOut(e: FocusEvent) {
+  const to = e.relatedTarget as Node | null
+  if (tip.value?.contains(to) || trigger.value?.contains(to)) return
+  hide()
+}
+/** Tab from the trigger enters the (teleported) actions. */
+function onTriggerKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Tab' || e.shiftKey || !interactive.value || !open.value) return
+  const first = focusables()[0]
+  if (!first) return
+  e.preventDefault()
+  first.focus()
+}
+/** Tab out of the actions continues in document order from the trigger. */
+function onTipKeydown(e: KeyboardEvent) {
+  if (e.key !== 'Tab') return
+  const list = focusables()
+  const t = triggerEl()
+  if (!list.length || !t) return
+  if (e.shiftKey && document.activeElement === list[0]) {
+    e.preventDefault()
+    t.focus()
+  } else if (!e.shiftKey && document.activeElement === list[list.length - 1]) {
+    // Move to the trigger without preventing default: the browser's Tab then continues from there.
+    t.focus()
+    hide()
+  }
 }
 function onFocusIn(e: FocusEvent) {
   const t = e.target as HTMLElement
@@ -83,6 +147,7 @@ function onFocusIn(e: FocusEvent) {
 function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape' && open.value) {
     e.stopPropagation()
+    if (tip.value?.contains(document.activeElement)) triggerEl()?.focus()
     hide()
   }
 }
@@ -127,16 +192,20 @@ watch(open, async (v) => {
 const reposition = () => open.value && place()
 onMounted(() => {
   const t = trigger.value?.firstElementChild as HTMLElement | null
-  t?.setAttribute('aria-describedby', [t.getAttribute('aria-describedby'), id].filter(Boolean).join(' '))
+  // Interactive rich tooltips describe the trigger with their text only (not the action labels).
+  const describedBy = interactive.value ? supportId : id
+  t?.setAttribute('aria-describedby', [t.getAttribute('aria-describedby'), describedBy].filter(Boolean).join(' '))
   window.addEventListener('scroll', reposition, { passive: true, capture: true })
   window.addEventListener('resize', reposition, { passive: true })
   document.addEventListener('keydown', onKey)
+  document.addEventListener('pointerdown', onDocPointerDown, true)
 })
 onBeforeUnmount(() => {
   clearTimers()
   window.removeEventListener('scroll', reposition, { capture: true })
   window.removeEventListener('resize', reposition)
   document.removeEventListener('keydown', onKey)
+  document.removeEventListener('pointerdown', onDocPointerDown, true)
 })
 
 const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px` }))
@@ -152,7 +221,8 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
     @pointerup="onPointerUp"
     @pointercancel="clearTimers"
     @focusin="onFocusIn"
-    @focusout="hide()"
+    @focusout="onFocusOut"
+    @keydown="onTriggerKeydown"
     @contextmenu="open && $event.preventDefault()"
   >
     <slot />
@@ -163,15 +233,24 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
         v-show="open"
         :id="id"
         ref="tip"
-        role="tooltip"
+        :role="interactive ? 'dialog' : 'tooltip'"
+        :aria-labelledby="interactive && hasTitle ? titleId : undefined"
+        :aria-describedby="interactive ? supportId : undefined"
         :dir="dir"
         v-bind="scope.attrs"
-        :class="['wk-tooltip', `wk-tooltip--${actual}`]"
+        :class="['wk-tooltip', `wk-tooltip--${actual}`, { 'wk-tooltip--rich': rich }]"
         :style="[scope.style, style]"
         @pointerenter="cancelHide"
-        @pointerleave="hide(100)"
+        @pointerleave="hide(interactive ? 300 : 100)"
+        @focusout="onTipFocusOut"
+        @keydown="onTipKeydown"
       >
-        <slot name="content">{{ text }}</slot>
+        <template v-if="rich">
+          <div v-if="hasTitle" :id="titleId" class="wk-tooltip__title"><slot name="title">{{ title }}</slot></div>
+          <div :id="supportId" class="wk-tooltip__supporting"><slot name="content">{{ text }}</slot></div>
+          <div v-if="$slots.actions" class="wk-tooltip__actions"><slot name="actions" :close="() => hide()" /></div>
+        </template>
+        <slot v-else name="content">{{ text }}</slot>
       </div>
     </Transition>
   </Teleport>

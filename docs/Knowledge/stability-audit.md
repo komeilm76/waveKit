@@ -253,6 +253,6 @@ exists, so a component rename cannot silently break high-contrast support.
   unmounted) or focus a null-checked ref.
 
 ## 5. Numbers
-- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review) **→ 1766** (open-items follow-up, 82 files) **→ 1864** (button shape, expansion panels, gesture precision; 85 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
-- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB → 195.69 kB → 201.58 kB (29.4 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
+- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch) **→ 1704** (state and positioning review) **→ 1766** (open-items follow-up, 82 files) **→ 1864** (button shape, expansion panels, gesture precision; 85 files) **→ 2142** (Vue component gap review: six components and the new variants; 93 files). This includes the story-audit tests, 163 DOM-less SSR tests and the regression suites.
+- CSS: 175.06 kB → 179.13 kB → 183.73 kB → 191.93 kB → 195.69 kB → 201.58 kB (29.4 kB gzip) → 225.01 kB (32.95 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
 - Typecheck and build: clean.

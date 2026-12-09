@@ -71,3 +71,108 @@ describe('WTooltip', () => {
     expect(visible()).toBe(false)
   })
 })
+
+describe('WTooltip — rich', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => {
+    vi.useRealTimers()
+    document.body.innerHTML = ''
+  })
+  const mountRich = (withActions: boolean) =>
+    mount(WTooltip, {
+      attachTo: document.body,
+      props: { variant: 'rich', title: 'Backup is off', text: 'Photos stay on this device.', delay: 0 },
+      slots: {
+        default: () => h('button', { class: 'trigger' }, 'Info'),
+        ...(withActions ? { actions: ({ close }: { close: () => void }) => [h('button', { class: 'act1', onClick: close }, 'Turn on'), h('button', { class: 'act2' }, 'Later')] } : {}),
+      },
+    })
+  const open = async (w: ReturnType<typeof mountRich>) => {
+    ;(w.get('.trigger').element as HTMLElement).focus()
+    await w.get('.wk-tooltip-trigger').trigger('focusin')
+    vi.advanceTimersByTime(1)
+    await nextTick()
+  }
+  const panel = () => document.querySelector<HTMLElement>('.wk-tooltip--rich')!
+  const key = (el: Element, k: string, shiftKey = false) => {
+    const e = new KeyboardEvent('keydown', { key: k, shiftKey, bubbles: true, cancelable: true })
+    el.dispatchEvent(e)
+    return e
+  }
+
+  it('without actions: still a tooltip, with title and supporting text', () => {
+    const w = mountRich(false)
+    expect(panel().getAttribute('role')).toBe('tooltip')
+    expect(panel().querySelector('.wk-tooltip__title')!.textContent).toBe('Backup is off')
+    expect(panel().querySelector('.wk-tooltip__supporting')!.textContent).toBe('Photos stay on this device.')
+    expect(w.get('.trigger').attributes('aria-describedby')).toBe(panel().id)
+  })
+
+  it('with actions: a dialog labelled by its title; the trigger is described by the text only', () => {
+    const w = mountRich(true)
+    expect(panel().getAttribute('role')).toBe('dialog')
+    expect(document.getElementById(panel().getAttribute('aria-labelledby')!)!.textContent).toBe('Backup is off')
+    const desc = w.get('.trigger').attributes('aria-describedby')!
+    expect(document.getElementById(desc)!.textContent).toBe('Photos stay on this device.')
+  })
+
+  it('Tab from the trigger enters the actions; Tab past the last returns to the trigger and closes; Shift+Tab on the first goes back', async () => {
+    const w = mountRich(true)
+    await open(w)
+    expect(panel().style.display).not.toBe('none')
+    const trigger = w.get('.trigger').element as HTMLElement
+    const tabIn = key(trigger, 'Tab')
+    expect(tabIn.defaultPrevented).toBe(true)
+    expect(document.activeElement?.className).toBe('act1')
+    const back = key(document.activeElement!, 'Tab', true)
+    expect(back.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(trigger)
+    key(trigger, 'Tab')
+    ;(document.querySelector('.act2') as HTMLElement).focus()
+    const out = key(document.activeElement!, 'Tab')
+    // Not prevented: the browser continues from the trigger to the next element in the page.
+    expect(out.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(trigger)
+  })
+
+  it('focus moving from the trigger into the actions keeps it open; Esc closes and restores focus', async () => {
+    const w = mountRich(true)
+    await open(w)
+    const act = document.querySelector<HTMLElement>('.act1')!
+    await w.get('.wk-tooltip-trigger').trigger('focusout', { relatedTarget: act })
+    act.focus()
+    vi.advanceTimersByTime(500)
+    await nextTick()
+    expect(panel().style.display).not.toBe('none')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(panel().style.display).toBe('none')
+    expect(document.activeElement).toBe(w.get('.trigger').element)
+  })
+
+  it('the actions slot receives close()', async () => {
+    const w = mountRich(true)
+    await open(w)
+    document.querySelector<HTMLElement>('.act1')!.click()
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(panel().style.display).toBe('none')
+    void w
+  })
+
+  it('touch long-press opens and it persists after release until a tap elsewhere', async () => {
+    const w = mountRich(true)
+    const t = w.get('.wk-tooltip-trigger')
+    await t.trigger('pointerdown', { pointerType: 'touch' })
+    vi.advanceTimersByTime(500)
+    await t.trigger('pointerup', { pointerType: 'touch' })
+    vi.advanceTimersByTime(3000)
+    await nextTick()
+    expect(panel().style.display).not.toBe('none')
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }))
+    vi.advanceTimersByTime(1)
+    await nextTick()
+    expect(panel().style.display).toBe('none')
+  })
+})
