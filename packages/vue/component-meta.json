@@ -6253,7 +6253,7 @@
     {
       "name": "WSnackbarHost",
       "file": "src/components/WSnackbar/WSnackbarHost.vue",
-      "description": "WSnackbarHost — renders the snackbar queue (place once, near the app root).\n\n - Persistent live regions: one `role=\"status\"` (polite) and one `role=\"alert\"`\n   (assertive) are always in the DOM, and messages are inserted *into* them. Screen\n   readers ignore live regions that are created together with their content.\n - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden.\n - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,\n   and the exit continues in the swipe direction. Without a swipe it leaves downward.\n - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`\n   lifts it above a bottom navigation bar or FAB.\n - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable\n   by Tab, and the message stays while focused.",
+      "description": "WSnackbarHost — renders the snackbar queue (place once, near the app root).\n\n - Persistent live regions: one `role=\"status\"` (polite) and one `role=\"alert\"`\n   (assertive) are always in the DOM, and messages are inserted *into* them. Screen\n   readers ignore live regions that are created together with their content.\n - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden (named queue\n   holds: a message promoted while the tab is hidden waits; replacing the message releases the\n   hover / focus holds of the element that went away; unmounting releases all of them).\n - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,\n   and the exit continues in the swipe direction. Without a swipe it leaves downward.\n - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`\n   lifts it above a bottom navigation bar or FAB.\n - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable\n   by Tab, and the message stays while focused.",
       "props": [
         {
           "name": "queue",
@@ -6293,6 +6293,98 @@
         }
       ],
       "exposed": []
+    },
+    {
+      "name": "WSnackbarQueue",
+      "file": "src/components/WSnackbar/WSnackbarQueue.vue",
+      "description": "WSnackbarQueue — declarative snackbars: push messages into a `v-model` array and they are\nshown one at a time.\n\n```vue\n<WSnackbarQueue v-model=\"messages\" />\nmessages.value.push('Saved')\nmessages.value.push({ message: 'Deleted 3 items', action: 'Undo', onAction: restore })\n```\n\n - The array is an inbox: items are taken out as soon as they arrive (the model goes back to\n   `[]`) and wait in this component's own queue, so the same text can be pushed again later.\n - Same behaviour as `useSnackbar()` + `WSnackbarHost` (one at a time, FIFO, de-duplication,\n   `urgent`, timers that pause on hover / focus / touch / hidden tab, swipe to dismiss,\n   persistent live regions) — but scoped to this component instead of the app-wide queue.\n - `duration`, `actionDuration` and `maxQueue` are read once, when the component is created.\n - `dismiss` / `action` events report every message's outcome; the default slot replaces the\n   message content (`{ toast, dismiss }`). Unmounting drops whatever is still waiting.",
+      "props": [
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": "4000",
+          "description": "Auto-dismiss delay (ms) of plain messages; 0 = until dismissed. Read once."
+        },
+        {
+          "name": "actionDuration",
+          "type": "number",
+          "required": false,
+          "default": "7000",
+          "description": "Auto-dismiss delay (ms) of messages with an action. Read once."
+        },
+        {
+          "name": "maxQueue",
+          "type": "number",
+          "required": false,
+          "default": "10",
+          "description": "Most messages kept waiting; the oldest are dropped beyond it. Read once."
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Default for messages that don't set `closable`."
+        },
+        {
+          "name": "position",
+          "type": "\"bottom-start\" | \"top\" | \"bottom\" | \"bottom-end\"",
+          "required": false,
+          "default": "\"bottom\"",
+          "description": ""
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Dismiss\"",
+          "description": ""
+        },
+        {
+          "name": "teleport",
+          "type": "string | false",
+          "required": false,
+          "default": "\"body\"",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "(string | ToastOptions)[]",
+          "required": false,
+          "default": "[]",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: (string | ToastOptions)[]]",
+          "description": ""
+        },
+        {
+          "name": "action",
+          "type": "[toast: Toast]",
+          "description": ""
+        },
+        {
+          "name": "dismiss",
+          "type": "[toast: Toast, reason: ToastDismissReason]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ toast: Toast; dismiss: () => void; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "dismiss",
+        "clear",
+        "queue"
+      ]
     },
     {
       "name": "WSpinner",
@@ -6566,7 +6658,7 @@
     {
       "name": "WSwitch",
       "file": "src/components/WSwitch/WSwitch.vue",
-      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Participates in native forms through a hidden input when `name` is set.",
+      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- No indeterminate state: `role=\"switch\"` has no \"mixed\" value in ARIA; use WCheckbox.",
       "props": [
         {
           "name": "label",
@@ -6630,22 +6722,62 @@
           "description": "Error state; a string is also shown as the message under the switch (e.g. from `useForm`)."
         },
         {
-          "name": "modelValue",
+          "name": "hint",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Support text under the switch."
+        },
+        {
+          "name": "value",
+          "type": "string | number",
+          "required": false,
+          "default": "\"on\"",
+          "description": "Submitted with the form while on (default `\"on\"`)."
+        },
+        {
+          "name": "trueValue",
+          "type": "T",
+          "required": false,
+          "default": "undefined",
+          "description": "Model value when on / off (default `true` / `false`)."
+        },
+        {
+          "name": "falseValue",
+          "type": "T",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "readonly",
           "type": "boolean",
           "required": false,
-          "default": "false",
+          "description": "Can't be changed, but stays focusable and announced."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy: spinner in the thumb, no toggling."
+        },
+        {
+          "name": "modelValue",
+          "type": "T",
+          "required": false,
+          "default": "false as never",
           "description": ""
         }
       ],
       "events": [
         {
-          "name": "update:modelValue",
+          "name": "change",
           "type": "[value: boolean]",
           "description": ""
         },
         {
-          "name": "change",
-          "type": "[value: boolean]",
+          "name": "update:modelValue",
+          "type": "[value: T]",
           "description": ""
         }
       ],

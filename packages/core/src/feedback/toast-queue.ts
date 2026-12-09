@@ -8,6 +8,10 @@
  *    to read *and* decide); `duration: 0` = stays until dismissed
  *  - the timer pauses while the user hovers / focuses / touches the message and while the
  *    page is hidden, and resumes with the *remaining* time
+ *  - pauses come in two kinds: unnamed `pause()` calls are counted and belong to the current
+ *    message (cleared when it goes); named holds — `pause('hidden')` — are idempotent per name
+ *    and belong to the page / user, so they carry over to the next message (a message promoted
+ *    while the tab is hidden must not start its clock in the background)
  *  - identical messages are de-duplicated (a failing save retried 5× shows one snackbar)
  *  - `urgent` messages replace the current one immediately
  */
@@ -50,8 +54,12 @@ export interface ToastQueue {
   dismiss(id?: string, reason?: ToastDismissReason): void
   /** Activate the action of the current toast (calls onAction, then dismisses). */
   action(id?: string): void
-  pause(): void
-  resume(): void
+  /** Pause the clock. Unnamed calls are counted (match each with `resume()`) and end with the
+   *  current message; a named hold (`'hover'`, `'hidden'`…) is set once and outlives messages. */
+  pause(hold?: string): void
+  resume(hold?: string): void
+  /** Whether the clock is held right now. */
+  readonly paused: boolean
   clear(): void
   readonly current: Toast | null
   readonly pending: readonly Toast[]
@@ -71,13 +79,15 @@ export function createToastQueue(options: ToastQueueOptions = {}): ToastQueue {
   let remaining = 0
   let startedAt = 0
   let pauses = 0
+  const holds = new Set<string>()
+  const isPaused = () => pauses > 0 || holds.size > 0
 
   const emit = () => listeners.forEach((l) => l(current))
 
   function startTimer() {
     clearTimeout(timer)
     timer = undefined
-    if (!current || current.duration <= 0 || pauses > 0) return
+    if (!current || current.duration <= 0 || isPaused()) return
     startedAt = Date.now()
     const id = current.id
     timer = setTimeout(() => dismiss(id, 'timeout'), remaining)
@@ -134,7 +144,7 @@ export function createToastQueue(options: ToastQueueOptions = {}): ToastQueue {
     timer = undefined
     const t = current
     current = null
-    pauses = 0
+    pauses = 0 // unnamed pauses belonged to that message; named holds stay
     t.onDismiss?.(reason)
     promote()
   }
@@ -147,18 +157,28 @@ export function createToastQueue(options: ToastQueueOptions = {}): ToastQueue {
       current.onAction?.()
       dismiss(current.id, 'action')
     },
-    pause() {
-      pauses++
-      if (pauses === 1 && timer !== undefined) {
+    pause(hold) {
+      if (hold !== undefined) {
+        if (holds.has(hold)) return
+        holds.add(hold)
+      } else pauses++
+      if (timer !== undefined) {
         clearTimeout(timer)
         timer = undefined
         remaining = Math.max(0, remaining - (Date.now() - startedAt))
       }
     },
-    resume() {
-      if (pauses === 0) return
-      pauses--
-      if (pauses === 0) startTimer()
+    resume(hold) {
+      if (hold !== undefined) {
+        if (!holds.delete(hold)) return
+      } else {
+        if (pauses === 0) return
+        pauses--
+      }
+      if (!isPaused()) startTimer()
+    },
+    get paused() {
+      return isPaused()
     },
     clear() {
       queue = []

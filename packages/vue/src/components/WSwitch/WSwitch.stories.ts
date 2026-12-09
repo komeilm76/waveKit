@@ -11,7 +11,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'A switch toggles a setting **immediately**. Tap, click, Space/Enter, tap the label, or **drag the thumb** like on iOS/Android. The thumb grows while pressed and springs across; a tiny haptic tick confirms the change on supporting phones.',
+          'A switch toggles a setting **immediately**. Tap, click, Space/Enter, tap the label, or **drag the thumb** like on iOS/Android. The thumb grows while pressed and springs across; a tiny haptic tick confirms the change on supporting phones.\n\n- **Forms** (`name`): submits `value` (default `on`) only while on and enabled, like a checkbox, and resets with the form.\n- `trueValue` / `falseValue` model other values; `readonly` stays focusable but can\'t change; `loading` shows a spinner and blocks toggling while an immediate save runs; `hint` adds support text (replaced by an `error` message).\n- No indeterminate state: `role="switch"` has no "mixed" value — use a checkbox for that.',
       },
     },
   },
@@ -43,3 +43,50 @@ export const SettingsList: Story = {
 }
 
 export const Disabled: Story = { ...Playground, args: { disabled: true } }
+
+export const SavingImmediately: Story = {
+  parameters: { docs: { description: { story: 'A switch that saves on change: `loading` while the request runs (spinner, `aria-busy`, no double toggles); a failure rolls back and shows the error.' } } },
+  render: () => ({
+    components: { WSwitch },
+    setup() {
+      const on = ref(false)
+      const loading = ref(false)
+      const error = ref('')
+      let fail = false
+      async function save(next: boolean) {
+        loading.value = true
+        error.value = ''
+        await new Promise((r) => setTimeout(r, 1200))
+        loading.value = false
+        fail = !fail
+        if (!fail) return
+        on.value = !next
+        error.value = 'Could not save — try again'
+      }
+      return { on, loading, error, save }
+    },
+    template: `<WSwitch v-model="on" label="Back up photos" hint="Every other attempt fails, to show the rollback" :loading="loading" :error="error || undefined" @change="save" />`,
+  }),
+}
+
+export const ValuesAndForms: Story = {
+  render: () => ({
+    components: { WSwitch },
+    setup: () => {
+      const answer = ref<'yes' | 'no'>('no')
+      const sent = ref('')
+      return {
+        answer,
+        sent,
+        submit: (e: Event) => (sent.value = new URLSearchParams(new FormData(e.target as HTMLFormElement) as unknown as Record<string, string>).toString() || '(nothing)'),
+      }
+    },
+    template: `<form class="sb-col" style="gap: 12px; align-items: flex-start" @submit.prevent="submit" @reset="sent = ''">
+      <WSwitch v-model="answer" true-value="yes" false-value="no" name="newsletter" value="subscribed" label="Newsletter" hint="The model is 'yes' / 'no'; the form sends newsletter=subscribed only while on" />
+      <WSwitch :model-value="true" readonly label="Managed by your organisation" />
+      <code>model = {{ answer }}</code>
+      <div class="sb-row" style="gap: 8px"><button type="submit">Submit</button><button type="reset">Reset</button></div>
+      <code v-if="sent">submitted: {{ sent }}</code>
+    </form>`,
+  }),
+}

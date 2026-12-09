@@ -71,10 +71,14 @@
     transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   @media (hover: hover) {
-    .wk-switch:not(.wk-switch--disabled):hover .wk-switch__thumb::before { opacity: var(--wk-state-hover); }
+    .wk-switch:not(.wk-switch--disabled, .wk-switch--readonly, .wk-switch--loading):hover .wk-switch__thumb::before { opacity: var(--wk-state-hover); }
   }
   .wk-switch__track:focus-visible .wk-switch__thumb::before { opacity: var(--wk-state-focus); }
   .wk-switch__track[data-pressed] .wk-switch__thumb::before { opacity: var(--wk-state-pressed); }
+  /* Read-only / loading: focusable and announced, but not interactive — no hover halo, plain cursor. */
+  .wk-switch--readonly, .wk-switch--loading { cursor: default; }
+  .wk-switch--readonly .wk-switch__track { border-style: dashed; }
+  .wk-switch--readonly.wk-switch--on .wk-switch__track { border-style: solid; background-color: color-mix(in oklab, var(--wk-color-primary) 60%, var(--wk-color-surface-container-highest)); }
 
   .wk-switch__handle {
     position: relative;
@@ -94,6 +98,20 @@
   }
   .wk-switch__icon { inline-size: 16px; block-size: 16px; fill: currentColor; }
   .wk-switch--sm .wk-switch__icon { inline-size: 12px; block-size: 12px; }
+  /* Loading: the thumb holds a spinner (on or off) */
+  .wk-switch__spinner {
+    inline-size: 16px;
+    block-size: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-dasharray: 34 60;
+    animation: wk-switch-spin 0.9s linear infinite;
+  }
+  .wk-switch--sm .wk-switch__spinner { inline-size: 12px; block-size: 12px; }
+  .wk-switch__track:has(.wk-switch__spinner) .wk-switch__handle { inline-size: var(--_dot-on); block-size: var(--_dot-on); }
+  @keyframes wk-switch-spin { to { rotate: 1turn; } }
   .wk-switch__track:has(.wk-switch__icon) .wk-switch__handle { inline-size: var(--_dot-on); block-size: var(--_dot-on); }
 
   /* On */
@@ -124,9 +142,18 @@
   .wk-switch--disabled.wk-switch--on .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-on-surface) 12%, transparent); border-color: transparent; }
   .wk-switch--disabled.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-surface); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
 
+  /* Hint under a start-labelled switch lines up with the label, not past the track */
+  .wk-switch--start > .wk-support-text { padding-inline: 0 calc(var(--_w) + 12px); }
+  @media (forced-colors: active) {
+    .wk-switch--readonly .wk-switch__track { border-style: dashed; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .wk-switch__thumb, .wk-switch__handle { transition-duration: 0ms; }
+    /* busy must stay visible: slower, not stopped */
+    .wk-switch__spinner { animation-duration: 2.4s; }
   }
   [data-wk-reduced-motion='true'] .wk-switch__thumb,
   [data-wk-reduced-motion='true'] .wk-switch__handle { transition-duration: 0ms; }
+  [data-wk-reduced-motion='true'] .wk-switch__spinner { animation-duration: 2.4s; }
 }

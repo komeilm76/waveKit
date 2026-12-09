@@ -5,7 +5,7 @@
  * - The thumb grows while pressed and settles with a spatial spring; colours use an effects
  *   spring (no overshoot): the Material 3 Expressive motion recipe.
  * - Optional subtle haptic tick on touch devices that support `navigator.vibrate`.
- * - Participates in native forms through a hidden input when `name` is set.
+ * - Native forms (`name`): submits "on" only while on and enabled — like a checkbox, an off switch sends nothing.
  */
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
 import { cx } from '../../internal/cx.ts'
@@ -144,7 +144,7 @@ export function WSwitch({
         </span>
       </button>
       {(label || children) && <span className="wk-switch__label">{children ?? label}</span>}
-      {name && <input type="hidden" name={name} value={on ? 'on' : ''} />}
+      {name && on && <input type="hidden" name={name} value="on" disabled={disabled} />}
     </label>
   )
 }

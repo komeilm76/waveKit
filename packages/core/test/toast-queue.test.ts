@@ -53,6 +53,46 @@ describe('createToastQueue', () => {
     expect(q.current).toBeNull()
   })
 
+  it('named holds are idempotent and outlive the message; unnamed pauses end with it', () => {
+    const q = createToastQueue({ duration: 1000 })
+    q.show('one')
+    q.show('two')
+    q.pause('hidden')
+    q.pause('hidden') // idempotent: one resume releases it
+    q.pause() // unnamed, belongs to "one"
+    expect(q.paused).toBe(true)
+    q.dismiss() // "two" is promoted while the tab is still hidden
+    expect(q.current?.message).toBe('two')
+    vi.advanceTimersByTime(10_000)
+    expect(q.current?.message).toBe('two') // its clock did not start in the background
+    q.resume() // stray unnamed resume: no effect (the unnamed pause went with "one")
+    expect(q.paused).toBe(true)
+    q.resume('nope') // unknown hold: no effect
+    q.resume('hidden')
+    expect(q.paused).toBe(false)
+    vi.advanceTimersByTime(999)
+    expect(q.current?.message).toBe('two')
+    vi.advanceTimersByTime(1)
+    expect(q.current).toBeNull()
+  })
+
+  it('a hold mid-message keeps the remaining time across mixed pause kinds', () => {
+    const q = createToastQueue({ duration: 1000 })
+    q.show('hi')
+    vi.advanceTimersByTime(300)
+    q.pause('hover')
+    vi.advanceTimersByTime(200)
+    q.pause()
+    q.resume('hover')
+    vi.advanceTimersByTime(5000)
+    expect(q.current).not.toBeNull() // still held by the unnamed pause
+    q.resume()
+    vi.advanceTimersByTime(699)
+    expect(q.current).not.toBeNull()
+    vi.advanceTimersByTime(1)
+    expect(q.current).toBeNull()
+  })
+
   it('de-duplicates and restarts the clock', () => {
     const q = createToastQueue({ duration: 1000 })
     const a = q.show('Saved')

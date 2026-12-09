@@ -5,7 +5,9 @@
  *  - Persistent live regions: one `role="status"` (polite) and one `role="alert"`
  *    (assertive) are always in the DOM, and messages are inserted *into* them. Screen
  *    readers ignore live regions that are created together with their content.
- *  - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden.
+ *  - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden (named queue
+ *    holds: a message promoted while the tab is hidden waits; replacing the message releases the
+ *    hover / focus holds of the element that went away; unmounting releases all of them).
  *  - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,
  *    and the exit continues in the swipe direction. Without a swipe it leaves downward.
  *  - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`
@@ -14,7 +16,7 @@
  *    by Tab, and the message stays while focused.
  */
 import { createDragSession, shouldDismiss, type Toast, type ToastQueue } from '@wavekit/core'
-import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, shallowRef, useId } from 'vue'
 import { getGlobalSnackbarQueue, SNACKBAR_KEY } from '../../composables/useSnackbar.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
@@ -42,29 +44,37 @@ const scope = useThemeScope()
 
 const current = shallowRef<Toast | null>(queue.current)
 const stop = queue.subscribe((t) => {
+  // The previous element is gone (no pointerleave / focusout fires for removed nodes): release its
+  // holds, or the next message would ignore hover / focus — or never time out.
+  if (t?.id !== current.value?.id) for (const h of ['hover', 'focus', 'drag'] as const) setHold(h, false)
   current.value = t
   dragX.value = 0
   exitDir.value = 0
 })
-onBeforeUnmount(stop)
 
-/* pausing */
-let hovered = false
-let focused = false
-function setPaused(kind: 'hover' | 'focus', on: boolean) {
-  const was = kind === 'hover' ? hovered : focused
-  if (was === on) return
-  if (kind === 'hover') hovered = on
-  else focused = on
-  if (on) queue.pause()
-  else queue.resume()
+/* pausing — named holds, so repeated / missing events can't unbalance the queue */
+const HOLDS = ['hover', 'focus', 'drag', 'hidden'] as const
+type Hold = (typeof HOLDS)[number]
+const held = new Set<Hold>()
+// Scoped per host, so two hosts on one shared queue can't release each other's holds.
+const holdPrefix = `${useId()}:`
+function setHold(h: Hold, on: boolean) {
+  if (on === held.has(h)) return
+  if (on) held.add(h), queue.pause(holdPrefix + h)
+  else held.delete(h), queue.resume(holdPrefix + h)
 }
 function onVisibility() {
-  if (document.hidden) queue.pause()
-  else queue.resume()
+  setHold('hidden', document.hidden)
 }
-onMounted(() => document.addEventListener('visibilitychange', onVisibility))
-onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibility))
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibility)
+  onVisibility()
+})
+onBeforeUnmount(() => {
+  stop()
+  document.removeEventListener('visibilitychange', onVisibility)
+  for (const h of HOLDS) setHold(h, false)
+})
 
 /* swipe to dismiss */
 const dragX = ref(0)
@@ -75,7 +85,7 @@ const drag = createDragSession({ axis: 'x' })
 
 function onPointerDown(e: PointerEvent) {
   if (e.button > 0 || (e.target as HTMLElement).closest('button, a')) return
-  if (drag.start(e)) queue.pause()
+  if (drag.start(e)) setHold('drag', true)
 }
 function onPointerMove(e: PointerEvent) {
   const m = drag.move(e)
@@ -92,7 +102,7 @@ function cancel(e: PointerEvent) {
   if (!drag.active) return
   drag.cancel(e)
   if (drag.active) return // another pointer's event
-  queue.resume()
+  setHold('drag', false)
   dragging.value = false
   dragX.value = 0
 }
@@ -100,7 +110,7 @@ function end(e: PointerEvent) {
   if (!drag.active) return
   const release = drag.end(e)
   if (drag.active) return // another pointer's event
-  queue.resume()
+  setHold('drag', false)
   dragging.value = false
   if (!release) return
   const width = el.value?.offsetWidth || 320
@@ -154,10 +164,10 @@ const regions = [
               },
             ]"
             :style="style"
-            @pointerenter="$event.pointerType === 'mouse' && setPaused('hover', true)"
-            @pointerleave="$event.pointerType === 'mouse' && setPaused('hover', false)"
-            @focusin="setPaused('focus', true)"
-            @focusout="setPaused('focus', false)"
+            @pointerenter="$event.pointerType === 'mouse' && setHold('hover', true)"
+            @pointerleave="$event.pointerType === 'mouse' && setHold('hover', false)"
+            @focusin="setHold('focus', true)"
+            @focusout="!($event.currentTarget as HTMLElement).contains($event.relatedTarget as Node | null) && setHold('focus', false)"
             @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
             @pointerup="end"

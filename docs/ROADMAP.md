@@ -157,6 +157,15 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - `v-drop` was deliberately not built (native drag-and-drop has no touch or keyboard model); drag-to-reorder stays a candidate.
 - Total tests: 2492 in 111 files.
 
+**RTL audit and component depth delivered** (see [RTL audit and component depth](./Knowledge/rtl-audit-and-component-depth.md)):
+- **RTL audit** of all 282 stories in headless Chrome: numbers, `hh:mm`, OTP codes and shortcuts always read LTR while labels and AM/PM follow the page; WNumberFlow lays out with `visualNumberParts`; scroll lock reserves the gutter with `scrollbar-gutter`; inputs use plaintext bidi. New guard `test/rtl-css.test.ts` bans physical inline CSS outside `:dir()` rules. WBreadcrumbs chevrons pointed backwards in RTL (`›` is Bidi_Mirrored and was flipped twice); fixed.
+- **WListItem swipe:** `revealedAtEnd`, mouse swipes by default, no native drag, slide-back, the post-drag click swallowed.
+- **WTreeView:** any data shape (`itemValue`/`itemTitle`/`itemChildren`/`itemDisabled`), select strategies `independent`/`leaf`/`classic`/`trunk` with cascading tri-state, activation, single-open accordion, search with highlight, guide lines, lazy-load errors with retry, `reveal`/`open`/`select`.
+- **WBreadcrumbs:** icons and icon-only crumbs, `prepend` slot, router `to`, `maxItems="auto"` (fits on resize), `collapse="menu"` (hidden crumbs as real links), focus-safe `expand()` with custom slots, `maxItemWidth`, full title on keyboard focus.
+- **Snackbar:** named queue holds (`pause('hidden')`) fix three pause bugs: hover and focus stopped pausing the next message, and a message promoted while the tab was hidden expired unseen. A host unmounted while hovered no longer leaves a shared queue paused. New **`WSnackbarQueue`** (`v-model` inbox).
+- **WSwitch:** submits like a checkbox (nothing while off or disabled; React too), form reset, `trueValue`/`falseValue`, `readonly`, `loading`, `hint`. No indeterminate state, on purpose (ARIA switch has no `mixed`).
+- Total tests: 2598 in 112 files; 80 Vue components.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.

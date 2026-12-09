@@ -29,6 +29,16 @@ describe('WSwitch', () => {
     fireEvent.click(screen.getByRole('switch'))
     expect(onCheckedChange).not.toHaveBeenCalled()
   })
+
+  it('native forms: submits "on" only while on and enabled — like a checkbox', () => {
+    const { container, rerender } = render(<form><WSwitch name="n" label="A" /></form>)
+    const data = () => [...new FormData(container.querySelector('form')!).entries()]
+    expect(data()).toEqual([]) // off sends nothing (was `n=`)
+    fireEvent.click(screen.getByRole('switch'))
+    expect(data()).toEqual([['n', 'on']])
+    rerender(<form><WSwitch name="n" label="A" checked disabled /></form>)
+    expect(data()).toEqual([])
+  })
 })
 
 describe('WCheckbox', () => {
