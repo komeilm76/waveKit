@@ -5,5 +5,12 @@
   .wk-combobox--open .wk-select__chevron svg { transform: rotate(180deg); }
   .wk-combobox__spinner { margin-inline-end: 4px; color: var(--wk-color-primary); }
   .wk-combobox__mark { background: none; color: inherit; font-weight: 700; }
+  /* multiple: chips wrap inline with the text; the field grows with them */
+  .wk-combobox--multiple .wk-field__row { flex-wrap: wrap; align-items: center; gap: 6px; }
+  .wk-combobox--has-chips .wk-field__row { padding-block: 6px; }
+  .wk-combobox--has-chips.wk-field--filled.wk-field--has-label .wk-field__row { padding-block-start: 22px; }
+  .wk-combobox__chips { display: contents; }
+  .wk-combobox__chips .wk-chip { max-inline-size: 100%; }
+  .wk-combobox--multiple .wk-field__input { flex: 1 0 8ch; min-inline-size: 8ch; }
   .wk-combobox__status { padding: 12px 16px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); list-style: none; }
 }

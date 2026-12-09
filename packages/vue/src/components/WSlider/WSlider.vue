@@ -8,8 +8,10 @@
  *   value bubble pops up above the finger, where it is not hidden by the thumb.
  * - Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.
  * - Haptic tick on step changes for touch (where supported).
+ * - `change` fires on commit (release / key press) and only when the value actually changed,
+ *   like a native range input; `update:modelValue` tracks every step while dragging.
  */
-import { clamp } from '@wavekit/core'
+import { clamp, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
@@ -40,6 +42,11 @@ const track = ref<HTMLElement | null>(null)
 const dragging = ref(false)
 const focused = ref(false)
 const pointerType = ref('')
+/** Value when the current drag started — `change` only fires when the release differs. */
+let dragStart: number | null = null
+/** Last value written during the drag. The model ref only catches up once a v-model parent has
+ * re-rendered, so `change` must report what was written, not re-read the (stale) prop. */
+let dragLatest: number | null = null
 
 const range = computed(() => Math.max(props.max - props.min, Number.EPSILON))
 const value = computed(() => clamp(model.value, props.min, props.max))
@@ -50,32 +57,31 @@ const tickCount = computed(() => {
   return props.ticks && n <= 20 ? n : 0
 })
 
-function snap(v: number): number {
-  const stepped = Math.round((v - props.min) / props.step) * props.step + props.min
-  const decimals = (String(props.step).split('.')[1] ?? '').length
-  return clamp(Number(stepped.toFixed(decimals)), props.min, props.max)
-}
-function set(v: number) {
-  const next = snap(v)
-  if (next === model.value) return
+const bounds = () => ({ min: props.min, max: props.max, step: props.step })
+const isRtl = () => (track.value ? getComputedStyle(track.value).direction === 'rtl' : false)
+
+/** Writes the snapped value and returns it, or null when nothing changed. */
+function set(v: number): number | null {
+  const next = snapToStep(v, bounds())
+  if (next === value.value) return null
   model.value = next
+  dragLatest = next
   if (pointerType.value === 'touch') navigator.vibrate?.(4)
+  return next
 }
 
 function fromPointer(e: PointerEvent) {
   const el = track.value
   if (!el) return
-  const r = el.getBoundingClientRect()
-  const rtl = getComputedStyle(el).direction === 'rtl'
-  let ratio = r.width ? (e.clientX - r.left) / r.width : 0
-  if (rtl) ratio = 1 - ratio
-  set(props.min + clamp(ratio, 0, 1) * range.value)
+  set(props.min + trackRatio(e.clientX, el.getBoundingClientRect(), isRtl()) * range.value)
 }
 
 function onDown(e: PointerEvent) {
   if (props.disabled || e.button > 0) return
   pointerType.value = e.pointerType
   dragging.value = true
+  dragStart = value.value
+  dragLatest = value.value
   ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
   ;(e.currentTarget as HTMLElement).querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true })
   fromPointer(e)
@@ -86,30 +92,20 @@ function onMove(e: PointerEvent) {
 function onUp() {
   if (!dragging.value) return
   dragging.value = false
-  emit('change', value.value)
+  const start = dragStart
+  const end = dragLatest
+  dragStart = dragLatest = null
+  if (end !== null && end !== start) emit('change', end)
 }
 
 function onKeydown(e: KeyboardEvent) {
   if (props.disabled) return
-  const rtl = track.value ? getComputedStyle(track.value).direction === 'rtl' : false
-  const big = Math.max(props.step, range.value / 10)
-  const map: Record<string, number> = {
-    ArrowUp: props.step,
-    ArrowDown: -props.step,
-    ArrowRight: rtl ? -props.step : props.step,
-    ArrowLeft: rtl ? props.step : -props.step,
-    PageUp: big,
-    PageDown: -big,
-  }
-  let next: number | null = null
-  if (e.key in map) next = value.value + (map[e.key] ?? 0)
-  else if (e.key === 'Home') next = props.min
-  else if (e.key === 'End') next = props.max
+  const next = sliderKeyTarget(e.key, value.value, bounds(), isRtl())
   if (next === null) return
   e.preventDefault()
   pointerType.value = 'keyboard'
-  set(next)
-  emit('change', value.value)
+  const written = set(next)
+  if (written !== null) emit('change', written)
 }
 </script>
 

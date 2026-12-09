@@ -134,6 +134,22 @@ describe('WTextField', () => {
 })
 
 describe('WSlider', () => {
+  it('onValueCommit only fires when the value changed (native range parity)', () => {
+    const onValueCommit = vi.fn()
+    const { container } = render(<WSlider label="V" defaultValue={100} onValueCommit={onValueCommit} />)
+    const thumb = screen.getByRole('slider')
+    fireEvent.keyDown(thumb, { key: 'End' })
+    fireEvent.keyDown(thumb, { key: 'ArrowUp' })
+    expect(onValueCommit).not.toHaveBeenCalled()
+    const track = container.querySelector<HTMLElement>('.wk-slider__hit')!
+    track.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 48, right: 200, bottom: 48, x: 0, y: 0, toJSON() {} }) as DOMRect
+    act(() => void track.dispatchEvent(pointer('pointerdown', { clientX: 200 })))
+    act(() => void track.dispatchEvent(pointer('pointerup', { clientX: 200 })))
+    expect(onValueCommit).not.toHaveBeenCalled()
+    fireEvent.keyDown(thumb, { key: 'Home' })
+    expect(onValueCommit).toHaveBeenCalledWith(0)
+  })
+
   it('handles the keyboard (End, Home, arrows, PageUp) and commits', () => {
     const onValueChange = vi.fn()
     const onValueCommit = vi.fn()

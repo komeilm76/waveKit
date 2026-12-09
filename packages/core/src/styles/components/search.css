@@ -1,0 +1,111 @@
+/* WSearch — M3 search bar + search view (docked and full screen). Framework-neutral (BEM `.wk-search`). */
+@layer wavekit.components {
+  .wk-search { position: relative; inline-size: 100%; max-inline-size: 720px; font-family: var(--wk-font-sans); color: var(--wk-color-on-surface); }
+  .wk-search .wk-popover-anchor { display: block; }
+
+  /* The bar: a 56 px pill */
+  .wk-search__bar,
+  .wk-search__header {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 56px;
+    padding-inline: 4px;
+  }
+  .wk-search__bar {
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-surface-container-high);
+    transition:
+      border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-search--focused .wk-search__bar { box-shadow: var(--wk-elevation-1); }
+  /* Docked view open: the bar and the suggestion surface read as one card. */
+  .wk-search--open .wk-search__bar { border-end-start-radius: 0; border-end-end-radius: 0; box-shadow: none; }
+
+  .wk-search__leading,
+  .wk-search__action {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 48px;
+    block-size: 48px;
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-search__leading svg,
+  .wk-search__action svg { inline-size: 24px; block-size: 24px; }
+  .wk-search__action {
+    position: relative;
+    padding: 0;
+    border: none;
+    border-radius: var(--wk-radius-full);
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-search__action::before { content: ''; position: absolute; inset: 4px; border-radius: inherit; background-color: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  .wk-search__action:hover::before { opacity: var(--wk-state-hover); }
+  .wk-search__action:active::before { opacity: var(--wk-state-pressed); }
+  .wk-search__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -4px; }
+  .wk-search__action:dir(rtl) svg { transform: scaleX(-1); }
+  .wk-search__trailing { display: inline-flex; align-items: center; gap: 4px; flex: none; padding-inline-end: 4px; }
+
+  .wk-search__input,
+  .wk-search__trigger {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 48px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--wk-color-on-surface);
+    font: inherit;
+    font-size: var(--wk-type-body-lg-size);
+    line-height: var(--wk-type-body-lg-line-height);
+    text-align: start;
+    outline: none;
+  }
+  .wk-search__input::placeholder,
+  .wk-search__placeholder { color: var(--wk-color-on-surface-variant); opacity: 1; }
+  .wk-search__input::-webkit-search-cancel-button,
+  .wk-search__input::-webkit-search-decoration { appearance: none; }
+  .wk-search__trigger { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
+  .wk-search__trigger:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; border-radius: var(--wk-radius-xs); }
+  .wk-search__spinner { flex: none; margin-inline: 4px; color: var(--wk-color-primary); }
+  .wk-search--disabled { opacity: 0.38; pointer-events: none; }
+
+  /* Docked view: the surface continues the bar */
+  .wk-search__popover {
+    padding-block: 0 8px;
+    max-inline-size: none;
+    max-block-size: min(70vh, 640px);
+    overflow: auto;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+    border-end-start-radius: var(--wk-radius-xl);
+    border-end-end-radius: var(--wk-radius-xl);
+    background-color: var(--wk-color-surface-container-high);
+    border-block-start: 1px solid var(--wk-color-outline-variant);
+  }
+
+  /* Suggestions: the highlighted row is the "selected" one (manual selection) — no chosen-value tint */
+  .wk-search__option { gap: 16px; padding-inline: 16px 24px; }
+  .wk-search__option[aria-selected='true'] { color: inherit; background-color: transparent; }
+  .wk-search__option-icon { inline-size: 24px; block-size: 24px; flex: none; color: var(--wk-color-on-surface-variant); }
+  .wk-search__content { padding: 8px 16px; }
+
+  /* Full-screen view (compact windows) */
+  .wk-dialog:has(> .wk-search__view) { padding: 0; }
+  .wk-dialog__panel.wk-search__view {
+    padding: 0;
+    border-radius: 0;
+    background-color: var(--wk-color-surface-container-high);
+  }
+  .wk-search__view .wk-dialog__body { padding: 0; }
+  .wk-search__header {
+    min-block-size: 72px;
+    padding-inline: 4px 8px;
+    border-block-end: 1px solid var(--wk-color-outline-variant);
+  }
+  .wk-search__view .wk-search__list { padding-block: 8px; }
+}

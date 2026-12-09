@@ -7,9 +7,9 @@
  *   bubble pops up above the finger, where it is not hidden by the thumb.
  * - Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.
  * - Haptic tick on step changes for touch (where supported).
- * - `onValueChange` fires live; `onValueCommit` once per gesture or key press.
+ * - `onValueChange` fires live; `onValueCommit` once per gesture or key press, only when the value changed.
  */
-import { clamp } from '@wavekit/core'
+import { clamp, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type HTMLAttributes } from 'react'
 import { cx } from '../../internal/cx.ts'
 import { withHandlers } from '../../internal/events.ts'
@@ -70,13 +70,12 @@ export function WSlider({
   const n = Math.round(range / step)
   const tickCount = ticks && n <= 20 ? n : 0
 
-  const snap = (v: number) => {
-    const stepped = Math.round((v - min) / step) * step + min
-    const decimals = (String(step).split('.')[1] ?? '').length
-    return clamp(Number(stepped.toFixed(decimals)), min, max)
-  }
+  const bounds = { min, max, step }
+  const isRtl = () => (track.current ? getComputedStyle(track.current).direction === 'rtl' : false)
+  /** Value when the current drag started — `onValueCommit` only fires when the release differs. */
+  const dragStart = useRef<number | null>(null)
   const set = (v: number) => {
-    const next = snap(v)
+    const next = snapToStep(v, bounds)
     if (next === live.current) return next
     live.current = next
     setModel(next)
@@ -86,17 +85,14 @@ export function WSlider({
   const fromPointer = (e: PointerEvent) => {
     const el = track.current
     if (!el) return
-    const r = el.getBoundingClientRect()
-    const rtl = getComputedStyle(el).direction === 'rtl'
-    let ratio = r.width ? (e.clientX - r.left) / r.width : 0
-    if (rtl) ratio = 1 - ratio
-    set(min + clamp(ratio, 0, 1) * range)
+    set(min + trackRatio(e.clientX, el.getBoundingClientRect(), isRtl()) * range)
   }
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button > 0) return
     pointerType.current = e.pointerType
     setDragging(true)
+    dragStart.current = clamp(live.current, min, max)
     e.currentTarget.setPointerCapture?.(e.pointerId)
     e.currentTarget.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true })
     fromPointer(e)
@@ -107,30 +103,22 @@ export function WSlider({
   const onUp = () => {
     if (!dragging) return
     setDragging(false)
-    onValueCommit?.(clamp(live.current, min, max))
+    const committed = clamp(live.current, min, max)
+    const changed = dragStart.current !== committed
+    dragStart.current = null
+    if (changed) onValueCommit?.(committed)
   }
   const onKeyDown = (e: KeyboardEvent<HTMLSpanElement>) => {
     if (disabled) return
-    const rtl = track.current ? getComputedStyle(track.current).direction === 'rtl' : false
-    const big = Math.max(step, range / 10)
-    const map: Record<string, number> = {
-      ArrowUp: step,
-      ArrowDown: -step,
-      ArrowRight: rtl ? -step : step,
-      ArrowLeft: rtl ? step : -step,
-      PageUp: big,
-      PageDown: -big,
-    }
-    let next: number | null = null
-    if (e.key in map) next = value + (map[e.key] ?? 0)
-    else if (e.key === 'Home') next = min
-    else if (e.key === 'End') next = max
+    const next = sliderKeyTarget(e.key, value, bounds, isRtl())
     if (next === null) return
     e.preventDefault()
     pointerType.current = 'keyboard'
+    const before = live.current
     // Not `onValueCommit?.(set(next))`: optional calls skip evaluating their arguments.
     const committed = set(next)
-    onValueCommit?.(committed)
+    // Like a native range input: no commit when the key did not change anything (End at max).
+    if (committed !== before) onValueCommit?.(committed)
   }
 
   return (

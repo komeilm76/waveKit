@@ -3,7 +3,7 @@
 > Goal: make the Vue reference adapter and the shared core **boringly reliable** before more
 > components are ported. Everything here is enforced by tests, so the guarantees stay true as the kit grows.
 
-_Last updated: 2026-12-06_
+_Last updated: 2026-12-09_
 
 ## 1. What is checked automatically
 
@@ -61,6 +61,32 @@ Each story test **fails with the story name and the findings**. A justified exce
 | 17 | WGlass (Vue + React) | Crash without `ResizeObserver`; stale multi-MB data-URL maps after `fallback`/shrinking | Unguarded; early return kept the maps | Guard; clear the maps |
 | 18 | WGlassToolbar | Arrow keys inside a `<textarea>`/`<select>`/contenteditable moved focus away | Only `<input>` was exempt | Exempt every editable target |
 | 19 | Styles | **No Windows High Contrast support**; reveal-on-scroll content printed invisible; app-level reduced motion didn't stop parallax | Never handled | `preferences.css` (forced colours, reduced transparency, more contrast); print and `data-wk-reduced-motion` rules in `motion.css` |
+
+## 2b. Contract review (inputs ↔ outputs)
+
+A second pass checked that what a parent passes and listens to is what the child really declares,
+and that every v-model behaves like a model.
+
+| Gate | File | What it proves |
+|---|---|---|
+| **Template contracts** | `packages/vue/test/contracts.test.ts` | Every `<W…>` in every SFC and story template (parsed with Vue's compiler) only passes declared props (or real fallthrough/native attributes), only listens to declared emits, only fills slots listed in `component-meta.json`, and uses valid literals for union props. Story `args` are checked too. Every `.wk-*` class in the shared CSS must be produced by a component (catches typos and dead CSS). Internal components (WNavItem, WClockDial, NumberFlowDigit, WSearchList) are registered by hand |
+| **Model echo** | `packages/vue/test/components/model-echo.test.ts` | No component emits `update:*`/`change` when the parent changes the model programmatically (35 models) |
+| **Value types** | `packages/vue/test/components/value-types.test.ts` | Numeric option values come back as numbers through real interaction |
+| **Gestures** | `packages/vue/test/components/gestures.test.ts` | `pointercancel` and `lostpointercapture` snap back and never commit |
+| **Vue warnings** | `packages/vue/test/setup.ts` | Any Vue warning fails the test that produced it (`allowVueWarnings()` for intentional ones) |
+
+| # | Area | Symptom | Fix |
+|---|---|---|---|
+| 20 | WPopover, WFabMenu | Mounted with `open=true`: Esc and outside press did nothing | Dismiss watcher is `immediate` (`open && teleportReady`) |
+| 21 | WDialog sheet, snackbars, drawers, WListItem swipe (Vue + React WDialog) | `pointercancel` committed the gesture (dismissed / fired the action); `lostpointercapture` unbound in 6 components | Cancel snaps back; lost capture = cancel |
+| 22 | WSwitch (Vue + React) | Drag moved the wrong way in RTL | The inline transform multiplies by `--_dir` |
+| 23 | WGlassSwitch | Cancel toggled; the click guard could swallow the next click | Cancel is a no-op; guard released with `setTimeout(…, 0)` |
+| 24 | WPopover | No `closed` event (WDialog had one) | Emitted after the leave transition |
+| 25 | WDatePicker, WTimePicker | `blur` carried no `FocusEvent` | Forwarded like WTextField |
+| 26 | WSlider (Vue) | `change` fired with the **previous** value, and also when nothing changed | A `defineModel` ref is stale right after the write: emit the locally computed value; commit only on change (core `slider.ts`). React `onValueCommit` likewise |
+| 27 | WCombobox (single) | Blur/Enter without an edit emitted `change` | Only an actual change emits |
+| 28 | WChip in WCombobox chips | `tabindex`/`@keydown` passed as undeclared props (TS error, silent at runtime) | `v-bind` of an attrs object |
+| 29 | WSearch (new) | Two `search` landmarks with the same name in the full-screen view (axe `landmark-unique`) | The view header is not a landmark; the modal dialog is named |
 
 ## 3. Patterns to apply to every component (Vue now, React/Angular when porting)
 
@@ -129,6 +155,6 @@ exists, so a component rename cannot silently break high-contrast support.
   unmounted) or focus a null-checked ref.
 
 ## 5. Numbers
-- Tests: **927 → 1459**. This includes 324 story-audit tests, 163 DOM-less SSR tests and the regression suites.
-- CSS: 175.06 kB → 179.13 kB (27.0 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
+- Tests: **927 → 1459 → 1546 (contract review) → 1636** (with WRangeSlider, multi-select WCombobox and WSearch). This includes 324 story-audit tests, 163 DOM-less SSR tests and the regression suites.
+- CSS: 175.06 kB → 179.13 kB → 183.73 kB (27.7 kB gzip), still byte-identical between `wavekit-vue.css` and `wavekit-react.css`.
 - Typecheck and build: clean.

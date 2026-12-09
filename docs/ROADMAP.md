@@ -102,8 +102,24 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - New `preferences.css`: forced colours, reduced transparency and more contrast.
 - Total tests: 1459. See [Stability audit](./Knowledge/stability-audit.md).
 
+**Contract review and Vue completion delivered:**
+- I/O contract gates: template contracts (props, emits, slots and literal unions of every `<W…>` usage), model echo, value types, gesture cancel, and Vue warnings failing tests. 10 bugs fixed (see [Stability audit](./Knowledge/stability-audit.md) §2b).
+- **WRangeSlider** (Vue): two thumbs that never cross, `minDistance`, nearest thumb grabs a track press, each thumb's ARIA range limited by the other. Shared core helpers (`core/forms/slider.ts`) now drive WSlider in both adapters.
+- **Slider change semantics:** `change` (Vue) / `onValueCommit` (React) fire once per commit and only when the value changed.
+- **Multi-select WCombobox** (Vue, `multiple`): input chips, keyboard chip navigation (RTL-aware), tags mode with `allow-custom`, announcements and one hidden input per value.
+- **WSearch** (Vue): M3 search bar with a docked suggestion view (medium+) and a full-screen modal search view (compact), server suggestions, the suggestion and content slots, and SSR-exact hydration.
+- Total tests: 1636 in 80 files.
+
+**Vue gaps still open:**
+- `useVirtualList` supports fixed row heights only.
+- Roving tab focus for WButtonGroup, WChipGroup, WNavigationBar/Rail, WStepper and WSplitButton.
+- Decide whether WNavItem is public.
+- WPopover's `anchor` expose is missing from `component-meta.json` (the generator drops it).
+- Vertical sliders and slider marks.
+- Window-size-dependent markup in WNavigationScaffold, WSelect and others is resolved during setup; check those for hydration on desktop-sized clients like WSearch does.
+
 **Remaining for v1.0:**
-1. **Port the other 38 components to React:**
+1. **Port the other 40 components to React** (including WRangeSlider, multi-select WCombobox and WSearch):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

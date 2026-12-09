@@ -148,3 +148,24 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - Leak tracking in Vitest + jsdom: `window.addEventListener`, `requestAnimationFrame` and `setInterval` are own bound properties of `window`. jsdom's own rAF runs on an internal `setInterval`, so filter it by stack. Test the tracker itself.
 - `@vue/test-utils` stubs `<Transition>` **and** `<TransitionGroup>` by default. Pass `global.stubs: { transition: false, 'transition-group': false }` to test enter/leave hooks or the real root element.
 - Windows High Contrast drops backgrounds and shadows: see `core/src/styles/preferences.css`.
+
+## Contract review and new components (v1.0)
+- **A `defineModel` ref is stale right after you write it** when the parent owns the value: the
+  parent re-renders later. `model.value = next; emit('change', model.value)` emits the *old* value,
+  and so does any computed derived from it. Compute the next value locally and emit that.
+- **Typed child components reject undeclared attributes in templates** (`tabindex`, `@keydown` on
+  WChip → TS2353), although they work at runtime as fallthrough. Pass them through
+  `v-bind="attrsObject"` from a helper returning `Record<string, unknown>`.
+- **Generic SFCs (`<script setup generic="M">`) in tests:** `h(Comp, props)` fails to typecheck
+  (TS2769). Use `const hh = h as unknown as (c: unknown, props?: Record<string, unknown>) => VNode`.
+  Registering one as `Component` needs `as unknown as Component`.
+- **Window-size-dependent markup must wait for mount.** On the server `matchMedia` is unknown (false),
+  so a component that renders different elements per size class mismatches on hydration. WSearch
+  resolves `view="auto"` after `onMounted` and renders the docked bar first (it looks identical).
+- **Never nest a `<form>` in a component** that apps will put inside their own form: the HTML parser
+  drops the inner form, breaking hydration. Handle Enter in `keydown` instead. Inputs teleported out
+  of the app's form (full-screen views) need a hidden input in place to keep `name` submitting.
+- **One search landmark per search.** A modal search view whose header repeats `role="search"` with
+  the same name fails axe `landmark-unique`; the dialog's own name is enough.
+- **Copy SVG paths from `stories/icons.ts` programmatically; never retype them.**
+

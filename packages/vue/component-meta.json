@@ -896,7 +896,7 @@
     {
       "name": "WCombobox",
       "file": "src/components/WCombobox/WCombobox.vue",
-      "description": "WCombobox — editable combobox with list autocomplete (WAI-ARIA APG \"combobox with\nlistbox popup, list autocomplete with automatic selection\").\n\n - Typing filters with accent- and case-insensitive, *ranked* matching (exact > prefix >\n   word prefix > substring) and bolds what matched. The best match is highlighted, so\n   Enter accepts it — fast for keyboard users, obvious for everyone else.\n - Opening with a value shows the *whole* list (not just the current label's matches).\n - ↓ / ↑ move, Alt+↓ opens, Enter selects, Esc closes — or, when closed, cancels the edit.\n   Home / End stay with the text caret, as users expect in a text field.\n - Blur commits: free text with `allowCustom`, otherwise the text reverts to the selection.\n - The result count is announced through a polite live region.\n - Server-side search: `:filter=\"false\"` + `@search` (debounced) + `loading`.\n - Long lists are virtualised; the active row is always rendered for aria-activedescendant.",
+      "description": "WCombobox — editable combobox with list autocomplete (WAI-ARIA APG \"combobox with\nlistbox popup, list autocomplete with automatic selection\").\n\n - Typing filters with accent- and case-insensitive, *ranked* matching (exact > prefix >\n   word prefix > substring) and bolds what matched. The best match is highlighted, so\n   Enter accepts it — fast for keyboard users, obvious for everyone else.\n - Opening with a value shows the *whole* list (not just the current label's matches).\n - ↓ / ↑ move, Alt+↓ opens, Enter selects, Esc closes — or, when closed, cancels the edit.\n   Home / End stay with the text caret, as users expect in a text field.\n - Blur commits: free text with `allowCustom`, otherwise the text reverts to the selection.\n - The result count is announced through a polite live region.\n - Server-side search: `:filter=\"false\"` + `@search` (debounced) + `loading`.\n - Long lists are virtualised; the active row is always rendered for aria-activedescendant.\n - `multiple`: the value is an array shown as input chips inside the field. Choosing toggles an\n   option, clears the text and keeps the list open (`aria-multiselectable`). Backspace in an\n   empty field or ← at the start moves to the chips; ←/→ walk them, Backspace/Delete removes,\n   Esc returns to the text. With `allowCustom`, Enter turns free text into a chip (tags input).\n   Additions and removals are announced; the selection is the input's description.\n - Generic over the model type, so `v-model` keeps your ref's type (`string | null` or `string[]`).",
       "props": [
         {
           "name": "options",
@@ -1027,10 +1027,37 @@
           "description": ""
         },
         {
-          "name": "modelValue",
-          "type": "null | string | number",
+          "name": "multiple",
+          "type": "boolean",
           "required": false,
-          "default": "null",
+          "description": "Select several options; the model is an array shown as chips."
+        },
+        {
+          "name": "removeLabel",
+          "type": "(label: string): string",
+          "required": false,
+          "default": "`Remove ${label}`",
+          "description": "Accessible name of a chip's remove button (multiple)."
+        },
+        {
+          "name": "selectionChangeText",
+          "type": "(label: string, added: boolean): string",
+          "required": false,
+          "default": "`${label} ${added ? \"added\" : \"removed\"}`",
+          "description": "Announcement when an option is added or removed (multiple)."
+        },
+        {
+          "name": "selectionText",
+          "type": "(labels: string[]): string",
+          "required": false,
+          "default": "labels.length ? `Selected: ${labels.join(\", \")}` : \"\"",
+          "description": "Description of the current selection for the input (multiple)."
+        },
+        {
+          "name": "modelValue",
+          "type": "M",
+          "required": false,
+          "default": "null as never",
           "description": ""
         },
         {
@@ -1048,13 +1075,13 @@
           "description": ""
         },
         {
-          "name": "update:modelValue",
-          "type": "[value: SelectValue | null]",
+          "name": "change",
+          "type": "[value: M]",
           "description": ""
         },
         {
-          "name": "change",
-          "type": "[value: SelectValue | null]",
+          "name": "update:modelValue",
+          "type": "[value: M]",
           "description": ""
         },
         {
@@ -1075,11 +1102,7 @@
           "description": ""
         }
       ],
-      "exposed": [
-        "focus",
-        "open",
-        "close"
-      ]
+      "exposed": []
     },
     {
       "name": "WDataTable",
@@ -1511,13 +1534,13 @@
       ],
       "events": [
         {
-          "name": "close",
-          "type": "[reason: DialogCloseReason]",
+          "name": "update:open",
+          "type": "[value: boolean]",
           "description": ""
         },
         {
-          "name": "update:open",
-          "type": "[value: boolean]",
+          "name": "close",
+          "type": "[reason: DialogCloseReason]",
           "description": ""
         },
         {
@@ -2445,13 +2468,13 @@
           "description": ""
         },
         {
-          "name": "close",
-          "type": "[reason: PopoverCloseReason]",
+          "name": "update:open",
+          "type": "[value: boolean]",
           "description": ""
         },
         {
-          "name": "update:open",
-          "type": "[value: boolean]",
+          "name": "close",
+          "type": "[reason: PopoverCloseReason]",
           "description": ""
         },
         {
@@ -2751,13 +2774,13 @@
           "description": ""
         },
         {
-          "name": "close",
-          "type": "[reason: \"select\" | \"esc\" | \"swipe\" | \"scrim\"]",
+          "name": "update:open",
+          "type": "[value: boolean]",
           "description": ""
         },
         {
-          "name": "update:open",
-          "type": "[value: boolean]",
+          "name": "close",
+          "type": "[reason: \"select\" | \"esc\" | \"swipe\" | \"scrim\"]",
           "description": ""
         },
         {
@@ -3195,13 +3218,13 @@
       ],
       "events": [
         {
-          "name": "close",
-          "type": "[reason: PopoverCloseReason]",
+          "name": "update:open",
+          "type": "[value: boolean]",
           "description": ""
         },
         {
-          "name": "update:open",
-          "type": "[value: boolean]",
+          "name": "close",
+          "type": "[reason: PopoverCloseReason]",
           "description": ""
         },
         {
@@ -3519,6 +3542,288 @@
       "exposed": []
     },
     {
+      "name": "WRangeSlider",
+      "file": "src/components/WRangeSlider/WRangeSlider.vue",
+      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward. Touch keeps `pan-y` so the\n  page still scrolls vertically.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).",
+      "props": [
+        {
+          "name": "min",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": ""
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "100",
+          "description": ""
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": ""
+        },
+        {
+          "name": "minDistance",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Smallest allowed distance between the two thumbs."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "bubble",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Show the value bubble while interacting."
+        },
+        {
+          "name": "ticks",
+          "type": "boolean",
+          "required": false,
+          "description": "Show tick marks for each step (only when there are ≤ 20 steps)."
+        },
+        {
+          "name": "format",
+          "type": "(value: number): string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "labels",
+          "type": "{ start?: string | undefined; end?: string | undefined; }",
+          "required": false,
+          "default": "{}",
+          "description": "Accessible names of the two thumbs."
+        },
+        {
+          "name": "modelValue",
+          "type": "RangeValue",
+          "required": false,
+          "default": "[0, 100]",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: RangeValue]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: RangeValue]",
+          "description": ""
+        }
+      ],
+      "slots": [],
+      "exposed": []
+    },
+    {
+      "name": "WSearch",
+      "file": "src/components/WSearch/WSearch.vue",
+      "description": "WSearch — M3 search bar + search view.\n\n - The bar is a `role=\"search\"` landmark: a pill with a leading icon, the field and optional\n   trailing actions (avatar, voice…).\n - **Docked view** (medium windows and up): the bar holds a real input with combobox semantics\n   (APG \"list autocomplete with manual selection\"); suggestions drop down attached to the bar.\n - **Full-screen view** (compact windows): the bar is a button that opens a full-screen dialog\n   whose header has a back button and the focused input — M3's mobile search. Focus is trapped,\n   the page does not scroll, and closing returns focus to the bar.\n - ↓/↑ highlight suggestions (the input keeps focus, `aria-activedescendant`), Enter submits the\n   text or picks the highlighted suggestion, Esc closes the suggestions, then clears the text.\n - Suggestions filter accent-/case-insensitively with the match in bold (`:filter=\"false\"` for\n   server results). The default slot adds anything below them: recent searches, results…\n - `search` fires debounced while typing (server suggestions); the count is announced politely.",
+      "props": [
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "\"Search\"",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Accessible name of the field and the landmark (defaults to `placeholder`)."
+        },
+        {
+          "name": "suggestions",
+          "type": "(string | SelectOption)[]",
+          "required": false,
+          "default": "[]",
+          "description": ""
+        },
+        {
+          "name": "filter",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Filter suggestions client-side (default). `false` = they are already filtered (server)."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "view",
+          "type": "\"auto\" | \"docked\" | \"fullscreen\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "`auto` = full-screen on compact windows, docked otherwise."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "searchDebounce",
+          "type": "number",
+          "required": false,
+          "default": "200",
+          "description": "Debounce for the `search` event (ms)."
+        },
+        {
+          "name": "noResultsText",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "loadingText",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading…\"",
+          "description": ""
+        },
+        {
+          "name": "backLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Back\"",
+          "description": ""
+        },
+        {
+          "name": "clearLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Clear search\"",
+          "description": ""
+        },
+        {
+          "name": "resultsText",
+          "type": "(count: number): string",
+          "required": false,
+          "default": "n === 1 ? \"1 suggestion\" : `${n} suggestions`",
+          "description": "Text announced when the suggestion count changes."
+        },
+        {
+          "name": "closeOnSubmit",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Close the suggestions / the full-screen view on submit. `false` for views that show results inline."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": ""
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "search",
+          "type": "[query: string]",
+          "description": ""
+        },
+        {
+          "name": "submit",
+          "type": "[query: string]",
+          "description": ""
+        },
+        {
+          "name": "select",
+          "type": "[value: SelectValue, option: SelectOption]",
+          "description": ""
+        },
+        {
+          "name": "update:modelValue",
+          "type": "[value: string]",
+          "description": ""
+        },
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "leading",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "trailing",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "suggestion",
+          "type": "{ option: SelectOption; match: TextMatch | null; }",
+          "description": ""
+        },
+        {
+          "name": "default",
+          "type": "{ query: string; close: () => void; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "focus",
+        "close",
+        "submit",
+        "clear"
+      ]
+    },
+    {
       "name": "WScrollProgress",
       "file": "src/components/WScrollProgress/WScrollProgress.vue",
       "description": "WScrollProgress — reading-progress bar. Uses a native scroll-driven animation\n(`animation-timeline: scroll()`, runs on the compositor, zero JS) where supported and a\nrAF-coalesced JS fallback elsewhere. Decorative, so hidden from assistive tech.",
@@ -3734,7 +4039,7 @@
     {
       "name": "WSlider",
       "file": "src/components/WSlider/WSlider.vue",
-      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Touch uses `touch-action: pan-y` so vertical page scroll still works.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- Haptic tick on step changes for touch (where supported).",
+      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Touch uses `touch-action: pan-y` so vertical page scroll still works.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
       "props": [
         {
           "name": "min",

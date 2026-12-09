@@ -1,8 +1,11 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, type VNode } from 'vue'
 import WCombobox from '../../src/components/WCombobox/WCombobox.vue'
 import type { SelectValue } from '../../src/components/WSelect/types.ts'
+
+/** `h` without overload resolution (WCombobox is generic over its model type). */
+const hh = h as unknown as (c: unknown, props?: Record<string, unknown>) => VNode
 
 const flush = async () => {
   await nextTick()
@@ -22,7 +25,7 @@ function setup(props: Record<string, unknown> = {}, initial: SelectValue | null 
     defineComponent({
       setup: () => () =>
         h('form', { id: 'f' }, [
-          h(WCombobox, {
+          hh(WCombobox, {
             options: cities,
             label: 'City',
             modelValue: value.value,

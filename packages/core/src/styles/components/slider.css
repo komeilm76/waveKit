@@ -55,7 +55,8 @@
       block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
   .wk-slider__thumb::before { content: ''; position: absolute; inset: -4px -20px; }
-  .wk-slider--active .wk-slider__thumb { inline-size: 2px; margin-inline-start: -1px; block-size: 48px; }
+  .wk-slider--active .wk-slider__thumb,
+  .wk-slider__thumb--active { inline-size: 2px; margin-inline-start: -1px; block-size: 48px; }
   .wk-slider__thumb:focus-visible { box-shadow: 0 0 0 6px var(--wk-color-surface), 0 0 0 calc(6px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
   .wk-slider__bubble {
     position: absolute;
@@ -80,9 +81,17 @@
   }
   [dir='rtl'] .wk-slider__bubble { transform: translateX(50%) translateY(8px) scale(0.6); }
   .wk-slider--active .wk-slider__bubble,
+  .wk-slider__thumb--active .wk-slider__bubble,
   .wk-slider__thumb:focus-visible .wk-slider__bubble { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
   [dir='rtl'] .wk-slider--active .wk-slider__bubble,
+  [dir='rtl'] .wk-slider__thumb--active .wk-slider__bubble,
   [dir='rtl'] .wk-slider__thumb:focus-visible .wk-slider__bubble { transform: translateX(50%) translateY(0) scale(1); }
+
+  /* Range (two thumbs): the fill spans between the thumbs; each thumb carries its own --_p.
+     The last-used thumb is raised so a collapsed range can always be grabbed again. */
+  .wk-slider--range .wk-slider__fill { inset-inline-start: var(--_p0); inline-size: calc(var(--_p1) - var(--_p0)); border-radius: 0; }
+  .wk-slider--range .wk-slider__thumb { z-index: 1; }
+  .wk-slider--range .wk-slider__thumb--raised { z-index: 2; }
   .wk-slider--disabled { opacity: 0.38; }
   .wk-slider--disabled .wk-slider__hit { cursor: not-allowed; }
 }

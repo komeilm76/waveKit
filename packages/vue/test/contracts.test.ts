@@ -18,10 +18,11 @@ import * as W from '../src/index.ts'
 import WNavItem from '../src/components/WNavItem/WNavItem.vue'
 import WClockDial from '../src/components/WTimePicker/WClockDial.vue'
 import NumberFlowDigit from '../src/components/WNumberFlow/NumberFlowDigit.vue'
+import WSearchList from '../src/components/WSearch/WSearchList.vue'
 import meta from '../component-meta.json'
 
 const SRC = join(__dirname, '../src')
-const registry: Record<string, Component> = { ...(W as unknown as Record<string, Component>), WNavItem, WClockDial, NumberFlowDigit }
+const registry: Record<string, Component> = { ...(W as unknown as Record<string, Component>), WNavItem, WClockDial, NumberFlowDigit, WSearchList }
 const metaByName = new Map(meta.components.map((c) => [c.name, c]))
 
 type Runtime = { props?: Record<string, unknown> | string[]; emits?: Record<string, unknown> | string[]; inheritAttrs?: boolean }

@@ -37,6 +37,20 @@ export const Playground: Story = {
 
 export const FreeText: Story = { ...Playground, args: { allowCustom: true, label: 'Tag', helper: 'Pick a suggestion or type your own' } }
 
+export const Multiple: Story = {
+  args: { label: 'Cities to visit', multiple: true, helper: 'Backspace or ← moves to the chips; ←/→ walk them, Backspace removes' },
+  render: (args) => ({
+    components: { WCombobox },
+    setup: () => ({ args, v: ref<string[]>(['Falkenstein', 'Plauen']) }),
+    template: `<div style="inline-size: min(420px, 90vw)"><WCombobox v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>`,
+  }),
+}
+
+export const Tags: Story = {
+  ...Multiple,
+  args: { label: 'Tags', multiple: true, allowCustom: true, options: ['vue', 'react', 'css', 'a11y', 'motion'], helper: 'Pick suggestions or type your own and press Enter' },
+}
+
 export const ServerSearch: Story = {
   render: () => ({
     components: { WCombobox },
