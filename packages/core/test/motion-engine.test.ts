@@ -180,6 +180,9 @@ describe('MotionController', () => {
   const install = () => {
     anims = []
     HTMLElement.prototype.animate = function (keyframes: Keyframe[], options: KeyframeAnimationOptions) {
+      // Like Chrome: only CSS easing strings are valid (a WaveKit token name throws a TypeError).
+      if (options.easing && !/^(linear|ease(-in|-out|-in-out)?|step-start|step-end|cubic-bezier\(|steps\(|linear\()/.test(options.easing))
+        throw new TypeError(`'${options.easing}' is not a valid value for easing`)
       const a: FakeAnim = { keyframes, options, onfinish: null, cancelled: false, cancel: () => (a.cancelled = true) }
       anims.push(a)
       return a as unknown as Animation
@@ -261,5 +264,6 @@ describe('MotionController', () => {
     void c.animate({ opacity: 0, scale: 0.9 }, { duration: 200, easing: 'emphasizedAccelerate', delay: 30 })
     expect(anims.map((a) => a.options.duration)).toEqual([200, 200])
     expect(anims[0]!.options.delay).toBe(30)
+    expect(anims[0]!.options.easing).toBe('cubic-bezier(0.3, 0, 0.8, 0.15)') // token resolved for WAAPI
   })
 })

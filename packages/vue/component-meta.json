@@ -6658,7 +6658,7 @@
     {
       "name": "WSwitch",
       "file": "src/components/WSwitch/WSwitch.vue",
-      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- No indeterminate state: `role=\"switch\"` has no \"mixed\" value in ARIA; use WCheckbox.",
+      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it).\n- No indeterminate state: `role=\"switch\"` has no \"mixed\" value in ARIA; use WCheckbox.",
       "props": [
         {
           "name": "label",
@@ -6675,10 +6675,24 @@
         },
         {
           "name": "size",
-          "type": "\"md\" | \"sm\"",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
           "required": false,
           "default": "\"md\"",
           "description": ""
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "`vertical`: the track stands upright and \"on\" is at the top."
+        },
+        {
+          "name": "variant",
+          "type": "\"inset\" | \"outset\"",
+          "required": false,
+          "default": "\"inset\"",
+          "description": "`inset` (thumb inside the track, M3) or `outset` (thin track, thumb overhangs it)."
         },
         {
           "name": "icons",

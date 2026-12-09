@@ -37,7 +37,8 @@
       border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
-      background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+      background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
   }
   .wk-fab::before {
     content: '';

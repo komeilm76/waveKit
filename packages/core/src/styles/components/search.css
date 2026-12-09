@@ -65,6 +65,7 @@
     font-size: var(--wk-type-body-lg-size);
     line-height: var(--wk-type-body-lg-line-height);
     text-align: start;
+    border-radius: var(--wk-radius-xs);
     outline: none;
   }
   /* dir="auto"-style bidi with page-direction alignment (see .wk-field__input) */
@@ -76,7 +77,7 @@
   .wk-search__input::-webkit-search-cancel-button,
   .wk-search__input::-webkit-search-decoration { appearance: none; }
   .wk-search__trigger { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: text; }
-  .wk-search__trigger:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; border-radius: var(--wk-radius-xs); }
+  .wk-search__trigger:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-search__spinner { flex: none; margin-inline: 4px; color: var(--wk-color-primary); }
   .wk-search--disabled { opacity: 0.38; pointer-events: none; }
 

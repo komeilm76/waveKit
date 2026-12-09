@@ -12,7 +12,7 @@
  * - Direction-aware panel transitions (content slides in from the side you navigated to).
  */
 import { swipeIntent } from '@wavekit/core'
-import { computed, nextTick, onMounted, ref, useId, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import type { TabItem } from './types.ts'
 
 defineOptions({ name: 'WTabs' })
@@ -123,11 +123,16 @@ watch(selectedIndex, (i) => {
   void nextTick(measure)
 })
 watch(() => [props.items, props.variant], () => nextTick(measure), { deep: true })
+let resizeObserver: ResizeObserver | undefined
 onMounted(() => {
   focusIndex.value = selectedIndex.value
   measure()
-  if (list.value && typeof ResizeObserver !== 'undefined') new ResizeObserver(() => measure()).observe(list.value)
+  if (list.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => measure())
+    resizeObserver.observe(list.value)
+  }
 })
+onBeforeUnmount(() => resizeObserver?.disconnect())
 
 /* swipe between panels */
 let swipe: { x: number; y: number; t: number; id: number } | null = null

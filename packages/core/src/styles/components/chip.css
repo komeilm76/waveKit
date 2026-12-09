@@ -79,9 +79,10 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: none;
+    background-color: transparent;
     color: inherit;
     cursor: pointer;
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-chip__remove::before { content: ''; position: absolute; inset: -12px -8px; }
   .wk-chip__remove svg { inline-size: 18px; block-size: 18px; }

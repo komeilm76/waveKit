@@ -1,5 +1,5 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { h } from 'vue'
 import WTabs from '../../src/components/WTabs/WTabs.vue'
 
@@ -122,5 +122,25 @@ describe('WTabs — icons', () => {
     const c = mountTabs()
     expect(c.classes().some((x) => x.startsWith('wk-tabs--icons-'))).toBe(false)
     c.unmount()
+  })
+})
+
+describe('WTabs — lifecycle', () => {
+  it('disconnects its ResizeObserver on unmount (no leak per mounted tab bar)', () => {
+    const disconnect = vi.fn()
+    const observe = vi.fn()
+    const RO = vi.fn(function (this: { observe: unknown; disconnect: unknown }) {
+      this.observe = observe
+      this.disconnect = disconnect
+    })
+    vi.stubGlobal('ResizeObserver', RO)
+    try {
+      const w = mountTabs()
+      expect(observe).toHaveBeenCalledTimes(1)
+      w.unmount()
+      expect(disconnect).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

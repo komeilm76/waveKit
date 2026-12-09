@@ -5,13 +5,18 @@ import WSwitch from './WSwitch.vue'
 const meta = {
   title: 'Components/Switch',
   component: WSwitch,
-  args: { label: 'Wi-Fi', size: 'md', icons: false, disabled: false, labelPosition: 'end' },
-  argTypes: { size: { control: 'inline-radio', options: ['sm', 'md'] }, labelPosition: { control: 'inline-radio', options: ['start', 'end'] } },
+  args: { label: 'Wi-Fi', size: 'md', variant: 'inset', orientation: 'horizontal', icons: false, disabled: false, labelPosition: 'end' },
+  argTypes: {
+    size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
+    variant: { control: 'inline-radio', options: ['inset', 'outset'] },
+    orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
+    labelPosition: { control: 'inline-radio', options: ['start', 'end'] },
+  },
   parameters: {
     docs: {
       description: {
         component:
-          'A switch toggles a setting **immediately**. Tap, click, Space/Enter, tap the label, or **drag the thumb** like on iOS/Android. The thumb grows while pressed and springs across; a tiny haptic tick confirms the change on supporting phones.\n\n- **Forms** (`name`): submits `value` (default `on`) only while on and enabled, like a checkbox, and resets with the form.\n- `trueValue` / `falseValue` model other values; `readonly` stays focusable but can\'t change; `loading` shows a spinner and blocks toggling while an immediate save runs; `hint` adds support text (replaced by an `error` message).\n- No indeterminate state: `role="switch"` has no "mixed" value — use a checkbox for that.',
+          'A switch toggles a setting **immediately**. Tap, click, Space/Enter, tap the label, or **drag the thumb** like on iOS/Android. The thumb grows while pressed and springs across; a tiny haptic tick confirms the change on supporting phones.\n\n- **Forms** (`name`): submits `value` (default `on`) only while on and enabled, like a checkbox, and resets with the form.\n- `trueValue` / `falseValue` model other values; `readonly` stays focusable but can\'t change; `loading` shows a spinner and blocks toggling while an immediate save runs; `hint` adds support text (replaced by an `error` message).\n- `size` (`xs`–`xl`), `variant` (`inset` — the M3 thumb inside the track — or `outset` — a thin track with a raised thumb that overhangs it) and `orientation="vertical"` (upright; on is up; drag vertically).\n- No indeterminate state: `role="switch"` has no "mixed" value — use a checkbox for that.',
       },
     },
   },
@@ -88,5 +93,52 @@ export const ValuesAndForms: Story = {
       <div class="sb-row" style="gap: 8px"><button type="submit">Submit</button><button type="reset">Reset</button></div>
       <code v-if="sent">submitted: {{ sent }}</code>
     </form>`,
+  }),
+}
+
+/** Five sizes × both variants. Drag travel follows the geometry, so dragging works at every size. */
+export const SizesAndVariants: Story = {
+  render: () => ({
+    components: { WSwitch },
+    setup: () => ({ sizes: ['xs', 'sm', 'md', 'lg', 'xl'] as const, variants: ['inset', 'outset'] as const, on: ref<Record<string, boolean>>({}) }),
+    template: `<div style="display:grid;grid-template-columns:auto repeat(5, auto);gap:16px 20px;align-items:center;justify-items:start">
+      <span />
+      <span v-for="s in sizes" :key="s" style="font: var(--wk-type-label-md-weight) var(--wk-type-label-md-size) var(--wk-font-sans)">{{ s }}</span>
+      <template v-for="v in variants" :key="v">
+        <span style="font: var(--wk-type-label-md-weight) var(--wk-type-label-md-size) var(--wk-font-sans)">{{ v }}</span>
+        <WSwitch v-for="s in sizes" :key="v + s" :size="s" :variant="v" icons :aria-label="v + ' ' + s" :model-value="on[v + s] ?? s === 'md'" @update:model-value="on[v + s] = $event" />
+      </template>
+    </div>`,
+  }),
+}
+
+/** Upright switches: off at the bottom, on at the top; drag the thumb up or down. RTL doesn't flip them. */
+export const Vertical: Story = {
+  render: () => ({
+    components: { WSwitch },
+    setup: () => ({ a: ref(true), b: ref(false), c: ref(true), d: ref(false) }),
+    template: `<div style="display:flex;gap:32px;align-items:center;flex-wrap:wrap">
+      <WSwitch v-model="a" orientation="vertical" label="Lights" />
+      <WSwitch v-model="b" orientation="vertical" icons size="lg" label="Heating" />
+      <WSwitch v-model="c" orientation="vertical" variant="outset" label="Fan" />
+      <WSwitch v-model="d" orientation="vertical" variant="outset" size="xl" icons label="Alarm" />
+    </div>`,
+  }),
+}
+
+/** The outset variant through every state. */
+export const OutsetStates: Story = {
+  render: () => ({
+    components: { WSwitch },
+    setup: () => ({ a: ref(false), b: ref(true) }),
+    template: `<div class="sb-col" style="gap:16px">
+      <WSwitch v-model="a" variant="outset" label="Off" />
+      <WSwitch v-model="b" variant="outset" icons label="On, with icons" />
+      <WSwitch :model-value="false" variant="outset" error="Required" label="Error" />
+      <WSwitch :model-value="true" variant="outset" readonly label="Read-only" />
+      <WSwitch :model-value="true" variant="outset" loading label="Saving…" />
+      <WSwitch :model-value="false" variant="outset" disabled label="Disabled off" />
+      <WSwitch :model-value="true" variant="outset" disabled label="Disabled on" />
+    </div>`,
   }),
 }

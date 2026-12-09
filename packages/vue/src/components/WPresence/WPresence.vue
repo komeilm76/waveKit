@@ -13,7 +13,7 @@
  * outward from the origin cell. Exits stagger at half the spacing (leaving is quicker).
  */
 import { flip, getSpring, measureBox, staggerDelays, type Box, type StaggerOptions } from '@wavekit/core'
-import { onBeforeUpdate, onMounted, onUpdated, provide, ref } from 'vue'
+import { onBeforeUnmount, onBeforeUpdate, onMounted, onUpdated, provide, ref } from 'vue'
 import { useMotionEnv } from '../../motion/env.ts'
 import { exitRegistry, PRESENCE_KEY } from '../../motion/presence.ts'
 
@@ -39,6 +39,15 @@ const opts = (): StaggerOptions => (typeof props.stagger === 'number' ? { each: 
 let mounted = false
 let enterQueue: Array<(delay: number) => void> = []
 let leaveQueue: Array<() => void> = []
+/** Staggered exits still waiting for their delay — run at once if the presence unmounts. */
+const pendingExits = new Map<ReturnType<typeof setTimeout>, () => void>()
+onBeforeUnmount(() => {
+  for (const [timer, run] of pendingExits) {
+    clearTimeout(timer)
+    run()
+  }
+  pendingExits.clear()
+})
 let enterScheduled = false
 let leaveScheduled = false
 
@@ -104,7 +113,14 @@ function onLeave(el: Element, done: () => void) {
     leaveScheduled = false
     const o = opts()
     const delays = staggerDelays(q.length, { ...o, each: (o.each ?? 0) / 2 })
-    q.forEach((run, i) => (delays[i] ? setTimeout(run, delays[i]) : run()))
+    q.forEach((run, i) => {
+      if (!delays[i]) return run()
+      const timer = setTimeout(() => {
+        pendingExits.delete(timer)
+        run()
+      }, delays[i])
+      pendingExits.set(timer, run)
+    })
   })
 }
 </script>

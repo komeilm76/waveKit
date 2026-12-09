@@ -81,8 +81,10 @@ const announcement = computed(() => {
 let observer: IntersectionObserver | null = null
 const visible: Record<Side, boolean> = { start: false, end: false }
 
+let alive = true
 function load(side: Side) {
-  if (props.disabled || status[side] === 'loading' || status[side] === 'empty') return
+  // a page arriving (or the follow-up frame) after unmount must not start another load
+  if (!alive || props.disabled || status[side] === 'loading' || status[side] === 'empty') return
   status[side] = 'loading'
   // Prepending: remember the distance from the bottom, restore it after the new content renders.
   const el = root.value
@@ -127,7 +129,10 @@ onMounted(() => {
   observe()
 })
 watch(() => [props.mode, props.disabled, props.side, props.margin, props.height], () => void nextTick(observe))
-onBeforeUnmount(() => observer?.disconnect())
+onBeforeUnmount(() => {
+  alive = false
+  observer?.disconnect()
+})
 
 /** Reset a side after `empty`/`error` (e.g. a new search): loading resumes. */
 function reset(side?: Side) {

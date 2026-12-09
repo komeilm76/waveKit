@@ -67,7 +67,7 @@ export const EdgeAware: Story = {
   render: (args) => ({
     components: { WMenu, WButton },
     setup: () => ({ args }),
-    template: `<div style="display: grid; grid-template-columns: 1fr 1fr; block-size: 70vh; align-content: space-between">
+    template: `<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; block-size: 70vh; align-content: space-between">
       <WMenu v-bind="args"><template #activator="{ props }"><WButton v-bind="props">Top left</WButton></template></WMenu>
       <WMenu v-bind="args" placement="bottom-end" style="justify-self: end"><template #activator="{ props }"><WButton v-bind="props">Top right</WButton></template></WMenu>
       <WMenu v-bind="args"><template #activator="{ props }"><WButton v-bind="props">Bottom left (flips up)</WButton></template></WMenu>

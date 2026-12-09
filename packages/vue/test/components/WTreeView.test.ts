@@ -39,6 +39,13 @@ function setup(props: Record<string, unknown> = {}) {
 }
 
 describe('WTreeView', () => {
+  it('marks itself ready after the first render, so only rows revealed later animate in', async () => {
+    const SSR = defineComponent({ setup: () => () => h(WTreeView, { items: [{ id: 1, title: 'A', children: [{ id: 2, title: 'B' }] }], label: 'T' }) })
+    const w = mount(SSR)
+    await nextTick()
+    expect(w.get('.wk-tree').classes()).toContain('wk-tree--ready')
+  })
+
   it('tree semantics: level, setsize, posinset, expanded only on parents, one tab stop', () => {
     const { w, rows } = setup()
     expect(w.find('[role="tree"]').attributes('aria-label')).toBe('Files')

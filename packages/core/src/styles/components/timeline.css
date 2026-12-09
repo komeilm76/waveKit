@@ -33,6 +33,8 @@
     border: 2px solid var(--_c);
     border-radius: var(--wk-radius-full);
     background-color: var(--wk-color-surface);
+    /* the status moves along as work progresses: done / active / pending blend, not snap */
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
     color: var(--_c);
   }
   .wk-timeline__item--done .wk-timeline__dot { background-color: var(--_c); color: var(--wk-color-surface); }

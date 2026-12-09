@@ -15,7 +15,14 @@
     outline: none;
     -webkit-tap-highlight-color: transparent;
     user-select: none;
+    transition:
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
+  /* Rows revealed after the first render (a branch opens) slide down out of their parent. */
+  @starting-style { .wk-tree--ready .wk-tree__item { opacity: 0; translate: 0 -6px; } }
   .wk-tree--dense .wk-tree__item { min-block-size: 36px; font-size: var(--wk-type-body-md-size); }
   .wk-tree__item::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: var(--wk-color-on-surface); opacity: 0; pointer-events: none; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
   @media (hover: hover) { .wk-tree__item:not(.wk-tree__item--disabled):hover::before { opacity: var(--wk-state-hover); } }
@@ -37,11 +44,11 @@
   .wk-tree__item--error .wk-tree__title { color: var(--wk-color-error); }
   .wk-tree__spinner { inline-size: 16px; block-size: 16px; border: 2px solid var(--wk-color-secondary-container); border-block-start-color: var(--wk-color-primary); border-radius: var(--wk-radius-full); animation: wk-tree-spin 0.9s linear infinite; }
   @keyframes wk-tree-spin { to { transform: rotate(1turn); } }
-  .wk-tree__check { box-sizing: border-box; display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; margin-inline: 3px 7px; border: 2px solid var(--wk-color-on-surface-variant); border-radius: 2px; }
-  .wk-tree__check svg { inline-size: 14px; block-size: 14px; fill: var(--wk-color-on-primary); opacity: 0; }
+  .wk-tree__check { box-sizing: border-box; display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; margin-inline: 3px 7px; border: 2px solid var(--wk-color-on-surface-variant); border-radius: 2px; transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  .wk-tree__check svg { inline-size: 14px; block-size: 14px; fill: var(--wk-color-on-primary); opacity: 0; scale: 0.6; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-tree__check { cursor: pointer; }
   .wk-tree__check--on, .wk-tree__check--mixed { border-color: var(--wk-color-primary); background-color: var(--wk-color-primary); }
-  .wk-tree__check--on svg, .wk-tree__check--mixed svg { opacity: 1; }
+  .wk-tree__check--on svg, .wk-tree__check--mixed svg { opacity: 1; scale: 1; }
   .wk-tree__item--disabled .wk-tree__check { cursor: default; }
   .wk-tree__prepend, .wk-tree__append { display: inline-flex; flex: none; align-items: center; color: var(--wk-color-on-surface-variant); }
   .wk-tree__append { margin-inline-start: auto; }
@@ -60,8 +67,12 @@
     pointer-events: none;
   }
   .wk-tree--lines .wk-tree__item:dir(rtl)::after { background-image: repeating-linear-gradient(to left, var(--wk-color-outline-variant) 0 1px, transparent 1px 24px); }
-  @media (prefers-reduced-motion: reduce) { .wk-tree__toggle svg { transition: none; } .wk-tree__spinner { animation-duration: 2.4s; } }
+  @media (prefers-reduced-motion: reduce) { .wk-tree__toggle svg { transition: none; } .wk-tree__check svg { scale: 1; } .wk-tree__spinner { animation-duration: 2.4s; } }
   [data-wk-reduced-motion='true'] .wk-tree__toggle svg { transition: none; }
+  [data-wk-reduced-motion='true'] .wk-tree__check svg { scale: 1; }
+  /* reduced motion: revealed rows fade, they don't slide */
+  @media (prefers-reduced-motion: reduce) { .wk-tree__item { transition-property: background-color, color, opacity; } }
+  [data-wk-reduced-motion='true'] .wk-tree__item { transition-property: background-color, color, opacity; }
   @media (forced-colors: active) {
     .wk-tree__item--selected, .wk-tree__item--active { outline: 2px solid Highlight; outline-offset: -2px; }
     .wk-tree__check--on, .wk-tree__check--mixed { background-color: Highlight; border-color: Highlight; }

@@ -20,7 +20,7 @@
  * Reduced motion: spatial changes apply instantly; effects still cross-fade briefly, so state
  * changes remain perceivable (degrade, don't delete).
  */
-import { parseEasing } from './easing.ts'
+import { cssEasing, parseEasing } from './easing.ts'
 import {
   effectKeys,
   mixPose,
@@ -215,7 +215,7 @@ export class MotionController {
       const base = pickPose(this.current, groupKeys[g])
       const anim = this.el.animate(
         [poseToStyle({ ...base, ...from }), poseToStyle({ ...base, ...to })],
-        { duration, delay, easing: css ? css.easing : (transition.easing ?? 'cubic-bezier(0.2, 0, 0, 1)'), fill: 'both' },
+        { duration, delay, easing: css ? css.easing : cssEasing(transition.easing ?? 'cubic-bezier(0.2, 0, 0, 1)'), fill: 'both' },
       )
       track.animation = anim
       anim.onfinish = () => {

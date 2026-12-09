@@ -47,7 +47,7 @@
  *  - Exposed: `focus()`, `openAll()`, `closeAll()`, `reveal(id)` (opens the ancestors and focuses
  *    the row), `open(id, open?)`, `select(id, selected?)`.
  */
-import { computed, nextTick, reactive, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref, watch } from 'vue'
 
 export interface TreeNode {
   id: string | number
@@ -521,12 +521,16 @@ defineExpose({
     if (n) setSelected(n, on)
   },
 })
+/** Set after the first render: rows inserted from then on (opening a branch, lazy children,
+ *  clearing a search) slide in; the initial rows don't animate. */
+const ready = ref(false)
+onMounted(() => (ready.value = true))
 </script>
 
 <template>
   <ul
     ref="tree"
-    :class="['wk-tree', { 'wk-tree--dense': dense, 'wk-tree--lines': lines, 'wk-tree--searching': !!filter }]"
+    :class="['wk-tree', { 'wk-tree--dense': dense, 'wk-tree--lines': lines, 'wk-tree--searching': !!filter, 'wk-tree--ready': ready }]"
     role="tree"
     :aria-label="label"
     :aria-multiselectable="selectable === 'multiple' ? 'true' : undefined"

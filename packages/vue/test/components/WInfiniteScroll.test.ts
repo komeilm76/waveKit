@@ -12,6 +12,18 @@ afterEach(() => {
 })
 
 describe('WInfiniteScroll', () => {
+  it('a page arriving after unmount does not start another load', async () => {
+    ;(globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = FakeIO
+    const w = mount(WInfiniteScroll)
+    FakeIO.all[0]!.trigger(true)
+    const { done } = (w.emitted('load') as Array<[{ done: Done }]>)[0]![0]
+    const emitted = w.emitted('load')!
+    w.unmount()
+    done('ok') // the fetch resolves late
+    await frame()
+    expect(emitted).toHaveLength(1)
+  })
+
   it('loads when the end sentinel comes into view; aria-busy and a status while loading', async () => {
     ;(globalThis as { IntersectionObserver?: unknown }).IntersectionObserver = FakeIO
     const w = mount(WInfiniteScroll, { slots: { default: '<p>items</p>' } })

@@ -37,6 +37,12 @@ export function cubicBezier(x1: number, y1: number, x2: number, y2: number): (t:
   return (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : sampleY(solve(x)))
 }
 
+/** A WaveKit easing name (`'emphasizedAccelerate'`) → its CSS value; CSS easings pass through.
+ *  WAAPI and CSS only understand CSS easing strings — a bare token name throws in `animate()`. */
+export function cssEasing(easing: string): string {
+  return (easings as Record<string, string>)[easing] ?? easing
+}
+
 /** Parse `linear`, `cubic-bezier(…)`, CSS keywords or a WaveKit easing name into a JS function. */
 export function parseEasing(easing: string): (t: number) => number {
   const named = (easings as Record<string, string>)[easing]

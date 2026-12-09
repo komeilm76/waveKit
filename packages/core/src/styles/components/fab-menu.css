@@ -23,10 +23,17 @@
   .wk-fab-menu--open .wk-fab-menu__icon--close { opacity: 1; transform: none; }
   .wk-fab-menu--open .wk-fab-menu__fab { --_bg: var(--wk-color-primary); --_fg: var(--wk-color-on-primary); border-radius: var(--wk-radius-full); }
 
+  /* The list is an overlay above the FAB: out of flow, so a closed menu takes only the FAB's room
+     (in flow, its invisible items made an inline menu ~2× wider and taller than the button). */
   .wk-fab-menu__list {
+    position: absolute;
+    inset-block-end: calc(100% + 8px);
+    inset-inline-end: 0;
+    z-index: 1;
     display: flex;
     flex-direction: column-reverse;
     align-items: flex-end;
+    inline-size: max-content;
     gap: 4px;
     margin: 0;
     padding: 0;
@@ -36,6 +43,7 @@
   .wk-fab-menu__list[hidden] { display: flex; visibility: hidden; transition: visibility 0s linear 300ms; }
   .wk-fab-menu__item {
     display: inline-flex;
+    white-space: nowrap;
     align-items: center;
     gap: 8px;
     block-size: 56px;

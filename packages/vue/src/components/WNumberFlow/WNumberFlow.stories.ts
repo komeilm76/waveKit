@@ -24,7 +24,7 @@ export const Playground: Story = {
   render: (args) => ({
     components: { WNumberFlow },
     setup: () => ({ args }),
-    template: `<div style="font: 600 56px/1 var(--wk-font-display); padding: 24px"><WNumberFlow v-bind="args" /></div>`,
+    template: `<div style="font: 600 clamp(32px, 11vw, 56px)/1 var(--wk-font-display); padding: 24px"><WNumberFlow v-bind="args" /></div>`,
   }),
 }
 

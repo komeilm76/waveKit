@@ -60,6 +60,9 @@ function onClick(e: MouseEvent) {
       </WBadge>
       <span v-if="inline" class="wk-nav-item__label">{{ item.label }}</span>
     </span>
-    <span v-if="!inline && !hideLabel" class="wk-nav-item__label">{{ item.label }}</span>
+    <!-- labels-only-when-selected: the label fades up as its item becomes active (leaves at once) -->
+    <Transition name="wk-nav-label">
+      <span v-if="!inline && !hideLabel" class="wk-nav-item__label">{{ item.label }}</span>
+    </Transition>
   </component>
 </template>

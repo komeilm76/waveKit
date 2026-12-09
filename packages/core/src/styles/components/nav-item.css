@@ -21,6 +21,7 @@
     text-decoration: none;
     cursor: pointer;
     outline: none;
+    transition: color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
     -webkit-tap-highlight-color: transparent;
     user-select: none;
   }
@@ -74,6 +75,14 @@
   .wk-nav-item__svg > svg:not([fill]) { fill: currentColor; }
   .wk-nav-item[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
   .wk-nav-item__label { white-space: nowrap; transition: font-weight var(--wk-duration-short2) linear; }
+  .wk-nav-label-enter-active {
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-nav-label-enter-from { opacity: 0; translate: 0 -4px; }
+  @media (prefers-reduced-motion: reduce) { .wk-nav-label-enter-from { translate: none; } }
+  [data-wk-reduced-motion='true'] .wk-nav-label-enter-from { translate: none; }
 
   /* Inline layouts: expanded rail and drawer — one full-width pill with icon + label. */
   .wk-nav-item--inline { flex-direction: row; align-items: stretch; inline-size: 100%; }

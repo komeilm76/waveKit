@@ -31,7 +31,7 @@
     overflow: hidden;
     isolation: isolate;
     outline: none;
-    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial), background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
     -webkit-tap-highlight-color: transparent;
   }
   .wk-list-item--2-line .wk-list-item__content { min-block-size: 72px; }
@@ -148,6 +148,7 @@
     background-color: var(--wk-color-surface-container-high);
     color: var(--wk-color-on-surface-variant);
     cursor: pointer;
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   @media (hover: hover) { .wk-list-item__quick-btn:hover { background-color: var(--wk-color-surface-container-highest); color: var(--wk-color-on-surface); } }
   .wk-list-item__quick-btn:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }

@@ -27,6 +27,7 @@ _Last updated: 2026-12-06_
 | See which M3 components and variants the Vue package covers, what the December 2026 gap review added, and what was deliberately skipped | [Vue component gap review](./vue-component-gap-review.md) |
 | Follow the props/slots/emits conventions: `error` on every field, one `blur` per composite, native `name`, merged describedby, one close-reason vocabulary, exposed `focus()` | [Vue API review](./vue-api-review.md) |
 | Use the 12 directives (click-outside, intersect, mutate, resize, scroll, touch, touch-hold, tooltip, drag, ripple, motion, reveal); see the 11 cross-library gap components (alert, breadcrumbs, rating, OTP, number input, timeline, empty state, kbd, avatar group, infinite scroll, tree view); why IntersectionObserver needs `meetsInView` | [Vue directives and gap components](./vue-directives-and-gap-components.md) |
+| Find state changes that snap (per-frame sampling beats snapshots), gate `@starting-style` on a post-mount class, WSwitch geometry variables (sizes, vertical, inset/outset), lifecycle leak checklist | [Deep review: motion, switch, lifecycle](./deep-review-motion-and-switch.md) |
 | Keep RTL right (what always reads LTR, Bidi_Mirrored glyphs, the `rtl-css` guard); the depth pass on tree view, breadcrumbs, snackbar queue holds, switch forms and list swipes | [RTL audit and component depth](./rtl-audit-and-component-depth.md) |
 | Avoid pitfalls we already hit (Vue, React, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 

@@ -137,4 +137,61 @@ describe('WSwitch', () => {
     expect(css).toMatch(/:not\(\.wk-switch--disabled, \.wk-switch--readonly, \.wk-switch--loading\):hover/)
     expect(css).not.toMatch(/\.wk-switch__spinner\s*\{\s*animation:\s*none/)
   })
+
+  it('size / orientation / variant: classes only when non-default (default DOM unchanged)', () => {
+    const plain = mount(WSwitch).get('.wk-switch')
+    expect(plain.classes()).toEqual(['wk-switch', 'wk-switch--md'])
+    for (const size of ['xs', 'sm', 'lg', 'xl'] as const) expect(mount(WSwitch, { props: { size } }).get('.wk-switch').classes()).toContain(`wk-switch--${size}`)
+    const w = mount(WSwitch, { props: { orientation: 'vertical', variant: 'outset' } })
+    expect(w.get('.wk-switch').classes()).toEqual(expect.arrayContaining(['wk-switch--vertical', 'wk-switch--outset']))
+    // role=switch has no aria-orientation
+    expect(w.get('[role="switch"]').attributes('aria-orientation')).toBeUndefined()
+  })
+
+  const drag = async (w: ReturnType<typeof mount>, axis: 'x' | 'y', to: number) => {
+    const sw = w.get('[role="switch"]')
+    const at = (v: number) => ({ [axis === 'x' ? 'clientX' : 'clientY']: v, pointerId: 1, pointerType: 'mouse' })
+    await sw.trigger('pointerdown', at(100))
+    await sw.trigger('pointermove', at(100 + to / 2))
+    await sw.trigger('pointermove', at(100 + to))
+    const transform = (w.get('.wk-switch__thumb').element as HTMLElement).style.transform
+    await sw.trigger('pointerup', at(100 + to))
+    return transform
+  }
+
+  it('vertical: dragging up turns it on, down turns it off; the thumb follows on the block axis', async () => {
+    const w = mount(WSwitch, { props: { modelValue: false, orientation: 'vertical' } })
+    expect(await drag(w, 'y', -16)).toBe('translateY(-16px)')
+    expect(w.emitted('update:modelValue')![0]).toEqual([true])
+    await w.setProps({ modelValue: true })
+    expect(await drag(w, 'y', 16)).toBe('translateY(-4px)')
+    expect(w.emitted('update:modelValue')![1]).toEqual([false])
+    // a horizontal swipe does nothing on a vertical switch
+    const w2 = mount(WSwitch, { props: { modelValue: false, orientation: 'vertical' } })
+    await drag(w2, 'x', 30)
+    expect(w2.emitted('update:modelValue')).toBeUndefined()
+  })
+
+  it('drag travel follows size and variant (clamped at the end of the track)', async () => {
+    const lg = mount(WSwitch, { props: { modelValue: false, size: 'lg' } })
+    expect(await drag(lg, 'x', 60)).toBe('translateX(calc(24px * var(--_dir, 1)))')
+    const outset = mount(WSwitch, { props: { modelValue: false, variant: 'outset' } })
+    expect(await drag(outset, 'x', 60)).toBe('translateX(calc(16px * var(--_dir, 1)))')
+    expect(outset.emitted('update:modelValue')![0]).toEqual([true])
+  })
+
+  it('stylesheet: sizes, vertical and outset geometry; the icon swap animates', () => {
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/switch.css'), 'utf8')
+    for (const size of ['xs', 'sm', 'lg', 'xl']) expect(css).toContain(`.wk-switch--${size} {`)
+    // travel is derived from the geometry, never hard-coded per size
+    expect(css).toMatch(/--_travel:\s*calc\(var\(--_w\) - var\(--_knob\)\)/)
+    // vertical: on = up, on the block axis (no RTL flip), and vertical drags aren't eaten by scrolling
+    expect(css).toMatch(/\.wk-switch--vertical\.wk-switch--on \.wk-switch__thumb \{ transform: translateY\(calc\(var\(--_travel\) \* -1\)\)/)
+    expect(css).toMatch(/\.wk-switch--vertical \.wk-switch__track \{[^}]*touch-action: pan-x pinch-zoom/)
+    // outset: the thumb overhangs a thinner track, and the track reserves room for it
+    expect(css).toMatch(/\.wk-switch--outset \{[^}]*--_knob: 20px/)
+    expect(css).toMatch(/\.wk-switch--outset \.wk-switch__track \{[^}]*margin-block: calc\(\(var\(--_knob\) - var\(--_h\)\) \/ 2\)/)
+    expect(css).toMatch(/@starting-style \{ \.wk-switch__icon > path/)
+    expect(css).toMatch(/\.wk-switch__thumb, \.wk-switch__handle, \.wk-switch__icon > path \{ transition-duration: 0ms/)
+  })
 })

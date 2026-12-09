@@ -15,6 +15,9 @@
  *   that save immediately.
  * - `hint`: support text under the switch (replaced by the `error` message), linked with
  *   `aria-describedby`.
+ * - `size` (`xs`–`xl`), `orientation="vertical"` (upright track, "on" is up — like a wall
+ *   switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or
+ *   `outset` (thin track, larger raised thumb that overhangs it).
  * - No indeterminate state: `role="switch"` has no "mixed" value in ARIA; use WCheckbox.
  */
 import { dragSlop } from '@wavekit/core'
@@ -29,7 +32,11 @@ const props = withDefaults(
   defineProps<{
     label?: string
     disabled?: boolean
-    size?: 'sm' | 'md'
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+    /** `vertical`: the track stands upright and "on" is at the top. */
+    orientation?: 'horizontal' | 'vertical'
+    /** `inset` (thumb inside the track, M3) or `outset` (thin track, thumb overhangs it). */
+    variant?: 'inset' | 'outset'
     /** Show check / close icons inside the thumb. */
     icons?: boolean
     labelPosition?: 'start' | 'end'
@@ -52,6 +59,8 @@ const props = withDefaults(
   }>(),
   {
     size: 'md',
+    orientation: 'horizontal',
+    variant: 'inset',
     labelPosition: 'end',
     haptics: true,
     label: undefined,
@@ -80,8 +89,11 @@ const on = computed(() => isOn(model.value))
 const locked = computed(() => props.disabled || props.readonly || props.loading)
 const track = ref<HTMLElement | null>(null)
 const pressed = ref(false)
+/** Thumb offset (px from the off end) while dragging. */
 const dragX = ref<number | null>(null)
-let start: { x: number; offset: number; travel: number; pointerType: string; id: number; slop: number } | null = null
+const vertical = computed(() => props.orientation === 'vertical')
+/** Gesture state; geometry and direction are read once at pointerdown, not on every move. */
+let start: { pos: number; offset: number; travel: number; dir: number; pointerType: string; id: number; slop: number } | null = null
 let suppressClick = false
 let lastPointer = 'mouse'
 
@@ -94,28 +106,40 @@ function setValue(next: boolean, pointerType?: string) {
   }
 }
 
-function travelPx(): number {
-  return props.size === 'sm' ? 16 : 20
+/** Nominal travel (track length − thumb length, as in switch.css) — used when there's no layout. */
+const NOMINAL_TRAVEL = {
+  inset: { xs: 12, sm: 16, md: 20, lg: 24, xl: 28 },
+  outset: { xs: 12, sm: 14, md: 16, lg: 18, xl: 22 },
+} as const
+/** Thumb travel in px, measured so custom sizes (CSS variables) work too: track length − thumb length. */
+function travelPx(el: HTMLElement): number {
+  const thumb = el.querySelector<HTMLElement>('.wk-switch__thumb')
+  const t = el.getBoundingClientRect()
+  // offsetWidth/Height: layout size, unaffected by the thumb's transform
+  const measured = thumb ? (vertical.value ? t.height - thumb.offsetHeight : t.width - thumb.offsetWidth) : 0
+  return measured > 0 ? measured : NOMINAL_TRAVEL[props.variant][props.size]
 }
 
 function onPointerDown(e: PointerEvent) {
   // One pointer owns the gesture: a second finger neither restarts nor steers it.
   if (locked.value || e.button > 0 || start) return
   pressed.value = true
-  const travel = travelPx()
-  start = { x: e.clientX, offset: on.value ? travel : 0, travel, pointerType: e.pointerType, id: e.pointerId, slop: dragSlop(e.pointerType) }
-  ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
+  const el = e.currentTarget as HTMLElement
+  const travel = travelPx(el)
+  // vertical: up is "on" (screen y grows downwards); horizontal: toward the inline end (RTL-aware)
+  const dir = vertical.value ? -1 : getComputedStyle(el).direction === 'rtl' ? -1 : 1
+  start = { pos: vertical.value ? e.clientY : e.clientX, offset: on.value ? travel : 0, travel, dir, pointerType: e.pointerType, id: e.pointerId, slop: dragSlop(e.pointerType) }
+  el.setPointerCapture?.(e.pointerId)
 }
 
 function onPointerMove(e: PointerEvent) {
   if (!start || e.pointerId !== start.id) return
-  const dx = e.clientX - start.x
+  const d = (vertical.value ? e.clientY : e.clientX) - start.pos
   // A tap that wobbles (a finger rolls ~5 px) must stay a tap — the pointer-specific slop decides.
-  if (dragX.value === null && Math.abs(dx) < start.slop) return
+  if (dragX.value === null && Math.abs(d) < start.slop) return
   // The thumb sits under the finger, so it tracks the finger's absolute travel (catching up on the
   // slop) rather than lagging it — "past halfway" means where the finger is.
-  const dir = getComputedStyle(e.currentTarget as HTMLElement).direction === 'rtl' ? -1 : 1
-  dragX.value = Math.min(start.travel, Math.max(0, start.offset + dx * dir))
+  dragX.value = Math.min(start.travel, Math.max(0, start.offset + d * start.dir))
 }
 
 function onPointerUp(e: PointerEvent) {
@@ -146,7 +170,11 @@ function onPointerCancel(e?: PointerEvent) {
   dragX.value = null
 }
 
-const thumbStyle = computed(() => (dragX.value !== null ? { transform: `translateX(calc(${dragX.value}px * var(--_dir, 1)))`, transition: 'none' } : undefined))
+const thumbStyle = computed(() => {
+  if (dragX.value === null) return undefined
+  const transform = vertical.value ? `translateY(${-dragX.value}px)` : `translateX(calc(${dragX.value}px * var(--_dir, 1)))`
+  return { transform, transition: 'none' }
+})
 /** Native click: fired by tap, mouse click, Space/Enter and label clicks. */
 function onNativeClick() {
   const p = lastPointer
@@ -186,6 +214,8 @@ onBeforeUnmount(() => form?.removeEventListener('reset', onReset))
         'wk-switch--error': !!error,
         'wk-switch--readonly': readonly,
         'wk-switch--loading': loading,
+        'wk-switch--vertical': orientation === 'vertical',
+        'wk-switch--outset': variant === 'outset',
       },
       $attrs.class,
     ]"

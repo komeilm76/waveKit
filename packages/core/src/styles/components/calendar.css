@@ -99,7 +99,12 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: 4px;
+    /* opening the year picker: the grid settles in instead of popping over the days */
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
+  @starting-style { .wk-calendar__years { opacity: 0; translate: 0 -8px; } }
   .wk-calendar__year {
     block-size: 40px;
     border: 0;
@@ -125,5 +130,7 @@
   @media (prefers-reduced-motion: reduce) {
     :is(.wk-calendar-next-enter-from, .wk-calendar-prev-leave-to, .wk-calendar-next-leave-to, .wk-calendar-prev-enter-from) { transform: none !important; }
     .wk-calendar__day:active { scale: 1; }
+    .wk-calendar__years { transition-property: opacity; }
   }
+  [data-wk-reduced-motion='true'] .wk-calendar__years { transition-property: opacity; }
 }

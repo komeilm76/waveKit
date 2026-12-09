@@ -1,12 +1,23 @@
-/* WSwitch — framework-neutral styles (BEM `.wk-switch`); used by every adapter. */
+/* WSwitch — framework-neutral styles (BEM `.wk-switch`); used by every adapter.
+ *
+ * Geometry is driven by a few variables, so sizes, orientation and variants compose:
+ *   --_w      track length (border-box)          --_h       track thickness (border-box)
+ *   --_knob   thumb box (inset: = --_h)           --_travel  thumb travel = --_w − --_knob
+ *   --_dot-*  handle diameter off / on / pressed (inset variant)
+ *   --_icon   icon / spinner size inside the handle
+ * Variants: inset (default, M3 — the thumb sits inside a tall track) and outset (a thin track
+ * with a larger, raised thumb that overhangs it). `--vertical` turns the track upright; "on" is up.
+ */
 @layer wavekit.components {
   .wk-switch {
     --_w: 52px;
     --_h: 32px;
-    --_travel: 20px;
+    --_knob: var(--_h);
+    --_travel: calc(var(--_w) - var(--_knob));
     --_dot-off: 16px;
     --_dot-on: 24px;
     --_dot-pressed: 28px;
+    --_icon: 16px;
     display: inline-flex;
     align-items: center;
     gap: 12px;
@@ -19,11 +30,17 @@
     -webkit-user-select: none;
   }
   .wk-switch--start { flex-direction: row-reverse; }
-  .wk-switch--sm { --_w: 40px; --_h: 24px; --_travel: 16px; --_dot-off: 12px; --_dot-on: 18px; --_dot-pressed: 20px; font-size: var(--wk-type-body-md-size); }
+
+  /* Sizes (inset). sm and md are the M3 values. */
+  .wk-switch--xs { --_w: 32px; --_h: 20px; --_dot-off: 10px; --_dot-on: 14px; --_dot-pressed: 16px; --_icon: 10px; gap: 8px; font-size: var(--wk-type-body-sm-size); }
+  .wk-switch--sm { --_w: 40px; --_h: 24px; --_dot-off: 12px; --_dot-on: 18px; --_dot-pressed: 20px; --_icon: 12px; font-size: var(--wk-type-body-md-size); }
+  .wk-switch--lg { --_w: 64px; --_h: 40px; --_dot-off: 20px; --_dot-on: 30px; --_dot-pressed: 34px; --_icon: 20px; gap: 14px; }
+  .wk-switch--xl { --_w: 76px; --_h: 48px; --_dot-off: 24px; --_dot-on: 36px; --_dot-pressed: 40px; --_icon: 24px; gap: 16px; font-size: var(--wk-type-title-md-size); }
 
   .wk-switch__track {
     position: relative;
     flex: none;
+    box-sizing: border-box;
     inline-size: var(--_w);
     block-size: var(--_h);
     padding: 0;
@@ -38,11 +55,11 @@
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
       border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  /* 48 px touch target */
+  /* ≥ 48 px touch target on the short axis */
   .wk-switch__track::after {
     content: '';
     position: absolute;
-    inset: calc((var(--_h) - var(--wk-target-min)) / 2 - 2px) -2px;
+    inset: min(-2px, calc((var(--_h) - var(--wk-target-min)) / 2 - 2px)) -2px;
   }
   .wk-switch__track:focus-visible {
     outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
@@ -54,8 +71,8 @@
     inset-inline-start: -2px;
     display: grid;
     place-items: center;
-    inline-size: var(--_h);
-    block-size: var(--_h);
+    inline-size: var(--_knob);
+    block-size: var(--_knob);
     border-radius: 50%;
     transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
@@ -64,11 +81,13 @@
   .wk-switch__thumb::before {
     content: '';
     position: absolute;
-    inset: -8px;
+    inset: calc(var(--_knob) * -0.25);
     border-radius: 50%;
     background-color: var(--wk-color-on-surface);
     opacity: 0;
-    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   @media (hover: hover) {
     .wk-switch:not(.wk-switch--disabled, .wk-switch--readonly, .wk-switch--loading):hover .wk-switch__thumb::before { opacity: var(--wk-state-hover); }
@@ -94,14 +113,24 @@
       inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
-      color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+      color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-switch__icon { inline-size: 16px; block-size: 16px; fill: currentColor; }
-  .wk-switch--sm .wk-switch__icon { inline-size: 12px; block-size: 12px; }
+  .wk-switch__icon { inline-size: var(--_icon); block-size: var(--_icon); fill: currentColor; }
+  /* The check / close glyph is swapped on toggle: the new one pops in instead of cutting over. */
+  .wk-switch__icon > path {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  @starting-style { .wk-switch__icon > path { scale: 0.4; rotate: -45deg; opacity: 0; } }
   /* Loading: the thumb holds a spinner (on or off) */
   .wk-switch__spinner {
-    inline-size: 16px;
-    block-size: 16px;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
     fill: none;
     stroke: currentColor;
     stroke-width: 3;
@@ -109,7 +138,6 @@
     stroke-dasharray: 34 60;
     animation: wk-switch-spin 0.9s linear infinite;
   }
-  .wk-switch--sm .wk-switch__spinner { inline-size: 12px; block-size: 12px; }
   .wk-switch__track:has(.wk-switch__spinner) .wk-switch__handle { inline-size: var(--_dot-on); block-size: var(--_dot-on); }
   @keyframes wk-switch-spin { to { rotate: 1turn; } }
   .wk-switch__track:has(.wk-switch__icon) .wk-switch__handle { inline-size: var(--_dot-on); block-size: var(--_dot-on); }
@@ -131,6 +159,48 @@
   .wk-switch__track[data-pressed] .wk-switch__handle,
   .wk-switch__track[data-dragging] .wk-switch__handle { inline-size: var(--_dot-pressed); block-size: var(--_dot-pressed); }
 
+  /* ── Vertical: the track stands upright; off at the bottom, on at the top (like a wall switch) ── */
+  .wk-switch--vertical .wk-switch__track {
+    inline-size: var(--_h);
+    block-size: var(--_w);
+    touch-action: pan-x pinch-zoom; /* vertical drags belong to the switch */
+  }
+  .wk-switch--vertical .wk-switch__track::after { inset: -2px min(-2px, calc((var(--_h) - var(--wk-target-min)) / 2 - 2px)); }
+  .wk-switch--vertical .wk-switch__thumb { inset-block-start: auto; inset-block-end: -2px; }
+  .wk-switch--vertical.wk-switch--on .wk-switch__thumb { transform: translateY(calc(var(--_travel) * -1)); }
+  .wk-switch--vertical > .wk-support-text { padding-inline-start: calc(var(--_h) + 12px); }
+
+  /* ── Outset: thin track, larger raised thumb that overhangs it (classic Material / Vuetify) ── */
+  .wk-switch--outset { --_w: 36px; --_h: 14px; --_knob: 20px; --_icon: 12px; }
+  .wk-switch--outset.wk-switch--xs { --_w: 26px; --_h: 10px; --_knob: 14px; --_icon: 8px; }
+  .wk-switch--outset.wk-switch--sm { --_w: 30px; --_h: 12px; --_knob: 16px; --_icon: 10px; }
+  .wk-switch--outset.wk-switch--lg { --_w: 44px; --_h: 18px; --_knob: 26px; --_icon: 16px; }
+  .wk-switch--outset.wk-switch--xl { --_w: 52px; --_h: 22px; --_knob: 30px; --_icon: 18px; }
+  .wk-switch--outset .wk-switch__track {
+    /* room for the overhanging thumb, so neighbours don't overlap it */
+    margin-block: calc((var(--_knob) - var(--_h)) / 2);
+    border: 0;
+    background-color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent);
+  }
+  .wk-switch--outset.wk-switch--vertical .wk-switch__track { margin-block: 0; margin-inline: calc((var(--_knob) - var(--_h)) / 2); }
+  .wk-switch--outset .wk-switch__thumb { inset-block-start: calc((var(--_h) - var(--_knob)) / 2); inset-inline-start: 0; }
+  .wk-switch--outset.wk-switch--vertical .wk-switch__thumb { inset-block: auto 0; inset-inline-start: calc((var(--_h) - var(--_knob)) / 2); }
+  .wk-switch--outset .wk-switch__thumb::before { inset: calc(var(--_knob) * -0.5); }
+  /* the handle is the whole knob, raised; it doesn't grow, it lifts */
+  .wk-switch.wk-switch--outset .wk-switch__handle,
+  .wk-switch--outset .wk-switch__track:is([data-pressed], [data-dragging], :has(.wk-switch__icon), :has(.wk-switch__spinner)) .wk-switch__handle {
+    inline-size: var(--_knob);
+    block-size: var(--_knob);
+    background-color: var(--wk-color-surface-container-lowest);
+    color: var(--wk-color-on-surface-variant);
+    box-shadow: var(--wk-elevation-1);
+  }
+  .wk-switch--outset .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__handle { box-shadow: var(--wk-elevation-2); }
+  .wk-switch--outset.wk-switch--on .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-primary) 50%, transparent); }
+  .wk-switch.wk-switch--outset.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); }
+  .wk-switch--outset.wk-switch--error:not(.wk-switch--on):not(.wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-error) 50%, transparent); }
+  .wk-switch--outset.wk-switch--readonly .wk-switch__track { outline: 1px dashed var(--wk-color-outline); outline-offset: 2px; }
+
   /* Disabled */
   .wk-switch--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
   /* M3 disabled colours (not a blanket opacity, which left a pale primary track when on). */
@@ -141,19 +211,25 @@
   .wk-switch--disabled .wk-switch__handle { background-color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); color: var(--wk-color-surface-container-highest); }
   .wk-switch--disabled.wk-switch--on .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-on-surface) 12%, transparent); border-color: transparent; }
   .wk-switch--disabled.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-surface); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
+  .wk-switch--outset.wk-switch--disabled .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-on-surface) 12%, transparent); }
+  .wk-switch.wk-switch--outset.wk-switch--disabled .wk-switch__handle { background-color: var(--wk-color-surface-container-high); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); box-shadow: none; }
 
   /* Hint under a start-labelled switch lines up with the label, not past the track */
   .wk-switch--start > .wk-support-text { padding-inline: 0 calc(var(--_w) + 12px); }
+  .wk-switch--start.wk-switch--vertical > .wk-support-text { padding-inline: 0 calc(var(--_h) + 12px); }
   @media (forced-colors: active) {
     .wk-switch--readonly .wk-switch__track { border-style: dashed; }
+    .wk-switch--outset .wk-switch__track { border: 1px solid CanvasText; }
+    .wk-switch--outset .wk-switch__handle { border: 1px solid CanvasText; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .wk-switch__thumb, .wk-switch__handle { transition-duration: 0ms; }
+    .wk-switch__thumb, .wk-switch__handle, .wk-switch__icon > path { transition-duration: 0ms; }
     /* busy must stay visible: slower, not stopped */
     .wk-switch__spinner { animation-duration: 2.4s; }
   }
   [data-wk-reduced-motion='true'] .wk-switch__thumb,
-  [data-wk-reduced-motion='true'] .wk-switch__handle { transition-duration: 0ms; }
+  [data-wk-reduced-motion='true'] .wk-switch__handle,
+  [data-wk-reduced-motion='true'] .wk-switch__icon > path { transition-duration: 0ms; }
   [data-wk-reduced-motion='true'] .wk-switch__spinner { animation-duration: 2.4s; }
 }

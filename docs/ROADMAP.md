@@ -166,6 +166,12 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **WSwitch:** submits like a checkbox (nothing while off or disabled; React too), form reset, `trueValue`/`falseValue`, `readonly`, `loading`, `hint`. No indeterminate state, on purpose (ARIA switch has no `mixed`).
 - Total tests: 2598 in 112 files; 80 Vue components.
 
+**Deep review delivered** (see [Deep review: motion, switch, lifecycle](./Knowledge/deep-review-motion-and-switch.md)):
+- **WSwitch:** `size` `xs`–`xl`, `variant="inset" | "outset"` (thin track, raised overhanging thumb), `orientation="vertical"` (on = up, drag vertically, not mirrored in RTL). Drag travel is measured from the geometry; direction is read once per gesture.
+- **Bugs:** WMotion/WPresence exits crashed on WaveKit easing names passed to WAAPI (`cssEasing`); a closed inline WFabMenu reserved its hidden list's space; WThemeEditor overflowed phones (`auto` grid tracks); WTabs leaked a ResizeObserver; WInfiniteScroll could load after unmount; WPresence stagger timers outlived the component.
+- **Motion:** headless-Chrome sweeps (styles and pop-in) over all 295 stories, each flag confirmed by per-frame sampling. Added colour blends (tree, chips, list, data-table sort, breadcrumbs, timeline, FAB, nav items, number-input), enter motion for revealed tree rows, the calendar year grid, the switch glyph and nav-bar labels, all with reduced-motion fallbacks. Guard: `test/motion-coverage.test.ts`.
+- Total tests: 2635 in 113 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.

@@ -55,6 +55,7 @@
     color: inherit;
     font: inherit;
     cursor: pointer;
+    transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-data-table__sort:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
   .wk-data-table__sort:not(:disabled):active { background-color: color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
