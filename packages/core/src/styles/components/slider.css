@@ -148,4 +148,6 @@
 
   .wk-slider--disabled { opacity: 0.38; }
   .wk-slider--disabled .wk-slider__hit { cursor: not-allowed; }
+  /* Error (form validation): fill and thumb take the error colour; the message sits below. */
+  .wk-slider--error:not(.wk-slider--disabled) :is(.wk-slider__fill, .wk-slider__thumb) { background-color: var(--wk-color-error); }
 }

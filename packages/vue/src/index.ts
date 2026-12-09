@@ -43,6 +43,7 @@ export { default as WNavigationBar } from './components/WNavigationBar/WNavigati
 export { default as WNavigationDrawer } from './components/WNavigationDrawer/WNavigationDrawer.vue'
 export { default as WSideSheet } from './components/WSideSheet/WSideSheet.vue'
 export type { SideSheetCloseReason } from './components/WSideSheet/WSideSheet.vue'
+export type { NavigationDrawerCloseReason } from './components/WNavigationDrawer/WNavigationDrawer.vue'
 export { default as WNavigationRail } from './components/WNavigationRail/WNavigationRail.vue'
 export { default as WNavigationScaffold } from './components/WNavigationScaffold/WNavigationScaffold.vue'
 export { default as WNumberFlow } from './components/WNumberFlow/WNumberFlow.vue'

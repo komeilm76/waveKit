@@ -112,4 +112,7 @@
     .wk-scroll-field__wheel::before { border: 2px solid Highlight; background: Canvas; }
     .wk-scroll-field__input { color: CanvasText; }
   }
+  /* Error (form validation): the selection band takes the error container colour. */
+  .wk-scroll-field--error .wk-scroll-field__wheel::before { background-color: var(--wk-color-error-container); }
+  .wk-scroll-field--error :is(.wk-scroll-field__row--centre, .wk-scroll-field__input) { color: var(--wk-color-on-error-container); }
 }

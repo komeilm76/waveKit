@@ -143,6 +143,8 @@ function onBlur(e: FocusEvent) {
   emit('blur', e)
 }
 const shownError = computed(() => props.error || parseError.value || undefined)
+
+defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() })
 </script>
 
 <template>
@@ -189,7 +191,7 @@ const shownError = computed(() => props.error || parseError.value || undefined)
       surface-class="wk-date-picker__popover"
       @update:open="(v: boolean) => !v && close(false)"
       @opened="calendar?.focus()"
-      @close="(reason: string) => reason === 'escape' && input()?.focus()"
+      @close="(reason: string) => reason === 'esc' && input()?.focus()"
     >
       <WCalendar
         ref="calendar"

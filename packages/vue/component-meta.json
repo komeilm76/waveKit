@@ -126,7 +126,7 @@
       "slots": [
         {
           "name": "default",
-          "type": "{}",
+          "type": "any",
           "description": ""
         }
       ],
@@ -367,14 +367,14 @@
           "name": "selected",
           "type": "boolean",
           "required": false,
-          "default": "undefined",
+          "default": "undefined as unknown as boolean",
           "description": "Toggle state. `undefined` (the default) = a plain button; a boolean makes it a toggle button."
         }
       ],
       "events": [
         {
           "name": "update:selected",
-          "type": "[value: boolean | undefined]",
+          "type": "[value: boolean]",
           "description": ""
         },
         {
@@ -469,6 +469,20 @@
           "description": ""
         },
         {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Form field name (selection modes): one hidden input per selected value."
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state (`aria-invalid`), e.g. from `useForm`. A string message is not rendered: show it next to the group."
+        },
+        {
           "name": "modelValue",
           "type": "null | string | number | ButtonGroupValue[]",
           "required": false,
@@ -485,6 +499,16 @@
         {
           "name": "update:modelValue",
           "type": "[value: ButtonGroupValue | ButtonGroupValue[] | null]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: ButtonGroupValue | ButtonGroupValue[] | null]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
           "description": ""
         }
       ],
@@ -1013,9 +1037,9 @@
         },
         {
           "name": "error",
-          "type": "boolean",
+          "type": "string | boolean",
           "required": false,
-          "description": ""
+          "description": "Error state; a string is also shown as the message under the label (e.g. from `useForm`)."
         },
         {
           "name": "name",
@@ -1064,7 +1088,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WChip",
@@ -1200,6 +1226,20 @@
           "description": ""
         },
         {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Form field name: one hidden input per selected value."
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state (`aria-invalid`, error-coloured chips), e.g. from `useForm`. Chip groups have no\nsupporting-text slot in M3, so a string message is not rendered: show it next to the group."
+        },
+        {
           "name": "modelValue",
           "type": "null | string | number | ChipValue[]",
           "required": false,
@@ -1216,6 +1256,11 @@
         {
           "name": "change",
           "type": "[value: ChipValue | ChipValue[] | null]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
           "description": ""
         }
       ],
@@ -1782,7 +1827,11 @@
         }
       ],
       "slots": [],
-      "exposed": []
+      "exposed": [
+        "focus",
+        "open",
+        "close"
+      ]
     },
     {
       "name": "WDateRangePicker",
@@ -1919,10 +1968,19 @@
           "name": "change",
           "type": "[value: DateRange]",
           "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
         }
       ],
       "slots": [],
-      "exposed": []
+      "exposed": [
+        "focus",
+        "open",
+        "close"
+      ]
     },
     {
       "name": "WDialog",
@@ -2328,7 +2386,14 @@
           "type": "string",
           "required": false,
           "default": "undefined",
-          "description": ""
+          "description": "Form field name: the selected files are submitted with a native form (multipart)."
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is shown under the drop zone (e.g. from `useForm`)."
         },
         {
           "name": "locale",
@@ -2356,6 +2421,11 @@
         {
           "name": "update:modelValue",
           "type": "[value: File[]]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
           "description": ""
         },
         {
@@ -2612,6 +2682,13 @@
           "description": ""
         },
         {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is also shown as the message under the slider (e.g. from `useForm`)."
+        },
+        {
           "name": "modelValue",
           "type": "number",
           "required": false,
@@ -2651,7 +2728,21 @@
           "type": "string",
           "required": false,
           "default": "undefined",
-          "description": ""
+          "description": "Accessible name of the switch (the default slot is the visible label)."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Form field name: submits \"on\" while checked (like WSwitch)."
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is also shown as the message under the switch (e.g. from `useForm`)."
         },
         {
           "name": "modelValue",
@@ -3337,7 +3428,17 @@
         },
         {
           "name": "close",
-          "type": "[reason: \"select\" | \"esc\" | \"swipe\" | \"scrim\"]",
+          "type": "[reason: NavigationDrawerCloseReason]",
+          "description": ""
+        },
+        {
+          "name": "opened",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
           "description": ""
         },
         {
@@ -3469,6 +3570,16 @@
         {
           "name": "close",
           "type": "[reason: SideSheetCloseReason]",
+          "description": ""
+        },
+        {
+          "name": "opened",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
           "description": ""
         },
         {
@@ -4174,9 +4285,10 @@
         },
         {
           "name": "error",
-          "type": "boolean",
+          "type": "string | boolean",
           "required": false,
-          "description": ""
+          "default": "undefined",
+          "description": "Error state; a string is shown instead of the helper text (e.g. from `useForm`)."
         },
         {
           "name": "helper",
@@ -4208,6 +4320,11 @@
         {
           "name": "change",
           "type": "[value: RadioValue]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
           "description": ""
         }
       ],
@@ -4306,6 +4423,20 @@
           "description": "Accessible names of the two thumbs."
         },
         {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"xs\"",
+          "description": "M3 Expressive track size, same scale as WSlider (track 16 / 24 / 40 / 56 / 96 px)."
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is also shown as the message under the slider (e.g. from `useForm`)."
+        },
+        {
           "name": "modelValue",
           "type": "RangeValue",
           "required": false,
@@ -4322,6 +4453,11 @@
         {
           "name": "change",
           "type": "[value: RangeValue]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
           "description": ""
         }
       ],
@@ -4604,16 +4740,31 @@
           "description": ""
         },
         {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Form field name: submits the numeric value (not the padded / formatted display text)."
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is also shown as the message under the field (e.g. from `useForm`)."
+        },
+        {
           "name": "modelValue",
           "type": "number",
           "required": false,
+          "default": "undefined as unknown as number",
           "description": ""
         }
       ],
       "events": [
         {
           "name": "update:modelValue",
-          "type": "[value: number | undefined]",
+          "type": "[value: number]",
           "description": ""
         },
         {
@@ -4624,7 +4775,8 @@
       ],
       "slots": [],
       "exposed": [
-        "stepBy"
+        "stepBy",
+        "focus"
       ]
     },
     {
@@ -4722,6 +4874,12 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": "Focusable and submitted, but the list does not open and typeahead does not select."
         },
         {
           "name": "required",
@@ -4926,6 +5084,13 @@
           "required": false,
           "default": "\"horizontal\"",
           "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is also shown as the message under the slider (e.g. from `useForm`)."
         },
         {
           "name": "modelValue",
@@ -5323,6 +5488,13 @@
           "description": ""
         },
         {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state; a string is also shown as the message under the switch (e.g. from `useForm`)."
+        },
+        {
           "name": "modelValue",
           "type": "boolean",
           "required": false,
@@ -5408,13 +5580,14 @@
           "name": "modelValue",
           "type": "string | number",
           "required": false,
+          "default": "undefined as unknown as string | number",
           "description": ""
         }
       ],
       "events": [
         {
           "name": "update:modelValue",
-          "type": "[value: string | number | undefined]",
+          "type": "[value: string | number]",
           "description": ""
         },
         {
@@ -5584,12 +5757,12 @@
           "description": ""
         },
         {
-          "name": "focus",
+          "name": "blur",
           "type": "[e: FocusEvent]",
           "description": ""
         },
         {
-          "name": "blur",
+          "name": "focus",
           "type": "[e: FocusEvent]",
           "description": ""
         },
@@ -5644,7 +5817,7 @@
         },
         {
           "name": "effect",
-          "type": "\"blur\" | \"fade-up\" | \"mask\" | \"fade\"",
+          "type": "\"blur\" | \"mask\" | \"fade-up\" | \"fade\"",
           "required": false,
           "default": "\"fade-up\"",
           "description": ""
@@ -5820,7 +5993,7 @@
     {
       "name": "WTimePicker",
       "file": "src/components/WTimePicker/WTimePicker.vue",
-      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`), typing digits\nworks, Enter confirms. The 12/24-hour cycle follows the locale unless `hour12` is given.\nModel: `HH:mm` (like `<input type=\"time\">`).",
+      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`), typing digits\nworks, Enter confirms. The 12/24-hour cycle follows the locale unless `hour12` is given.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.",
       "props": [
         {
           "name": "label",
@@ -5872,11 +6045,32 @@
           "description": "Minute granularity (1, 5, 15…)."
         },
         {
+          "name": "min",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Earliest allowed time, `HH:mm` (inclusive)."
+        },
+        {
+          "name": "max",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Latest allowed time, `HH:mm` (inclusive)."
+        },
+        {
           "name": "disabled",
           "type": "boolean",
           "required": false,
           "default": "false",
           "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Focusable and submitted, but not editable (like WDatePicker)."
         },
         {
           "name": "required",
@@ -5901,7 +6095,7 @@
         },
         {
           "name": "labels",
-          "type": "{ open?: string | undefined; hour?: string | undefined; minute?: string | undefined; invalid?: string | undefined; cancel?: string | undefined; ok?: string | undefined; }",
+          "type": "{ open?: string | undefined; hour?: string | undefined; minute?: string | undefined; invalid?: string | undefined; outOfRange?: string | undefined; cancel?: string | undefined; ok?: string | undefined; }",
           "required": false,
           "default": "{}",
           "description": ""
@@ -5932,7 +6126,11 @@
         }
       ],
       "slots": [],
-      "exposed": []
+      "exposed": [
+        "focus",
+        "open",
+        "close"
+      ]
     },
     {
       "name": "WTooltip",
@@ -5986,9 +6184,22 @@
           "required": false,
           "default": "undefined",
           "description": "Rich only: heading above the supporting text."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Shown state. Optional `v-model:open` lets you show a hint programmatically (onboarding, a\nvalidation nudge); hover/focus/long-press keep updating it either way."
         }
       ],
-      "events": [],
+      "events": [
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        }
+      ],
       "slots": [
         {
           "name": "default",
@@ -6077,7 +6288,7 @@
       "slots": [
         {
           "name": "default",
-          "type": "{}",
+          "type": "any",
           "description": ""
         }
       ],

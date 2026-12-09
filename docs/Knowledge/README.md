@@ -25,6 +25,7 @@ _Last updated: 2026-12-06_
 | Port components to React (or any framework) with identical DOM; reimplement Vue's `<Transition>`; prove parity; test React 19 | [React adapter & parity](./react-adapter-and-parity.md) |
 | Keep components stable: story audit (axe, ID refs, leaks, SSR/hydration), DOM-less SSR, attribute routing, overlay hydration, forced colours; the 19 bugs found and the patterns that prevent them | [Stability audit](./stability-audit.md) |
 | See which M3 components and variants the Vue package covers, what the December 2026 gap review added, and what was deliberately skipped | [Vue component gap review](./vue-component-gap-review.md) |
+| Follow the props/slots/emits conventions: `error` on every field, one `blur` per composite, native `name`, merged describedby, one close-reason vocabulary, exposed `focus()` | [Vue API review](./vue-api-review.md) |
 | Avoid pitfalls we already hit (Vue, React, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies

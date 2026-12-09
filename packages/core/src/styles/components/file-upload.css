@@ -17,6 +17,7 @@
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
+  .wk-file-upload--error .wk-file-upload__zone:not(.wk-file-upload__zone--over) { border-color: var(--wk-color-error); }
   .wk-file-upload__zone--over { border-color: var(--wk-color-primary); border-style: solid; background-color: var(--wk-color-primary-container); scale: 1.015; }
   .wk-file-upload__icon { inline-size: 40px; block-size: 40px; color: var(--wk-color-primary); transition: translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-file-upload__zone--over .wk-file-upload__icon { translate: 0 -4px; }

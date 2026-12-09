@@ -9,14 +9,27 @@
  * Touch: tap toggles; dragging the thumb past halfway decides the value on release.
  */
 import { clamp, dragSlop, getDirection } from '@wavekit/core'
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 
 // Attributes (aria-*, data-*, listeners) belong to the switch button; class/style to the wrapper.
 defineOptions({ name: 'WGlassSwitch', inheritAttrs: false })
 
 const model = defineModel<boolean>({ default: false })
-const props = withDefaults(defineProps<{ disabled?: boolean; label?: string }>(), { disabled: false, label: undefined })
+const props = withDefaults(
+  defineProps<{
+    disabled?: boolean
+    /** Accessible name of the switch (the default slot is the visible label). */
+    label?: string
+    /** Form field name: submits "on" while checked (like WSwitch). */
+    name?: string
+    /** Error state; a string is also shown as the message under the switch (e.g. from `useForm`). */
+    error?: string | boolean
+  }>(),
+  { disabled: false, label: undefined, name: undefined, error: undefined },
+)
+const errorId = `wk-glass-switch-error-${useId()}`
 const emit = defineEmits<{ change: [value: boolean] }>()
 defineSlots<{ default?: () => unknown }>()
 
@@ -89,7 +102,7 @@ function onClick() {
 
 <template>
   <label
-    :class="['wk-glass-switch', { 'wk-glass-switch--on': model, 'wk-glass-switch--pressed': pressed, 'wk-glass-switch--dragging': drag !== null, 'wk-glass-switch--disabled': disabled }, $attrs.class]"
+    :class="['wk-glass-switch', { 'wk-glass-switch--on': model, 'wk-glass-switch--pressed': pressed, 'wk-glass-switch--dragging': drag !== null, 'wk-glass-switch--disabled': disabled, 'wk-glass-switch--error': !!error }, $attrs.class]"
     :style="($attrs.style as any)"
   >
     <button
@@ -108,10 +121,14 @@ function onClick() {
       @pointercancel="onPointerCancel"
       @lostpointercapture.self="onPointerCancel"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? errorId : undefined)"
     >
       <span class="wk-glass-switch__fill" />
       <WGlass as="span" class="wk-glass-switch__thumb" surface="lip" :radius="999" :bezel="10" :thickness="14" :blur="0" :specular="0.7" tint="none" />
     </button>
     <span v-if="$slots.default" class="wk-glass-switch__label"><slot /></span>
+    <input v-if="name" type="hidden" :name="name" :value="model ? 'on' : ''" />
+    <span v-if="typeof error === 'string' && error" :id="errorId" class="wk-support-text wk-support-text--error" aria-hidden="true">{{ error }}</span>
   </label>
 </template>

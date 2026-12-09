@@ -8,6 +8,7 @@
  */
 import { computed, ref, useId, watchEffect } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
+import { joinIds } from '../../utils/ids.ts'
 
 defineOptions({ name: 'WCheckbox', inheritAttrs: false })
 
@@ -17,7 +18,8 @@ const props = withDefaults(
     value?: string | number
     indeterminate?: boolean
     disabled?: boolean
-    error?: boolean
+    /** Error state; a string is also shown as the message under the label (e.g. from `useForm`). */
+    error?: string | boolean
     name?: string
     required?: boolean
     id?: string
@@ -30,6 +32,7 @@ defineSlots<{ default?: () => unknown }>()
 
 const autoId = useId()
 const inputId = computed(() => props.id ?? `wk-checkbox-${autoId}`)
+const errorText = computed(() => (typeof props.error === 'string' ? props.error : ''))
 const input = ref<HTMLInputElement | null>(null)
 const halo = ref<HTMLElement | null>(null)
 useRipple(halo, { centered: true, disabled: () => props.disabled })
@@ -56,13 +59,15 @@ function onChange(e: Event) {
   model.value = next
   emit('change', next)
 }
+
+defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
   <label
     :class="[
       'wk-checkbox',
-      { 'wk-checkbox--checked': checked || indeterminate, 'wk-checkbox--disabled': disabled, 'wk-checkbox--error': error },
+      { 'wk-checkbox--checked': checked || indeterminate, 'wk-checkbox--disabled': disabled, 'wk-checkbox--error': !!error },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
@@ -81,6 +86,7 @@ function onChange(e: Event) {
         :value="value"
         :required="required"
         :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="joinIds($attrs['aria-describedby'], errorText ? `${inputId}-error` : undefined)"
         @change="onChange"
       />
       <span class="wk-checkbox__box" aria-hidden="true">
@@ -91,5 +97,7 @@ function onChange(e: Event) {
       </span>
     </span>
     <span v-if="label || $slots.default" class="wk-checkbox__label"><slot>{{ label }}</slot></span>
+    <!-- aria-hidden keeps the message out of the label's name; aria-describedby still reads it. -->
+    <span v-if="errorText" :id="`${inputId}-error`" class="wk-support-text wk-support-text--error" aria-hidden="true">{{ errorText }}</span>
   </label>
 </template>

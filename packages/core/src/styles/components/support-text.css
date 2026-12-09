@@ -1,0 +1,23 @@
+/* Shared supporting / error text for form controls that are not text fields (checkbox, switch, slider,
+   radio / chip / button groups, file upload, scroll field). Text fields use `.wk-field__support`. */
+@layer wavekit.components {
+  .wk-support-text {
+    display: block;
+    margin: 0;
+    padding-block-start: 4px;
+    font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / var(--wk-type-body-sm-line-height) var(--wk-font-sans);
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-support-text--error { color: var(--wk-color-error); }
+  /* Label-rooted controls (checkbox, switch): the message wraps onto its own row, under the label text. */
+  :is(.wk-checkbox, .wk-switch, .wk-glass-switch):has(> .wk-support-text) { flex-wrap: wrap; }
+  .wk-checkbox > .wk-support-text { flex-basis: 100%; margin-block-start: -8px; padding-inline-start: calc(var(--wk-target-min) + 4px); }
+  .wk-switch > .wk-support-text { flex-basis: 100%; padding-inline-start: calc(var(--_w) + 12px); }
+  .wk-switch--start > .wk-support-text { order: 3; padding-inline-start: 0; }
+  .wk-scroll-field > .wk-support-text { max-inline-size: 24ch; text-align: center; }
+  .wk-glass-switch > .wk-support-text { flex-basis: 100%; }
+  /* The glass slider's box is the 48 px hit area (the range input covers it): hang the message below it
+     and reserve the space, so the input never covers the text and the track does not move. */
+  .wk-glass-slider:has(> .wk-support-text) { margin-block-end: 20px; }
+  .wk-glass-slider > .wk-support-text { position: absolute; inset-block-start: 100%; inset-inline-start: 0; white-space: nowrap; }
+}

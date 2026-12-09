@@ -39,6 +39,7 @@
   .wk-time-panel__period button[aria-pressed='true'] { background-color: var(--wk-color-tertiary-container); color: var(--wk-color-on-tertiary-container); }
   .wk-time-panel__period button:focus-visible { outline: 2px solid var(--wk-color-primary); outline-offset: -2px; }
   .wk-time-panel__actions { display: flex; justify-content: flex-end; gap: 8px; align-self: stretch; }
+  .wk-time-panel__range { align-self: stretch; margin: 0; text-align: center; }
   .wk-clock-dial {
     position: relative;
     flex: none;

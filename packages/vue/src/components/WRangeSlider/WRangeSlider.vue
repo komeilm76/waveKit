@@ -17,6 +17,8 @@
  */
 import { closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
+import { focusLeaves } from '../../utils/focus.ts'
+import { joinIds } from '../../utils/ids.ts'
 
 // class/style go on the root; other attributes (data-*, listeners) on the group element.
 defineOptions({ name: 'WRangeSlider', inheritAttrs: false })
@@ -38,11 +40,17 @@ const props = withDefaults(
     name?: string
     /** Accessible names of the two thumbs. */
     labels?: { start?: string; end?: string }
+    /** M3 Expressive track size, same scale as WSlider (track 16 / 24 / 40 / 56 / 96 px). */
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
+    /** Error state; a string is also shown as the message under the slider (e.g. from `useForm`). */
+    error?: string | boolean
   }>(),
-  { min: 0, max: 100, step: 1, minDistance: 0, bubble: true, label: undefined, format: undefined, name: undefined, labels: () => ({}) },
+  { min: 0, max: 100, step: 1, minDistance: 0, bubble: true, label: undefined, format: undefined, name: undefined, labels: () => ({}), error: undefined, size: 'xs' },
 )
 const model = defineModel<RangeValue>({ default: () => [0, 100] })
-const emit = defineEmits<{ change: [value: RangeValue] }>()
+/** `blur` fires once focus leaves both thumbs (moving between them is not a blur). */
+const emit = defineEmits<{ change: [value: RangeValue]; blur: [e: FocusEvent] }>()
+const root = ref<HTMLElement | null>(null)
 
 const uid = useId()
 const labelId = `wk-range-slider-label-${uid}`
@@ -212,7 +220,8 @@ const thumbAria = (thumb: 0 | 1) => {
 
 <template>
   <div
-    :class="['wk-slider', 'wk-slider--range', { 'wk-slider--disabled': disabled, 'wk-slider--focused': focused !== null }, $attrs.class]"
+    ref="root"
+    :class="['wk-slider', 'wk-slider--range', { [`wk-slider--${size}`]: size !== 'xs', 'wk-slider--disabled': disabled, 'wk-slider--focused': focused !== null, 'wk-slider--error': !!error }, $attrs.class]"
     :style="($attrs.style as any)"
   >
     <span v-if="label" :id="labelId" class="wk-slider__label">{{ label }}</span>
@@ -222,12 +231,13 @@ const thumbAria = (thumb: 0 | 1) => {
       class="wk-slider__hit"
       :aria-labelledby="label ? labelId : undefined"
       :style="{ '--_p0': `${percents[0]}%`, '--_p1': `${percents[1]}%` }"
-      v-bind="{ ...$attrs, class: undefined, style: undefined }"
+      v-bind="{ ...$attrs, class: undefined, style: undefined, 'aria-describedby': undefined }"
       @pointerdown="onDown"
       @pointermove="onMove"
       @pointerup="onUp"
       @pointercancel="onCancel"
       @lostpointercapture.self="onUp"
+      @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
     >
       <span class="wk-slider__track" aria-hidden="true">
         <span class="wk-slider__fill" />
@@ -243,6 +253,8 @@ const thumbAria = (thumb: 0 | 1) => {
         :tabindex="disabled ? -1 : 0"
         v-bind="thumbAria(thumb)"
         :aria-disabled="disabled ? 'true' : undefined"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `${labelId}-error` : undefined)"
         aria-orientation="horizontal"
         @keydown="onKeydown(thumb, $event)"
         @focus="focused = thumb"
@@ -255,5 +267,6 @@ const thumbAria = (thumb: 0 | 1) => {
       <input type="hidden" :name="name" :value="value[0]" />
       <input type="hidden" :name="name" :value="value[1]" />
     </template>
+    <p v-if="typeof error === 'string' && error" :id="`${labelId}-error`" class="wk-support-text wk-support-text--error">{{ error }}</p>
   </div>
 </template>

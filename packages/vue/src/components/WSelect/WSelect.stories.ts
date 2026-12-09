@@ -54,6 +54,8 @@ export const Multiple: Story = {
 }
 export const AsBottomSheet: Story = { ...Playground, args: { sheet: 'always' } }
 export const WithError: Story = { ...Playground, args: { error: 'Please choose a fruit', required: true } }
+/** Focusable, announced as read-only and submitted, but the list never opens. */
+export const ReadOnly: Story = { ...Playground, args: { readonly: true, helper: 'Set by your administrator' } }
 
 export const ThousandOptions: Story = {
   args: {

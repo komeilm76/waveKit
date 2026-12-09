@@ -27,6 +27,9 @@ import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem } from '../WNavItem/types.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
+/** Same vocabulary as WDialog / WSideSheet: `'backdrop'` is a scrim click, `'drag'` a swipe-to-dismiss. */
+export type NavigationDrawerCloseReason = 'esc' | 'backdrop' | 'drag' | 'select'
+
 defineOptions({ name: 'WNavigationDrawer' })
 
 // Teleported content renders client-side only (see useClientTeleport: SSR hydration).
@@ -46,7 +49,15 @@ const props = withDefaults(
 )
 const open = defineModel<boolean>('open', { default: false })
 const model = defineModel<string | number | null>({ default: null })
-const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem]; close: [reason: 'esc' | 'scrim' | 'swipe' | 'select'] }>()
+const emit = defineEmits<{
+  select: [item: NavItem]
+  reselect: [item: NavItem]
+  close: [reason: NavigationDrawerCloseReason]
+  /** Modal only: the enter transition finished (like WDialog). */
+  opened: []
+  /** Modal only: the leave transition finished and the drawer is gone from the DOM. */
+  closed: []
+}>()
 defineSlots<{
   header?: () => unknown
   default?: () => unknown
@@ -62,7 +73,7 @@ const dragging = ref(false)
 let trap: FocusTrap | null = null
 let unlock: (() => void) | null = null
 
-function close(reason: 'esc' | 'scrim' | 'swipe' | 'select') {
+function close(reason: NavigationDrawerCloseReason) {
   if (!open.value) return
   open.value = false
   emit('close', reason)
@@ -147,7 +158,7 @@ function onPointerUp(e: PointerEvent) {
   suppressNextClick(panel.value)
   const distance = dragX.value * closingSign.value
   const width = panel.value?.offsetWidth || 320
-  if (distance > 0 && shouldDismiss(distance, width, release.velocity * closingSign.value)) close('swipe')
+  if (distance > 0 && shouldDismiss(distance, width, release.velocity * closingSign.value)) close('drag')
   else dragX.value = 0
 }
 </script>
@@ -164,7 +175,7 @@ function onPointerUp(e: PointerEvent) {
     </div>
   </nav>
   <Teleport v-else-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
-    <Transition name="wk-nav-drawer">
+    <Transition name="wk-nav-drawer" @after-enter="emit('opened')" @after-leave="emit('closed')">
       <div
         v-if="open"
         v-bind="scope.attrs"
@@ -172,7 +183,7 @@ function onPointerUp(e: PointerEvent) {
         :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging }]"
         :style="[scope.style, { '--_drag': `${dragX}px` }]"
       >
-        <div class="wk-nav-drawer__scrim" aria-hidden="true" @click="close('scrim')" />
+        <div class="wk-nav-drawer__scrim" aria-hidden="true" @click="close('backdrop')" />
         <div
           ref="panel"
           class="wk-nav-drawer__panel"

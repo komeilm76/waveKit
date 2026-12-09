@@ -214,7 +214,7 @@ describe('WNavigationDrawer (modal)', () => {
     await nextTick()
     expect(a.open.value).toBe(false)
     expect(a.value.value).toBe('inbox')
-    expect(a.reasons).toEqual(['esc', 'scrim', 'select'])
+    expect(a.reasons).toEqual(['esc', 'backdrop', 'select'])
   })
 
   it('swipe toward the edge closes; a short drag snaps back; vertical drags are ignored', async () => {
@@ -233,7 +233,7 @@ describe('WNavigationDrawer (modal)', () => {
     expect(a.open.value).toBe(true)
     swipe(-200)
     await nextTick()
-    expect(a.reasons).toEqual(['swipe'])
+    expect(a.reasons).toEqual(['drag'])
     expect(a.open.value).toBe(false)
   })
 

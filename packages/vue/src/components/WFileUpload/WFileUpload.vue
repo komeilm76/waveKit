@@ -13,7 +13,8 @@
  *    is the app's job; the component only manages selection.
  */
 import { acceptsImages, formatBytes, validateFiles, type FileRejection } from '@wavekit/core'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { focusLeaves } from '../../utils/focus.ts'
 import { usePointerModality } from '../../composables/usePointerModality.ts'
 import WProgress from '../WProgress/WProgress.vue'
 
@@ -33,7 +34,10 @@ const props = withDefaults(
     /** 0–100 for a file being uploaded, null/undefined otherwise. */
     progress?: (file: File) => number | null | undefined
     fileError?: (file: File) => string | null | undefined
+    /** Form field name: the selected files are submitted with a native form (multipart). */
     name?: string
+    /** Error state; a string is shown under the drop zone (e.g. from `useForm`). */
+    error?: string | boolean
     locale?: string
     labels?: {
       drop?: string
@@ -46,10 +50,18 @@ const props = withDefaults(
   }>(),
   {
     accept: undefined, multiple: true, maxSize: undefined, maxFiles: undefined, disabled: false, capture: 'environment',
-    progress: undefined, fileError: undefined, name: undefined, locale: undefined, labels: () => ({}),
+    progress: undefined, fileError: undefined, name: undefined, error: undefined, locale: undefined, labels: () => ({}),
   },
 )
-const emit = defineEmits<{ add: [files: File[]]; reject: [rejections: Array<{ file: File; reason: FileRejection }>]; remove: [file: File] }>()
+/** `blur` fires once focus leaves the whole control (moving between its buttons is not a blur). */
+const emit = defineEmits<{
+  add: [files: File[]]
+  reject: [rejections: Array<{ file: File; reason: FileRejection }>]
+  remove: [file: File]
+  blur: [e: FocusEvent]
+}>()
+const root = ref<HTMLElement | null>(null)
+const errorId = `wk-file-upload-error-${useId()}`
 
 const pointer = usePointerModality()
 const t = computed(() => ({
@@ -69,8 +81,11 @@ const t = computed(() => ({
 
 const browseInput = ref<HTMLInputElement | null>(null)
 const cameraInput = ref<HTMLInputElement | null>(null)
-const coarse = typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches
-const showCamera = computed(() => !props.disabled && (coarse || pointer.value === 'touch') && acceptsImages(props.accept))
+// Decided after mount: the server cannot know the pointer, and the camera action must not cause a
+// hydration mismatch on touch devices.
+const coarse = ref(false)
+onMounted(() => (coarse.value = typeof matchMedia === 'function' && matchMedia('(any-pointer: coarse)').matches))
+const showCamera = computed(() => !props.disabled && (coarse.value || pointer.value === 'touch') && acceptsImages(props.accept))
 const dragDepth = ref(0)
 const messages = ref<string[]>([])
 
@@ -138,11 +153,33 @@ watch(files, (list) => {
 })
 onBeforeUnmount(() => urls.forEach((u) => URL.revokeObjectURL(u)))
 const extension = (n: string) => (n.includes('.') ? n.split('.').pop()!.slice(0, 4).toUpperCase() : 'FILE')
+/** Native form submission: mirror the model into a named file input (DataTransfer is the only way to
+ * set `input.files`; where it is missing, the files are still available through v-model). */
+const formInput = ref<HTMLInputElement | null>(null)
+function syncFormInput() {
+  const el = formInput.value
+  if (!el || typeof DataTransfer === 'undefined') return
+  try {
+    const dt = new DataTransfer()
+    for (const f of files.value) dt.items.add(f)
+    el.files = dt.files
+  } catch {
+    /* older engines: v-model still carries the files */
+  }
+}
+watch([files, formInput], syncFormInput, { flush: 'post' })
+
 defineExpose({ add, browse: () => browseInput.value?.click() })
 </script>
 
 <template>
-  <div :class="['wk-file-upload', { 'wk-file-upload--disabled': disabled }]" @paste="onPaste">
+  <div
+    ref="root"
+    :class="['wk-file-upload', { 'wk-file-upload--disabled': disabled, 'wk-file-upload--error': !!error }]"
+    :data-wk-invalid="error ? '' : undefined"
+    @paste="onPaste"
+    @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
+  >
     <div
       :class="['wk-file-upload__zone', { 'wk-file-upload__zone--over': dragDepth > 0 }]"
       @dragenter="onDragEnter"
@@ -156,7 +193,13 @@ defineExpose({ add, browse: () => browseInput.value?.click() })
       <p class="wk-file-upload__title">{{ t.drop }}</p>
       <p v-if="t.hint" class="wk-file-upload__hint">{{ t.hint }}</p>
       <div class="wk-file-upload__actions">
-        <button type="button" class="wk-file-upload__button" :disabled="disabled" @click="browseInput?.click()">{{ t.browse }}</button>
+        <button
+          type="button"
+          class="wk-file-upload__button"
+          :disabled="disabled"
+          :aria-describedby="typeof error === 'string' && error ? errorId : undefined"
+          @click="browseInput?.click()"
+        >{{ t.browse }}</button>
         <button v-if="showCamera" type="button" class="wk-file-upload__button wk-file-upload__button--tonal" @click="cameraInput?.click()">
           {{ t.camera }}
         </button>
@@ -175,6 +218,8 @@ defineExpose({ add, browse: () => browseInput.value?.click() })
       />
     </div>
 
+    <p v-if="typeof error === 'string' && error" :id="errorId" class="wk-support-text wk-support-text--error">{{ error }}</p>
+    <input v-if="name" ref="formInput" class="wk-visually-hidden" type="file" tabindex="-1" aria-hidden="true" :name="name" :multiple="multiple" :disabled="disabled" />
     <div class="wk-file-upload__messages" role="status" aria-live="polite">
       <p v-for="(m, i) in messages" :key="i" class="wk-file-upload__message">{{ m }}</p>
     </div>

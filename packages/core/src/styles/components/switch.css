@@ -98,6 +98,8 @@
 
   /* On */
   .wk-switch--on .wk-switch__track { background-color: var(--wk-color-primary); border-color: var(--wk-color-primary); }
+  /* Error (form validation): the off track's outline turns error-coloured; the message sits below. */
+  .wk-switch--error:not(.wk-switch--on):not(.wk-switch--disabled) .wk-switch__track { border-color: var(--wk-color-error); }
   .wk-switch--on .wk-switch__thumb { transform: translateX(calc(var(--_travel) * var(--_dir, 1))); }
   .wk-switch--on .wk-switch__handle {
     inline-size: var(--_dot-on);

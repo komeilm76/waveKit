@@ -13,6 +13,7 @@ const props = withDefaults(defineProps<{ ratio?: number | string; fit?: 'cover' 
   fit: 'cover',
   as: 'div',
 })
+defineSlots<{ default?: () => unknown }>()
 
 /** Accepts 1.5, "16/9", "16:9" or "4 / 3". */
 const cssRatio = computed(() => {

@@ -19,4 +19,6 @@
   }
   .wk-chip-group--scroll::-webkit-scrollbar { display: none; }
   .wk-chip-group--scroll > * { scroll-snap-align: start; flex: none; }
+  /* Error (form validation): chip outlines take the error colour. */
+  .wk-chip-group--error .wk-chip:not(.wk-chip--selected) { --_border: var(--wk-color-error); }
 }

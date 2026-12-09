@@ -20,6 +20,7 @@
  */
 import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
 // the element with role="slider" — a slider without a visible `label` needs `aria-label` there.
@@ -42,8 +43,10 @@ const props = withDefaults(
     /** Fill from the middle of the range instead of from `min`. */
     centered?: boolean
     orientation?: 'horizontal' | 'vertical'
+    /** Error state; a string is also shown as the message under the slider (e.g. from `useForm`). */
+    error?: string | boolean
   }>(),
-  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal' },
+  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal', error: undefined },
 )
 const model = defineModel<number>({ default: 0 })
 const emit = defineEmits<{ change: [value: number] }>()
@@ -206,6 +209,7 @@ function onKeydown(e: KeyboardEvent) {
         'wk-slider--focused': focused,
         'wk-slider--centered': centered,
         'wk-slider--vertical': vertical,
+        'wk-slider--error': !!error,
       },
       $attrs.class,
     ]"
@@ -246,10 +250,13 @@ function onKeydown(e: KeyboardEvent) {
         @focus="focused = true"
         @blur="focused = false"
         v-bind="{ ...$attrs, class: undefined, style: undefined }"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `wk-slider-error-${uid}` : undefined)"
       >
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display }}</span>
       </span>
     </div>
     <input v-if="name" type="hidden" :name="name" :value="value" />
+    <p v-if="typeof error === 'string' && error" :id="`wk-slider-error-${uid}`" class="wk-support-text wk-support-text--error">{{ error }}</p>
   </div>
 </template>

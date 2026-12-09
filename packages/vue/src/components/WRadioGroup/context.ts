@@ -6,7 +6,7 @@ export interface RadioGroupContext {
   name: Ref<string>
   model: Ref<RadioValue | null | undefined>
   disabled: Ref<boolean>
-  error: Ref<boolean>
+  error: Readonly<Ref<boolean>>
   select: (value: RadioValue) => void
 }
 

@@ -12,6 +12,7 @@
 import { datePlaceholder, formatDate, fromISODate, parseDate, toISODate, type Weekday } from '@wavekit/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import { focusLeaves } from '../../utils/focus.ts'
 import WCalendar from '../WCalendar/WCalendar.vue'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
@@ -19,7 +20,8 @@ import WTextField from '../WTextField/WTextField.vue'
 
 export type DateRange = [string | null, string | null]
 
-defineOptions({ name: 'WDateRangePicker', inheritAttrs: false })
+// Attributes fall through to the root group (id, aria-describedby, data-*; a user aria-label wins).
+defineOptions({ name: 'WDateRangePicker' })
 
 const model = defineModel<DateRange>({ default: () => [null, null] })
 const props = withDefaults(
@@ -70,7 +72,8 @@ const props = withDefaults(
     labels: () => ({}),
   },
 )
-const emit = defineEmits<{ change: [value: DateRange] }>()
+/** `blur` fires once focus leaves both fields (not when it moves between them or into the calendar). */
+const emit = defineEmits<{ change: [value: DateRange]; blur: [e: FocusEvent] }>()
 
 const t = computed(() => ({
   start: props.labels.start ?? 'Start date',
@@ -171,6 +174,12 @@ async function close(returnFocus = true) {
   if (returnFocus) {
     await nextTick()
     inputs()[staged.value[0] && !staged.value[1] ? 1 : 0]?.focus()
+  } else {
+    // Dismissed by an outside click: focus left from the teleported calendar, so the root's
+    // focusout never saw it. Report the field's blur here (once), for form `touched` state.
+    await nextTick()
+    const active = document.activeElement
+    if (!wrap.value?.contains(active)) emit('blur', new FocusEvent('blur'))
   }
 }
 function onStage(v: unknown) {
@@ -188,41 +197,45 @@ function confirm() {
 }
 
 const groupError = computed(() => (typeof props.error === 'string' ? props.error : undefined))
+
+defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close() })
 </script>
 
 <template>
   <div
     ref="wrap"
-    :class="['wk-date-picker', 'wk-date-range-picker', $attrs.class]"
-    :style="($attrs.style as any)"
+    class="wk-date-picker wk-date-range-picker"
     role="group"
     :aria-labelledby="label ? labelId : undefined"
     :aria-label="label ? undefined : t.open"
     @keydown="onKeydown"
+    @focusout="(e: FocusEvent) => !open && focusLeaves(e, wrap) && emit('blur', e)"
   >
     <span v-if="label" :id="labelId" class="wk-date-range-picker__label">{{ label }}</span>
     <WTextField
       v-model="startText"
       :label="t.start"
-      :error="errors[0] || (error === true ? true : undefined)"
+      :error="errors[0] || (error ? true : undefined)"
       :variant="variant"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
       :required="required"
       autocomplete="off"
+      :aria-describedby="groupError || helper ? `${labelId}-support` : undefined"
       @blur="commit(0)"
     />
     <WTextField
       v-model="endText"
       :label="t.end"
-      :error="errors[1] || (error === true ? true : undefined)"
+      :error="errors[1] || (error ? true : undefined)"
       :variant="variant"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
       :required="required"
       autocomplete="off"
+      :aria-describedby="groupError || helper ? `${labelId}-support` : undefined"
       @blur="commit(1)"
     >
       <template #trailing>
@@ -241,7 +254,7 @@ const groupError = computed(() => (typeof props.error === 'string' ? props.error
         </button>
       </template>
     </WTextField>
-    <p v-if="groupError || helper" class="wk-date-range-picker__supporting" :class="{ 'wk-date-range-picker__supporting--error': groupError }">{{ groupError ?? helper }}</p>
+    <p v-if="groupError || helper" :id="`${labelId}-support`" class="wk-date-range-picker__supporting" :class="{ 'wk-date-range-picker__supporting--error': groupError }">{{ groupError ?? helper }}</p>
     <input v-if="startName" type="hidden" :name="startName" :value="model[0] ?? ''" />
     <input v-if="endName" type="hidden" :name="endName" :value="model[1] ?? ''" />
 
@@ -255,7 +268,7 @@ const groupError = computed(() => (typeof props.error === 'string' ? props.error
       surface-class="wk-date-picker__popover"
       @update:open="(v: boolean) => !v && close(false)"
       @opened="calendar?.focus()"
-      @close="(reason: string) => reason === 'escape' && inputs()[0]?.focus()"
+      @close="(reason: string) => reason === 'esc' && inputs()[0]?.focus()"
     >
       <WCalendar
         ref="calendar"

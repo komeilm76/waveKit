@@ -28,6 +28,8 @@ const props = withDefaults(
   }>(),
   { name: 'fade-up', stagger: 0, spring: true, duration: undefined, mode: undefined, tag: 'div' },
 )
+/** One child for `<Transition>`; keyed children for `group`. */
+defineSlots<{ default?: () => unknown }>()
 
 const kind = computed(() => (props.group ? TransitionGroup : Transition))
 const style = computed(() => ({

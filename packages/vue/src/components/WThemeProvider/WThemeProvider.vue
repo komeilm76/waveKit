@@ -6,7 +6,7 @@
  *
  * Precedence: explicit props > preset > parent provider.
  */
-import { providerThemeAttr, resolveProviderConfig, themeStyle, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
+import { providerThemeAttr, resolveProviderConfig, themeStyle, type ColorMode, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
 import { computed, onMounted, provide, reactive, ref, watchEffect } from 'vue'
 import { WAVEKIT_KEY, useWaveKit, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
 import { useColorMode } from '../../composables/useColorMode.ts'
@@ -54,6 +54,8 @@ const resolved = computed(() => resolveProviderConfig(parent, props))
 watchEffect(() => Object.assign(config, resolved.value.config))
 provide(WAVEKIT_KEY, config)
 
+/** Scoped: the resolved colour mode and whether motion is reduced, for theme-aware content. */
+defineSlots<{ default?: (p: { mode: ColorMode; reducedMotion: boolean }) => unknown }>()
 const mode = useColorMode(() => config.theme)
 const reduced = useReducedMotion(config)
 const style = computed(() => themeStyle(resolved.value.own, mode.value))

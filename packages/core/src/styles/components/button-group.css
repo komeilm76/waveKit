@@ -38,8 +38,9 @@
   .wk-button-group--connected > .wk-button { --_inner: var(--wk-radius-sm); border-radius: var(--_inner); }
   .wk-button-group--connected.wk-button-group--lg > .wk-button,
   .wk-button-group--connected.wk-button-group--xl > .wk-button { --_inner: var(--wk-radius-md); }
-  .wk-button-group--connected > .wk-button:first-child { border-start-start-radius: var(--_radius); border-end-start-radius: var(--_radius); }
-  .wk-button-group--connected > .wk-button:last-child { border-start-end-radius: var(--_radius); border-end-end-radius: var(--_radius); }
+  .wk-button-group--connected > .wk-button:not(:where(.wk-button ~ .wk-button)) { border-start-start-radius: var(--_radius); border-end-start-radius: var(--_radius); }
+  /* First / last *button* (hidden form inputs may follow). */
+  .wk-button-group--connected > .wk-button:not(:where(:has(~ .wk-button))) { border-start-end-radius: var(--_radius); border-end-end-radius: var(--_radius); }
   .wk-button-group--connected > .wk-button.wk-button--selected { border-radius: var(--_radius); }
   .wk-button-group--connected > .wk-button[data-pressed] { transform: scale(0.97); border-radius: var(--_inner); }
 
@@ -48,4 +49,6 @@
     .wk-button-group--standard > .wk-button:has(+ .wk-button[data-pressed]),
     .wk-button-group--standard > .wk-button[data-pressed] + .wk-button { padding-inline: var(--_gpx); }
   }
+  /* Error (form validation): an error-coloured outline around the group (kept in forced colours). */
+  .wk-button-group--error { outline: 1px solid var(--wk-color-error); outline-offset: 3px; border-radius: var(--wk-radius-md); }
 }

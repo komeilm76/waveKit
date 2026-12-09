@@ -332,10 +332,13 @@ describe('WFileUpload', () => {
   it('offers the camera on touch devices when images are accepted', async () => {
     setMedia('(any-pointer: coarse)', true)
     const { w } = upload({ accept: 'image/*' })
+    // Decided after mount (not in setup) so SSR markup and the first client render agree.
+    await nextTick()
     expect(w.find('input[capture="environment"]').exists()).toBe(true)
     expect(w.text()).toContain('Take photo')
     setMedia('(any-pointer: coarse)', false)
     const desktop = upload({ accept: 'image/*' })
+    await nextTick()
     expect(desktop.w.text()).not.toContain('Take photo')
   })
 

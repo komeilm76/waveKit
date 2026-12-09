@@ -85,7 +85,7 @@ describe('WSideSheet (modal)', () => {
     document.querySelector<HTMLElement>('.apply')!.click()
     await flush()
     expect(a.open.value).toBe(false)
-    expect(a.reasons).toEqual(['esc', 'scrim', 'close-button', 'action'])
+    expect(a.reasons).toEqual(['esc', 'backdrop', 'close-button', 'action'])
   })
 
   it('show-back renders a labelled back button that emits back (and does not close)', async () => {
@@ -128,7 +128,7 @@ describe('WSideSheet (modal)', () => {
     swipe(200)
     await flush()
     expect(a.open.value).toBe(false)
-    expect(a.reasons).toEqual(['swipe'])
+    expect(a.reasons).toEqual(['drag'])
   })
 
   it('the closing direction follows side and writing direction', async () => {

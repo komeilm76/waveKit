@@ -27,6 +27,7 @@ import WChip from '../WChip/WChip.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
+import { joinIds } from '../../utils/ids.ts'
 
 defineOptions({ name: 'WCombobox', inheritAttrs: false })
 
@@ -373,7 +374,6 @@ const inputAttrs = computed(() => ({
   // Only while the popup is rendered: a reference to a missing element is an ARIA error.
   'aria-controls': popupOpen.value ? ids.listbox : undefined,
   'aria-activedescendant': popupOpen.value && active.value >= 0 ? optionId(active.value) : undefined,
-  'aria-describedby': [supportText.value ? ids.support : '', selectionDescription.value ? ids.selection : ''].filter(Boolean).join(' ') || undefined,
   'aria-invalid': hasError.value ? ('true' as const) : undefined,
 }))
 
@@ -415,7 +415,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
         <div class="wk-field__container" @click="onContainerClick">
           <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
           <div class="wk-field__body">
-            <label v-if="label" class="wk-field__label" :for="ids.input">
+            <label v-if="label" class="wk-field__label" :for="($attrs.id as string | undefined) || ids.input">
               {{ label }}<span v-if="required" class="wk-field__required" aria-hidden="true">*</span>
             </label>
             <div class="wk-field__row">
@@ -432,9 +432,10 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
                 />
               </span>
               <input
-                :id="ids.input"
                 ref="input"
                 v-bind="{ ...$attrs, class: undefined, style: undefined, ...inputAttrs }"
+                :id="($attrs.id as string | undefined) || ids.input"
+                :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? ids.support : '', selectionDescription ? ids.selection : '')"
                 class="wk-field__input"
                 type="text"
                 autocomplete="off"

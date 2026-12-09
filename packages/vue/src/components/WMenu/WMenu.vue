@@ -168,7 +168,7 @@ function onMenuKeydown(e: KeyboardEvent) {
     openSubmenu(active.value, true)
   } else if (e.key === back && props.submenu) {
     e.preventDefault()
-    popover.value?.close('escape') // restores focus to the parent item
+    popover.value?.close('esc') // restores focus to the parent item
   } else if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     activate(active.value)

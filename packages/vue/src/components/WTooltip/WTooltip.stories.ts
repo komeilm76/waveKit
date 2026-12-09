@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
 import WButton from '../WButton/WButton.vue'
 import WTooltip from './WTooltip.vue'
@@ -52,5 +53,21 @@ export const Rich: Story = {
         </template>
       </WTooltip>
     </div>`,
+  }),
+}
+
+/** `v-model:open` shows a hint programmatically (onboarding, "Copied!"); hover/focus keep updating it. */
+export const Controlled: Story = {
+  render: (args) => ({
+    components: { WTooltip, WButton },
+    setup: () => {
+      const open = ref(false)
+      const copy = () => {
+        open.value = true
+        setTimeout(() => (open.value = false), 1500)
+      }
+      return { args, open, copy }
+    },
+    template: `<div style="padding: 64px"><WTooltip v-bind="args" v-model:open="open" text="Copied!"><WButton variant="tonal" @click="copy">Copy link</WButton></WTooltip></div>`,
   }),
 }

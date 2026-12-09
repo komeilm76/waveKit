@@ -30,7 +30,8 @@ import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WButton from '../WButton/WButton.vue'
 
-export type SideSheetCloseReason = 'esc' | 'scrim' | 'swipe' | 'close-button' | 'action'
+/** Same vocabulary as WDialog: `'backdrop'` is a scrim click, `'drag'` a swipe-to-dismiss. */
+export type SideSheetCloseReason = 'esc' | 'backdrop' | 'drag' | 'close-button' | 'action'
 
 defineOptions({ name: 'WSideSheet' })
 
@@ -68,7 +69,14 @@ const props = withDefaults(
   },
 )
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ close: [reason: SideSheetCloseReason]; back: [] }>()
+const emit = defineEmits<{
+  close: [reason: SideSheetCloseReason]
+  back: []
+  /** Modal only: the enter transition finished (like WDialog). */
+  opened: []
+  /** Modal only: the leave transition finished and the sheet is gone from the DOM. */
+  closed: []
+}>()
 defineSlots<{
   default?: (p: { close: (reason?: SideSheetCloseReason) => void }) => unknown
   title?: () => unknown
@@ -156,7 +164,7 @@ function onPointerUp(e: PointerEvent) {
   suppressNextClick(panel.value)
   const distance = dragX.value * closingSign.value
   const width = panel.value?.offsetWidth || props.width
-  if (distance > 0 && shouldDismiss(distance, width, release.velocity * closingSign.value)) close('swipe')
+  if (distance > 0 && shouldDismiss(distance, width, release.velocity * closingSign.value)) close('drag')
   else dragX.value = 0
 }
 </script>
@@ -187,7 +195,7 @@ function onPointerUp(e: PointerEvent) {
 
   <!-- Modal: over a scrim -->
   <Teleport v-else-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
-    <Transition name="wk-side-sheet">
+    <Transition name="wk-side-sheet" @after-enter="emit('opened')" @after-leave="emit('closed')">
       <div
         v-if="open"
         v-bind="scope.attrs"
@@ -195,7 +203,7 @@ function onPointerUp(e: PointerEvent) {
         :class="['wk-side-sheet', 'wk-side-sheet--modal', `wk-side-sheet--${side}`, { 'wk-side-sheet--detached': detached, 'wk-side-sheet--dragging': dragging }]"
         :style="[scope.style, { '--_w': `${width}px`, '--_drag': `${dragX}px` }]"
       >
-        <div class="wk-side-sheet__scrim" aria-hidden="true" @click="close('scrim')" />
+        <div class="wk-side-sheet__scrim" aria-hidden="true" @click="close('backdrop')" />
         <div
           ref="panel"
           class="wk-side-sheet__panel"

@@ -8,10 +8,13 @@
  * RTL and wrap-around — in every browser and with every screen reader. Re-implementing
  * this in JS is what most kits do, and it's where their a11y bugs come from.
  */
-import { computed, provide, toRef, useId } from 'vue'
+import { computed, provide, ref, toRef, useId } from 'vue'
+import { focusLeaves } from '../../utils/focus.ts'
+import { joinIds } from '../../utils/ids.ts'
 import { RADIO_GROUP_KEY, type RadioValue } from './context.ts'
 
-defineOptions({ name: 'WRadioGroup' })
+// Attributes go to the radiogroup root; a user aria-describedby is merged with the helper / error text.
+defineOptions({ name: 'WRadioGroup', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -19,26 +22,30 @@ const props = withDefaults(
     name?: string
     orientation?: 'vertical' | 'horizontal'
     disabled?: boolean
-    error?: boolean
+    /** Error state; a string is shown instead of the helper text (e.g. from `useForm`). */
+    error?: string | boolean
     helper?: string
     required?: boolean
   }>(),
-  { orientation: 'vertical', label: undefined, name: undefined, helper: undefined },
+  { orientation: 'vertical', label: undefined, name: undefined, helper: undefined, error: undefined },
 )
 const model = defineModel<RadioValue | null>({ default: null })
-const emit = defineEmits<{ change: [value: RadioValue] }>()
+/** `blur` fires once focus leaves the whole group (moving between radios is not a blur). */
+const emit = defineEmits<{ change: [value: RadioValue]; blur: [e: FocusEvent] }>()
 defineSlots<{ default?: () => unknown; label?: () => unknown }>()
 
 const uid = useId()
 const labelId = `wk-radio-group-label-${uid}`
 const helperId = `wk-radio-group-helper-${uid}`
 const name = computed(() => props.name ?? `wk-radio-${uid}`)
+const root = ref<HTMLElement | null>(null)
+const supportText = computed(() => (typeof props.error === 'string' && props.error) || props.helper || '')
 
 provide(RADIO_GROUP_KEY, {
   name,
   model,
   disabled: toRef(props, 'disabled'),
-  error: toRef(props, 'error'),
+  error: computed(() => Boolean(props.error)),
   select(value) {
     model.value = value
     emit('change', value)
@@ -48,16 +55,19 @@ provide(RADIO_GROUP_KEY, {
 
 <template>
   <div
+    ref="root"
+    v-bind="$attrs"
     role="radiogroup"
-    :class="['wk-radio-group', `wk-radio-group--${orientation}`, { 'wk-radio-group--error': error }]"
+    :class="['wk-radio-group', `wk-radio-group--${orientation}`, { 'wk-radio-group--error': !!error }]"
     :aria-labelledby="label || $slots.label ? labelId : undefined"
-    :aria-describedby="helper ? helperId : undefined"
+    :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? helperId : undefined)"
     :aria-disabled="disabled ? 'true' : undefined"
     :aria-required="required ? 'true' : undefined"
     :aria-invalid="error ? 'true' : undefined"
+    @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
   >
     <div v-if="label || $slots.label" :id="labelId" class="wk-radio-group__label"><slot name="label">{{ label }}</slot></div>
     <div class="wk-radio-group__items"><slot /></div>
-    <div v-if="helper" :id="helperId" class="wk-radio-group__helper">{{ helper }}</div>
+    <div v-if="supportText" :id="helperId" class="wk-radio-group__helper">{{ supportText }}</div>
   </div>
 </template>

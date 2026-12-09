@@ -10,6 +10,7 @@
 import { computed, inject, ref, useId } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { RADIO_GROUP_KEY, type RadioValue } from '../WRadioGroup/context.ts'
+import { joinIds } from '../../utils/ids.ts'
 
 defineOptions({ name: 'WRadio', inheritAttrs: false })
 
@@ -67,7 +68,7 @@ function onChange() {
         :value="String(value)"
         :checked="checked"
         :disabled="isDisabled"
-        :aria-describedby="description ? descId : undefined"
+        :aria-describedby="joinIds($attrs['aria-describedby'], description ? descId : undefined)"
         @change="onChange"
       />
       <span class="wk-radio__ring" aria-hidden="true"><span class="wk-radio__dot" /></span>

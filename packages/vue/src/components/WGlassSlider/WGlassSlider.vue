@@ -7,19 +7,31 @@
  * platform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form
  * behaviour comes for free, and RTL flips automatically.
  */
-import { computed, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 
+// Attributes (aria-*, data-*, name, listeners) go to the range input; class/style to the wrapper.
 defineOptions({ name: 'WGlassSlider', inheritAttrs: false })
 
 const model = defineModel<number>({ default: 0 })
 const props = withDefaults(
-  defineProps<{ min?: number; max?: number; step?: number; disabled?: boolean; label?: string; valueText?: (v: number) => string }>(),
-  { min: 0, max: 100, step: 1, disabled: false, label: undefined, valueText: undefined },
+  defineProps<{
+    min?: number
+    max?: number
+    step?: number
+    disabled?: boolean
+    label?: string
+    valueText?: (v: number) => string
+    /** Error state; a string is also shown as the message under the slider (e.g. from `useForm`). */
+    error?: string | boolean
+  }>(),
+  { min: 0, max: 100, step: 1, disabled: false, label: undefined, valueText: undefined, error: undefined },
 )
 const emit = defineEmits<{ change: [value: number] }>()
 
 const pressed = ref(false)
+const errorId = `wk-glass-slider-error-${useId()}`
 const ratio = computed(() => (props.max === props.min ? 0 : (model.value - props.min) / (props.max - props.min)))
 function onInput(e: Event) {
   model.value = Number((e.target as HTMLInputElement).value)
@@ -30,6 +42,7 @@ function release() {
   window.removeEventListener('pointerup', release)
   window.removeEventListener('pointercancel', release)
 }
+onBeforeUnmount(release)
 function onPointerDown() {
   if (props.disabled) return
   pressed.value = true
@@ -40,13 +53,13 @@ function onPointerDown() {
 
 <template>
   <div
-    :class="['wk-glass-slider', { 'wk-glass-slider--pressed': pressed, 'wk-glass-slider--disabled': disabled }]"
-    :style="{ '--_ratio': ratio }"
+    :class="['wk-glass-slider', { 'wk-glass-slider--pressed': pressed, 'wk-glass-slider--disabled': disabled, 'wk-glass-slider--error': !!error }, $attrs.class]"
+    :style="[{ '--_ratio': ratio }, $attrs.style as any]"
   >
     <div class="wk-glass-slider__track"><div class="wk-glass-slider__fill" /></div>
     <WGlass as="span" class="wk-glass-slider__thumb" surface="convex-squircle" :radius="999" :bezel="12" :thickness="18" :blur="0" :specular="0.8" tint="none" />
     <input
-      v-bind="$attrs"
+      v-bind="{ ...$attrs, class: undefined, style: undefined }"
       class="wk-glass-slider__input"
       type="range"
       :min="min"
@@ -54,11 +67,14 @@ function onPointerDown() {
       :step="step"
       :value="model"
       :disabled="disabled"
-      :aria-label="label"
-      :aria-valuetext="valueText?.(model)"
+      :aria-label="label ?? ($attrs['aria-label'] as string | undefined)"
+      :aria-valuetext="valueText?.(model) ?? ($attrs['aria-valuetext'] as string | undefined)"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? errorId : undefined)"
       @input="onInput"
       @change="emit('change', Number(($event.target as HTMLInputElement).value))"
       @pointerdown="onPointerDown"
     />
+    <p v-if="typeof error === 'string' && error" :id="errorId" class="wk-support-text wk-support-text--error">{{ error }}</p>
   </div>
 </template>

@@ -2,6 +2,9 @@
 @layer wavekit.components {
   .wk-glass-switch { display: inline-flex; align-items: center; gap: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .wk-glass-switch--disabled { cursor: default; opacity: 0.38; }
+  /* invalid: the "on" fill and a ring take the error colour (the ring also shows when off) */
+  .wk-glass-switch--error:not(.wk-glass-switch--disabled) .wk-glass-switch__fill { background-color: var(--wk-color-error); }
+  .wk-glass-switch--error:not(.wk-glass-switch--disabled) .wk-glass-switch__track { box-shadow: inset 0 0 0 2px var(--wk-color-error); }
   .wk-glass-switch__track {
     position: relative;
     inline-size: 64px;

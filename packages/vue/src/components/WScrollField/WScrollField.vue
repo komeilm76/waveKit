@@ -16,9 +16,11 @@
  */
 import { createDragSession, rubberBand } from '@wavekit/core'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 
-defineOptions({ name: 'WScrollField' })
+// Attributes (aria-*, data-*, id, listeners) go to the spinbutton input; class/style to the wrapper.
+defineOptions({ name: 'WScrollField', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -40,6 +42,10 @@ const props = withDefaults(
     format?: (value: number) => string
     disabled?: boolean
     readonly?: boolean
+    /** Form field name: submits the numeric value (not the padded / formatted display text). */
+    name?: string
+    /** Error state; a string is also shown as the message under the field (e.g. from `useForm`). */
+    error?: string | boolean
   }>(),
   {
     min: 0,
@@ -54,9 +60,12 @@ const props = withDefaults(
     format: undefined,
     disabled: false,
     readonly: false,
+    name: undefined,
+    error: undefined,
   },
 )
-const model = defineModel<number>()
+// Unbound = `min`. The cast keeps `update:modelValue` typed as `number` (it never emits undefined).
+const model = defineModel<number>({ default: undefined as unknown as number })
 const emit = defineEmits<{ change: [value: number] }>()
 
 const id = `wk-scroll-field-${useId()}`
@@ -309,7 +318,7 @@ function onTap(e: PointerEvent) {
 }
 
 const ariaText = computed(() => (props.suffix ? `${text(current.value)} ${props.suffix}` : text(current.value)))
-defineExpose({ stepBy })
+defineExpose({ stepBy, focus: () => input.value?.focus() })
 </script>
 
 <template>
@@ -317,9 +326,10 @@ defineExpose({ stepBy })
     :class="[
       'wk-scroll-field',
       `wk-scroll-field--${resolvedSize}`,
-      { 'wk-scroll-field--disabled': disabled, 'wk-scroll-field--typing': typing, 'wk-scroll-field--moving': dragging || settling },
+      { 'wk-scroll-field--disabled': disabled, 'wk-scroll-field--typing': typing, 'wk-scroll-field--moving': dragging || settling, 'wk-scroll-field--error': !!error },
+      $attrs.class,
     ]"
-    :style="{ '--_row': `${rowHeight}px`, '--_digits': String(Math.max(digits, pad ?? 0)) }"
+    :style="[{ '--_row': `${rowHeight}px`, '--_digits': String(Math.max(digits, pad ?? 0)) }, $attrs.style as any]"
   >
     <span :id="`${id}-label`" :class="['wk-scroll-field__label', { 'wk-visually-hidden': hideLabel }]">{{ label }}</span>
     <div class="wk-scroll-field__body">
@@ -344,6 +354,7 @@ defineExpose({ stepBy })
         <input
           :id="id"
           ref="input"
+          v-bind="{ ...$attrs, class: undefined, style: undefined }"
           class="wk-scroll-field__input"
           type="text"
           role="spinbutton"
@@ -356,6 +367,8 @@ defineExpose({ stepBy })
           :aria-valuemin="min"
           :aria-valuemax="max"
           :aria-valuetext="ariaText"
+          :aria-invalid="error ? 'true' : undefined"
+          :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `${id}-error` : undefined)"
           :disabled="disabled"
           :readonly="readonly"
           @input="onInput"
@@ -366,5 +379,7 @@ defineExpose({ stepBy })
       </div>
       <span v-if="suffix" class="wk-scroll-field__suffix" aria-hidden="true">{{ suffix }}</span>
     </div>
+    <input v-if="name" type="hidden" :name="name" :value="current" :disabled="disabled" />
+    <p v-if="typeof error === 'string' && error" :id="`${id}-error`" class="wk-support-text wk-support-text--error">{{ error }}</p>
   </div>
 </template>

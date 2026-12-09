@@ -53,7 +53,11 @@ const supportId = `${id}-text`
 const scope = useThemeScope()
 const trigger = ref<HTMLElement | null>(null)
 const tip = ref<HTMLElement | null>(null)
-const open = ref(false)
+/**
+ * Shown state. Optional `v-model:open` lets you show a hint programmatically (onboarding, a
+ * validation nudge); hover/focus/long-press keep updating it either way.
+ */
+const open = defineModel<boolean>('open', { default: false })
 const actual = ref<Placement>(props.placement)
 const pos = ref({ x: 0, y: 0 })
 let showTimer: ReturnType<typeof setTimeout> | null = null
@@ -179,15 +183,17 @@ function place() {
 }
 
 const dir = ref<'ltr' | 'rtl'>('ltr')
-watch(open, (v) => {
-  if (v) dir.value = getDirection(trigger.value?.firstElementChild ?? trigger.value)
-})
-
-watch(open, async (v) => {
-  if (!v) return
-  await nextTick()
-  place()
-})
+// Immediate + teleportReady: `v-model:open` may start true, before the teleport target exists.
+watch(
+  () => open.value && teleportReady.value,
+  async (v) => {
+    if (!v) return
+    dir.value = getDirection(trigger.value?.firstElementChild ?? trigger.value)
+    await nextTick()
+    place()
+  },
+  { immediate: true, flush: 'post' },
+)
 
 const reposition = () => open.value && place()
 onMounted(() => {

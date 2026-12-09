@@ -128,6 +128,20 @@ export function useForm<V extends Record<string, unknown>>(options: UseFormOptio
       error: errors.value[name],
     }
   }
+  /**
+   * Focus the first invalid field. Groups (WRadioGroup, WChipGroup, WButtonGroup) mark their
+   * non-focusable root, and WFileUpload uses `data-wk-invalid`, so fall through to the first
+   * focusable control inside — preferring the roving tab stop / checked radio.
+   */
+  function focusInvalid(formEl: HTMLFormElement | null) {
+    const el = formEl?.querySelector<HTMLElement>('[aria-invalid="true"], [data-wk-invalid]')
+    if (!el) return
+    const focusable = ':is(input:not([type="hidden"]), button, select, textarea, [tabindex]):not(:disabled):not([tabindex="-1"])'
+    const target = el.matches(focusable)
+      ? el
+      : (el.querySelector<HTMLElement>('input:checked:not(:disabled), [tabindex="0"]') ?? el.querySelector<HTMLElement>(focusable))
+    target?.focus()
+  }
   async function handleSubmit(event?: Event) {
     event?.preventDefault()
     const formEl = event?.currentTarget instanceof HTMLFormElement ? event.currentTarget : null
@@ -135,7 +149,7 @@ export function useForm<V extends Record<string, unknown>>(options: UseFormOptio
     const ok = await validate()
     if (!ok) {
       await nextTick()
-      formEl?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      focusInvalid(formEl)
       return false
     }
     if (!options.onSubmit) return true

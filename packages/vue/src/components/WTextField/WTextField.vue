@@ -12,6 +12,7 @@
  * - Multi-line grows with content (`field-sizing: content`, graceful fallback).
  */
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
 
 defineOptions({ name: 'WTextField', inheritAttrs: false })
 
@@ -148,7 +149,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
             :name="name"
             :autocomplete="autocomplete"
             :aria-invalid="hasError ? 'true' : undefined"
-            :aria-describedby="supportText || counter ? supportId : undefined"
+            :aria-describedby="joinIds($attrs['aria-describedby'], supportText || counter ? supportId : undefined)"
             @input="onInput"
             @focus="onFocus"
             @blur="onBlur"
@@ -169,7 +170,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
             :name="name"
             :autocomplete="autocomplete"
             :aria-invalid="hasError ? 'true' : undefined"
-            :aria-describedby="supportText || counter ? supportId : undefined"
+            :aria-describedby="joinIds($attrs['aria-describedby'], supportText || counter ? supportId : undefined)"
             @input="onInput"
             @focus="onFocus"
             @blur="onBlur"

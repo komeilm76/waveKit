@@ -30,7 +30,8 @@ const props = withDefaults(
   }>(),
   { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined },
 )
-const model = defineModel<string | number>()
+// Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
+const model = defineModel<string | number>({ default: undefined as unknown as string | number })
 const emit = defineEmits<{ change: [value: string | number] }>()
 defineSlots<{
   default?: (p: { item: TabItem; value: string | number }) => unknown

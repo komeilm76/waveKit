@@ -252,8 +252,10 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **A Vue-only variant must not change the default DOM.** The parity suite compares default Vue and
   React renders. Emit variant classes and wrappers only when the variant is active (`size !== 'xs'`,
   wrap the tab label only when `item.icon` is set).
-- **`defineModel<number>({ default: undefined })` fails to typecheck** (no overload). Use
-  `defineModel<number>()`; the emitted value is then `number | undefined`, so test handlers take `v?: number`.
+- **`defineModel<number>({ default: undefined })` fails to typecheck** (no overload). `defineModel<number>()`
+  works but types `update:modelValue` as `number | undefined`. When the component never emits
+  `undefined`, use `defineModel<number>({ default: undefined as unknown as number })`: unbound at runtime,
+  `number` in the emitted type (WButton `selected`, WTabs, WScrollField).
 - **Expose a component length as a token defined in `base.css :root`** (`--wk-slider-length`), not as a
   `var(--x, fallback)`: the `tokens-usage` gate requires every referenced `--wk-*` property to be defined.
 - **Composite widgets with an inner tab sequence** (a rich tooltip with actions): handle Tab from the
@@ -261,3 +263,22 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   widget. Keep the tooltip open while focus is inside it, and close it on a pointerdown elsewhere for touch.
 - **Index tuples with a literal type** (`(1 - i) as 0 | 1`). Arithmetic widens to `number`, and indexing
   a tuple with `number` adds `undefined`.
+
+## Vue API review (December 2026)
+- **Merge ID references, never replace them.** `:aria-describedby="joinIds($attrs['aria-describedby'], ownId)"`.
+  With `inheritAttrs: false` and `v-bind="$attrs"`, an explicit binding placed after the spread wins.
+  So a component's own describedby silently drops the user's unless they are joined.
+- **A composite emits one `blur`.** Listen to `focusout` on the root and emit only when
+  `relatedTarget` is outside it (`focusLeaves`). A teleported popup is outside the root, so emit `blur` on
+  dismissal too, when focus did not come back.
+- **An unknown prop is an attribute.** A field without an `error` prop renders `error="Required"` into
+  the DOM when bound with `useForm`. Every field must declare the props that `FieldBinding` passes
+  (`name`, `modelValue`, `onBlur`, `error`).
+- **`[aria-invalid]` is not always focusable.** On a group it sits on the root; resolve to the checked or
+  roving item before calling `focus()`.
+- **`fromISOTime` is strict.** Normalise user-facing bounds with `fromISOTime(v) ?? parseTime(v)` before
+  comparing `HH:mm` strings.
+- **A controlled `open` can start `true`.** Watch `open && teleportReady` with `immediate` and
+  `flush: 'post'`; a plain `watch(open)` never runs for the initial value.
+- **The parity suite keeps Vue-only API additions honest.** Error states, `readonly` and `size` add
+  attributes only when used, so the default Vue DOM still matches React.

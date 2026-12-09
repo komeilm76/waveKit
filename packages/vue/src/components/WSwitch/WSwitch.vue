@@ -10,6 +10,7 @@
  */
 import { dragSlop } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
 
 // class/style go on the root; everything else (aria-*, data-*, listeners) on the switch itself,
 // so e.g. `aria-label` names the control instead of being ignored on the <label>.
@@ -26,8 +27,10 @@ const props = withDefaults(
     name?: string
     haptics?: boolean
     id?: string
+    /** Error state; a string is also shown as the message under the switch (e.g. from `useForm`). */
+    error?: string | boolean
   }>(),
-  { size: 'md', labelPosition: 'end', haptics: true, label: undefined, name: undefined, id: undefined },
+  { size: 'md', labelPosition: 'end', haptics: true, label: undefined, name: undefined, id: undefined, error: undefined },
 )
 const model = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ change: [value: boolean] }>()
@@ -35,6 +38,7 @@ defineSlots<{ default?: () => unknown }>()
 
 const autoId = useId()
 const switchId = computed(() => props.id ?? `wk-switch-${autoId}`)
+const errorText = computed(() => (typeof props.error === 'string' ? props.error : ''))
 const track = ref<HTMLElement | null>(null)
 const pressed = ref(false)
 const dragX = ref<number | null>(null)
@@ -121,7 +125,7 @@ function onNativeClick() {
     :class="[
       'wk-switch',
       `wk-switch--${size}`,
-      { 'wk-switch--on': model, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start' },
+      { 'wk-switch--on': model, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--error': !!error },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
@@ -144,6 +148,8 @@ function onNativeClick() {
       @pointercancel="onPointerCancel"
       @lostpointercapture.self="onPointerCancel"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="joinIds($attrs['aria-describedby'], errorText ? `${switchId}-error` : undefined)"
     >
       <span class="wk-switch__thumb" :style="thumbStyle">
         <span class="wk-switch__handle">
@@ -156,5 +162,6 @@ function onNativeClick() {
     </button>
     <span v-if="label || $slots.default" class="wk-switch__label"><slot>{{ label }}</slot></span>
     <input v-if="name" type="hidden" :name="name" :value="model ? 'on' : ''" />
+    <span v-if="errorText" :id="`${switchId}-error`" class="wk-support-text wk-support-text--error" aria-hidden="true">{{ errorText }}</span>
   </label>
 </template>

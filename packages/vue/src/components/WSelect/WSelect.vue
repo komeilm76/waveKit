@@ -33,6 +33,8 @@ const props = withDefaults(
     helper?: string
     error?: string | boolean
     disabled?: boolean
+    /** Focusable and submitted, but the list does not open and typeahead does not select. */
+    readonly?: boolean
     required?: boolean
     name?: string
     sheet?: 'auto' | 'always' | 'never'
@@ -100,7 +102,7 @@ function setActive(i: number) {
 }
 
 function openList(at?: 'first' | 'last') {
-  if (props.disabled || open.value) return
+  if (props.disabled || props.readonly || open.value) return
   open.value = true
   const n = opts.value.length
   setActive(at === 'last' ? findEnabledIndex(disabledAt, n, n, -1) : at === 'first' ? findEnabledIndex(disabledAt, n, -1, 1) : firstSelectedIndex())
@@ -150,7 +152,7 @@ function onKeydown(e: KeyboardEvent) {
     } else if (e.key === 'Home' || e.key === 'End') {
       e.preventDefault()
       openList(e.key === 'Home' ? 'first' : 'last')
-    } else if (isTypeaheadKey(e) && !props.multiple) {
+    } else if (isTypeaheadKey(e) && !props.multiple && !props.readonly) {
       const i = typeahead.search(e.key, opts.value.map((o) => o.label), firstSelectedIndex(), disabledAt)
       if (i >= 0) choose(i)
     }
@@ -196,7 +198,7 @@ function onComboboxClick() {
 function onPopoverClose(reason: string) {
   open.value = false
   typeahead.reset()
-  if (reason === 'escape') void nextTick(() => combobox.value?.focus({ preventScroll: true }))
+  if (reason === 'esc') void nextTick(() => combobox.value?.focus({ preventScroll: true }))
 }
 
 // In sheet mode focus lives on the listbox inside the dialog.
@@ -226,6 +228,7 @@ const comboAttrs = computed((): HTMLAttributes => ({
   'aria-describedby': [attrs['aria-describedby'] as string | undefined, supportText.value ? ids.support : undefined].filter(Boolean).join(' ') || undefined,
   'aria-invalid': hasError.value ? 'true' : undefined,
   'aria-required': props.required ? 'true' : undefined,
+  'aria-readonly': props.readonly ? 'true' : undefined,
   'aria-disabled': props.disabled ? 'true' : undefined,
 }))
 
@@ -335,6 +338,8 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
     </div>
     <template v-if="name">
       <input v-for="v in selectedValues" :key="v" type="hidden" :name="name" :value="v" />
+      <!-- Like a native single <select> (and WCombobox): an empty selection still submits the field. -->
+      <input v-if="!multiple && !selectedValues.length" type="hidden" :name="name" value="" />
     </template>
 
     <WDialog v-if="asSheet" :open="open" sheet="always" :title="label" hide-close @update:open="(v: boolean) => !v && closeList()">

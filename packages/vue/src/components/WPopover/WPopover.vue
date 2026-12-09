@@ -22,7 +22,8 @@ defineOptions({ name: 'WPopover', inheritAttrs: false })
 // Teleported content renders client-side only (see useClientTeleport: SSR hydration).
 const teleportReady = useClientTeleport()
 
-export type PopoverCloseReason = 'outside' | 'escape' | 'focus-out' | 'toggle' | 'select' | 'programmatic'
+/** Same vocabulary as WDialog / WSideSheet / WNavigationDrawer: Escape is `'esc'` everywhere. */
+export type PopoverCloseReason = 'outside' | 'esc' | 'focus-out' | 'toggle' | 'select' | 'programmatic'
 
 const props = withDefaults(
   defineProps<{
@@ -93,7 +94,7 @@ function close(reason: PopoverCloseReason = 'programmatic') {
   if (!open.value) return
   open.value = false
   emit('close', reason)
-  if (reason === 'escape' || reason === 'select' || reason === 'toggle') {
+  if (reason === 'esc' || reason === 'select' || reason === 'toggle') {
     void nextTick(() => anchorEl.value?.focus({ preventScroll: true }))
   }
 }
@@ -115,7 +116,7 @@ watch(
     if (!isOpen || typeof document === 'undefined') return
     stopDismiss = onDismiss({
       inside: () => [surface.value, anchorWrap.value, props.anchor],
-      onDismiss: (reason) => close(reason),
+      onDismiss: (reason) => close(reason === 'escape' ? 'esc' : reason),
       closeOnFocusOut: props.closeOnFocusOut,
     })
     await nextTick()

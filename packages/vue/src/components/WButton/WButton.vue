@@ -57,7 +57,9 @@ const props = withDefaults(
   },
 )
 /** Toggle state. `undefined` (the default) = a plain button; a boolean makes it a toggle button. */
-const selected = defineModel<boolean | undefined>('selected', { default: undefined })
+// `undefined` (unbound) = a plain button, not a toggle. The cast keeps the emitted type `boolean`
+// (`update:selected` never emits undefined) while the runtime default stays undefined.
+const selected = defineModel<boolean>('selected', { default: undefined as unknown as boolean })
 const isToggle = computed(() => selected.value !== undefined)
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()

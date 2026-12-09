@@ -142,6 +142,14 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - Forced-colour borders for the new elevated/background-only surfaces. The gates caught a carousel `:active` rule on disabled controls, a pinch-zoom-blocking `touch-action: none` and an undefined token before the commit.
 - Total tests: 2142 in 93 files.
 
+**Vue API review delivered** (see [Vue API review](./Knowledge/vue-api-review.md)):
+- **Form binding everywhere:** `error?: string | boolean` on every field (WCheckbox, WSwitch, WGlassSwitch, WSlider, WRangeSlider, WGlassSlider, WScrollField, WRadioGroup message, WChipGroup, WButtonGroup, WFileUpload). Composites emit one `blur` when focus leaves them, groups and switches submit through `name`, WSelect submits an empty value, WFileUpload submits through a synced file input, and `useForm` focuses the right control inside an invalid group.
+- **Attributes:** a user `aria-describedby` is merged, not replaced (`joinIds`); WCombobox honours a user `id`; `class`/`style` → root, the rest → the control, on every wrapper.
+- **New props/emits/exposes:** `readonly` on WTimePicker and WSelect; WTimePicker `min`/`max`; WRangeSlider `size`; WTooltip `v-model:open`; `opened`/`closed` on WSideSheet and WNavigationDrawer; `focus()` (and `open()`/`close()`) on the pickers, WCheckbox and WScrollField; `defineSlots` on WAspectRatio, WThemeProvider (scoped `mode`, `reducedMotion`) and WTransition.
+- **One close-reason vocabulary** (`'esc' | 'backdrop' | 'drag' | …`); `NavigationDrawerCloseReason` exported. Breaking: `'escape'` → `'esc'`, `'scrim'` → `'backdrop'`, `'swipe'` → `'drag'`.
+- Fixed a WFileUpload hydration mismatch on touch devices.
+- Total tests: 2211 in 94 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
@@ -160,6 +168,7 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
    - Glass controls and the ThemeEditor.
    - Lists, menus and selection also include ExpansionPanels.
    - React's WSlider and WTabs still use the older gesture code: port touch slop, grab offset, cancel-revert and `swipeIntent` from Vue, and use `createDragSession` for every swipe surface that gets ported.
+   - Apply the API-review conventions to the existing React fields too (WCheckbox, WSwitch, WRadioGroup, WSlider): string `error` with a linked message, one `blur` per composite, merged describedby, `name`.
    - Port with the audit patterns: attribute routing, `aria-controls` only while open, the card overlay, client-only teleports while hydrating, and `open && ready` focus watchers.
 2. **`@wavekit/angular`:** signals and standalone components, with the parity contracts extended to a third renderer.
 3. **Shared story specs:** generate both Storybooks' stories from the parity contracts.

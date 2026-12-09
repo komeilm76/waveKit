@@ -3,6 +3,7 @@
    `@wavekit/core/styles/components/<name>.css`, keeping dependencies first. */
 @import './icon-slot.css';
 @import './field.css';
+@import './support-text.css';
 @import './app-bar.css';
 @import './aspect-ratio.css';
 @import './avatar.css';

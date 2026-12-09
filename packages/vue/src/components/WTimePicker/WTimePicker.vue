@@ -6,10 +6,11 @@
  *
  * Keyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`), typing digits
  * works, Enter confirms. The 12/24-hour cycle follows the locale unless `hour12` is given.
- * Model: `HH:mm` (like `<input type="time">`).
+ * Model: `HH:mm` (like `<input type="time">`). `min`/`max` bound it within one day (no wrap past
+ * midnight): a typed time outside the range shows an error, and the panel's OK is disabled.
  */
 import { dayPeriodNames, formatTime, fromISOTime, parseTime, snapTime, toISOTime, uses12Hour, type PlainTime } from '@wavekit/core'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
@@ -30,13 +31,19 @@ const props = withDefaults(
     hour12?: boolean
     /** Minute granularity (1, 5, 15…). */
     step?: number
+    /** Earliest allowed time, `HH:mm` (inclusive). */
+    min?: string
+    /** Latest allowed time, `HH:mm` (inclusive). */
+    max?: string
     disabled?: boolean
+    /** Focusable and submitted, but not editable (like WDatePicker). */
+    readonly?: boolean
     required?: boolean
     name?: string
     sheet?: 'auto' | 'always' | 'never'
-    labels?: { open?: string; hour?: string; minute?: string; invalid?: string; cancel?: string; ok?: string }
+    labels?: { open?: string; hour?: string; minute?: string; invalid?: string; outOfRange?: string; cancel?: string; ok?: string }
   }>(),
-  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, disabled: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}) },
+  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}) },
 )
 const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
@@ -45,11 +52,26 @@ const t = computed(() => ({
   hour: props.labels.hour ?? 'Hour',
   minute: props.labels.minute ?? 'Minute',
   invalid: props.labels.invalid ?? 'Enter a time like 9:30 or 21:30',
+  outOfRange: props.labels.outOfRange ?? rangeText(),
   cancel: props.labels.cancel ?? 'Cancel',
   ok: props.labels.ok ?? 'OK',
 }))
+// Normalised bounds ('9:00' → '09:00') so plain string comparison orders them.
+const norm = (v?: string) => {
+  const p = v ? (fromISOTime(v) ?? parseTime(v)) : null
+  return p ? toISOTime(p) : undefined
+}
+const lo = computed(() => norm(props.min))
+const hi = computed(() => norm(props.max))
+const inRange = (iso: string) => (!lo.value || iso >= lo.value) && (!hi.value || iso <= hi.value)
+function rangeText() {
+  const a = lo.value && display(lo.value)
+  const b = hi.value && display(hi.value)
+  return a && b ? `Choose a time between ${a} and ${b}` : a ? `Choose ${a} or later` : b ? `Choose ${b} or earlier` : ''
+}
 const is12 = computed(() => props.hour12 ?? uses12Hour(props.locale))
 const periods = computed(() => dayPeriodNames(props.locale))
+const panelId = `wk-time-panel-${useId()}`
 const sizeClass = useWindowSizeClass()
 const asSheet = computed(() => props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact'))
 
@@ -82,6 +104,10 @@ function commitText() {
   }
   parseError.value = null
   const iso = toISOTime(props.step > 1 ? snapTime(v, props.step) : v)
+  if (!inRange(iso)) {
+    parseError.value = t.value.outOfRange
+    return
+  }
   set(iso)
   text.value = display(iso)
 }
@@ -99,9 +125,12 @@ const hourShown = computed(() => (is12.value ? draft.value.hour % 12 || 12 : dra
 const pad = (n: number) => String(n).padStart(2, '0')
 
 function show() {
-  if (props.disabled) return
+  if (props.disabled || props.readonly) return
   commitText()
   draft.value = fromISOTime(model.value) ?? snapTime({ hour: new Date().getHours(), minute: new Date().getMinutes() }, Math.max(1, props.step))
+  // Start inside the range so OK is usable straight away.
+  if (lo.value && toISOTime(draft.value) < lo.value) draft.value = fromISOTime(lo.value)!
+  else if (hi.value && toISOTime(draft.value) > hi.value) draft.value = fromISOTime(hi.value)!
   mode.value = 'hour'
   open.value = true
   void nextTick(() => setTimeout(() => panel.value?.querySelector<HTMLInputElement>('.wk-time-panel__segment')?.focus(), 0))
@@ -113,7 +142,9 @@ async function close(returnFocus = true) {
     input()?.focus()
   }
 }
+const draftOk = computed(() => inRange(toISOTime(draft.value)))
 function confirm() {
+  if (!draftOk.value) return
   set(toISOTime(draft.value))
   void close()
 }
@@ -174,6 +205,8 @@ function onBlur(e: FocusEvent) {
   emit('blur', e)
 }
 const shownError = computed(() => props.error || parseError.value || undefined)
+
+defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() })
 </script>
 
 <template>
@@ -187,12 +220,13 @@ const shownError = computed(() => props.error || parseError.value || undefined)
       :variant="variant"
       :placeholder="is12 ? '9:30 AM' : '21:30'"
       :disabled="disabled"
+      :readonly="readonly"
       :required="required"
       autocomplete="off"
       @blur="onBlur"
     >
       <template #trailing>
-        <button type="button" class="wk-date-picker__toggle" :aria-label="t.open" aria-haspopup="dialog" :aria-expanded="open" :disabled="disabled" @click="open ? close() : show()">
+        <button type="button" class="wk-date-picker__toggle" :aria-label="t.open" aria-haspopup="dialog" :aria-expanded="open" :disabled="disabled || readonly" @click="open ? close() : show()">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="m15.3 16.7 1.4-1.4-3.7-3.7V7h-2v5.4ZM12 22q-2.08 0-3.9-.79t-3.18-2.14q-1.35-1.35-2.14-3.17Q2 14.08 2 12t.79-3.9q.78-1.82 2.14-3.18Q6.27 3.58 8.1 2.8 9.92 2 12 2t3.9.79q1.82.79 3.18 2.14 1.35 1.35 2.14 3.17Q22 9.92 22 12t-.79 3.9q-.79 1.82-2.14 3.18-1.35 1.35-3.17 2.14Q14.08 22 12 22Zm0-2q3.33 0 5.66-2.34Q20 15.33 20 12t-2.34-5.66Q15.33 4 12 4T6.34 6.34Q4 8.67 4 12t2.34 5.66Q8.67 20 12 20Z" fill="currentColor" />
           </svg>
@@ -253,9 +287,10 @@ const shownError = computed(() => props.error || parseError.value || undefined)
           @input="onDialInput"
           @commit="onDialCommit"
         />
+        <p v-if="!draftOk" :id="`${panelId}-range`" class="wk-support-text wk-support-text--error wk-time-panel__range" role="status">{{ t.outOfRange }}</p>
         <div class="wk-time-panel__actions">
           <button type="button" class="wk-date-picker__action" @click="close()">{{ t.cancel }}</button>
-          <button type="button" class="wk-date-picker__action" @click="confirm">{{ t.ok }}</button>
+          <button type="button" class="wk-date-picker__action" :disabled="!draftOk" :aria-describedby="draftOk ? undefined : `${panelId}-range`" @click="confirm">{{ t.ok }}</button>
         </div>
       </div>
     </component>

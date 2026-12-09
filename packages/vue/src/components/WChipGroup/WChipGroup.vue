@@ -6,8 +6,9 @@
  * line that scrolls horizontally with scroll-snap and edge fades — the pattern people know
  * from every mobile app — while `wrap` (default elsewhere) lets them flow onto new lines.
  */
-import { computed, provide, toRef } from 'vue'
+import { computed, provide, ref, toRef } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import { focusLeaves } from '../../utils/focus.ts'
 import { CHIP_GROUP_KEY, type ChipValue } from './context.ts'
 
 defineOptions({ name: 'WChipGroup' })
@@ -20,13 +21,23 @@ const props = withDefaults(
     layout?: 'auto' | 'wrap' | 'scroll'
     label?: string
     disabled?: boolean
+    /** Form field name: one hidden input per selected value. */
+    name?: string
+    /**
+     * Error state (`aria-invalid`, error-coloured chips), e.g. from `useForm`. Chip groups have no
+     * supporting-text slot in M3, so a string message is not rendered: show it next to the group.
+     */
+    error?: string | boolean
   }>(),
-  { layout: 'auto', label: undefined },
+  { layout: 'auto', label: undefined, name: undefined, error: undefined },
 )
 const model = defineModel<ChipValue | ChipValue[] | null>({ default: null })
-const emit = defineEmits<{ change: [value: ChipValue | ChipValue[] | null] }>()
+/** `blur` fires once focus leaves the whole group (moving between chips is not a blur). */
+const emit = defineEmits<{ change: [value: ChipValue | ChipValue[] | null]; blur: [e: FocusEvent] }>()
 defineSlots<{ default?: () => unknown }>()
 
+const root = ref<HTMLElement | null>(null)
+const formValues = computed(() => (Array.isArray(model.value) ? model.value : model.value == null ? [] : [model.value]))
 const sizeClass = useWindowSizeClass()
 const scroll = computed(() => props.layout === 'scroll' || (props.layout === 'auto' && sizeClass.value === 'compact'))
 
@@ -49,7 +60,15 @@ provide(CHIP_GROUP_KEY, {
 </script>
 
 <template>
-  <div role="group" :aria-label="label" :class="['wk-chip-group', scroll ? 'wk-chip-group--scroll' : 'wk-chip-group--wrap']">
+  <div
+    ref="root"
+    role="group"
+    :aria-label="label"
+    :aria-invalid="error ? 'true' : undefined"
+    :class="['wk-chip-group', scroll ? 'wk-chip-group--scroll' : 'wk-chip-group--wrap', { 'wk-chip-group--error': !!error }]"
+    @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
+  >
     <slot />
+    <template v-if="name"><input v-for="v in formValues" :key="String(v)" type="hidden" :name="name" :value="String(v)" /></template>
   </div>
 </template>

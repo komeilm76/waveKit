@@ -31,3 +31,8 @@ export const Playground: Story = {
   }),
 }
 export const TwentyFourHour: Story = { ...Playground, args: { hour12: false, label: 'Abfahrt', locale: 'de-DE' } }
+
+/** `min` / `max` bound the time within one day: a typed time outside shows an error; the panel disables OK. */
+export const BusinessHours: Story = { ...Playground, args: { label: 'Appointment', min: '09:00', max: '17:30', step: 15, helper: 'Open 9:00–17:30' } }
+/** Focusable and submitted, but neither typing nor the panel can change it. */
+export const ReadOnly: Story = { ...Playground, args: { label: 'Check-in', readonly: true } }
