@@ -7,8 +7,8 @@
  * Precedence: explicit props > preset > parent provider.
  */
 import { providerThemeAttr, resolveProviderConfig, themeStyle, type ColorMode, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
-import { computed, onMounted, provide, reactive, ref, watchEffect } from 'vue'
-import { WAVEKIT_KEY, useWaveKit, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
+import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watchEffect } from 'vue'
+import { WAVEKIT_KEY, providerRoots, useWaveKit, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
 import { useColorMode } from '../../composables/useColorMode.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 
@@ -65,12 +65,25 @@ const style = computed(() => themeStyle(resolved.value.own, mode.value))
 // mode is applied once mounted.
 const mounted = ref(false)
 onMounted(() => (mounted.value = true))
+// Directives (v-ripple, v-motion, v-tooltip…) find this provider's config through its root element.
+// A function ref: Vue sets refs before it runs directive `mounted` hooks, so a directive inside the
+// provider already sees it on its first animation.
+let rootEl: Element | null = null
+function setRoot(el: unknown) {
+  const next = el instanceof Element ? el : ((el as { $el?: Element } | null)?.$el ?? null)
+  if (next === rootEl) return
+  if (rootEl) providerRoots.delete(rootEl)
+  rootEl = next
+  if (rootEl) providerRoots.set(rootEl, config)
+}
+onBeforeUnmount(() => setRoot(null))
 const themeAttr = computed(() => providerThemeAttr(config.theme, mode.value, Boolean(resolved.value.own.seeds), mounted.value))
 </script>
 
 <template>
   <component
     :is="as"
+    :ref="setRoot"
     :class="{ 'wk-app': app, 'wk-theme-provider': true }"
     :data-wk-theme="themeAttr"
     :data-wk-motion="config.motion"

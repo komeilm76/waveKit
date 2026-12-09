@@ -1,0 +1,38 @@
+/* WInfiniteScroll — framework-neutral styles (BEM `.wk-infinite-scroll`); used by every adapter. */
+@layer wavekit.components {
+  .wk-infinite-scroll { display: flex; flex-direction: column; }
+  .wk-infinite-scroll--scroller { overflow-y: auto; overscroll-behavior-y: contain; }
+  .wk-infinite-scroll__side { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-block-size: 1px; font-family: var(--wk-font-sans); }
+  .wk-infinite-scroll__side:not(:empty) { padding: 12px 16px; }
+  .wk-infinite-scroll__side--start { order: -1; }
+  .wk-infinite-scroll__message { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); line-height: var(--wk-type-body-md-line-height); }
+  .wk-infinite-scroll__spinner {
+    inline-size: 24px;
+    block-size: 24px;
+    border: 3px solid var(--wk-color-secondary-container);
+    border-block-start-color: var(--wk-color-primary);
+    border-radius: var(--wk-radius-full);
+    animation: wk-infinite-scroll-spin 0.9s linear infinite;
+  }
+  @keyframes wk-infinite-scroll-spin { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { .wk-infinite-scroll__spinner { animation-duration: 2.4s; } }
+  [data-wk-reduced-motion='true'] .wk-infinite-scroll__spinner { animation-duration: 2.4s; }
+  .wk-infinite-scroll__button {
+    position: relative;
+    min-block-size: 40px;
+    padding: 0 24px;
+    border: 1px solid var(--wk-color-outline);
+    border-radius: var(--wk-radius-full);
+    background: transparent;
+    color: var(--wk-color-primary);
+    font-family: inherit;
+    font-size: var(--wk-type-label-lg-size);
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .wk-infinite-scroll__button::after { content: ''; position: absolute; inset: -4px 0; }
+  .wk-infinite-scroll__button::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) { .wk-infinite-scroll__button:hover::before { opacity: var(--wk-state-hover); } }
+  .wk-infinite-scroll__button:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-infinite-scroll__button:not(:disabled):active::before { opacity: var(--wk-state-pressed); }
+}

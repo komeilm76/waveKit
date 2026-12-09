@@ -161,6 +161,12 @@
 /* ───────────────────────── Scroll-driven (v-reveal / utilities) ───────────────────────── */
 /* Time-based fallback: hidden until in view, then the same keyframe plays once. */
 .wk-reveal:not(.wk-reveal--in) { opacity: 0; }
+/* Server-rendered v-reveal elements carry [data-wk-reveal] (getSSRProps), so they start hidden too:
+   no "visible → hidden on hydration → animate in" flash. Without JavaScript they stay visible. */
+[data-wk-reveal]:not(.wk-reveal--in, .wk-scroll-reveal) { opacity: 0; }
+@media (scripting: none) {
+  [data-wk-reveal]:not(.wk-reveal--in, .wk-scroll-reveal) { opacity: 1; }
+}
 .wk-reveal--in {
   animation: var(--wk-reveal-name, wk-fade-in-up) var(--wk-duration-long2) var(--wk-ease-emphasized-decelerate) both;
 }
@@ -188,12 +194,18 @@
 @keyframes wk-scroll-shrink { to { opacity: 0.4; transform: scale(var(--wk-animate-scale)); } }
 @media (prefers-reduced-motion: reduce) {
   .wk-scroll-parallax { animation: none; }
+  /* Reveals keep their meaning (content arrives) without movement: a short fade, or nothing when
+     scrubbed by scroll (a scrubbed fade would hide content that is already on screen). */
+  .wk-reveal--in { animation: wk-fade-in var(--wk-duration-short4) linear both; }
+  .wk-scroll-reveal { animation: none; }
 }
 [data-wk-reduced-motion='true'] .wk-scroll-parallax { animation: none; }
+[data-wk-reduced-motion='true'] .wk-reveal--in { animation: wk-fade-in var(--wk-duration-short4) linear both; }
+[data-wk-reduced-motion='true'] .wk-scroll-reveal { animation: none; }
 
 /* Print: content that reveals on scroll must not print invisible (unscrolled parts of the page
    would otherwise stay at opacity 0 / their first scroll-timeline keyframe). */
 @media print {
-  .wk-reveal:not(.wk-reveal--in) { opacity: 1; }
+  .wk-reveal:not(.wk-reveal--in), [data-wk-reveal] { opacity: 1; }
   :is(.wk-reveal--in, .wk-scroll-reveal, .wk-scroll-parallax, .wk-scroll-shrink) { animation: none; }
 }

@@ -1,0 +1,62 @@
+/* WOtpInput — framework-neutral styles (BEM `.wk-otp`); used by every adapter. */
+@layer wavekit.components {
+  .wk-otp { display: inline-flex; flex-direction: column; gap: 8px; font-family: var(--wk-font-sans); max-inline-size: 100%; }
+  .wk-otp__label { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); line-height: var(--wk-type-body-sm-line-height); }
+  .wk-otp__field { position: relative; display: inline-flex; max-inline-size: 100%; }
+  .wk-otp__slots { display: flex; gap: 8px; min-inline-size: 0; }
+  .wk-otp__slot {
+    box-sizing: border-box;
+    display: inline-flex;
+    flex: 0 1 48px;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 32px;
+    block-size: 56px;
+    border: 1px solid var(--wk-color-outline);
+    border-radius: var(--wk-radius-sm);
+    background-color: var(--wk-color-surface);
+    color: var(--wk-color-on-surface);
+    font-size: var(--wk-type-title-lg-size);
+    font-variant-numeric: tabular-nums;
+    transition: border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-otp__split { flex: none; inline-size: 8px; }
+  .wk-otp__slot--active { border: 2px solid var(--wk-color-primary); }
+  /* A blinking caret in the active empty box (the real caret is hidden). */
+  .wk-otp__slot--active:not(.wk-otp__slot--filled)::after {
+    content: '';
+    inline-size: 2px;
+    block-size: 1.2em;
+    background-color: var(--wk-color-primary);
+    animation: wk-otp-caret 1s steps(1) infinite;
+  }
+  @keyframes wk-otp-caret { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .wk-otp__slot--active::after { animation: none; } }
+  [data-wk-reduced-motion='true'] .wk-otp__slot--active::after { animation: none; }
+  .wk-otp--error .wk-otp__slot { border-color: var(--wk-color-error); }
+  .wk-otp--error .wk-otp__slot--active { border-color: var(--wk-color-error); }
+  .wk-otp--error .wk-otp__slot--active::after { background-color: var(--wk-color-error); }
+  .wk-otp--error .wk-otp__support { color: var(--wk-color-error); }
+  .wk-otp--disabled { opacity: 0.38; pointer-events: none; }
+  /* The real input covers the boxes: taps focus it anywhere; text and caret are invisible. Font
+     size ≥ 16 px so iOS doesn't zoom on focus. */
+  .wk-otp__input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: transparent;
+    caret-color: transparent;
+    font-size: 16px;
+    letter-spacing: -1em;
+    -webkit-text-fill-color: transparent;
+  }
+  .wk-otp__input::selection { background: transparent; }
+  .wk-otp__field:has(.wk-otp__input:focus-visible) .wk-otp__slot--active { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-otp__support { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); line-height: var(--wk-type-body-sm-line-height); }
+  @media (forced-colors: active) { .wk-otp__slot--active { border-color: Highlight; } }
+}

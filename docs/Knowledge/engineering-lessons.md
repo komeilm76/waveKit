@@ -282,3 +282,26 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   `flush: 'post'`; a plain `watch(open)` never runs for the initial value.
 - **The parity suite keeps Vue-only API additions honest.** Error states, `readonly` and `size` add
   attributes only when used, so the default Vue DOM still matches React.
+
+## Directives and gap components (December 2026)
+- **`binding.instance` is the template owner, not the nearest provider.** A directive inside a
+  WThemeProvider's slot gets the *parent* component's instance, so `inject` through it misses the
+  provider. Providers register their root element; `configFor(el)` walks up the DOM.
+- **Directive state belongs to the element.** Keep it in a per-element symbol map and swap the
+  handler in `updated`; re-binding listeners in `updated` cancels gestures in progress. Modifiers are
+  compile-time literals, so only the value can change.
+- **A directive that adds `aria-describedby` must re-add it in `updated`.** Vue's patch overwrites the
+  attribute with the template's value.
+- **IntersectionObserver fakes need ratio, `intersectionRect` and `rootBounds`.** A fake with only
+  `isIntersecting` hides the "taller than the viewport" and "first callback" bugs.
+- **Clicking a checked radio fires no `change`.** "Tap the current star to clear" needs a click handler.
+- **One input beats N inputs for one-time codes.** Per-box inputs break SMS autofill, paste, undo and
+  screen readers.
+- **`type="number"` is the wrong base for a number field.** Use `type="text"` + `role="spinbutton"` +
+  `inputmode`, and parse a decimal comma yourself.
+- **Platform-dependent text must be resolved after mount** (WKbd's ⌘/Ctrl), or the server HTML
+  hydrates with a mismatch on Apple devices.
+- **Generic SFCs in Storybook meta:** use `as unknown as DefineComponent<any>`, as in the WDataTable
+  stories; `as unknown as Component` is rejected by `Meta['component']`.
+- **The token guard counts a quoted `'--wk-x'` as defined.** A public CSS hook such as
+  `--wk-rating-color` needs code that sets it (here the `color` prop), not just a `var()` fallback.

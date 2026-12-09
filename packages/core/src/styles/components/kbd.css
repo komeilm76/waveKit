@@ -1,0 +1,21 @@
+/* WKbd — framework-neutral styles (BEM `.wk-kbd`); used by every adapter. */
+@layer wavekit.components {
+  .wk-kbd { display: inline-flex; align-items: center; gap: 4px; font-family: var(--wk-font-sans); font-size: var(--wk-type-label-md-size); line-height: 1; color: var(--wk-color-on-surface-variant); vertical-align: middle; white-space: nowrap; }
+  .wk-kbd__key, .wk-kbd--key {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+    block-size: 24px;
+    padding-inline: 6px;
+    border: 1px solid var(--wk-color-outline-variant);
+    border-block-end-width: 2px;
+    border-radius: var(--wk-radius-xs);
+    background-color: var(--wk-color-surface-container-low);
+    color: var(--wk-color-on-surface);
+    font-family: inherit;
+    font-size: inherit;
+  }
+  .wk-kbd__plus, .wk-kbd__then { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-label-sm-size); }
+}

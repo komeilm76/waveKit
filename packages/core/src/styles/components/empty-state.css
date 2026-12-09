@@ -1,0 +1,47 @@
+/* WEmptyState — framework-neutral styles (BEM `.wk-empty-state`); used by every adapter. */
+@layer wavekit.components {
+  .wk-empty-state {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-inline-size: 480px;
+    margin-inline: auto;
+    padding: 48px 24px;
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+    text-align: center;
+  }
+  .wk-empty-state--sm { padding: 24px 16px; max-inline-size: 360px; }
+  .wk-empty-state__media { margin-block-end: 24px; max-inline-size: 100%; }
+  .wk-empty-state__media > :is(img, svg, video) { display: block; max-inline-size: min(100%, 240px); block-size: auto; }
+  .wk-empty-state__icon {
+    --wk-icon-size: 40px;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 88px;
+    block-size: 88px;
+    margin-block-end: 24px;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-secondary-container);
+    color: var(--wk-color-on-secondary-container);
+  }
+  .wk-empty-state__icon > svg { inline-size: 40px; block-size: 40px; fill: currentColor; }
+  .wk-empty-state--sm .wk-empty-state__icon { inline-size: 64px; block-size: 64px; margin-block-end: 16px; }
+  .wk-empty-state--sm .wk-empty-state__icon > svg { inline-size: 32px; block-size: 32px; }
+  .wk-empty-state__headline {
+    color: var(--wk-color-primary);
+    font-size: var(--wk-type-display-md-size);
+    font-weight: var(--wk-type-display-md-weight, 400);
+    line-height: var(--wk-type-display-md-line-height);
+  }
+  .wk-empty-state__title {
+    margin: 0;
+    font-size: var(--wk-type-headline-sm-size);
+    font-weight: var(--wk-type-headline-sm-weight, 400);
+    line-height: var(--wk-type-headline-sm-line-height);
+  }
+  .wk-empty-state--sm .wk-empty-state__title { font-size: var(--wk-type-title-md-size); line-height: var(--wk-type-title-md-line-height); font-weight: var(--wk-type-title-md-weight); }
+  .wk-empty-state__text { margin-block-start: 8px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); line-height: var(--wk-type-body-md-line-height); }
+  .wk-empty-state__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-block-start: 24px; }
+}

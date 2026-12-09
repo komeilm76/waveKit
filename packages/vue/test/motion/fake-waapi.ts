@@ -52,7 +52,16 @@ export class FakeIO {
   takeRecords() {
     return []
   }
-  trigger(isIntersecting: boolean) {
-    this.cb(this.els.map((target) => ({ target, isIntersecting }) as IntersectionObserverEntry), this as unknown as IntersectionObserver)
+  /** Like a real observer: `ratio` is the visible fraction (default fully visible / not at all). */
+  trigger(isIntersecting: boolean, ratio = isIntersecting ? 1 : 0, rootHeight = 800) {
+    const entry = (target: Element) =>
+      ({
+        target,
+        isIntersecting,
+        intersectionRatio: ratio,
+        intersectionRect: { height: ratio * 100 },
+        rootBounds: { height: rootHeight },
+      }) as unknown as IntersectionObserverEntry
+    this.cb(this.els.map(entry), this as unknown as IntersectionObserver)
   }
 }

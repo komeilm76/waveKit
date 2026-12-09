@@ -1,0 +1,45 @@
+/* WTreeView — framework-neutral styles (BEM `.wk-tree`); used by every adapter. */
+@layer wavekit.components {
+  .wk-tree { margin: 0; padding: 0; list-style: none; font-family: var(--wk-font-sans); color: var(--wk-color-on-surface); }
+  .wk-tree__item {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: var(--wk-target-min);
+    padding-inline: calc(var(--wk-tree-level, 0) * 24px + 4px) 12px;
+    border-radius: var(--wk-radius-full);
+    font-size: var(--wk-type-body-lg-size);
+    line-height: var(--wk-type-body-lg-line-height);
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+  .wk-tree--dense .wk-tree__item { min-block-size: 36px; font-size: var(--wk-type-body-md-size); }
+  .wk-tree__item::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background-color: var(--wk-color-on-surface); opacity: 0; pointer-events: none; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) { .wk-tree__item:not(.wk-tree__item--disabled):hover::before { opacity: var(--wk-state-hover); } }
+  .wk-tree__item:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -3px; }
+  .wk-tree__item:focus-visible::before { opacity: var(--wk-state-focus); }
+  .wk-tree__item:not(.wk-tree__item--disabled):active::before { opacity: var(--wk-state-pressed); }
+  .wk-tree__item--selected { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
+  .wk-tree__item--disabled { opacity: 0.38; cursor: default; }
+  .wk-tree__toggle { display: inline-grid; place-items: center; flex: none; inline-size: 32px; block-size: 32px; border-radius: var(--wk-radius-full); color: var(--wk-color-on-surface-variant); }
+  .wk-tree__toggle svg { inline-size: 20px; block-size: 20px; fill: currentColor; transition: rotate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-tree__toggle svg:dir(rtl) { scale: -1 1; }
+  .wk-tree__toggle--open svg { rotate: 90deg; }
+  .wk-tree__toggle--open svg:dir(rtl) { rotate: -90deg; }
+  .wk-tree__toggle--leaf { inline-size: 8px; }
+  .wk-tree__spinner { inline-size: 16px; block-size: 16px; border: 2px solid var(--wk-color-secondary-container); border-block-start-color: var(--wk-color-primary); border-radius: var(--wk-radius-full); animation: wk-tree-spin 0.9s linear infinite; }
+  @keyframes wk-tree-spin { to { transform: rotate(1turn); } }
+  .wk-tree__check { box-sizing: border-box; display: inline-grid; place-items: center; flex: none; inline-size: 18px; block-size: 18px; margin-inline: 3px 7px; border: 2px solid var(--wk-color-on-surface-variant); border-radius: 2px; }
+  .wk-tree__check svg { inline-size: 14px; block-size: 14px; fill: var(--wk-color-on-primary); opacity: 0; }
+  .wk-tree__check--on { border-color: var(--wk-color-primary); background-color: var(--wk-color-primary); }
+  .wk-tree__check--on svg { opacity: 1; }
+  .wk-tree__prepend, .wk-tree__append { display: inline-flex; flex: none; align-items: center; color: var(--wk-color-on-surface-variant); }
+  .wk-tree__append { margin-inline-start: auto; }
+  .wk-tree__title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (prefers-reduced-motion: reduce) { .wk-tree__toggle svg { transition: none; } .wk-tree__spinner { animation-duration: 2.4s; } }
+  [data-wk-reduced-motion='true'] .wk-tree__toggle svg { transition: none; }
+  @media (forced-colors: active) { .wk-tree__item--selected { outline: 2px solid Highlight; outline-offset: -2px; } .wk-tree__check--on { background-color: Highlight; border-color: Highlight; } }
+}

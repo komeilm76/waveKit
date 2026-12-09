@@ -1,0 +1,11 @@
+/* WNumberInput — framework-neutral styles (BEM `.wk-number-input`, on top of `.wk-field`). */
+@layer wavekit.components {
+  .wk-number-input .wk-field__input { font-variant-numeric: tabular-nums; }
+  .wk-number-input--split .wk-field__input { text-align: center; }
+  /* 48 px touch targets that sit inside the 56 px field. */
+  .wk-number-input__button { inline-size: var(--wk-target-min); block-size: var(--wk-target-min); margin-inline: 0; }
+  .wk-number-input--split .wk-field__container { padding-inline: 4px; }
+  .wk-number-input--end .wk-field__container { padding-inline-end: 4px; }
+  .wk-number-input__button:disabled { opacity: 0.38; cursor: default; }
+  .wk-number-input__button:disabled::before { display: none; }
+}

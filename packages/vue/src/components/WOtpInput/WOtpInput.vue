@@ -1,0 +1,150 @@
+<script setup lang="ts">
+/**
+ * WOtpInput — a one-time code in separate boxes.
+ *
+ * One real `<input>` lies over the boxes (the boxes are only drawn), so the platform features of a
+ * single field still work:
+ *  - SMS code autofill (`autocomplete="one-time-code"`) and password managers;
+ *  - pasting the whole code anywhere; undo; screen readers read one field ("Verification code,
+ *    4 of 6 characters"), not six unnamed inputs.
+ *
+ * Behaviour:
+ *  - `type="number"` (digit keypad, digits only) or `text` (letters and digits, upper-cased with
+ *    `uppercase`). Other characters are dropped, also from pasted text ("123-456" → "123456").
+ *  - The caret stays at the end: typing fills the next box, Backspace clears the last.
+ *  - `complete` fires once the code is full.
+ *  - `split` adds a visual gap (`split: 3` → 123 456). `mask` hides the characters.
+ *  - Field conventions: `label`, `helper`, `error`, `disabled`, `readonly`, `name`, `autofocus`.
+ */
+import { computed, onMounted, ref, useAttrs, useId, watch } from 'vue'
+import { joinIds } from '../../utils/ids.ts'
+
+defineOptions({ name: 'WOtpInput', inheritAttrs: false })
+
+const props = withDefaults(
+  defineProps<{
+    length?: number
+    type?: 'number' | 'text'
+    /** Accessible name (and visible label above the boxes). */
+    label?: string
+    helper?: string
+    error?: string | boolean
+    disabled?: boolean
+    readonly?: boolean
+    mask?: boolean
+    uppercase?: boolean
+    /** Insert a visual gap after this many boxes. */
+    split?: number
+    name?: string
+    id?: string
+    autofocus?: boolean
+  }>(),
+  { length: 6, type: 'number', label: 'Verification code', helper: undefined, error: undefined, split: undefined, name: undefined, id: undefined },
+)
+const model = defineModel<string>({ default: '' })
+const emit = defineEmits<{ complete: [code: string]; focus: [e: FocusEvent]; blur: [e: FocusEvent] }>()
+
+const attrs = useAttrs()
+const autoId = useId()
+const inputId = computed(() => props.id ?? `wk-otp-${autoId}`)
+const labelId = computed(() => `${inputId.value}-label`)
+const supportId = computed(() => `${inputId.value}-support`)
+const input = ref<HTMLInputElement | null>(null)
+const focused = ref(false)
+const hasError = computed(() => Boolean(props.error))
+const supportText = computed(() => (typeof props.error === 'string' ? props.error : '') || props.helper || '')
+const inputAttrs = computed(() => {
+  const { class: _c, style: _s, 'aria-describedby': _d, ...rest } = attrs
+  return rest
+})
+
+function clean(v: string): string {
+  let s = props.type === 'number' ? v.replace(/\D/g, '') : v.replace(/[^\p{L}\p{N}]/gu, '')
+  if (props.uppercase) s = s.toUpperCase()
+  return s.slice(0, props.length)
+}
+const chars = computed(() => [...clean(model.value ?? '')])
+const active = computed(() => Math.min(chars.value.length, props.length - 1))
+
+watch(
+  () => chars.value.join(''),
+  (code, before) => {
+    if (code.length === props.length && code !== before) emit('complete', code)
+  },
+)
+function pinCaret() {
+  const el = input.value
+  if (!el || document.activeElement !== el) return
+  const end = el.value.length
+  if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end)
+}
+function onInput(e: Event) {
+  const el = e.target as HTMLInputElement
+  const v = clean(el.value)
+  if (el.value !== v) el.value = v
+  model.value = v
+  pinCaret()
+}
+function onFocus(e: FocusEvent) {
+  focused.value = true
+  requestAnimationFrame(pinCaret)
+  emit('focus', e)
+}
+function onBlur(e: FocusEvent) {
+  focused.value = false
+  emit('blur', e)
+}
+onMounted(() => {
+  if (props.autofocus && !props.disabled) input.value?.focus()
+})
+defineExpose({ focus: () => input.value?.focus(), blur: () => input.value?.blur(), clear: () => (model.value = ''), el: input })
+</script>
+
+<template>
+  <div
+    :class="['wk-otp', { 'wk-otp--focused': focused, 'wk-otp--error': hasError, 'wk-otp--disabled': disabled }, attrs.class]"
+    :style="attrs.style as never"
+  >
+    <label :id="labelId" class="wk-otp__label" :for="inputId">{{ label }}</label>
+    <div class="wk-otp__field" :style="{ '--wk-otp-length': length }">
+      <div class="wk-otp__slots" aria-hidden="true">
+        <template v-for="i in length" :key="i">
+          <span v-if="split && i > 1 && (i - 1) % split === 0" class="wk-otp__split" />
+          <span
+            :class="[
+              'wk-otp__slot',
+              { 'wk-otp__slot--filled': i <= chars.length, 'wk-otp__slot--active': focused && !readonly && i - 1 === active },
+            ]"
+          >{{ i <= chars.length ? (mask ? '•' : chars[i - 1]) : '' }}</span>
+        </template>
+      </div>
+      <input
+        :id="inputId"
+        ref="input"
+        v-bind="inputAttrs"
+        class="wk-otp__input"
+        :type="mask ? 'password' : 'text'"
+        :inputmode="type === 'number' ? 'numeric' : 'text'"
+        :pattern="type === 'number' ? '[0-9]*' : undefined"
+        autocomplete="one-time-code"
+        autocapitalize="off"
+        autocorrect="off"
+        spellcheck="false"
+        :maxlength="length"
+        :value="chars.join('')"
+        :name="name"
+        :disabled="disabled"
+        :readonly="readonly"
+        :aria-invalid="hasError ? 'true' : undefined"
+        :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? supportId : undefined)"
+        @input="onInput"
+        @focus="onFocus"
+        @blur="onBlur"
+        @select="pinCaret"
+        @click="pinCaret"
+        @keyup="pinCaret"
+      />
+    </div>
+    <div v-if="supportText" :id="supportId" class="wk-otp__support" aria-live="polite">{{ supportText }}</div>
+  </div>
+</template>

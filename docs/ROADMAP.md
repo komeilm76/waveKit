@@ -50,7 +50,7 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **`@wavekit/core/theming`:** 7 presets (seeds + roundness + motion + fonts), a WCAG 2.2 contrast audit, URL-safe share codes with hostile-input validation, W3C DTCG 2025.10 export (springs as durations with exact physics in `$extensions`), a Figma Variables REST plan (Light/Dark modes, `codeSyntax`), and name-based reconciliation so pushes are idempotent.
 - **`@wavekit/cli`:** `init`, `theme --format css|dtcg|figma|json`, `audit` (CI exit code), `presets`, `share`, `figma export|push --dry-run` and `mcp`, with zero runtime dependencies beyond core.
 - **MCP server:** dual-era (2026-07-28 `server/discover` with per-request versions, plus legacy `initialize`). Seven tools: component search and full APIs, composables, presets, theme generation, contrast audit and setup guides.
-- **Generated component metadata:** `vue-component-meta` covers 68 components and 18 composables, with a sync guard test.
+- **Generated component metadata:** `vue-component-meta` covers 79 components, 18 composables and 12 directives, with a sync guard test.
 - **`llms.txt`:** plus `llms-full.txt` and per-component `.md` twins, served by Storybook.
 - **`@wavekit/nuxt`:** auto-imported components, composables and directives; a build-time theme CSS file; SSR colour mode from a cookie with no flash; verified end-to-end in Nuxt 4.
 - **Vue:**
@@ -150,16 +150,24 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - Fixed a WFileUpload hydration mismatch on touch devices.
 - Total tests: 2211 in 94 files.
 
+**Vue directives and cross-library gap components delivered** (see [Vue directives and gap components](./Knowledge/vue-directives-and-gap-components.md)):
+- **Directives (3 → 12):** `v-click-outside` (press must start outside, `include`), `v-intersect`, `v-mutate`, `v-resize` (one call per frame), `v-scroll`, `v-touch` (swipes via `swipeIntent`), `v-touch-hold` (swallows the click after a hold), `v-tooltip` (hover, focus-visible and long-press; describedby merged), `v-drag` (2D, bounds, grid, handle, Escape and arrow keys). `createWaveKit({ directives })` registers all, none or a list. Directives find their theme provider through the DOM (`providerRoots`), not `binding.instance`.
+- **Core `dom/in-view.ts`:** `meetsInView` and `inViewThresholds` fix the three IntersectionObserver traps (any-overlap `isIntersecting`, the unconditional first callback, elements taller than the viewport); used by `useInView`, `v-intersect`, `v-reveal` and WInfiniteScroll.
+- **New components:** WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll and WTreeView (79 Vue components).
+- `v-drop` was deliberately not built (native drag-and-drop has no touch or keyboard model); drag-to-reorder stays a candidate.
+- Total tests: 2492 in 111 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
 - Decide whether WNavItem is public.
+- Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
 - Slider marks with labels (vertical sliders and XS–XL sizes are done).
 - WDataTable `row-click` is a pointer shortcut only (documented); an opt-in focusable-row or grid mode is undecided.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 47 components to React** (including WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical, tab icons, segmented list, rich tooltip):
+1. **Port the other 58 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical, tab icons, segmented list, rich tooltip):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

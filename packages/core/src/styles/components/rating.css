@@ -1,0 +1,50 @@
+/* WRating — framework-neutral styles (BEM `.wk-rating`); used by every adapter. */
+@layer wavekit.components {
+  .wk-rating {
+    --_size: 32px;
+    --_on: var(--wk-rating-color, var(--wk-color-primary));
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-rating--sm { --_size: 24px; }
+  .wk-rating--lg { --_size: 40px; }
+  .wk-rating__item {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    /* ≥ 48 px tall touch target; horizontally the stars sit edge to edge (gap = padding). */
+    padding-block: max(0px, calc((var(--wk-target-min) - var(--_size)) / 2));
+    padding-inline: 2px;
+    transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-rating--readonly .wk-rating__item { padding: 0; }
+  .wk-rating__icon { display: inline-flex; inline-size: var(--_size); block-size: var(--_size); }
+  .wk-rating__icon svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  /* The filled copy is clipped to the score: logical inset, so it fills from the right in RTL. */
+  .wk-rating__fill {
+    position: absolute;
+    inset-block-start: max(0px, calc((var(--wk-target-min) - var(--_size)) / 2));
+    inset-inline-start: 2px;
+    block-size: var(--_size);
+    overflow: hidden;
+    color: var(--_on);
+    pointer-events: none;
+  }
+  .wk-rating--readonly .wk-rating__fill { inset-block-start: 0; inset-inline-start: 0; }
+  .wk-rating__hit { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .wk-rating__hit--start { inset-inline-end: 50%; }
+  .wk-rating__hit--end { inset-inline-start: 50%; }
+  .wk-rating__input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
+  .wk-rating__item:has(.wk-rating__input:focus-visible) { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -2px; border-radius: var(--wk-radius-sm); }
+  @media (hover: hover) { .wk-rating:not(.wk-rating--disabled) .wk-rating__item:hover { transform: scale(1.12); } }
+  .wk-rating:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active { transform: scale(0.9); }
+  .wk-rating--disabled { opacity: 0.38; }
+  .wk-rating--disabled .wk-rating__hit { cursor: default; }
+  @media (prefers-reduced-motion: reduce) { .wk-rating__item { transition: none; } }
+  [data-wk-reduced-motion='true'] .wk-rating__item { transition: none; }
+  @media (forced-colors: active) { .wk-rating__fill { color: Highlight; } }
+}

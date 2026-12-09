@@ -111,10 +111,13 @@ export function collectMeta(): WaveKitMeta {
       composables.push({ name: fn[2]!, description: docText(fn[1] ?? fileDoc) })
     }
   }
-  const directives: ExportMeta[] = ['ripple', 'motion', 'reveal'].map((d) => {
-    const src = readFileSync(path.join(root, 'src/directives', `${d}.ts`), 'utf8')
-    const doc = /\/\*\*(?:(?!\*\/)[\s\S])*\*\//.exec(src)?.[0] ?? ''
-    return { name: `v-${d}`, description: docText(doc) }
+  // Every directive in the registry (directives/index.ts), documented by the JSDoc right above its
+  // `export const vName` (the first comment in a file can belong to an options interface).
+  const directivesIndex = readFileSync(path.join(root, 'src/directives/index.ts'), 'utf8')
+  const directives: ExportMeta[] = [...directivesIndex.matchAll(/import \{ v\w+ \} from '\.\/([\w-]+)\.ts'/g)].map((m) => {
+    const src = readFileSync(path.join(root, 'src/directives', `${m[1]}.ts`), 'utf8')
+    const doc = /(\/\*\*(?:(?!\*\/)[\s\S])*\*\/)\s*export const v\w+/.exec(src)?.[1] ?? ''
+    return { name: `v-${m[1]}`, description: docText(doc) }
   })
 
   return {

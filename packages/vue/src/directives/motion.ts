@@ -1,11 +1,22 @@
-import { createMotionBinding, type MotionBinding, type MotionOptions } from '@wavekit/core'
+import { createMotionBinding, poseToStyle, type MotionBinding, type MotionOptions } from '@wavekit/core'
 import type { Directive } from 'vue'
-import type { WaveKitConfig } from '../context.ts'
-import { motionEnvFrom } from '../motion/env.ts'
 import { exitRegistry } from '../motion/presence.ts'
+import { motionEnvFor, setState, stateOf } from './env.ts'
 
 const KEY = Symbol('wk-motion')
-type Host = HTMLElement & { [KEY]?: { binding: MotionBinding; json: string } }
+interface State {
+  binding: MotionBinding
+  json: string
+}
+
+/** Options are often inline literals (a new object every render): compare by content. */
+function signature(v: MotionOptions | undefined): string {
+  try {
+    return JSON.stringify(v ?? {})
+  } catch {
+    return String(Math.random()) // circular (e.g. an element in inViewOptions): always update
+  }
+}
 
 /**
  * `v-motion` — the directive form of WMotion for plain elements:
@@ -14,24 +25,33 @@ type Host = HTMLElement & { [KEY]?: { binding: MotionBinding; json: string } }
  *   <section v-motion="{ initial: { opacity: 0, y: 32 }, inView: { opacity: 1, y: 0 } }" />
  *
  * Exits work inside `<WPresence>`. (Shared layouts / FLIP need the component.)
+ *
+ * - The motion scheme and reduced-motion policy come from the nearest WThemeProvider.
+ * - SSR: the `initial` pose is rendered as inline style, so server HTML doesn't flash the final
+ *   state before hydration. The element gets `data-allow-mismatch="style"`: Vue would otherwise warn
+ *   in dev when the element also has its own `style` binding.
  */
-export const vMotion: Directive<Host, MotionOptions> = {
+export const vMotion: Directive<HTMLElement, MotionOptions | undefined> = {
   mounted(el, binding) {
-    const config = (binding.instance as { $wavekit?: Partial<WaveKitConfig> } | null)?.$wavekit
-    const b = createMotionBinding(el, binding.value ?? {}, motionEnvFrom(config))
-    el[KEY] = { binding: b, json: JSON.stringify(binding.value ?? {}) }
+    const b = createMotionBinding(el, binding.value ?? {}, motionEnvFor(el, binding.instance))
+    setState<State>(el, KEY, { binding: b, json: signature(binding.value) })
     exitRegistry.set(el, () => b.exit())
   },
   updated(el, binding) {
-    const state = el[KEY]
+    const state = stateOf<State>(el, KEY)
     if (!state) return
-    const json = JSON.stringify(binding.value ?? {})
+    const json = signature(binding.value)
     if (json === state.json) return
     state.json = json
     state.binding.update(binding.value ?? {})
   },
   unmounted(el) {
-    el[KEY]?.binding.destroy()
-    delete el[KEY]
+    stateOf<State>(el, KEY)?.binding.destroy()
+    setState(el, KEY, undefined)
+  },
+  getSSRProps(binding) {
+    const initial = binding.value?.initial
+    if (!initial) return {}
+    return { style: poseToStyle(initial), 'data-allow-mismatch': 'style' }
   },
 }

@@ -4780,6 +4780,1006 @@
       ]
     },
     {
+      "name": "WAlert",
+      "file": "src/components/WAlert/WAlert.vue",
+      "description": "WAlert — an inline message about the page or a task: info, success, warning or error.\n\n - Variants: `tonal` (container colours, default), `filled` (strong colour) and `outlined`.\n - `title`/`text` props or slots, a type icon (`icon=false` hides it, the `icon` slot replaces it),\n   an `actions` slot, and an optional close button (`closable`, `v-model:open`).\n - Live region by type: `error`/`warning` use `role=\"alert\"` (assertive), `info`/`success` use\n   `role=\"status\"` (polite). `role` overrides it, e.g. `role=\"none\"` for alerts present at load\n   that shouldn't be announced.\n - Forced colours: a border keeps the shape visible. The close button is a 48 px touch target.",
+      "props": [
+        {
+          "name": "type",
+          "type": "\"error\" | \"success\" | \"warning\" | \"info\"",
+          "required": false,
+          "default": "\"info\"",
+          "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"tonal\" | \"outlined\"",
+          "required": false,
+          "default": "\"tonal\"",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "icon",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Show the type icon. Default true."
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Close\"",
+          "description": "Accessible name of the close button."
+        },
+        {
+          "name": "role",
+          "type": "\"none\" | \"status\" | \"alert\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Live-region role. Default: `alert` for error/warning, `status` for info/success."
+        },
+        {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "description": "Compact padding."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "close",
+          "type": "[]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "icon",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "close"
+      ]
+    },
+    {
+      "name": "WBreadcrumbs",
+      "file": "src/components/WBreadcrumbs/WBreadcrumbs.vue",
+      "description": "WBreadcrumbs — where the current page sits in the hierarchy.\n\n - `<nav aria-label=\"Breadcrumb\">` with an ordered list. The last item is the current page\n   (`aria-current=\"page\"`, not a link) unless it has `href` and `currentLink` is set.\n - Separators are drawn with CSS, so screen readers don't read \"slash\" between items. A custom\n   separator goes in the `separator` prop (text) or slot. In RTL the default chevron mirrors.\n - `maxItems`: longer trails collapse their middle into a \"…\" button. Activating it expands the\n   trail and moves focus to the first revealed item.\n - The `item` slot renders each crumb, e.g. as a `<RouterLink>`.\n - Long titles truncate with an ellipsis; the full text stays in the accessible name and tooltip.",
+      "props": [
+        {
+          "name": "items",
+          "type": "T[]",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "separator",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Text between items. Default: a chevron (mirrored in RTL)."
+        },
+        {
+          "name": "maxItems",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Collapse the middle of trails longer than this."
+        },
+        {
+          "name": "itemsBeforeCollapse",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "Items kept at the start / end when collapsed."
+        },
+        {
+          "name": "itemsAfterCollapse",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Breadcrumb\"",
+          "description": "Accessible name of the navigation landmark."
+        },
+        {
+          "name": "expandLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Show path\"",
+          "description": "Accessible name of the collapse button."
+        },
+        {
+          "name": "currentLink",
+          "type": "boolean",
+          "required": false,
+          "description": "Render the last item as a link too (when it has `href`)."
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "item",
+          "type": "{ item: T; index: number; current: boolean; }",
+          "description": ""
+        },
+        {
+          "name": "separator",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WRating",
+      "file": "src/components/WRating/WRating.vue",
+      "description": "WRating — pick a score with stars (or any icon).\n\n - Built on native radio buttons: Tab enters the group once, arrow keys move and select, and the\n   value is submitted with `name`. Every star has an accessible name (\"3 stars\" — `itemLabel`).\n - `half` allows half steps. Each star has two hit areas, mirrored in RTL.\n - Hover previews the score (mouse/pen only, so a tap never leaves a sticky preview).\n - `clearable`: tapping the current score, or Backspace/Delete, clears it to 0.\n - `readonly` displays any value, including fractions such as 4.3: an image with a text\n   alternative (\"Rating: 4.3 out of 5\"), still submitted with `name`.\n - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.\n - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,\n   `--wk-rating-color`, also accepts any colour.",
+      "props": [
+        {
+          "name": "length",
+          "type": "number",
+          "required": false,
+          "default": "5",
+          "description": ""
+        },
+        {
+          "name": "half",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": ""
+        },
+        {
+          "name": "color",
+          "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Colour role of the filled stars. Default primary."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Rating\"",
+          "description": "Accessible name of the group."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "itemLabel",
+          "type": "(value: number): string",
+          "required": false,
+          "default": "undefined",
+          "description": "Accessible name per value. Default: \"1 star\", \"2.5 stars\"."
+        },
+        {
+          "name": "modelValue",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: number]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "icon",
+          "type": "{ filled: boolean; }",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WOtpInput",
+      "file": "src/components/WOtpInput/WOtpInput.vue",
+      "description": "WOtpInput — a one-time code in separate boxes.\n\nOne real `<input>` lies over the boxes (the boxes are only drawn), so the platform features of a\nsingle field still work:\n - SMS code autofill (`autocomplete=\"one-time-code\"`) and password managers;\n - pasting the whole code anywhere; undo; screen readers read one field (\"Verification code,\n   4 of 6 characters\"), not six unnamed inputs.\n\nBehaviour:\n - `type=\"number\"` (digit keypad, digits only) or `text` (letters and digits, upper-cased with\n   `uppercase`). Other characters are dropped, also from pasted text (\"123-456\" → \"123456\").\n - The caret stays at the end: typing fills the next box, Backspace clears the last.\n - `complete` fires once the code is full.\n - `split` adds a visual gap (`split: 3` → 123 456). `mask` hides the characters.\n - Field conventions: `label`, `helper`, `error`, `disabled`, `readonly`, `name`, `autofocus`.",
+      "props": [
+        {
+          "name": "length",
+          "type": "number",
+          "required": false,
+          "default": "6",
+          "description": ""
+        },
+        {
+          "name": "type",
+          "type": "\"number\" | \"text\"",
+          "required": false,
+          "default": "\"number\"",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Verification code\"",
+          "description": "Accessible name (and visible label above the boxes)."
+        },
+        {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mask",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "uppercase",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "split",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Insert a visual gap after this many boxes."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "autofocus",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: string]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "focus",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "complete",
+          "type": "[code: string]",
+          "description": ""
+        }
+      ],
+      "slots": [],
+      "exposed": [
+        "focus",
+        "blur",
+        "clear",
+        "el"
+      ]
+    },
+    {
+      "name": "WNumberInput",
+      "file": "src/components/WNumberInput/WNumberInput.vue",
+      "description": "WNumberInput — a number field with − / + buttons, built on the WTextField look.\n\nAvoids the problems of `<input type=\"number\">`: a mouse wheel over it doesn't change the value,\nno \"e\" or other invalid input, and a localised decimal comma (`1,5`) is accepted. It still behaves\nlike a spinbutton:\n - `role=\"spinbutton\"` with `aria-valuenow/min/max`; ↑/↓ step, PageUp/PageDown step ×10,\n   Home/End jump to `min`/`max`.\n - Typing is free (`-`, `1.` are allowed mid-edit). The value is parsed, clamped to `min`/`max`\n   and rounded to `precision` (default: the decimals of `step`) on blur or Enter.\n - The buttons repeat while held (after 400 ms), are disabled at the limits, and are 48 px touch\n   targets. They're skipped by Tab: the arrow keys do the same.\n - `controls`: `split` (− before, + after, default), `end` (both after) or `none`.\n - v-model is a number, or `null` when empty. Field conventions: `label`, `helper`, `error`,\n   `disabled`, `readonly`, `required`, `name`, `prefix`/`suffix`.",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": ""
+        },
+        {
+          "name": "min",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": ""
+        },
+        {
+          "name": "precision",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Decimals kept. Default: the decimals of `step`."
+        },
+        {
+          "name": "controls",
+          "type": "\"split\" | \"none\" | \"end\"",
+          "required": false,
+          "default": "\"split\"",
+          "description": ""
+        },
+        {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "suffix",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "decrementLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Decrease\"",
+          "description": ""
+        },
+        {
+          "name": "incrementLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Increase\"",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "null | number",
+          "required": false,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: number | null]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "focus",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        }
+      ],
+      "slots": [],
+      "exposed": [
+        "focus",
+        "blur",
+        "stepUp",
+        "stepDown",
+        "el"
+      ]
+    },
+    {
+      "name": "WTimeline",
+      "file": "src/components/WTimeline/WTimeline.vue",
+      "description": "WTimeline — events in order (order tracking, activity feeds, histories).\n\n - An ordered list (`<ol>`). Each item has a dot, a connector to the next item, a `title`,\n   optional `time` and `text`, and an `opposite` column (`align=\"alternate\"` or the slot).\n - Item `state`: `done` (filled dot), `active` (ringed dot; the item gets `aria-current=\"step\"`),\n   `pending` (hollow dot and a dashed connector), or none. `color` tints the dot.\n - `align`: `start` (content after the line, default) or `alternate` (zig-zag). Alternate drops to\n   `start` in narrow containers through a container query, so it is never cramped on phones.\n - `horizontal` lays the events out in a row that scrolls sideways.\n - Slots: `item` (content), `dot`, `opposite`. All receive `{ item, index }`.",
+      "props": [
+        {
+          "name": "items",
+          "type": "T[]",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "align",
+          "type": "\"start\" | \"alternate\"",
+          "required": false,
+          "default": "\"start\"",
+          "description": ""
+        },
+        {
+          "name": "horizontal",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "description": "Smaller dots and spacing."
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "item",
+          "type": "{ item: T; index: number; }",
+          "description": ""
+        },
+        {
+          "name": "dot",
+          "type": "{ item: T; index: number; }",
+          "description": ""
+        },
+        {
+          "name": "opposite",
+          "type": "{ item: T; index: number; }",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WEmptyState",
+      "file": "src/components/WEmptyState/WEmptyState.vue",
+      "description": "WEmptyState — what to show when there is nothing to show (no results, an empty inbox, a first\nrun, an error page).\n\n - `media` slot (an illustration or image), or an `icon` slot drawn in a tonal circle.\n - `headline` (a large number or word, e.g. \"404\"), `title`, `text`, and an `actions` slot for\n   the next step: one primary action, at most one secondary.\n - `titleTag` sets the heading level, so the page outline stays correct (default `h2`).\n - Centred and width-limited. `size=\"sm\"` fits inside cards, menus and table bodies.",
+      "props": [
+        {
+          "name": "headline",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "titleTag",
+          "type": "\"h1\" | \"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\" | \"p\"",
+          "required": false,
+          "default": "\"h2\"",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"sm\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": ""
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "media",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "icon",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WKbd",
+      "file": "src/components/WKbd/WKbd.vue",
+      "description": "WKbd — a keyboard shortcut, e.g. `<WKbd keys=\"mod+k\" />` → ⌘ K on Apple platforms, Ctrl K\nelsewhere.\n\n - Renders the HTML pattern for key combinations: `<kbd>` around one `<kbd>` per key.\n - `keys`: keys joined by `+`. A space separates a sequence (`\"g i\"` = press g, then i). `mod`\n   means ⌘ on Apple platforms and Ctrl elsewhere. `alt`, `shift`, `ctrl`, `meta`, `enter`, `esc`,\n   `up`/`down`/`left`/`right`, `backspace`, `tab` and `space` get their usual symbols.\n - Symbols are hidden from screen readers and replaced by their names (\"Command K\").\n - The platform is resolved after mount (`platform=\"auto\"`), so server HTML and hydration match.\n   Server HTML uses the non-Apple names.\n - Without `keys`, the default slot is wrapped as a single key.",
+      "props": [
+        {
+          "name": "keys",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "platform",
+          "type": "\"auto\" | \"apple\" | \"other\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": ""
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WAvatarGroup",
+      "file": "src/components/WAvatarGroup/WAvatarGroup.vue",
+      "description": "WAvatarGroup — overlapping avatars (people on a document, attendees), with a \"+N\" surplus.\n\n - Put WAvatars in the default slot. `max` shows the first `max - 1` and a \"+N\" avatar for the rest\n   (`max` avatars in total).\n - Each avatar gets a ring in the surface colour, so the overlap reads in every theme. Later\n   avatars sit on top.\n - `label` names the group (`role=\"group\"`). The surplus avatar's accessible name is\n   \"and N more\", or `surplusLabel(n)`.\n - `spacing`: `tight` (−⅓ overlap), `normal` (−¼) or `loose` (no overlap, a small gap).",
+      "props": [
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": ""
+        },
+        {
+          "name": "spacing",
+          "type": "\"normal\" | \"tight\" | \"loose\"",
+          "required": false,
+          "default": "\"normal\"",
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "surplusLabel",
+          "type": "(n: number): string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WInfiniteScroll",
+      "file": "src/components/WInfiniteScroll/WInfiniteScroll.vue",
+      "description": "WInfiniteScroll — load more content as the user reaches the end (or the start, for chat history).\n\n  <WInfiniteScroll @load=\"({ done }) => fetchMore().then((more) => done(more.length ? 'ok' : 'empty'))\">\n    <Item v-for=\"i in items\" … />\n  </WInfiniteScroll>\n\n - `load` gives `{ side, done }`. Call `done('ok' | 'empty' | 'error')` when the request settles.\n   `empty` stops loading on that side; `error` shows a Retry button.\n - After `ok`, it loads again while the end is still in view, so a short first page fills the\n   screen.\n - `mode=\"manual\"` shows a \"Load more\" button instead of loading on scroll. That is better for\n   pages with a footer, and a keyboard-friendly fallback.\n - Scrolls with the page by default. With `height`, the component is its own scroll container.\n - `side=\"start\"` or `\"both\"`: content prepended at the start keeps the scroll position, so the\n   view doesn't jump when older messages arrive.\n - Accessible: `aria-busy` while loading, and a polite status announces \"Loading…\", the end of the\n   list and errors (the texts are props, for localisation).\n - Slots: `loading`, `empty`, `error({ retry })`, `load-more({ load, side })`.",
+      "props": [
+        {
+          "name": "side",
+          "type": "\"start\" | \"end\" | \"both\"",
+          "required": false,
+          "default": "\"end\"",
+          "description": ""
+        },
+        {
+          "name": "mode",
+          "type": "\"manual\" | \"intersect\"",
+          "required": false,
+          "default": "\"intersect\"",
+          "description": ""
+        },
+        {
+          "name": "margin",
+          "type": "number",
+          "required": false,
+          "default": "200",
+          "description": "Distance from the edge at which loading starts (IntersectionObserver rootMargin), px."
+        },
+        {
+          "name": "height",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "Make the component its own scroll container with this height (CSS length or px number)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "tag",
+          "type": "string",
+          "required": false,
+          "default": "\"div\"",
+          "description": "Root element."
+        },
+        {
+          "name": "loadingText",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading…\"",
+          "description": ""
+        },
+        {
+          "name": "emptyText",
+          "type": "string",
+          "required": false,
+          "default": "\"No more items\"",
+          "description": ""
+        },
+        {
+          "name": "errorText",
+          "type": "string",
+          "required": false,
+          "default": "\"Couldn’t load more items.\"",
+          "description": ""
+        },
+        {
+          "name": "retryText",
+          "type": "string",
+          "required": false,
+          "default": "\"Retry\"",
+          "description": ""
+        },
+        {
+          "name": "loadMoreText",
+          "type": "string",
+          "required": false,
+          "default": "\"Load more\"",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "load",
+          "type": "[p: { side: Side; done: (status: \"error\" | \"empty\" | \"ok\") => void; }]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "loading",
+          "type": "{ side: Side; }",
+          "description": ""
+        },
+        {
+          "name": "empty",
+          "type": "{ side: Side; }",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "{ side: Side; retry: () => void; }",
+          "description": ""
+        },
+        {
+          "name": "load-more",
+          "type": "{ side: Side; load: () => void; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "reset",
+        "load",
+        "status"
+      ]
+    },
+    {
+      "name": "WTreeView",
+      "file": "src/components/WTreeView/WTreeView.vue",
+      "description": "WTreeView — a hierarchy that expands and collapses (file trees, nested settings, org charts).\n\nFollows the WAI-ARIA tree pattern:\n - `role=\"tree\"`; each row is a `treeitem` with `aria-level`, `aria-setsize`, `aria-posinset`\n   and `aria-expanded` (parents only). One row is in the Tab order (roving tabindex).\n - Keys: ↑/↓ move, → opens or moves to the first child, ← closes or moves to the parent\n   (mirrored in RTL), Home/End, `*` opens all siblings, Enter/Space activate or select, and\n   typing jumps to the next row starting with those letters.\n - Selection: `selectable=\"single\" | \"multiple\"` with `v-model:selected` (ids) and\n   `aria-selected`. In multiple mode each row has a checkbox, and Space toggles it.\n - Open rows: `v-model:opened` (ids). Clicking a parent row toggles it (`openOnClick`, default\n   true); the chevron always toggles.\n - Lazy children: a node with `children: []` and the `load` prop shows a spinner while `load(node)`\n   resolves.\n - Slots: `title`, `prepend`, `append`, each with `{ item, level, open, selected }`.\n - `activate` fires on click and Enter.",
+      "props": [
+        {
+          "name": "items",
+          "type": "T[]",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "selectable",
+          "type": "false | \"single\" | \"multiple\"",
+          "required": false,
+          "default": "false",
+          "description": ""
+        },
+        {
+          "name": "openOnClick",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": ""
+        },
+        {
+          "name": "load",
+          "type": "(node: T): Promise<void>",
+          "required": false,
+          "default": "undefined",
+          "description": "Loads the children of a node whose `children` is an empty array."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "opened",
+          "type": "Id[]",
+          "required": false,
+          "default": "[]",
+          "description": ""
+        },
+        {
+          "name": "selected",
+          "type": "Id[]",
+          "required": false,
+          "default": "[]",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "activate",
+          "type": "[item: T]",
+          "description": ""
+        },
+        {
+          "name": "update:selected",
+          "type": "[value: Id[]]",
+          "description": ""
+        },
+        {
+          "name": "update:opened",
+          "type": "[value: Id[]]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "title",
+          "type": "SlotProps",
+          "description": ""
+        },
+        {
+          "name": "prepend",
+          "type": "SlotProps",
+          "description": ""
+        },
+        {
+          "name": "append",
+          "type": "SlotProps",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "focus",
+        "openAll",
+        "closeAll"
+      ]
+    },
+    {
       "name": "WScrollProgress",
       "file": "src/components/WScrollProgress/WScrollProgress.vue",
       "description": "WScrollProgress — reading-progress bar. Uses a native scroll-driven animation\n(`animation-timeline: scroll()`, runs on the compositor, zero JS) where supported and a\nrAF-coalesced JS fallback elsewhere. Decorative, so hidden from assistive tech.",
@@ -6314,7 +7314,7 @@
     },
     {
       "name": "useInView",
-      "description": "Whether an element is in the viewport (IntersectionObserver). `once` stops observing after\nthe first time it becomes visible — the usual choice for reveals.\n/"
+      "description": "Whether an element is in the viewport (IntersectionObserver). `once` stops observing after\nthe first time it becomes visible — the usual choice for reveals.\n\n`amount` is honoured exactly (a 1 px sliver is not \"in view\" at `amount: 0.5`), and an element\ntaller than the viewport counts once it covers `amount` of the viewport — see core `meetsInView`.\nA changed target (e.g. a `v-if`'d element) is re-observed.\n/"
     },
     {
       "name": "useMediaQuery",
@@ -6371,16 +7371,52 @@
   ],
   "directives": [
     {
-      "name": "v-ripple",
-      "description": "`v-ripple` — add WaveKit ripple feedback to any element.\n  <div v-ripple />                 pointer-origin ripple\n  <div v-ripple.centered />        always from the centre\n  <div v-ripple=\"isEnabled\" />     reactive enable/disable"
+      "name": "v-click-outside",
+      "description": "`v-click-outside` — call a handler when the user clicks (or taps, or long-presses) outside the\nelement:\n\n  <div v-click-outside=\"close\" />\n  <div v-click-outside=\"{ handler: close, include: () => [activator], enabled: () => open }\" />\n\nPrecise about *which* interactions count:\n - The press must start outside as well: a text selection dragged from inside to outside, or a\n   slider thumb released outside, is not an outside click.\n - A touch scroll is not a tap (the browser sends `pointercancel`, then no click).\n - The handler runs after the click has reached its target (deferred a task), so clicking another\n   menu's activator opens it first and this one closes second.\n - Long-press (`contextmenu`) and middle clicks count; the right-click's `auxclick` is not counted\n   twice.\n - Works across shadow DOM (`composedPath`), and on iOS for taps on non-clickable areas."
+    },
+    {
+      "name": "v-drag",
+      "description": "`v-drag` — move an element with the pointer or the keyboard (a draggable panel, a sticker, a\npicture-in-picture window). It moves with the CSS `translate` property, so your own `transform`\nstill applies.\n\n  <div v-drag />                                         free\n  <div v-drag.x.parent />                                horizontal, inside its parent\n  <div v-drag.handle><header data-drag-handle>…</header>…</div>\n  <div v-drag=\"{ grid: 24, bounds: 'viewport', onEnd: save }\" />\n\nPrecision, as WaveKit's other drags:\n - Nothing moves before the per-pointer slop (4 px mouse, 6 px pen, 8 px touch), and the movement\n   starts where the slop ended (no jump). One pointer at a time.\n - Touch: the page keeps pinch-zoom (`touch-action: pinch-zoom` on the handle, `pan-y`/`pan-x`\n   for one axis, so the other axis still scrolls). Free dragging on touch blocks scrolling over\n   the element: use a handle for large elements.\n - The click after a drag is swallowed; presses on form controls and links don't start a drag.\n - Escape or a `pointercancel` snaps back to where the drag started.\n - Keyboard: when the element is focused (give it `tabindex=\"0\"` and an `aria-label`), the arrow\n   keys move it by 8 px (the grid step with `grid`), ×4 with Shift."
+    },
+    {
+      "name": "v-intersect",
+      "description": "`v-intersect` — IntersectionObserver as a directive:\n\n  <div v-intersect=\"(visible) => (shown = visible)\" />\n  <img v-intersect.once=\"load\" />                      first time visible only\n  <div v-intersect.quiet=\"onChange\" />                 skip the initial report\n  <div v-intersect=\"{ handler, options: { threshold: [0, 0.5, 1], rootMargin: '0px 0px -20%' } }\" />\n\nAn inline handler (new function every render) is swapped in place: the observer, `.once` and\n`.quiet` state survive re-renders (re-creating the observer would report the initial state again).\nWithout IntersectionObserver (SSR, very old browsers) nothing is reported."
     },
     {
       "name": "v-motion",
-      "description": "`v-motion` — the directive form of WMotion for plain elements:\n\n  <button v-motion=\"{ hover: { scale: 1.04 }, press: { scale: 0.96 } }\">Buy</button>\n  <section v-motion=\"{ initial: { opacity: 0, y: 32 }, inView: { opacity: 1, y: 0 } }\" />\n\nExits work inside `<WPresence>`. (Shared layouts / FLIP need the component.)"
+      "description": "`v-motion` — the directive form of WMotion for plain elements:\n\n  <button v-motion=\"{ hover: { scale: 1.04 }, press: { scale: 0.96 } }\">Buy</button>\n  <section v-motion=\"{ initial: { opacity: 0, y: 32 }, inView: { opacity: 1, y: 0 } }\" />\n\nExits work inside `<WPresence>`. (Shared layouts / FLIP need the component.)\n\n- The motion scheme and reduced-motion policy come from the nearest WThemeProvider.\n- SSR: the `initial` pose is rendered as inline style, so server HTML doesn't flash the final\n  state before hydration. The element gets `data-allow-mismatch=\"style\"`: Vue would otherwise warn\n  in dev when the element also has its own `style` binding."
+    },
+    {
+      "name": "v-mutate",
+      "description": "`v-mutate` — MutationObserver as a directive:\n\n  <div v-mutate=\"onChange\" />                    everything (attributes, text, children, subtree)\n  <div v-mutate.child=\"onChildren\" />            only direct children added/removed\n  <div v-mutate.attr.sub=\"onAttrs\" />            attributes anywhere in the subtree\n  <div v-mutate.once.immediate=\"measure\" />      call now, then on the first change only\n  <div v-mutate=\"{ handler, options: { attributeFilter: ['class'] } }\" />\n\nModifiers: `attr`, `char`, `child`, `sub`, `once`, `immediate` (call once on mount with no records).\nAn inline handler is swapped without re-creating the observer."
+    },
+    {
+      "name": "v-resize",
+      "description": "`v-resize` — react to size changes:\n\n  <div v-resize=\"({ width }) => (compact = width < 600)\" />   the element (ResizeObserver)\n  <div v-resize.window=\"onViewport\" />                        the window (like `window.onresize`)\n  <div v-resize.border=\"fn\" />                                border-box instead of content-box\n  <div v-resize.quiet=\"fn\" />                                 skip the initial call\n\nThe element form is what layouts usually need (a sidebar collapsing changes the element, not the\nwindow). Calls are batched to one per animation frame, with sizes in CSS pixels. The handler is\ncalled once on mount with the current size unless `.quiet`."
     },
     {
       "name": "v-reveal",
-      "description": "`v-reveal` — reveal on scroll with the WaveKit keyframes, two ways with one look:\n\n - Browsers with scroll-driven animations: the keyframe is **scrubbed** by the element's\n   position (`animation-timeline: view()`), on the compositor, zero JS per frame.\n - Others: an IntersectionObserver plays the same keyframe once, time-based.\n\n  <section v-reveal />  <img v-reveal=\"'scale-in'\" />  <div v-reveal.once=\"'blur-in'\" />\n\n`.once` forces the time-based (play once) behaviour everywhere."
+      "description": "`v-reveal` — reveal on scroll with the WaveKit keyframes, two ways with one look:\n\n - Browsers with scroll-driven animations: the keyframe is **scrubbed** by the element's\n   position (`animation-timeline: view()`), on the compositor, zero JS per frame.\n - Others: an IntersectionObserver plays the same keyframe once, time-based.\n\n  <section v-reveal />  <img v-reveal=\"'scale-in'\" />  <div v-reveal.once=\"'blur-in'\" />\n\n`.once` forces the time-based (play once) behaviour everywhere.\n\n- Elements taller than the viewport reveal once they cover 15 % of it (not 15 % of themselves,\n  which a very tall section never reaches).\n- Reduced motion: a short fade instead of movement (time-based), or no animation (scrubbed).\n- SSR: server HTML carries `data-wk-reveal`, so the element starts hidden and doesn't flash before\n  hydration; without JavaScript (`@media (scripting: none)`) and in print it stays visible."
+    },
+    {
+      "name": "v-ripple",
+      "description": "`v-ripple` — add WaveKit ripple feedback to any element.\n  <div v-ripple />                 pointer-origin ripple\n  <div v-ripple.centered />        always from the centre\n  <div v-ripple=\"isEnabled\" />     reactive enable/disable\n\nLike the components' ripples it is suppressed when the nearest WThemeProvider (or the plugin) has\n`ripple: false`, and on a disabled host (`:disabled` or `aria-disabled=\"true\"`)."
+    },
+    {
+      "name": "v-scroll",
+      "description": "`v-scroll` — listen to scrolling:\n\n  <div v-scroll=\"(e, { y }) => (elevated = y > 0)\" />     the window\n  <div v-scroll.self=\"onScroll\" class=\"scroller\" />       the element itself\n  <div v-scroll=\"{ handler, target: '#main' }\" />         another container\n\nPassive listener; the handler gets the position of the scrolled element (or the window).\n`.raf` batches calls to one per animation frame (for handlers that write styles)."
+    },
+    {
+      "name": "v-tooltip",
+      "description": "`v-tooltip` — a plain tooltip with no wrapper element, for icon buttons and dense UIs:\n\n  <WIconButton v-tooltip=\"'Delete'\" aria-label=\"Delete\" … />\n  <button v-tooltip:bottom=\"'Copy link'\">…</button>\n  <span v-tooltip=\"{ text: status, placement: 'right', delay: 0 }\">…</span>\n\nSame look and behaviour as `<WTooltip>` (plain): shows after a hover delay with mouse or pen, at\nonce on keyboard focus (`:focus-visible`, not on click-focus), on touch after a long-press (then\nhides 1.5 s after release); Escape and pressing the trigger hide it. It describes the trigger\n(`aria-describedby`) and re-creates the nearest WThemeProvider's theme on the teleported surface.\nEmpty text or `disabled` turns it off. Rich / interactive tooltips need the component."
+    },
+    {
+      "name": "v-touch",
+      "description": "`v-touch` — swipe gestures:\n\n  <div v-touch=\"{ left: next, right: previous }\" />\n  <div v-touch=\"{ up: expand, down: collapse, move: follow }\" />\n  <div v-touch.mouse=\"{ left: next }\" />        mouse and pen drags count too\n\nA swipe is decided at release with the same rule as WTabs and WCalendar (core `swipeIntent`):\nmostly along one axis (1.5×), and either ≥ 48 px within 600 ms or a ≥ 24 px flick at ≥ 0.5 px/ms.\nIt uses touch events (passive), so the page keeps scrolling normally. A swipe on an axis where\nthe page or an inner scroller actually scrolled is ignored, and so is a second finger (pinch).\nNot keyboard accessible by nature: offer buttons for the same actions."
+    },
+    {
+      "name": "v-touch-hold",
+      "description": "`v-touch-hold` — long press:\n\n  <div v-touch-hold=\"openActions\" />\n  <div v-touch-hold=\"{ handler: select, duration: 400 }\" />\n  <div v-touch-hold.mouse=\"openActions\" />     mouse presses count too (touch and pen always do)\n\n - Cancelled when the finger moves past the tap slop (8 px touch, 6 px pen, 4 px mouse — the same\n   as every WaveKit drag), when a second finger lands, or when the browser takes over for a scroll.\n - While pressing, the iOS callout and text selection are suppressed. After a hold, the click that\n   follows the release and Android's long-press `contextmenu` are swallowed, so a hold never also\n   activates the element.\n - Nested holds: the innermost claims the press.\n - Re-rendering with a new inline handler doesn't cancel a press in progress.\n - Not keyboard accessible by nature: offer the same action through a menu or button."
     }
   ]
 }

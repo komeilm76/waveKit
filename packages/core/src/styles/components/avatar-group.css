@@ -1,0 +1,14 @@
+/* WAvatarGroup — framework-neutral styles (BEM `.wk-avatar-group`); used by every adapter. */
+@layer wavekit.components {
+  .wk-avatar-group { --_size: 40px; --_overlap: calc(var(--_size) * -0.25); display: inline-flex; align-items: center; isolation: isolate; }
+  .wk-avatar-group--xs { --_size: 24px; }
+  .wk-avatar-group--sm { --_size: 32px; }
+  .wk-avatar-group--lg { --_size: 56px; }
+  .wk-avatar-group--xl { --_size: 96px; }
+  .wk-avatar-group--tight { --_overlap: calc(var(--_size) * -0.34); }
+  .wk-avatar-group--loose { --_overlap: 4px; }
+  .wk-avatar-group > * { box-shadow: 0 0 0 2px var(--wk-color-surface); }
+  .wk-avatar-group > * + * { margin-inline-start: var(--_overlap); }
+  .wk-avatar-group__surplus { font-variant-numeric: tabular-nums; }
+  @media (forced-colors: active) { .wk-avatar-group > * { outline: 1px solid CanvasText; } }
+}

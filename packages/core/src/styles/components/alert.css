@@ -1,0 +1,76 @@
+/* WAlert — framework-neutral styles (BEM `.wk-alert`); used by every adapter. */
+@layer wavekit.components {
+  .wk-alert {
+    --_c: var(--wk-color-primary);
+    --_on: var(--wk-color-on-primary);
+    --_container: var(--wk-color-primary-container);
+    --_on-container: var(--wk-color-on-primary-container);
+    box-sizing: border-box;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 16px;
+    border: 1px solid transparent;
+    border-radius: var(--wk-radius-md);
+    background-color: var(--_container);
+    color: var(--_on-container);
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+  }
+  .wk-alert--success { --_c: var(--wk-color-success); --_on: var(--wk-color-on-success); --_container: var(--wk-color-success-container); --_on-container: var(--wk-color-on-success-container); }
+  .wk-alert--warning { --_c: var(--wk-color-warning); --_on: var(--wk-color-on-warning); --_container: var(--wk-color-warning-container); --_on-container: var(--wk-color-on-warning-container); }
+  .wk-alert--error { --_c: var(--wk-color-error); --_on: var(--wk-color-on-error); --_container: var(--wk-color-error-container); --_on-container: var(--wk-color-on-error-container); }
+  .wk-alert--filled { background-color: var(--_c); color: var(--_on); }
+  .wk-alert--outlined { background-color: transparent; border-color: var(--_c); color: var(--wk-color-on-surface); }
+  .wk-alert--outlined .wk-alert__icon { color: var(--_c); }
+  .wk-alert--dense { padding: 8px 12px; gap: 8px; }
+  .wk-alert--closable { padding-inline-end: 4px; }
+  .wk-alert__icon { display: inline-flex; flex: none; margin-block: 0; }
+  .wk-alert__icon svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  .wk-alert__body { flex: 1; min-inline-size: 0; align-self: center; overflow-wrap: anywhere; }
+  .wk-alert__title {
+    font-size: var(--wk-type-title-sm-size);
+    font-weight: var(--wk-type-title-sm-weight);
+    line-height: var(--wk-type-title-sm-line-height);
+  }
+  .wk-alert__title + .wk-alert__text { margin-block-start: 2px; }
+  .wk-alert__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 8px; margin-inline-start: -12px; }
+  .wk-alert__close {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--wk-target-min);
+    block-size: var(--wk-target-min);
+    margin-block: -12px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
+  .wk-alert--dense .wk-alert__close { margin-block: -12px; }
+  .wk-alert__close svg { inline-size: 20px; block-size: 20px; fill: currentColor; }
+  .wk-alert__close::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  @media (hover: hover) { .wk-alert__close:hover::before { opacity: var(--wk-state-hover); } }
+  .wk-alert__close:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -4px; }
+  .wk-alert__close:focus-visible::before { opacity: var(--wk-state-focus); }
+  .wk-alert__close:not(:disabled):active::before { opacity: var(--wk-state-pressed); }
+  .wk-alert-enter-active { transition: opacity var(--wk-duration-short4) linear, transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-alert-leave-active { transition: opacity var(--wk-duration-short3) linear, transform var(--wk-duration-short3) var(--wk-ease-emphasized-accelerate); }
+  .wk-alert-enter-from, .wk-alert-leave-to { opacity: 0; transform: scale(0.98); }
+  @media (prefers-reduced-motion: reduce) { .wk-alert-enter-from, .wk-alert-leave-to { transform: none; } }
+  [data-wk-reduced-motion='true'] :is(.wk-alert-enter-from, .wk-alert-leave-to) { transform: none; }
+  @media (forced-colors: active) { .wk-alert { border-color: CanvasText; } }
+}

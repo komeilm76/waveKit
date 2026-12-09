@@ -1,0 +1,118 @@
+<script setup lang="ts">
+/**
+ * WRating — pick a score with stars (or any icon).
+ *
+ *  - Built on native radio buttons: Tab enters the group once, arrow keys move and select, and the
+ *    value is submitted with `name`. Every star has an accessible name ("3 stars" — `itemLabel`).
+ *  - `half` allows half steps. Each star has two hit areas, mirrored in RTL.
+ *  - Hover previews the score (mouse/pen only, so a tap never leaves a sticky preview).
+ *  - `clearable`: tapping the current score, or Backspace/Delete, clears it to 0.
+ *  - `readonly` displays any value, including fractions such as 4.3: an image with a text
+ *    alternative ("Rating: 4.3 out of 5"), still submitted with `name`.
+ *  - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.
+ *  - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,
+ *    `--wk-rating-color`, also accepts any colour.
+ */
+import { computed, ref, useId } from 'vue'
+
+defineOptions({ name: 'WRating' })
+
+const props = withDefaults(
+  defineProps<{
+    length?: number
+    half?: boolean
+    readonly?: boolean
+    disabled?: boolean
+    clearable?: boolean
+    size?: 'sm' | 'md' | 'lg'
+    /** Colour role of the filled stars. Default primary. */
+    color?: 'primary' | 'secondary' | 'tertiary' | 'error' | 'success' | 'warning'
+    /** Accessible name of the group. */
+    label?: string
+    name?: string
+    /** Accessible name per value. Default: "1 star", "2.5 stars". */
+    itemLabel?: (value: number) => string
+  }>(),
+  { length: 5, size: 'md', color: undefined, label: 'Rating', name: undefined, itemLabel: undefined },
+)
+const model = defineModel<number>({ default: 0 })
+defineSlots<{ icon?: (p: { filled: boolean }) => unknown }>()
+
+const autoName = `wk-rating-${useId()}`
+const groupName = computed(() => props.name ?? autoName)
+const hover = ref<number | null>(null)
+const shown = computed(() => (hover.value ?? model.value) || 0)
+const values = (i: number) => (props.half ? [i - 0.5, i] : [i])
+const labelFor = (v: number) => props.itemLabel?.(v) ?? `${v} ${v === 1 ? 'star' : 'stars'}`
+const fill = (i: number) => `${Math.round(Math.min(1, Math.max(0, shown.value - (i - 1))) * 100)}%`
+const alt = computed(() => `${props.label}: ${Number(model.value.toFixed(2))} out of ${props.length}`)
+const editable = computed(() => !props.readonly && !props.disabled)
+const rootStyle = computed(() => (props.color ? { '--wk-rating-color': `var(--wk-color-${props.color})` } : undefined))
+
+function onClick(v: number) {
+  if (!editable.value) return
+  // Clicking the checked radio fires no `change`: that's the "tap the current score to clear" case.
+  if (props.clearable && model.value === v) model.value = 0
+}
+function onChange(v: number) {
+  if (editable.value) model.value = v
+}
+function onKeydown(e: KeyboardEvent) {
+  if (props.clearable && editable.value && (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0')) {
+    e.preventDefault()
+    model.value = 0
+  }
+}
+function onEnter(e: PointerEvent, v: number) {
+  if (editable.value && e.pointerType !== 'touch') hover.value = v
+}
+</script>
+
+<template>
+  <div
+    v-if="readonly"
+    :class="['wk-rating', `wk-rating--${size}`, 'wk-rating--readonly', { 'wk-rating--disabled': disabled }]"
+    :style="rootStyle"
+    role="img"
+    :aria-label="alt"
+  >
+    <span v-for="i in length" :key="i" class="wk-rating__item" aria-hidden="true">
+      <span class="wk-rating__icon wk-rating__icon--empty"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
+      <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
+    </span>
+    <input v-if="name" type="hidden" :name="name" :value="model" />
+  </div>
+  <div
+    v-else
+    :class="['wk-rating', `wk-rating--${size}`, { 'wk-rating--disabled': disabled, 'wk-rating--half': half }]"
+    :style="rootStyle"
+    role="radiogroup"
+    :aria-label="label"
+    :aria-disabled="disabled ? 'true' : undefined"
+    @pointerleave="hover = null"
+    @keydown="onKeydown"
+  >
+    <span v-for="i in length" :key="i" :class="['wk-rating__item', { 'wk-rating__item--on': shown >= i - (half ? 0.5 : 0) }]">
+      <span class="wk-rating__icon wk-rating__icon--empty" aria-hidden="true"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
+      <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }" aria-hidden="true"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
+      <label
+        v-for="v in values(i)"
+        :key="v"
+        :class="['wk-rating__hit', { 'wk-rating__hit--start': half && v % 1 !== 0, 'wk-rating__hit--end': half && v % 1 === 0 }]"
+        @pointerenter="onEnter($event, v)"
+      >
+        <input
+          class="wk-rating__input"
+          type="radio"
+          :name="groupName"
+          :value="v"
+          :checked="model === v"
+          :disabled="disabled"
+          :aria-label="labelFor(v)"
+          @click="onClick(v)"
+          @change="onChange(v)"
+        />
+      </label>
+    </span>
+  </div>
+</template>

@@ -15,6 +15,7 @@
  * a short emphasized-accelerate tween — leaving is always quicker than arriving.
  */
 import { trackInteraction, type InteractionState } from '../dom/interaction.ts'
+import { inViewThresholds, meetsInView } from '../dom/in-view.ts'
 import { MotionController, type MotionControllerOptions, type MotionTransition } from './controller.ts'
 import { mergePoses, poseDefaults, type Pose, type PoseKey } from './pose.ts'
 
@@ -109,7 +110,7 @@ export function createMotionBinding(
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
-            const visible = entry.isIntersecting
+            const visible = meetsInView(entry, io.amount ?? 0.2)
             if (visible === gestures.inView) continue
             if (!visible && io.once !== false) continue
             gestures.inView = visible
@@ -120,7 +121,7 @@ export function createMotionBinding(
             if (started) run()
           }
         },
-        { threshold: io.amount ?? 0.2, rootMargin: io.margin ?? '0px' },
+        { threshold: inViewThresholds(el, io.amount ?? 0.2), rootMargin: io.margin ?? '0px' },
       )
       observer.observe(el)
     }

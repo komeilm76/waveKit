@@ -1,0 +1,72 @@
+/* WTimeline — framework-neutral styles (BEM `.wk-timeline`); used by every adapter. */
+@layer wavekit.components {
+  .wk-timeline-host { container-type: inline-size; }
+  .wk-timeline-host--horizontal { overflow-x: auto; overscroll-behavior-x: contain; }
+  .wk-timeline {
+    --_dot: 16px;
+    --_gap: 24px;
+    --_c: var(--wk-color-primary);
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+  }
+  .wk-timeline--dense { --_dot: 12px; --_gap: 12px; }
+  .wk-timeline__item { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 16px; }
+  .wk-timeline__item--secondary { --_c: var(--wk-color-secondary); }
+  .wk-timeline__item--tertiary { --_c: var(--wk-color-tertiary); }
+  .wk-timeline__item--error { --_c: var(--wk-color-error); }
+  .wk-timeline__item--success { --_c: var(--wk-color-success); }
+  .wk-timeline__item--warning { --_c: var(--wk-color-warning); }
+  .wk-timeline__axis { display: flex; flex-direction: column; align-items: center; grid-column: 1; grid-row: 1; }
+  .wk-timeline__dot {
+    box-sizing: border-box;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    min-inline-size: var(--_dot);
+    min-block-size: var(--_dot);
+    margin-block-start: 2px;
+    border: 2px solid var(--_c);
+    border-radius: var(--wk-radius-full);
+    background-color: var(--wk-color-surface);
+    color: var(--_c);
+  }
+  .wk-timeline__item--done .wk-timeline__dot { background-color: var(--_c); color: var(--wk-color-surface); }
+  .wk-timeline__item--active .wk-timeline__dot { background-color: var(--_c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--_c) 24%, transparent); }
+  .wk-timeline__item--pending .wk-timeline__dot { border-color: var(--wk-color-outline); }
+  .wk-timeline__connector { flex: 1; inline-size: 2px; min-block-size: var(--_gap); margin-block: 4px; background-color: var(--wk-color-outline-variant); }
+  .wk-timeline__connector--pending { background: repeating-linear-gradient(to bottom, var(--wk-color-outline-variant) 0 4px, transparent 4px 8px); }
+  .wk-timeline__content { grid-column: 2; grid-row: 1; padding-block-end: var(--_gap); min-inline-size: 0; }
+  .wk-timeline__opposite { display: none; }
+  .wk-timeline__time { display: block; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-label-md-size); line-height: var(--wk-type-label-md-line-height); }
+  .wk-timeline__title { font-size: var(--wk-type-title-sm-size); font-weight: var(--wk-type-title-sm-weight); line-height: var(--wk-type-title-sm-line-height); }
+  .wk-timeline__text { margin-block-start: 2px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); line-height: var(--wk-type-body-md-line-height); }
+  .wk-timeline__item--pending .wk-timeline__title { color: var(--wk-color-on-surface-variant); }
+  /* A custom opposite slot shows in a start-aligned timeline too, as a leading column. */
+  .wk-timeline--start .wk-timeline__item:has(> .wk-timeline__opposite) { grid-template-columns: max-content auto minmax(0, 1fr); }
+  .wk-timeline--start .wk-timeline__opposite { display: block; grid-column: 1; text-align: end; }
+  .wk-timeline--start .wk-timeline__item:has(> .wk-timeline__opposite) .wk-timeline__axis { grid-column: 2; }
+  .wk-timeline--start .wk-timeline__item:has(> .wk-timeline__opposite) .wk-timeline__content { grid-column: 3; }
+  /* Alternate: line in the middle, content zig-zags. Only where there is room for two columns. */
+  @container (min-width: 560px) {
+    .wk-timeline--alternate .wk-timeline__item { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+    .wk-timeline--alternate .wk-timeline__opposite { display: block; grid-column: 1; grid-row: 1; text-align: end; padding-block-end: var(--_gap); }
+    .wk-timeline--alternate .wk-timeline__axis { grid-column: 2; }
+    .wk-timeline--alternate .wk-timeline__content { grid-column: 3; }
+    .wk-timeline--alternate .wk-timeline__item:nth-child(even) .wk-timeline__opposite { grid-column: 3; text-align: start; }
+    .wk-timeline--alternate .wk-timeline__item:nth-child(even) .wk-timeline__content { grid-column: 1; text-align: end; }
+  }
+  /* Horizontal: a row of columns; the connector runs to the right (left in RTL). */
+  .wk-timeline--horizontal { flex-direction: row; inline-size: max-content; min-inline-size: 100%; }
+  .wk-timeline--horizontal .wk-timeline__item { grid-template-columns: none; grid-template-rows: auto auto; flex: 1 0 160px; max-inline-size: 280px; }
+  .wk-timeline--horizontal .wk-timeline__axis { flex-direction: row; grid-column: 1; grid-row: 1; margin-block-end: 12px; }
+  .wk-timeline--horizontal .wk-timeline__connector { inline-size: auto; block-size: 2px; min-block-size: 0; min-inline-size: var(--_gap); margin: 0 4px; }
+  .wk-timeline--horizontal .wk-timeline__connector--pending { background: repeating-linear-gradient(to right, var(--wk-color-outline-variant) 0 4px, transparent 4px 8px); }
+  .wk-timeline--horizontal .wk-timeline__content { grid-column: 1; grid-row: 2; padding-block-end: 0; padding-inline-end: 16px; }
+  .wk-timeline--horizontal .wk-timeline__opposite { display: none; }
+  @media (forced-colors: active) { .wk-timeline__connector { background: CanvasText; } }
+}

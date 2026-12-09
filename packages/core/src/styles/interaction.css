@@ -31,4 +31,8 @@
     .wk-ripple { animation: none; transform: none; }
   }
   [data-wk-reduced-motion='true'] .wk-ripple { animation: none; transform: none; }
+
+  /* v-drag: while an element is being dragged (set by the directive, removed on release). */
+  [data-wk-dragging] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
+  [data-wk-dragging] [data-drag-handle] { cursor: grabbing; }
 }
