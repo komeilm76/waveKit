@@ -141,6 +141,14 @@ function onPointerMove(e: PointerEvent) {
   const toward = dx * closingSign.value // positive = toward the closing edge
   dragX.value = toward >= 0 ? dx : rubberBand(toward) * closingSign.value
 }
+/** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
+ * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
+function onPointerCancel() {
+  if (!drag) return
+  drag = null
+  dragging.value = false
+  dragX.value = 0
+}
 function onPointerUp() {
   if (!drag) return
   const wasX = drag.axis === 'x'
@@ -185,7 +193,8 @@ function onPointerUp() {
           @pointerdown="onPointerDown"
           @pointermove="onPointerMove"
           @pointerup="onPointerUp"
-          @pointercancel="onPointerUp"
+          @pointercancel="onPointerCancel"
+          @lostpointercapture="onPointerCancel"
         >
           <nav :aria-label="label" class="wk-nav-drawer__content">
             <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>

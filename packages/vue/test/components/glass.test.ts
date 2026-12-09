@@ -1,0 +1,162 @@
+/**
+ * WGlass refraction path (Chromium). jsdom has no canvas and no SVG backdrop filters, so the engine
+ * check, the canvas and ResizeObserver are faked; the physics itself is tested in core (glass.test.ts).
+ */
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import WGlass from '../../src/components/WGlass/WGlass.vue'
+
+const CHROME_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+const originalUA = navigator.userAgent
+const originalGetContext = HTMLCanvasElement.prototype.getContext
+const originalToDataURL = HTMLCanvasElement.prototype.toDataURL
+const OriginalRO = globalThis.ResizeObserver
+
+let roCallback: ResizeObserverCallback | null = null
+const disconnect = vi.fn()
+let rect = { width: 200, height: 100 }
+const mounted: VueWrapper[] = []
+
+function setUA(ua: string) {
+  Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true })
+}
+function resize(w: number, h: number, withBorderBox = true) {
+  const entry = {
+    borderBoxSize: withBorderBox ? [{ inlineSize: w, blockSize: h }] : undefined,
+    contentRect: { width: w, height: h },
+  } as unknown as ResizeObserverEntry
+  roCallback?.([entry], {} as ResizeObserver)
+}
+
+beforeEach(() => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  setUA(CHROME_UA)
+  rect = { width: 200, height: 100 }
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ ...rect, x: 0, y: 0, top: 0, left: 0, right: rect.width, bottom: rect.height, toJSON() {} }) as DOMRect)
+  HTMLCanvasElement.prototype.getContext = (() => ({
+    createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData: () => {},
+  })) as unknown as HTMLCanvasElement['getContext']
+  let n = 0
+  HTMLCanvasElement.prototype.toDataURL = function () {
+    return `data:image/png;base64,map${++n}-${this.width}x${this.height}`
+  }
+  globalThis.ResizeObserver = class {
+    constructor(cb: ResizeObserverCallback) {
+      roCallback = cb
+    }
+    observe() {}
+    unobserve() {}
+    disconnect = disconnect
+  } as unknown as typeof ResizeObserver
+})
+afterEach(() => {
+  mounted.splice(0).forEach((w) => w.unmount())
+  vi.restoreAllMocks()
+  vi.useRealTimers()
+  setUA(originalUA)
+  HTMLCanvasElement.prototype.getContext = originalGetContext
+  HTMLCanvasElement.prototype.toDataURL = originalToDataURL
+  globalThis.ResizeObserver = OriginalRO
+  roCallback = null
+  disconnect.mockClear()
+})
+
+function mountGlass(props: Record<string, unknown> = {}) {
+  const w = mount(WGlass, { props, slots: { default: 'Hi' }, attachTo: document.body })
+  mounted.push(w)
+  return w
+}
+const el = (w: VueWrapper) => w.element as HTMLElement
+
+describe('WGlass refraction (Chromium)', () => {
+  it('builds displacement + specular maps and applies them as an SVG backdrop filter', async () => {
+    const w = mountGlass({ refraction: 0.5, specular: 0.8 })
+    await nextTick()
+    expect(w.classes()).toContain('wk-glass--refraction')
+    const filter = w.find('filter')
+    expect(filter.exists()).toBe(true)
+    expect(el(w).style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.attributes('id')})`)
+    expect(filter.attributes('width')).toBe('200')
+    expect(filter.attributes('height')).toBe('100')
+    const [disp, spec] = w.findAll('feImage').map((i) => i.attributes('href'))
+    expect(disp).toMatch(/^data:image\/png/)
+    expect(spec).toMatch(/^data:image\/png/)
+    expect(disp).not.toBe(spec)
+    const scale = Number(w.find('feDisplacementMap').attributes('scale'))
+    expect(scale).toBeGreaterThan(0)
+    // `refraction` animates cheaply: only the scale changes, the maps are not rebuilt.
+    await w.setProps({ refraction: 1 })
+    expect(Number(w.find('feDisplacementMap').attributes('scale'))).toBeCloseTo(scale * 2)
+    expect(w.findAll('feImage')[0]!.attributes('href')).toBe(disp)
+    expect(w.find('feFuncA').attributes('slope')).toBe('0.8')
+  })
+
+  it('rebuilds (debounced) when the element is resized, reading borderBoxSize or contentRect', async () => {
+    const w = mountGlass()
+    await nextTick()
+    resize(300, 120)
+    resize(320, 140) // coalesced into one rebuild
+    await nextTick()
+    expect(w.find('filter').attributes('width')).toBe('320') // size applies immediately…
+    const before = w.findAll('feImage')[0]!.attributes('href')
+    expect(before).toContain('200x100') // …the maps catch up after the debounce
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('320x140')
+    resize(320, 140) // same size: no rebuild scheduled
+    resize(240, 90, false)
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('240x90')
+  })
+
+  it('shape props rebuild the maps; `fallback` drops them (no stale data URLs kept)', async () => {
+    const w = mountGlass()
+    await nextTick()
+    const first = w.findAll('feImage')[0]!.attributes('href')
+    await w.setProps({ radius: 8 })
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('feImage')[0]!.attributes('href')).not.toBe(first)
+    expect(el(w).style.getPropertyValue('--wk-glass-radius')).toBe('8px')
+    await w.setProps({ fallback: true })
+    await nextTick()
+    expect(w.classes()).not.toContain('wk-glass--refraction')
+    expect(el(w).style.backdropFilter).toBe('')
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.find('filter').exists()).toBe(false)
+  })
+
+  it('stays frosted when the surface is too small or there is no 2D canvas', async () => {
+    rect = { width: 3, height: 100 }
+    const tiny = mountGlass()
+    await nextTick()
+    expect(tiny.classes()).not.toContain('wk-glass--refraction')
+    rect = { width: 200, height: 100 }
+    HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']
+    const noCanvas = mountGlass()
+    await nextTick()
+    expect(noCanvas.classes()).not.toContain('wk-glass--refraction')
+    expect(noCanvas.find('filter').exists()).toBe(false)
+  })
+
+  it('non-Chromium engines get the frosted fallback; unmount disconnects the observer and cancels a pending build', async () => {
+    setUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15')
+    const safari = mountGlass()
+    await nextTick()
+    expect(safari.classes()).not.toContain('wk-glass--refraction')
+    setUA(CHROME_UA)
+    const w = mountGlass()
+    await nextTick()
+    resize(500, 500)
+    const build = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    w.unmount()
+    mounted.splice(mounted.indexOf(w), 1)
+    vi.advanceTimersByTime(100)
+    expect(build).not.toHaveBeenCalled()
+    expect(disconnect).toHaveBeenCalled()
+  })
+})

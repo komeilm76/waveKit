@@ -129,7 +129,7 @@ export function WSwitch({
         data-pressed={pressed ? '' : undefined}
         data-dragging={dragX !== null ? '' : undefined}
       >
-        <span className="wk-switch__thumb" style={dragX !== null ? { transform: `translateX(${dragX}px)`, transition: 'none' } : undefined}>
+        <span className="wk-switch__thumb" style={dragX !== null ? { transform: `translateX(calc(${dragX}px * var(--_dir, 1)))`, transition: 'none' } : undefined}>
           <span className="wk-switch__handle">
             {icons && (
               <svg className="wk-switch__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

@@ -235,7 +235,16 @@ export function WDialog({
       setDragY(0)
     }
   }
-  const dragHandlers = { onPointerDown: onDragStart, onPointerMove: onDragMove, onPointerUp: onDragEnd, onPointerCancel: onDragEnd }
+  /** pointercancel / lostpointercapture: the gesture was taken away — snap back, never dismiss.
+   * lostpointercapture also follows every pointerup, when this is a no-op. */
+  const onDragCancel = () => {
+    if (!drag.current) return
+    drag.current = null
+    setDragging(false)
+    dragYRef.current = 0
+    setDragY(0)
+  }
+  const dragHandlers = { onPointerDown: onDragStart, onPointerMove: onDragMove, onPointerUp: onDragEnd, onPointerCancel: onDragCancel, onLostPointerCapture: onDragCancel }
 
   const activatorProps: WDialogActivatorProps = {
     onClick: () => setOpen(true),

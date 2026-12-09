@@ -124,6 +124,17 @@ function onPointerMove(e: PointerEvent) {
     if (nowArmed) navigator.vibrate?.(10)
   }
 }
+/** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
+ * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
+function onPointerCancel() {
+  if (!drag) return
+  const wasX = drag.axis === 'x'
+  drag = null
+  if (!wasX) return
+  dragging.value = false
+  armed.value = false
+  offset.value = 0
+}
 function onPointerUp() {
   if (!drag) return
   const wasX = drag.axis === 'x'
@@ -210,7 +221,8 @@ const quickActions = computed(() => [props.startAction, props.endAction].filter(
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @lostpointercapture="onPointerCancel"
     >
       <span v-if="$slots.leading" class="wk-list-item__leading"><slot name="leading" /></span>
       <span class="wk-list-item__text">

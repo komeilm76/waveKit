@@ -15,6 +15,9 @@ import { pointer } from '../helpers.ts'
 import WCard from '../../src/components/WCard/WCard.vue'
 import WCombobox from '../../src/components/WCombobox/WCombobox.vue'
 import WDialog from '../../src/components/WDialog/WDialog.vue'
+import WFabMenu from '../../src/components/WFabMenu/WFabMenu.vue'
+import WMenu from '../../src/components/WMenu/WMenu.vue'
+import WPopover from '../../src/components/WPopover/WPopover.vue'
 import WNavigationDrawer from '../../src/components/WNavigationDrawer/WNavigationDrawer.vue'
 import WSelect from '../../src/components/WSelect/WSelect.vue'
 import WSnackbarHost from '../../src/components/WSnackbar/WSnackbarHost.vue'
@@ -306,5 +309,36 @@ describe('second review pass', () => {
     box.dispatchEvent(new Event('scroll'))
     await new Promise((r) => setTimeout(r, 40))
     expect(progress.value).toBeCloseTo(0.5)
+  })
+})
+
+describe('initially-open overlays are fully wired (dismiss handlers installed on mount)', () => {
+  const activator = (p: { props: Record<string, unknown> }) => h('button', p.props, 'Open')
+  const cases: Array<[string, Component, Record<string, unknown>, Record<string, unknown>]> = [
+    ['WDialog', WDialog, { title: 'T' }, { default: () => h('button', 'in') }],
+    ['WPopover', WPopover, { label: 'P' }, { activator, default: () => h('button', 'in') }],
+    ['WMenu', WMenu, { items: [{ value: 'a', label: 'A' }] }, { activator }],
+    ['WFabMenu', WFabMenu, { items: [{ value: 'a', label: 'A' }] }, {}],
+    ['WNavigationDrawer', WNavigationDrawer, { modal: true, items: [{ value: 'a', label: 'A' }] }, {}],
+  ]
+  it.each(cases)('%s closes on Escape when mounted open', async (_name, comp, props, slots) => {
+    const onUpdate = vi.fn()
+    const w = mount(comp, { attachTo: document.body, props: { ...props, open: true, 'onUpdate:open': onUpdate }, slots: slots as never })
+    mounted.push(w)
+    await flush()
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await flush()
+    expect(onUpdate).toHaveBeenCalledWith(false)
+  })
+
+  it('WPopover emits `closed` after its leave transition (parity with WDialog)', async () => {
+    const w = mount(WPopover, { attachTo: document.body, props: { label: 'P', open: true }, slots: { activator, default: () => 'x' }, global: { stubs: { transition: false } } })
+    mounted.push(w)
+    await flush()
+    await w.setProps({ open: false })
+    await flush()
+    await new Promise((r) => setTimeout(r, 50))
+    expect(w.emitted('closed')).toBeTruthy()
   })
 })

@@ -216,6 +216,14 @@ function onDragMove(e: PointerEvent) {
   // Rubber band upward: resistance grows the further you pull.
   dragY.value = dy >= 0 ? dy : rubberBand(dy)
 }
+/** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
+ * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
+function onDragCancel() {
+  if (!drag) return
+  drag = null
+  dragging.value = false
+  dragY.value = 0
+}
 function onDragEnd() {
   if (!drag) return
   drag = null
@@ -277,7 +285,8 @@ const activatorProps = computed(() => ({
             @pointerdown="onDragStart"
             @pointermove="onDragMove"
             @pointerup="onDragEnd"
-            @pointercancel="onDragEnd"
+            @pointercancel="onDragCancel"
+            @lostpointercapture="onDragCancel"
           >
             <span />
           </div>
@@ -287,7 +296,8 @@ const activatorProps = computed(() => ({
             @pointerdown="onDragStart"
             @pointermove="onDragMove"
             @pointerup="onDragEnd"
-            @pointercancel="onDragEnd"
+            @pointercancel="onDragCancel"
+            @lostpointercapture="onDragCancel"
           >
             <h2 v-if="title || $slots.title" :id="titleId" class="wk-dialog__title"><slot name="title">{{ title }}</slot></h2>
             <WButton

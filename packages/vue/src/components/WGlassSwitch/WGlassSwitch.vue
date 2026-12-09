@@ -55,8 +55,17 @@ function onPointerUp() {
   pressed.value = false
   if (moved && drag.value !== null) {
     set(drag.value >= 0.5)
-    suppressClick = true
+    suppressClick = true // the click that follows a drag must not toggle again
+    // Some browsers don't fire click after a captured drag — release the guard next tick, or the
+    // user's next real click would be swallowed.
+    setTimeout(() => (suppressClick = false), 0)
   }
+  drag.value = null
+}
+/** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
+ * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
+function onPointerCancel() {
+  pressed.value = false
   drag.value = null
 }
 function onClick() {
@@ -86,8 +95,8 @@ function onClick() {
       @pointerdown="onPointerDown"
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
-      @pointercancel="onPointerUp"
-      @lostpointercapture="onPointerUp"
+      @pointercancel="onPointerCancel"
+      @lostpointercapture="onPointerCancel"
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
     >
       <span class="wk-glass-switch__fill" />

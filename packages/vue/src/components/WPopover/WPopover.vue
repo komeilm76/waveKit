@@ -61,7 +61,7 @@ const props = withDefaults(
   },
 )
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ close: [reason: PopoverCloseReason]; opened: [] }>()
+const emit = defineEmits<{ close: [reason: PopoverCloseReason]; opened: []; closed: [] }>()
 defineSlots<{
   activator?: (p: { props: Record<string, unknown>; open: boolean }) => unknown
   default?: (p: { close: (reason?: PopoverCloseReason) => void; side: string }) => unknown
@@ -104,12 +104,15 @@ function toggle() {
   else open.value = true
 }
 
+// Source = "open AND rendered", immediate: an initially-open popover must be dismissible too, and
+// while hydrating, the teleported surface only exists after mount (useClientTeleport).
 watch(
-  open,
+  () => open.value && teleportReady.value,
   async (isOpen) => {
     stopDismiss?.()
     stopDismiss = null
-    if (!isOpen) return
+    // Immediate watchers also run during SSR: nothing to wire up without a document.
+    if (!isOpen || typeof document === 'undefined') return
     stopDismiss = onDismiss({
       inside: () => [surface.value, anchorWrap.value, props.anchor],
       onDismiss: (reason) => close(reason),
@@ -122,7 +125,7 @@ watch(
     }
     emit('opened')
   },
-  { flush: 'post' },
+  { flush: 'post', immediate: true },
 )
 onBeforeUnmount(() => stopDismiss?.())
 
@@ -142,7 +145,7 @@ defineExpose({ close, surface, anchor: anchorEl, surfaceId })
     <slot name="activator" :props="mergedActivatorProps" :open="open" />
   </span>
   <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
-    <Transition name="wk-popover">
+    <Transition name="wk-popover" @after-leave="emit('closed')">
       <div
         v-if="open"
         :id="surfaceId"

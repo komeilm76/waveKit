@@ -1415,7 +1415,7 @@
         },
         {
           "name": "blur",
-          "type": "[]",
+          "type": "[e: FocusEvent]",
           "description": ""
         }
       ],
@@ -3208,6 +3208,11 @@
           "name": "opened",
           "type": "[]",
           "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
+          "description": ""
         }
       ],
       "slots": [
@@ -4733,7 +4738,7 @@
         },
         {
           "name": "blur",
-          "type": "[]",
+          "type": "[e: FocusEvent]",
           "description": ""
         }
       ],

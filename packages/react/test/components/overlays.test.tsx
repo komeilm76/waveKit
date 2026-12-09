@@ -117,6 +117,39 @@ describe('WDialog', () => {
     )
   }
 
+  describe('sheet drag (compact windows)', () => {
+    const openSheet = async (onClose = vi.fn()) => {
+      setViewport(390)
+      render(<Harness onClose={onClose} />)
+      fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+      await act(() => new Promise((r) => setTimeout(r, 20)))
+      const grabber = document.querySelector<HTMLElement>('.wk-dialog__grabber')!
+      const at = (type: string, y: number) => act(() => void grabber.dispatchEvent(pointer(type, { clientY: y, pointerType: 'touch' })))
+      return { onClose, at }
+    }
+
+    it('dragging down past the threshold dismisses', async () => {
+      const { onClose, at } = await openSheet()
+      await at('pointerdown', 100)
+      await at('pointermove', 400)
+      await at('pointerup', 400)
+      expect(onClose).toHaveBeenCalledWith('drag')
+    })
+
+    it.each(['pointercancel', 'lostpointercapture'])('%s snaps back instead of dismissing', async (type) => {
+      const { onClose, at } = await openSheet()
+      await at('pointerdown', 100)
+      await at('pointermove', 400)
+      await at(type, 400)
+      expect(onClose).not.toHaveBeenCalled()
+      const dialog = document.querySelector<HTMLElement>('.wk-dialog')!
+      expect(dialog.classList.contains('wk-dialog--dragging')).toBe(false)
+      expect(dialog.style.getPropertyValue('--_drag')).toBe('0px')
+      await at('pointermove', 600) // a hover after a lost capture must not drag
+      expect(dialog.classList.contains('wk-dialog--dragging')).toBe(false)
+    })
+  })
+
   it('opens from the activator as a labelled, described modal', async () => {
     render(<Harness />)
     const activator = screen.getByRole('button', { name: 'Delete' })

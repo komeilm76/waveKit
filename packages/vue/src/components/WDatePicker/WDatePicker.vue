@@ -47,7 +47,7 @@ const props = withDefaults(
     locale: undefined, firstDayOfWeek: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}),
   },
 )
-const emit = defineEmits<{ change: [value: string | null]; blur: [] }>()
+const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
 const t = computed(() => ({
   open: props.labels.open ?? 'Choose date',
@@ -138,9 +138,9 @@ function confirm() {
   set(staged.value)
   void close()
 }
-function onBlur() {
+function onBlur(e: FocusEvent) {
   commitText()
-  emit('blur')
+  emit('blur', e)
 }
 const shownError = computed(() => props.error || parseError.value || undefined)
 </script>

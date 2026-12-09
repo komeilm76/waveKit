@@ -47,16 +47,23 @@ function choose(item: FabMenuItem) {
   close(true)
 }
 
-watch(open, (isOpen) => {
-  stop?.()
-  stop = null
-  if (isOpen && root.value) {
-    stop = onDismiss({
-      inside: () => [root.value],
-      onDismiss: (reason) => close(reason === 'escape'),
-    })
-  }
-})
+// Immediate: an initially-open menu must be dismissible too. The first run happens synchronously in
+// setup (before `root` is set, whatever the flush), so `inside` is resolved lazily. Immediate watchers
+// also run during SSR — onDismiss is a no-op without a document.
+watch(
+  open,
+  (isOpen) => {
+    stop?.()
+    stop = null
+    if (isOpen) {
+      stop = onDismiss({
+        inside: () => [root.value],
+        onDismiss: (reason) => close(reason === 'escape'),
+      })
+    }
+  },
+  { immediate: true },
+)
 onBeforeUnmount(() => stop?.())
 </script>
 

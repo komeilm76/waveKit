@@ -13,3 +13,9 @@ export function setViewport(width: number) {
 export function pointer(type: string, init: PointerEventInit = {}) {
   return new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', ...init })
 }
+
+/** Declares Vue warnings this test provokes on purpose (all other Vue warnings fail the test — see setup.ts). */
+export function allowVueWarnings(...patterns: RegExp[]): void {
+  const g = globalThis as { __wkAllowedVueWarnings?: RegExp[] }
+  ;(g.__wkAllowedVueWarnings ??= []).push(...patterns)
+}

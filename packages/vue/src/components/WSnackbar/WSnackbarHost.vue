@@ -93,6 +93,15 @@ function onPointerMove(e: PointerEvent) {
   }
   dragX.value = dx
 }
+/** pointercancel / lostpointercapture: the gesture was taken away (scroll takeover, capture lost) —
+ * snap back and never commit. lostpointercapture also follows every pointerup, when this is a no-op. */
+function cancel() {
+  if (!start) return
+  start = null
+  queue.resume()
+  dragging.value = false
+  dragX.value = 0
+}
 function end() {
   if (!start) return
   start = null
@@ -157,7 +166,8 @@ const regions = [
             @pointerdown="onPointerDown"
             @pointermove="onPointerMove"
             @pointerup="end"
-            @pointercancel="end"
+            @pointercancel="cancel"
+            @lostpointercapture="cancel"
           >
             <slot :toast="current" :dismiss="() => queue.dismiss(current!.id, 'close')">
               <span class="wk-snackbar__message">{{ current.message }}</span>

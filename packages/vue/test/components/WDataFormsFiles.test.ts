@@ -8,7 +8,7 @@ import WFileUpload from '../../src/components/WFileUpload/WFileUpload.vue'
 import WForm from '../../src/components/WForm/WForm.vue'
 import WTextField from '../../src/components/WTextField/WTextField.vue'
 import { useField, useForm } from '../../src/composables/useForm.ts'
-import { setMedia, setViewport } from '../helpers.ts'
+import { allowVueWarnings, setMedia, setViewport } from '../helpers.ts'
 
 const mounted: VueWrapper[] = []
 // generic SFC: mount untyped (the props are checked by the component itself)
@@ -504,6 +504,7 @@ describe('useForm / WForm', () => {
     await flush()
     expect(field.error.value).toBe('Needed')
     expect(field.binding.value.name).toBe('name')
+    allowVueWarnings(/missing template or render function/) // by-product of the setup() throw below
     expect(() => mount(Custom)).toThrow(/inside <WForm>/)
   })
 })

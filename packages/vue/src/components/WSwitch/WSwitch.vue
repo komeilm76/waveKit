@@ -97,7 +97,7 @@ function onPointerCancel() {
   dragX.value = null
 }
 
-const thumbStyle = computed(() => (dragX.value !== null ? { transform: `translateX(${dragX.value}px)`, transition: 'none' } : undefined))
+const thumbStyle = computed(() => (dragX.value !== null ? { transform: `translateX(calc(${dragX.value}px * var(--_dir, 1)))`, transition: 'none' } : undefined))
 /** Native click: fired by tap, mouse click, Space/Enter and label clicks. */
 function onNativeClick() {
   const p = lastPointer

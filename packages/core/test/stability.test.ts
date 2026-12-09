@@ -104,3 +104,53 @@ describe('preferences.css (forced colours / reduced transparency / more contrast
     for (const q of ['(forced-colors: active)', '(prefers-reduced-transparency: reduce)', '(prefers-contrast: more)']) expect(css).toContain(q)
   })
 })
+
+describe('attachTilt spring loop', () => {
+  it('animates toward the pointer, relaxes on leave, then stops the loop and clears the transform', () => {
+    const queue: FrameRequestCallback[] = []
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => (queue.push(cb), queue.length))
+    const el = document.body.appendChild(document.createElement('div'))
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON() {} }) as DOMRect
+    const detach = attachTilt(el, { max: 10 })
+    let now = performance.now()
+    const run = (limit: number) => {
+      let frames = 0
+      while (queue.length && frames < limit) {
+        now += 16
+        queue.shift()!(now)
+        frames++
+      }
+      return frames
+    }
+    // Pointer in the top-right corner: tilt back (rotateX > 0) and to the right (rotateY > 0).
+    el.dispatchEvent(pointer('pointermove', { clientX: 200, clientY: 0 }))
+    run(5)
+    const mid = el.style.transform
+    expect(mid).toMatch(/^perspective\(800px\) rotateX\([\d.]+deg\) rotateY\([\d.]+deg\) scale\(1\.0\d+\)$/)
+    expect(parseFloat(el.style.getPropertyValue('--wk-tilt-x'))).toBeGreaterThan(0)
+    expect(el.style.getPropertyValue('--wk-glare-x')).toBe('100.0%')
+    expect(el.style.getPropertyValue('--wk-glare-y')).toBe('0.0%')
+    // Settles near the target (max 10°) and stops requesting frames.
+    expect(run(600)).toBeLessThan(600)
+    expect(parseFloat(el.style.getPropertyValue('--wk-tilt-x'))).toBeCloseTo(10, 0)
+    // Leave: springs return to rest, the loop ends and the inline transform is removed.
+    el.dispatchEvent(pointer('pointerleave'))
+    expect(el.style.getPropertyValue('--wk-tilt-active')).toBe('0')
+    expect(run(600)).toBeLessThan(600)
+    expect(queue).toHaveLength(0)
+    expect(el.style.transform).toBe('')
+    detach()
+    expect(el.style.getPropertyValue('--wk-tilt-x')).toBe('')
+    raf.mockRestore()
+  })
+
+  it('getDirection falls back to the computed direction when no dir attribute applies', async () => {
+    const { getDirection } = await import('../src/utils/env.ts')
+    const el = document.body.appendChild(document.createElement('span'))
+    el.style.direction = 'rtl'
+    expect(getDirection(el)).toBe('rtl')
+    el.style.direction = 'ltr'
+    expect(getDirection(el)).toBe('ltr')
+    expect(getDirection(null)).toBe('ltr')
+  })
+})

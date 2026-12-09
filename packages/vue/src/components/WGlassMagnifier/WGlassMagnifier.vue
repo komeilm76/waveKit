@@ -72,6 +72,7 @@ const lensStyle = computed(() => ({
       @pointermove="onPointerMove"
       @pointerup="onPointerUp"
       @pointercancel="onPointerUp"
+      @lostpointercapture="onPointerUp"
       @keydown="onKeydown"
     >
       <WGlass

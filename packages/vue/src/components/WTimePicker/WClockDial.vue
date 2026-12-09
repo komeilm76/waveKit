@@ -74,6 +74,7 @@ function onUp(e: PointerEvent) {
     @pointermove="onMove"
     @pointerup="onUp"
     @pointercancel="dragging = false"
+    @lostpointercapture="dragging = false"
   >
     <span class="wk-clock-dial__hand" :style="{ blockSize: `${hand.length}px`, rotate: `${hand.angle}deg` }" />
     <span class="wk-clock-dial__center" />
