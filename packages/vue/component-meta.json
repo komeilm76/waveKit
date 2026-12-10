@@ -2228,7 +2228,7 @@
     {
       "name": "WDialog",
       "file": "src/components/WDialog/WDialog.vue",
-      "description": "WDialog — modal dialog that adapts to the device.\n\n- expanded/medium windows: centred dialog that grows *from the point the user tapped*\n  (spatial continuity), with a spatial spring.\n- compact windows (phones): bottom sheet with a grab handle and drag-to-dismiss\n  (distance OR flick velocity), rubber-banding when dragged upward.\n- WAI-ARIA dialog pattern: role=\"dialog\", aria-modal, labelled/described, focus trap,\n  focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.\n- `persistent`: outside click / Esc gives a gentle \"nope\" pulse instead of closing.",
+      "description": "WDialog — modal dialog that adapts to the device.\n\n- expanded/medium windows: centred dialog that grows *from the point the user tapped*\n  (spatial continuity), with a spatial spring.\n- compact windows (phones): bottom sheet with a grab handle and drag-to-dismiss\n  (distance OR flick velocity), rubber-banding when dragged upward.\n- WAI-ARIA dialog pattern: role=\"dialog\", aria-modal, labelled/described, focus trap,\n  focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.\n- `persistent`: outside click / Esc gives a gentle \"nope\" pulse instead of closing.\n- `fullscreen` (M3 full-screen dialog, for tasks with forms): fills the window edge to edge, no\n  corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the\n  title and the `confirm` slot (e.g. \"Save\") at the end. The header tints when the body scrolls.\n  `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);\n  there the `confirm` slot moves to the end of the actions row.\n- `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask\n  \"Discard changes?\" in a nested dialog first.",
       "props": [
         {
           "name": "title",
@@ -2305,6 +2305,20 @@
           "description": "Teleport target. `false` renders in place."
         },
         {
+          "name": "fullscreen",
+          "type": "\"compact\" | boolean",
+          "required": false,
+          "default": "false",
+          "description": "M3 full-screen dialog: `true` always, `'compact'` only in compact windows (a basic dialog elsewhere)."
+        },
+        {
+          "name": "beforeClose",
+          "type": "((reason: DialogCloseReason) => boolean | void | Promise<boolean | void>)",
+          "required": false,
+          "default": "undefined",
+          "description": "Runs before the dialog closes itself (any reason). Return `false` to keep it open."
+        },
+        {
           "name": "open",
           "type": "boolean",
           "required": false,
@@ -2354,6 +2368,11 @@
           "name": "actions",
           "type": "{ close: (reason?: DialogCloseReason | undefined) => void; }",
           "description": ""
+        },
+        {
+          "name": "confirm",
+          "type": "{ close: (reason?: DialogCloseReason | undefined) => void; }",
+          "description": "The confirming action (\"Save\", \"Send\"): in the full-screen header, else last in the actions row."
         }
       ],
       "exposed": []
@@ -3056,6 +3075,86 @@
       ]
     },
     {
+      "name": "WGlassTabs",
+      "file": "src/components/WGlassTabs/WGlassTabs.vue",
+      "description": "WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on\nthe iOS 26 tab bar.\n\n- Tap or click a tab to select it: the lens springs over and stretches with its speed.\n- **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,\n  magnifies the tab under it and follows the pointer. Drop it on another tab to select that one\n  (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads\n  for the finger when another tab is pressed); under a mouse a click stays a plain click and the\n  lens lifts once the drag passes the slop. Past the first and last tab it rubber-bands. A\n  vertical swipe still scrolls the page, and a cancelled gesture puts the lens back.\n- The selected look lives inside the lens: every tab is drawn twice and the tinted copy is clipped\n  to the lens, so a tab half under a moving lens is half tinted.\n- Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle\n  0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or\n  stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.\n- WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL), Home/End; `activation=\"manual\"` needs\n  Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7): a tap does the same.\n- Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.",
+      "props": [
+        {
+          "name": "items",
+          "type": "TabItem[]",
+          "required": true,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Accessible name of the tab list."
+        },
+        {
+          "name": "activation",
+          "type": "\"auto\" | \"manual\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": ""
+        },
+        {
+          "name": "tint",
+          "type": "\"none\" | \"light\" | \"dark\"",
+          "required": false,
+          "default": "\"light\"",
+          "description": ""
+        },
+        {
+          "name": "draggable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Let the lens be dragged between tabs (default on). Taps always work."
+        },
+        {
+          "name": "iconLayout",
+          "type": "\"inline\" | \"stacked\"",
+          "required": false,
+          "default": "undefined",
+          "description": "`stacked`: icon above the label (a tab bar, 62 px). `inline`: one row (48 px). Default: stacked when items have icons."
+        },
+        {
+          "name": "modelValue",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined as unknown as string | number",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: string | number]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: string | number]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ item: TabItem; value: string | number; }",
+          "description": ""
+        },
+        {
+          "name": "tab",
+          "type": "{ item: TabItem; selected: boolean; }",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
       "name": "WToolbar",
       "file": "src/components/WToolbar/WToolbar.vue",
       "description": "WToolbar — M3 Expressive toolbar for the actions of the current page.\n\n - `type=\"docked\"`: spans the full width at the bottom of the window (it replaces the\n   deprecated bottom app bar) — for global actions that stay the same across pages.\n - `type=\"floating\"` (default): a capsule that floats above the content — for contextual\n   actions. It can be `vertical` (larger windows) and paired with a FAB (`fab` slot).\n - `color`: `standard` (low emphasis, surface container) or `vibrant` (primary container — draws\n   attention to the controls, e.g. while in an edit mode). Neutral icon/text buttons inside\n   pick up the toolbar's content colour automatically.\n - `position=\"fixed\"` pins it: docked to the bottom edge, floating to the bottom centre (or the\n   inline-end edge when vertical), above the safe area. `hide-on-scroll` slides it away while\n   the user reads and brings it back on scroll up.\n - WAI-ARIA toolbar pattern: one tab stop, arrow keys (RTL-aware), Home/End, disabled items are\n   skipped, text fields keep their caret keys. The paired FAB is its own tab stop.\n\nDon't show a toolbar and a navigation bar at the same time (M3): use the navigation bar on\nprimary pages and a toolbar on pages with actions.",
@@ -3298,7 +3397,7 @@
     {
       "name": "WMenu",
       "file": "src/components/WMenu/WMenu.vue",
-      "description": "WMenu — WAI-ARIA menu button pattern on top of WPopover, with cascading submenus.\n\nKeyboard (from the activator): Enter / Space / ↓ open and focus the first item, ↑ opens\nand focuses the last. Inside: ↑ ↓ Home End move (skipping disabled), type-to-select,\nEnter / Space activate, Esc closes one level and returns focus, Tab closes everything.\nSubmenus: → (← in RTL) or Enter opens and focuses the first child; ← (→ in RTL) closes back\nto the parent item.\n\nPointer: items are 48 px tall on touch screens, 40 px with a precise pointer. Hovering an\nitem focuses it so mouse and keyboard never show two \"current\" items. Submenus open on\nhover after a short intent delay (120 ms) and close with a grace period (300 ms), so a\ndiagonal mouse path toward the submenu doesn't snap it shut; entering the submenu cancels\nthe pending close. On touch, tapping the item toggles its submenu.",
+      "description": "WMenu — WAI-ARIA menu button pattern on top of WPopover, with cascading submenus.\n\nKeyboard (from the activator): Enter / Space / ↓ open and focus the first item, ↑ opens\nand focuses the last. Inside: ↑ ↓ Home End move (skipping disabled), type-to-select,\nEnter / Space activate, Esc closes one level and returns focus, Tab closes everything.\nSubmenus: → (← in RTL) or Enter opens and focuses the first child; ← (→ in RTL) closes back\nto the parent item.\n\nPointer: items are 48 px tall on touch screens, 40 px with a precise pointer. Hovering an\nitem focuses it so mouse and keyboard never show two \"current\" items. Submenus open on\nhover after a short intent delay (120 ms) and close with a grace period (300 ms), so a\ndiagonal mouse path toward the submenu doesn't snap it shut; entering the submenu cancels\nthe pending close. On touch, tapping the item toggles its submenu.\n\n`glass` (Liquid Glass): the surface is a thick glass panel that grows out of its button and\nfolds back into it, and a highlight slides between the rows. It also gets the continuous swipe:\npress the button, slide onto an item without lifting, let go to choose it. Release only selects\nonce the pointer has moved past the drag slop, so a still press or a tap just opens the menu.",
       "props": [
         {
           "name": "items",
@@ -3344,6 +3443,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "false",
+          "description": "Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with press-and-slide selection."
         },
         {
           "name": "open",
@@ -4770,7 +4876,7 @@
         },
         {
           "name": "view",
-          "type": "\"auto\" | \"docked\" | \"fullscreen\"",
+          "type": "\"auto\" | \"fullscreen\" | \"docked\"",
           "required": false,
           "default": "\"auto\"",
           "description": "`auto` = full-screen on compact windows, docked otherwise."

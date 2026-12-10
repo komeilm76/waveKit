@@ -316,3 +316,17 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   measured at each size finds them.
 - **Guards that pin literals need updating with the change, but keep the intent.** When a value
   moved into a variable, the assertion now checks both the `var()` and the variable's default value.
+- **A focus trap must know about teleported layers.** "Inside" in the DOM is not "inside" for the
+  user: a menu opened from a dialog lives under `<body>`. Ask the dismiss-layer stack whether the
+  target sits in a layer anchored inside the trap. Test focus *after* opening something inside a modal.
+- **Measure layout size, not the bounding box, for anything that may mount mid-transform.**
+  `getBoundingClientRect()` includes transforms. A `ResizeObserver` never corrects a map built from
+  it, because the layout size never changed.
+- **Never trust the rAF timestamp against `performance.now()`.** The timestamp is the frame start
+  and can be earlier than the time the loop was kicked. Clamp `dt` at 0, or read `performance.now()`
+  in the frame.
+- **Decide a gesture from the pointer, not from the animation.** A flick can end before the next
+  frame moves the spring, so release logic reads the drag target.
+- **Test the click that follows a gesture.** Browsers send a `click` after a drag (to the pressed
+  element, or always to the capturing element for touch). Every drag or press-to-open needs a
+  suppression path, and a test that fires that click.

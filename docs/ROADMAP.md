@@ -225,6 +225,16 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **Cards:** a built-in header (`title`, `subtitle`, `#leading`, `#trailing`), `orientation="horizontal"`, `loading` and `to`. Spacing fixes for actions right after the media or the header, and for header-only cards.
 - Total tests: 2985 in 123 files.
 
+**Full-screen dialog, Liquid Glass tabs and menu completed** (see [Liquid Glass](./Knowledge/liquid-glass.md), section 9):
+- **WDialog `fullscreen`** (M3 full-screen dialog): `true`, or `'compact'` for phones only (a basic dialog elsewhere, swapping as the window resizes). Edge to edge, surface colour, no corners or elevation, safe-area padding. A 56 px header holds the close icon, a Title Large title and the new `confirm` slot. The header turns surface-container at elevation 2 once the content scrolls under it. It slides up and is never a bottom sheet. Without full screen, `confirm` goes last in the actions row.
+- **WDialog `beforeClose(reason)`**: return `false`, or a promise of it, to keep the dialog open (e.g. "Discard changes?"). Only one decision runs at a time, a vetoed sheet drag springs back, and the slot's `close()` resolves to whether the dialog closed.
+- **WGlassTabs** (new): the iOS 26 tab bar. A glass capsule with a selection lens; tabs are drawn twice and the tinted copy is clipped to the lens. Tap or click to select, or **drag the active tab (the lens) onto another tab** and let go. While held, the lens lifts into clear glass, magnifies the tab under it 1.16× and rubber-bands past the ends; release picks the nearest tab. Uses UIKit's spring constants, `touch-action: pan-y pinch-zoom`, the click after a drag is suppressed, and `pointercancel` is handled. WAI-ARIA tabs (automatic or manual activation), RTL, reduced motion and panels.
+- **WMenu `glass`** (`true` / `'dark'`): a thick glass panel grows out of its button and folds back into it, a highlight slides between the rows, and **press and slide** works: press the button, slide onto an item, release to choose. Release only selects once the pointer has moved past the slop.
+- **Bugs fixed:**
+  - Menus, selects, pickers and popovers inside a modal dialog or side sheet lost keyboard focus: the focus trap pulled it out of their teleported surfaces. The trap now accepts focus in light-dismiss layers opened from inside it, submenus included.
+  - WGlass measured its size with `getBoundingClientRect()`, so glass that mounts mid-transform (a scaling popover, a lifted lens) built its refraction map at the shrunken size. A resize never fixed it, because the layout size had not changed. It now uses the layout size.
+- Total tests: 3062 in 126 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - WTimePicker: hour arrows in 12-hour mode wrap across noon/midnight and are not clamped to `min`/`max` (OK stays disabled and the range message shows instead); clamping like Vuetify's VTimeInput is undecided.

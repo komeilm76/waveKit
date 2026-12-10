@@ -9,6 +9,13 @@
  * - WAI-ARIA dialog pattern: role="dialog", aria-modal, labelled/described, focus trap,
  *   focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.
  * - `persistent`: outside click / Esc gives a gentle "nope" pulse instead of closing.
+ * - `fullscreen` (M3 full-screen dialog, for tasks with forms): fills the window edge to edge, no
+ *   corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the
+ *   title and the `confirm` slot (e.g. "Save") at the end. The header tints when the body scrolls.
+ *   `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);
+ *   there the `confirm` slot moves to the end of the actions row.
+ * - `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask
+ *   "Discard changes?" in a nested dialog first.
  */
 import { shallowRef } from 'vue'
 
@@ -68,6 +75,10 @@ const props = withDefaults(
     glass?: boolean
     /** Teleport target. `false` renders in place. */
     teleport?: string | false
+    /** M3 full-screen dialog: `true` always, `'compact'` only in compact windows (a basic dialog elsewhere). */
+    fullscreen?: boolean | 'compact'
+    /** Runs before the dialog closes itself (any reason). Return `false` to keep it open. */
+    beforeClose?: (reason: DialogCloseReason) => boolean | void | Promise<boolean | void>
   }>(),
   {
     size: 'md',
@@ -78,6 +89,8 @@ const props = withDefaults(
     teleport: 'body',
     title: undefined,
     description: undefined,
+    fullscreen: false,
+    beforeClose: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -87,6 +100,8 @@ defineSlots<{
   default?: (p: { close: (reason?: DialogCloseReason) => void }) => unknown
   title?: () => unknown
   actions?: (p: { close: (reason?: DialogCloseReason) => void }) => unknown
+  /** The confirming action ("Save", "Send"): in the full-screen header, else last in the actions row. */
+  confirm?: (p: { close: (reason?: DialogCloseReason) => void }) => unknown
 }>()
 
 const config = useWaveKit()
@@ -102,20 +117,43 @@ const bouncing = ref(false)
 const dragging = ref(false)
 const dragY = ref(0)
 
-const asSheet = computed(() => props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact'))
+const isFull = computed(() => props.fullscreen === true || (props.fullscreen === 'compact' && sizeClass.value === 'compact'))
+// A full-screen dialog is never a sheet (it already covers the window).
+const asSheet = computed(() => !isFull.value && (props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact')))
+/** The body has scrolled: the full-screen header takes its on-scroll colour and elevation. */
+const scrolled = ref(false)
+function onBodyScroll(e: Event) {
+  scrolled.value = (e.target as HTMLElement).scrollTop > 0
+}
 const durations = computed(() => {
   if (reduced.value) return { enter: 150, leave: 120 }
-  const spring = getSpring(asSheet.value ? 'default-spatial' : 'fast-spatial', config.motion)
+  const spring = getSpring(asSheet.value || isFull.value ? 'default-spatial' : 'fast-spatial', config.motion)
   return { enter: Math.round(settleTime(spring) * 1000), leave: 200 }
 })
 
 let trap: FocusTrap | null = null
 let unlock: (() => void) | null = null
 
-function close(reason: DialogCloseReason = 'action') {
-  if (!open.value) return
+let deciding = false
+/** Close for `reason`, unless `beforeClose` vetoes it. Resolves to whether the dialog closed. */
+async function close(reason: DialogCloseReason = 'action'): Promise<boolean> {
+  if (!open.value || deciding) return false
+  if (props.beforeClose) {
+    let verdict = props.beforeClose(reason)
+    if (verdict instanceof Promise) {
+      // One decision at a time: a second Esc while "Discard changes?" is showing must not stack another.
+      deciding = true
+      try {
+        verdict = await verdict
+      } finally {
+        deciding = false
+      }
+    }
+    if (verdict === false || !open.value) return false
+  }
   open.value = false
   emit('close', reason)
+  return true
 }
 
 function rejectClose() {
@@ -175,6 +213,7 @@ watch(
       unlock?.()
       unlock = null
       dragY.value = 0
+      scrolled.value = false
     }
   },
   { immediate: true, flush: 'post' },
@@ -194,7 +233,7 @@ onBeforeUnmount(() => {
 function onEnter(el: Element) {
   const p = lastPointer.value
   const node = (el as HTMLElement).querySelector<HTMLElement>('.wk-dialog__panel')
-  if (!node || asSheet.value) return
+  if (!node || asSheet.value || isFull.value) return
   if (p && performance.now() - p.t < 1500) {
     node.style.transformOrigin = `${p.x - node.offsetLeft}px ${p.y - node.offsetTop}px`
   } else {
@@ -237,7 +276,10 @@ function onDragEnd(e: PointerEvent) {
   const height = panel.value?.offsetHeight ?? 400
   // Shared thresholds (core/dom/gesture.ts): > 30 % of the height or a > 0.6 px/ms flick.
   if (!props.persistent && dragY.value > 0 && shouldDismiss(dragY.value, height, release.velocity)) {
-    close('drag')
+    // A vetoed close (beforeClose) springs the sheet back.
+    void close('drag').then((closed) => {
+      if (!closed) dragY.value = 0
+    })
   } else {
     dragY.value = 0
   }
@@ -254,7 +296,7 @@ const activatorProps = computed(() => ({
   <slot name="activator" :props="activatorProps" :open="open" />
   <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <Transition
-      :name="asSheet ? 'wk-dialog-sheet' : 'wk-dialog'"
+      :name="asSheet ? 'wk-dialog-sheet' : isFull ? 'wk-dialog-full' : 'wk-dialog'"
       :duration="durations"
       @enter="onEnter"
       @after-enter="emit('opened')"
@@ -264,7 +306,7 @@ const activatorProps = computed(() => ({
         v-if="open"
         v-bind="scope.attrs"
         :dir="dir"
-        :class="['wk-dialog', { 'wk-dialog--sheet': asSheet, 'wk-dialog--dragging': dragging }]"
+        :class="['wk-dialog', { 'wk-dialog--sheet': asSheet, 'wk-dialog--dragging': dragging, 'wk-dialog--fullscreen': isFull }]"
         :style="[scope.style, { '--_drag': `${dragY}px`, '--_enter': `${durations.enter}ms`, '--_leave': `${durations.leave}ms` }]"
       >
         <div class="wk-dialog__scrim" aria-hidden="true" @click="onBackdrop" />
@@ -274,7 +316,12 @@ const activatorProps = computed(() => ({
           :class="[
             'wk-dialog__panel',
             `wk-dialog__panel--${size}`,
-            { 'wk-dialog__panel--glass': glass, 'wk-dialog__panel--bounce': bouncing },
+            {
+              'wk-dialog__panel--glass': glass,
+              'wk-dialog__panel--bounce': bouncing,
+              'wk-dialog__panel--fullscreen': isFull,
+              'wk-dialog__panel--scrolled': isFull && scrolled,
+            },
           ]"
           role="dialog"
           aria-modal="true"
@@ -296,7 +343,7 @@ const activatorProps = computed(() => ({
             <span />
           </div>
           <header
-            v-if="title || $slots.title || !hideClose"
+            v-if="title || $slots.title || !hideClose || (isFull && $slots.confirm)"
             class="wk-dialog__header"
             @pointerdown="onDragStart"
             @pointermove="onDragMove"
@@ -304,9 +351,23 @@ const activatorProps = computed(() => ({
             @pointercancel="onDragCancel"
             @lostpointercapture.self="onDragCancel"
           >
+            <WButton
+              v-if="!hideClose && isFull"
+              class="wk-dialog__close wk-dialog__close--start"
+              variant="text"
+              color="secondary"
+              size="md"
+              icon
+              :aria-label="closeLabel"
+              @click="close('close-button')"
+            >
+              <template #leading>
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" /></svg>
+              </template>
+            </WButton>
             <h2 v-if="title || $slots.title" :id="titleId" class="wk-dialog__title"><slot name="title">{{ title }}</slot></h2>
             <WButton
-              v-if="!hideClose"
+              v-if="!hideClose && !isFull"
               class="wk-dialog__close"
               variant="text"
               color="secondary"
@@ -319,10 +380,14 @@ const activatorProps = computed(() => ({
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" /></svg>
               </template>
             </WButton>
+            <div v-if="isFull && $slots.confirm" class="wk-dialog__confirm"><slot name="confirm" :close="close" /></div>
           </header>
           <p v-if="description" :id="descId" class="wk-dialog__description">{{ description }}</p>
-          <div v-if="$slots.default" class="wk-dialog__body"><slot :close="close" /></div>
-          <footer v-if="$slots.actions" class="wk-dialog__actions"><slot name="actions" :close="close" /></footer>
+          <div v-if="$slots.default" class="wk-dialog__body" @scroll.passive="onBodyScroll"><slot :close="close" /></div>
+          <footer v-if="$slots.actions || (!isFull && $slots.confirm)" class="wk-dialog__actions">
+            <slot name="actions" :close="close" />
+            <slot v-if="!isFull" name="confirm" :close="close" />
+          </footer>
         </div>
       </div>
     </Transition>

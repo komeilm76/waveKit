@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { attachRipple } from '../src/dom/ripple.ts'
+import { onDismiss } from '../src/dom/dismiss.ts'
 import { createFocusTrap, getTabbable } from '../src/dom/focus-trap.ts'
 import { isScrollLocked, lockScroll } from '../src/dom/scroll-lock.ts'
 import { attachTilt } from '../src/dom/tilt.ts'
@@ -116,6 +117,47 @@ describe('createFocusTrap', () => {
     expect(container.contains(document.activeElement)).toBe(true)
     outer.deactivate()
     inner.remove()
+  })
+
+  it('focus in a layer opened from inside the trap (a teleported menu) stays there', () => {
+    const trap = createFocusTrap(container)
+    trap.activate()
+    // a menu surface teleported to <body>, anchored to a button inside the trap
+    const anchor = container.querySelector<HTMLElement>('#a')!
+    const menu = document.createElement('div')
+    menu.innerHTML = '<div id="m1" tabindex="-1">one</div>'
+    document.body.append(menu)
+    const stop = onDismiss({ inside: () => [menu, anchor], onDismiss: () => {} })
+    ;(menu.querySelector('#m1') as HTMLElement).focus()
+    expect(document.activeElement?.id).toBe('m1')
+    // a submenu anchored to an item of that menu counts too
+    const sub = document.createElement('div')
+    sub.innerHTML = '<div id="s1" tabindex="-1">sub</div>'
+    document.body.append(sub)
+    const stopSub = onDismiss({ inside: () => [sub, menu.querySelector('#m1')], onDismiss: () => {} })
+    ;(sub.querySelector('#s1') as HTMLElement).focus()
+    expect(document.activeElement?.id).toBe('s1')
+    stopSub()
+    stop()
+    sub.remove()
+    menu.remove()
+    trap.deactivate()
+  })
+
+  it('a layer that was not opened from inside the trap does not let focus escape', () => {
+    const trap = createFocusTrap(container)
+    trap.activate()
+    const outsideAnchor = document.createElement('button')
+    const menu = document.createElement('div')
+    menu.innerHTML = '<div id="m2" tabindex="-1">one</div>'
+    document.body.append(outsideAnchor, menu)
+    const stop = onDismiss({ inside: () => [menu, outsideAnchor], onDismiss: () => {} })
+    ;(menu.querySelector('#m2') as HTMLElement).focus()
+    expect(document.activeElement?.id).toBe('a')
+    stop()
+    menu.remove()
+    outsideAnchor.remove()
+    trap.deactivate()
   })
 
   it('honours [autofocus]', () => {

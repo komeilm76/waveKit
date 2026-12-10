@@ -33,7 +33,13 @@ beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: true })
   setUA(CHROME_UA)
   rect = { width: 200, height: 100 }
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(() => ({ ...rect, x: 0, y: 0, top: 0, left: 0, right: rect.width, bottom: rect.height, toJSON() {} }) as DOMRect)
+  // `rect` is the layout size. The on-screen box is drawn mid-transform (scale 0.3, as in a popover's
+  // enter transition): the maps must be built at the layout size, which the transform scales anyway.
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => rect.width)
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => rect.height)
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(
+    () => ({ width: rect.width * 0.3, height: rect.height * 0.3, x: 0, y: 0, top: 0, left: 0, right: rect.width * 0.3, bottom: rect.height * 0.3, toJSON() {} }) as DOMRect,
+  )
   HTMLCanvasElement.prototype.getContext = (() => ({
     createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
     putImageData: () => {},

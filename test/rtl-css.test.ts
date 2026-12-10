@@ -26,6 +26,8 @@ const ALLOWED: Record<string, RegExp[]> = {
   'time-picker.css': [/left: calc\(50% - 1px\)/, /left: -23px/, /margin: -24px 0 0 -24px/],
   // indicator geometry is measured in JS from offsetLeft/offsetWidth (physical on both sides)
   'tabs.css': [/^left: var\(--_l\)/, /^right: var\(--_r\)/],
+  // the lens is translated by a physical x measured from offsetLeft (correct in both directions)
+  'glass-tabs.css': [/^left: 0;/],
 }
 /** Split a CSS value on top-level whitespace (spaces inside `calc(…)` etc. don't count). */
 function tokens(value: string): string[] {

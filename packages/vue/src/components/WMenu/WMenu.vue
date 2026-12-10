@@ -13,10 +13,16 @@
  * hover after a short intent delay (120 ms) and close with a grace period (300 ms), so a
  * diagonal mouse path toward the submenu doesn't snap it shut; entering the submenu cancels
  * the pending close. On touch, tapping the item toggles its submenu.
+ *
+ * `glass` (Liquid Glass): the surface is a thick glass panel that grows out of its button and
+ * folds back into it, and a highlight slides between the rows. It also gets the continuous swipe:
+ * press the button, slide onto an item without lifting, let go to choose it. Release only selects
+ * once the pointer has moved past the drag slop, so a still press or a tap just opens the menu.
  */
-import { createTypeahead, findEnabledIndex, getDirection, isTypeaheadKey, navigationIntent, type Placement } from '@wavekit/core'
-import { computed, nextTick, onBeforeUnmount, ref, shallowReactive } from 'vue'
+import { createTypeahead, dragSlop, findEnabledIndex, getDirection, isTypeaheadKey, navigationIntent, type Placement } from '@wavekit/core'
+import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch, type FunctionalComponent } from 'vue'
 import { vRipple } from '../../directives/ripple.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import WPopover, { type PopoverCloseReason } from '../WPopover/WPopover.vue'
 import type { MenuItem } from './types.ts'
 
@@ -35,8 +41,10 @@ const props = withDefaults(
     anchor?: HTMLElement | null
     /** @internal rendered as a submenu of another WMenu. */
     submenu?: boolean
+    /** Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with press-and-slide selection. */
+    glass?: boolean | 'light' | 'dark'
   }>(),
-  { placement: 'bottom-start', label: undefined, anchor: undefined },
+  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: false },
 )
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{
@@ -70,6 +78,15 @@ let hoverTimer: ReturnType<typeof setTimeout> | undefined
 onBeforeUnmount(() => clearTimeout(hoverTimer))
 
 const subPlacement = computed<Placement>(() => (rtl.value ? 'left-start' : 'right-start'))
+/** Renders its children only: the plain menu keeps its DOM (`<component :is="Fragment">` can't take slots). */
+const Bare: FunctionalComponent = (_, { slots }) => slots.default?.()
+const glassTint = computed(() => (props.glass === 'dark' ? 'dark' : props.glass ? 'light' : null))
+/** Thicker glass than small controls: a larger panel bends more light (deeper bezel, stronger lensing). */
+const glassProps = computed<Record<string, unknown>>(() =>
+  glassTint.value
+    ? { class: 'wk-menu__glass', radius: 24, bezel: 22, thickness: 40, refraction: 1, blur: 8, specular: 0.6, tint: glassTint.value }
+    : {},
+)
 
 function setItemEl(i: number, el: unknown) {
   // Only write real changes: inline function refs are re-run (null, el) on every render.
@@ -201,12 +218,89 @@ function cancelHover() {
 }
 
 function onClose(reason: PopoverCloseReason) {
+  endPress()
   active.value = -1
   openSub.value = null
   clearTimeout(hoverTimer)
   typeahead.reset()
   emit('close', reason)
 }
+
+/* ── glass: sliding highlight ── */
+const highlight = ref<{ y: number; h: number } | null>(null)
+function placeHighlight() {
+  const el = itemEls[active.value]
+  highlight.value = glassTint.value && el && open.value ? { y: el.offsetTop, h: el.offsetHeight } : null
+}
+watch(active, placeHighlight, { flush: 'post' })
+
+/* ── glass: press the button, slide, release on an item ── */
+let press: { id: number; x: number; y: number; slop: number; armed: boolean } | null = null
+/** A press-and-slide is choosing: the highlight alone marks the item (no keyboard focus ring). */
+const sliding = ref(false)
+/** The click that ends a press which opened the menu must not toggle it shut again. */
+let swallowClickUntil = 0
+
+function itemIndexAt(x: number, y: number): number {
+  const el = document.elementFromPoint(x, y)?.closest('.wk-menu__item')
+  return el ? itemEls.indexOf(el as HTMLElement) : -1
+}
+function onActivatorPointerDown(e: PointerEvent) {
+  swallowClickUntil = 0
+  if (!glassTint.value || open.value || props.disabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
+  press = { id: e.pointerId, x: e.clientX, y: e.clientY, slop: dragSlop(e.pointerType), armed: false }
+  swallowClickUntil = Infinity
+  openWith(defaultFocus())
+  window.addEventListener('pointermove', onPressMove, true)
+  window.addEventListener('pointerup', onPressEnd, true)
+  window.addEventListener('pointercancel', onPressEnd, true)
+}
+function onPressMove(e: PointerEvent) {
+  if (!press || e.pointerId !== press.id) return
+  if (!press.armed && Math.hypot(e.clientX - press.x, e.clientY - press.y) > press.slop) press.armed = sliding.value = true
+  if (!press.armed) return
+  const i = itemIndexAt(e.clientX, e.clientY)
+  if (i >= 0 && !disabledAt(i) && active.value !== i) focusItem(i)
+}
+function endPress() {
+  press = null
+  sliding.value = false
+  window.removeEventListener('pointermove', onPressMove, true)
+  window.removeEventListener('pointerup', onPressEnd, true)
+  window.removeEventListener('pointercancel', onPressEnd, true)
+}
+/** The press's own mouse/tap focus lands on the button after the menu opened: move it into the menu. */
+function focusIntoMenu() {
+  if (!open.value || listEl.value?.contains(document.activeElement)) return
+  focusItem(active.value >= 0 && !disabledAt(active.value) ? active.value : findEnabledIndex(disabledAt, props.items.length, -1, 1))
+}
+function onPressEnd(e: PointerEvent) {
+  if (!press || e.pointerId !== press.id) return
+  const armed = press.armed
+  endPress()
+  focusIntoMenu()
+  // A click follows a release over the button (always for touch: the button holds the pointer).
+  swallowClickUntil = performance.now() + 1000
+  if (e.type !== 'pointerup' || !armed) return
+  const i = itemIndexAt(e.clientX, e.clientY)
+  if (i >= 0) activate(i, true)
+}
+function onActivatorClick() {
+  if (performance.now() <= swallowClickUntil) {
+    swallowClickUntil = 0
+    focusIntoMenu()
+    return
+  }
+  if (props.disabled) return
+  if (open.value) popover.value?.close('toggle')
+  else open.value = true
+}
+onBeforeUnmount(endPress)
+const activatorProps = computed(() =>
+  glassTint.value
+    ? { onKeydown: onActivatorKeydown, onPointerdown: onActivatorPointerDown, onClick: onActivatorClick, style: { touchAction: 'pinch-zoom' } }
+    : { onKeydown: onActivatorKeydown },
+)
 
 defineExpose({
   openWith,
@@ -226,13 +320,20 @@ defineExpose({
     :auto-focus="false"
     :disabled="disabled"
     :anchor="anchor"
-    :activator-props="{ onKeydown: onActivatorKeydown }"
-    :surface-class="['wk-menu', { 'wk-menu--submenu': submenu }]"
+    :activator-props="activatorProps"
+    :surface-class="['wk-menu', { 'wk-menu--submenu': submenu, 'wk-menu--glass': glassTint, 'wk-menu--sliding': sliding }]"
     @opened="onOpened"
     @close="onClose"
   >
     <template v-if="$slots.activator" #activator="slotProps"><slot name="activator" v-bind="slotProps" /></template>
+    <component :is="glassTint ? WGlass : Bare" v-bind="glassProps">
     <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')">
+      <span
+        v-if="highlight"
+        class="wk-menu__highlight"
+        aria-hidden="true"
+        :style="{ transform: `translateY(${highlight.y}px)`, blockSize: `${highlight.h}px` }"
+      />
       <template v-for="(item, i) in items" :key="item.value">
         <div v-if="item.divider && i > 0" class="wk-menu__divider" role="separator" />
         <div
@@ -272,6 +373,7 @@ defineExpose({
           :anchor="itemEls[i] ?? null"
           :placement="subPlacement"
           :keep-open="keepOpen"
+          :glass="glass"
           :open="openSub === i"
           @update:open="(v: boolean) => setSub(i, v)"
           @select="onSubSelect"
@@ -280,5 +382,6 @@ defineExpose({
         />
       </template>
     </div>
+    </component>
   </WPopover>
 </template>

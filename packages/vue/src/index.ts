@@ -35,6 +35,7 @@ export { default as WGlassMagnifier } from './components/WGlassMagnifier/WGlassM
 export { default as WGlassSlider } from './components/WGlassSlider/WGlassSlider.vue'
 export { default as WGlassSwitch } from './components/WGlassSwitch/WGlassSwitch.vue'
 export { default as WGlassToolbar } from './components/WGlassToolbar/WGlassToolbar.vue'
+export { default as WGlassTabs } from './components/WGlassTabs/WGlassTabs.vue'
 export { default as WToolbar } from './components/WToolbar/WToolbar.vue'
 export { default as WList } from './components/WList/WList.vue'
 export { default as WListItem } from './components/WListItem/WListItem.vue'

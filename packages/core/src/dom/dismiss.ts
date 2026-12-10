@@ -80,6 +80,26 @@ export function onDismiss(options: DismissOptions): () => void {
   }
 }
 
+/**
+ * Whether `target` sits in an open layer that was opened from inside `container`: its anchor
+ * (or the anchor of the layer that anchor sits in, for submenus) is within `container`.
+ *
+ * Modal focus traps use this. A menu, select or picker inside a dialog is teleported to `<body>`,
+ * outside the dialog's DOM, yet focus in it has not left the dialog.
+ */
+export function isInLayerOpenedFrom(target: Node, container: Element, depth = 0): boolean {
+  if (depth > 8) return false
+  for (const layer of layers) {
+    const els = layer.options.inside().filter((el): el is Element => Boolean(el))
+    if (!els.some((el) => el.contains(target))) continue
+    for (const el of els) {
+      if (el.contains(target)) continue // the surface itself; the others are its anchor(s)
+      if (container.contains(el) || isInLayerOpenedFrom(el, container, depth + 1)) return true
+    }
+  }
+  return false
+}
+
 /** Number of open dismissable layers (for tests and debugging). */
 export function dismissLayerCount(): number {
   return layers.length

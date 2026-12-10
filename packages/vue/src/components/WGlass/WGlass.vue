@@ -88,8 +88,9 @@ function schedule() {
 onMounted(() => {
   supported.value = supportsSvgBackdropFilter()
   if (!el.value) return
-  const r = el.value.getBoundingClientRect()
-  size.value = { w: Math.round(r.width), h: Math.round(r.height) }
+  // Layout size, not getBoundingClientRect(): that includes transforms, so glass inside a scaling
+  // popover, a lifted lens or a tilted card would build its map at the transformed size.
+  size.value = { w: el.value.offsetWidth, h: el.value.offsetHeight }
   build()
   if (typeof ResizeObserver === 'undefined') return // very old engines: keep the first-measured maps
   ro = new ResizeObserver(([entry]) => {

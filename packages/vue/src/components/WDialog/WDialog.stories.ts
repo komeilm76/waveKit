@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import WButton from '../WButton/WButton.vue'
 import WSwitch from '../WSwitch/WSwitch.vue'
 import WTextField from '../WTextField/WTextField.vue'
+import WMenu from '../WMenu/WMenu.vue'
 import WDialog from './WDialog.vue'
 
 const meta = {
@@ -12,6 +13,7 @@ const meta = {
   argTypes: {
     size: { control: 'inline-radio', options: ['sm', 'md', 'lg', 'full'] },
     sheet: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
+    fullscreen: { control: 'inline-radio', options: [false, true, 'compact'] },
   },
   parameters: {
     docs: {
@@ -76,5 +78,80 @@ export const Glass: Story = {
       <template #activator="{ props }"><WButton v-bind="props" variant="glass" size="lg">Open glass dialog</WButton></template>
       <template #actions="{ close }"><WButton @click="close()">OK</WButton></template>
     </WDialog></div>`,
+  }),
+}
+
+/**
+ * M3 **full-screen dialog** (`fullscreen`): edge to edge with no corners. A 56 px header holds the close icon, the title and
+ * the `confirm` slot ("Save"). The header tints once the content scrolls under it. With unsaved changes, `beforeClose` asks
+ * "Discard changes?" in a nested dialog first. Menus and selects open above it.
+ */
+export const FullScreen: Story = {
+  args: { title: 'New event', description: undefined, fullscreen: true },
+  parameters: { docs: { story: { inline: false, height: '640px' } } },
+  render: (args) => ({
+    components: { WDialog, WButton, WTextField, WSwitch, WMenu },
+    setup() {
+      const open = ref(false)
+      const title = ref('')
+      const place = ref('')
+      const notes = ref('')
+      const allDay = ref(false)
+      const repeat = ref('Does not repeat')
+      const repeatItems = ['Does not repeat', 'Every day', 'Every week', 'Every month'].map((label) => ({ value: label, label }))
+      const confirming = ref(false)
+      let answer: ((discard: boolean) => void) | null = null
+      const dirty = () => Boolean(title.value || place.value || notes.value)
+      const reset = () => {
+        title.value = place.value = notes.value = ''
+      }
+      const beforeClose = (reason: string) => {
+        if (reason === 'action' || !dirty()) return true
+        confirming.value = true
+        return new Promise<boolean>((resolve) => (answer = resolve))
+      }
+      const decide = (discard: boolean) => {
+        confirming.value = false
+        answer?.(discard)
+        answer = null
+      }
+      return { args, open, title, place, notes, allDay, repeat, repeatItems, confirming, beforeClose, decide, reset }
+    },
+    template: `<WDialog v-bind="args" v-model:open="open" :before-close="beforeClose" @closed="reset">
+      <template #activator="{ props }"><WButton v-bind="props">New event</WButton></template>
+      <template #confirm="{ close }"><WButton variant="text" @click="close('action')">Save</WButton></template>
+      <div class="sb-col">
+        <WTextField v-model="title" label="Title" autofocus />
+        <WTextField v-model="place" label="Location" />
+        <WSwitch v-model="allDay" label="All day" />
+        <WMenu :items="repeatItems" label="Repeat" @select="(v) => (repeat = v)">
+          <template #activator="{ props }"><WButton v-bind="props" variant="outlined">{{ repeat }}</WButton></template>
+        </WMenu>
+        <WTextField v-model="notes" label="Notes" multiline :rows="4" />
+        <p v-for="n in 12" :key="n" style="margin: 0">Scroll the content: the header takes the container colour and lifts (elevation 2). Line {{ n }}.</p>
+      </div>
+    </WDialog>
+    <WDialog v-model:open="confirming" title="Discard changes?" description="The event has not been saved." persistent hide-close
+      @update:open="(v) => !v && decide(false)">
+      <template #actions>
+        <WButton variant="text" @click="decide(false)">Keep editing</WButton>
+        <WButton variant="text" @click="decide(true)">Discard</WButton>
+      </template>
+    </WDialog>`,
+  }),
+}
+
+/** `fullscreen="compact"`: full screen on phones, a basic dialog (with the confirm action in its actions row) on wider windows. */
+export const FullScreenOnCompact: Story = {
+  args: { title: 'Rename file', description: undefined, fullscreen: 'compact' },
+  render: (args) => ({
+    components: { WDialog, WButton, WTextField },
+    setup: () => ({ args, open: ref(false), name: ref('report.pdf') }),
+    template: `<WDialog v-bind="args" v-model:open="open">
+      <template #activator="{ props }"><WButton v-bind="props" variant="tonal">Rename</WButton></template>
+      <WTextField v-model="name" label="File name" autofocus />
+      <template #actions="{ close }"><WButton variant="text" @click="close()">Cancel</WButton></template>
+      <template #confirm="{ close }"><WButton variant="text" @click="close('action')">Save</WButton></template>
+    </WDialog>`,
   }),
 }

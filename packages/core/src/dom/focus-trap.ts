@@ -6,7 +6,11 @@
  *  - on deactivate, focus returns to the element that opened the surface
  *  - traps stack: opening a nested modal pauses the one below it, closing resumes it
  *    (without this, two traps fight over focus forever)
+ *  - focus in a light-dismiss layer (menu, select, picker) opened from inside the container counts
+ *    as inside, although the layer is teleported elsewhere in the DOM
  */
+import { isInLayerOpenedFrom } from './dismiss.ts'
+
 const TABBABLE = [
   'a[href]',
   'area[href]',
@@ -70,7 +74,10 @@ export function createFocusTrap(container: HTMLElement, options: { initialFocus?
   }
 
   function onFocusIn(e: FocusEvent): void {
-    if (isTop() && !container.contains(e.target as Node)) focusFirst()
+    const target = e.target as Node
+    // Focus in a menu / select / picker opened from inside the container is still inside: those
+    // surfaces are teleported to <body>, so the DOM does not say so.
+    if (isTop() && !container.contains(target) && !isInLayerOpenedFrom(target, container)) focusFirst()
   }
 
   const trap: FocusTrap = {

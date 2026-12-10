@@ -66,8 +66,41 @@ Detection uses `supportsSvgBackdropFilter()`, which checks Chromium-only capabil
 - Maps are size-dependent. They rebuild only when the **rounded** size changes, debounced 60 ms through `ResizeObserver` (`borderBoxSize`).
 - Generating a map costs roughly `width × height` operations, using precomputed radial samples. Avoid giant glass surfaces.
 - Do not animate glass size continuously; animate `refraction`, opacity or position instead.
+- Measure the **layout** size (`offsetWidth`/`offsetHeight`), never `getBoundingClientRect()`. Glass often mounts mid-transform (a popover scaling in, a lifted lens), and the bounding box would build the map at the shrunken size. `ResizeObserver` would never correct that, because the layout size has not changed. The transform scales the filter along with the element anyway.
 
 ## 8. Design guidance
 - Glass needs **something behind it**: colourful content, images or gradients. On a flat background it is invisible.
 - Keep text on glass high-contrast: the `tint` prop (`light`/`dark`) plus a text shadow if needed.
 - Use glass for **floating controls** (players, toolbars, FABs, sheets), not for dense content.
+
+## 9. Glass tabs and the glass menu (2026-12)
+
+Sources: measurements of the iOS 26.2 `UITabBar` (facebook/astryx PR #8141), issues in liquid_glass_widgets and liquid_glass_easy, and Apple's and MacStories' descriptions of iOS 26 menus. These are the numbers `WGlassTabs` and `WMenu glass` follow.
+
+### WGlassTabs: the tab bar lens
+| Aspect | iOS 26 | WaveKit |
+| --- | --- | --- |
+| Geometry | Capsule 62 pt; items 76 × 54, 4 pt inset | The same (`stacked`); `inline` is 48 px for text-only tabs |
+| Press | Begins at once (no hold). The lens heads for the finger (spring response 0.4 s, ζ 0.85) | Touch or pen: lifts on `pointerdown`. Mouse: a click stays a click, and the drag starts past the slop |
+| Lift | The lens grows 8 pt per side into clear glass and magnifies the item under it 1.16× (0.25 s, critical). The bar flexes to 1.0488 | `GROW = 8`, `MAGNIFY = 0.16`, the bar scales to 1.04 |
+| Drag | Starts past 10 pt. The lens chases the finger (0.15 s, critical) and rubber-bands past the ends | `createDragSession` (slop: mouse 4, pen 6, touch 8), `rubberBand()` |
+| Release | The nearest tab wins, ties go to the leading tab, and leaving the bar does not cancel. The lens settles at 0.5 s critical; the lift drops at 0.36 s, ζ 0.6 | The same. The decision uses the pointer's target, not the spring, which can lag a frame behind a flick |
+| Rendering | Items drawn twice; the tinted copy lives inside the lens, so a tab half under it is half tinted | `.wk-glass-tabs__copy` is clipped (`--_clip`) to the drawn lens and magnified about its centre. The plain faces get a lens-shaped even-odd `clip-path` hole, so the copies never overlap |
+| Scroll | Vertical moves are not claimed | `touch-action: pan-y pinch-zoom`. A vertical gesture is rejected and the lens lets go at once |
+| Reduced motion | Nothing scales and the glass only fades; the lens still follows the finger | Scale, stretch and flex are off, taps jump, and the dragged lens follows the pointer 1:1 |
+
+Implementation notes:
+- Springs are `SpringSimulation`s painted straight to CSS custom properties (`--_lx`, `--_sx`, `--_lift`, `--_mag`, `--_clip`) in one rAF loop, with no re-render per frame. UIKit's "response r, damping ζ" maps to `stiffness = (2π / r)²` and `damping = 2ζ · 2π / r`.
+- Step springs with `performance.now()`, not the rAF timestamp. The timestamp is the frame's start and can precede the moment the loop was kicked, and a negative `dt` makes the spring diverge.
+- Geometry is physical (`offsetLeft`), which is correct in both directions: an RTL flex row is simply laid out mirrored. The copy track uses the same flex layout, so its tabs line up with the real ones.
+- The tabs are real `<button role="tab">`s. The copy, the pill and the lens are `aria-hidden`. Dragging is an extra and never the only way to select (WCAG 2.5.7).
+
+### WMenu `glass`
+- **Material**: larger glass is a thicker material (Apple). The menu uses radius 24, bezel 22, thickness 40, blur 8 and a deeper shadow. The light tint carries the theme's surface-container at 62 % so text stays legible over anything. A menu adapts to the theme but does not flip with the content behind it (small controls such as tab bars do).
+- **Morph**: the surface grows out of its button (`useFloating`'s transform-origin points at the anchor) with the default spatial spring, from `scale(0.3, 0.2)`. The rows fade in 60 ms later. It folds back with emphasized-accelerate.
+- **Press and slide**: `pointerdown` on the button opens the menu. Window-level `pointermove` hit-tests with `elementFromPoint`, because a touch pointer stays captured by the button. Release on an item activates it, but only once the pointer has moved past the slop, so a still press or a tap leaves the menu open. The click that ends the press is swallowed, so it cannot toggle the menu shut. The swallow is time-boxed, so a later keyboard or AT click still works. While sliding, `.wk-menu--sliding` hides the keyboard focus ring and the sliding highlight alone marks the item.
+- Focus: the press's own mouse or tap focus lands on the button after the menu has opened, so focus is moved back into the menu on release.
+
+### Related fix: focus traps and teleported layers
+A modal's focus trap only accepted focus inside its own DOM. Menus, selects and pickers are teleported to `<body>`, so the trap pulled focus straight back out of them. `isInLayerOpenedFrom(target, container)` in `dom/dismiss.ts` treats a target as inside when it sits in an open light-dismiss layer whose anchor is in the container, or, for submenus, in such a layer.
+

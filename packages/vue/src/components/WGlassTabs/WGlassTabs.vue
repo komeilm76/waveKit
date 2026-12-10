@@ -1,0 +1,498 @@
+<script setup lang="ts">
+/**
+ * WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on
+ * the iOS 26 tab bar.
+ *
+ * - Tap or click a tab to select it: the lens springs over and stretches with its speed.
+ * - **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,
+ *   magnifies the tab under it and follows the pointer. Drop it on another tab to select that one
+ *   (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads
+ *   for the finger when another tab is pressed); under a mouse a click stays a plain click and the
+ *   lens lifts once the drag passes the slop. Past the first and last tab it rubber-bands. A
+ *   vertical swipe still scrolls the page, and a cancelled gesture puts the lens back.
+ * - The selected look lives inside the lens: every tab is drawn twice and the tinted copy is clipped
+ *   to the lens, so a tab half under a moving lens is half tinted.
+ * - Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle
+ *   0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or
+ *   stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.
+ * - WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL), Home/End; `activation="manual"` needs
+ *   Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7): a tap does the same.
+ * - Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.
+ */
+import { SpringSimulation, createDragSession, getDirection, rubberBand, suppressNextClick, type SpringConfig } from '@wavekit/core'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
+import { useReducedMotion } from '../../composables/useReducedMotion.ts'
+import WGlass from '../WGlass/WGlass.vue'
+import type { TabItem } from '../WTabs/types.ts'
+
+defineOptions({ name: 'WGlassTabs' })
+
+const props = withDefaults(
+  defineProps<{
+    items: TabItem[]
+    /** Accessible name of the tab list. */
+    label?: string
+    activation?: 'auto' | 'manual'
+    tint?: 'light' | 'dark' | 'none'
+    /** Let the lens be dragged between tabs (default on). Taps always work. */
+    draggable?: boolean
+    /** `stacked`: icon above the label (a tab bar, 62 px). `inline`: one row (48 px). Default: stacked when items have icons. */
+    iconLayout?: 'stacked' | 'inline'
+  }>(),
+  { label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined },
+)
+// Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
+const model = defineModel<string | number>({ default: undefined as unknown as string | number })
+const emit = defineEmits<{ change: [value: string | number] }>()
+defineSlots<{
+  default?: (p: { item: TabItem; value: string | number }) => unknown
+  tab?: (p: { item: TabItem; selected: boolean }) => unknown
+  [key: `panel-${string}`]: (() => unknown) | undefined
+}>()
+
+/** UIKit-style spring: `response` (s) and damping fraction. */
+function uikit(response: number, dampingFraction: number): SpringConfig {
+  const w = (2 * Math.PI) / response
+  return { stiffness: w * w, damping: 2 * dampingFraction * w, mass: 1 }
+}
+const MOVE = uikit(0.4, 0.85)
+const CHASE = uikit(0.15, 1)
+const SETTLE = uikit(0.5, 1)
+const LIFT = uikit(0.25, 1)
+const DROP = uikit(0.36, 0.6)
+/** The lifted lens grows this much on every side (px), and magnifies the item under it. */
+const GROW = 8
+const MAGNIFY = 0.16
+
+const uid = useId()
+const slots = useSlots()
+const reduced = useReducedMotion()
+const root = ref<HTMLElement | null>(null)
+const list = ref<HTMLElement | null>(null)
+// Indexed function refs: a `ref` array inside v-for is not guaranteed to follow item order.
+const tabEls = { value: [] as HTMLElement[] }
+const faceEls = { value: [] as HTMLElement[] }
+function setTabEl(i: number, el: unknown) {
+  if (el instanceof HTMLElement) tabEls.value[i] = el
+}
+function setFaceEl(i: number, el: unknown) {
+  if (el instanceof HTMLElement) faceEls.value[i] = el
+}
+const focusIndex = ref(0)
+const ready = ref(false)
+const pressed = ref(false)
+const dragging = ref(false)
+
+const layout = computed(() => props.iconLayout ?? (props.items.some((i) => i.icon) ? 'stacked' : 'inline'))
+const enabled = computed(() => props.items.filter((i) => !i.disabled))
+const selectedIndex = computed(() => Math.max(0, props.items.findIndex((i) => i.value === model.value)))
+const selectedItem = computed(() => props.items[selectedIndex.value])
+if (model.value === undefined && enabled.value[0]) model.value = enabled.value[0].value
+
+const tabId = (i: number) => `wk-glass-tab-${uid}-${i}`
+const panelId = `wk-glass-tabpanel-${uid}`
+const hasPanel = computed(() => !!selectedItem.value && !!(slots.default || slots[`panel-${selectedItem.value.value}`]))
+
+/* ── geometry ── */
+interface Box {
+  x: number
+  w: number
+}
+let boxes: Box[] = []
+let lensW = 0
+let lensH = 0
+let padTop = 0
+let listW = 0
+let listH = 0
+
+function measure() {
+  const host = list.value
+  if (!host) return
+  tabEls.value.length = props.items.length
+  faceEls.value.length = props.items.length
+  boxes = tabEls.value.map((el) => ({ x: el.offsetLeft, w: el.offsetWidth }))
+  const sel = tabEls.value[selectedIndex.value]
+  if (!sel) return
+  lensW = sel.offsetWidth
+  lensH = sel.offsetHeight
+  padTop = sel.offsetTop
+  listW = host.clientWidth
+  listH = host.clientHeight
+}
+const boxAt = (i: number) => boxes[i] ?? { x: 0, w: lensW }
+const minX = () => Math.min(...boxes.map((b) => b.x))
+const maxX = () => Math.max(...boxes.map((b) => b.x + b.w)) - lensW
+
+/* ── springs, painted straight to CSS variables (no re-render per frame) ── */
+const xSim = new SpringSimulation(MOVE, 0, { restDelta: 0.05, restSpeed: 2 })
+const liftSim = new SpringSimulation(LIFT, 0, { restDelta: 0.001, restSpeed: 0.01 })
+let raf = 0
+let last = 0
+
+function rr(x: number, y: number, w: number, h: number, r: number): string {
+  const rad = Math.max(0, Math.min(r, w / 2, h / 2))
+  return (
+    `M${x + rad} ${y}H${x + w - rad}A${rad} ${rad} 0 0 1 ${x + w} ${y + rad}V${y + h - rad}` +
+    `A${rad} ${rad} 0 0 1 ${x + w - rad} ${y + h}H${x + rad}A${rad} ${rad} 0 0 1 ${x} ${y + h - rad}V${y + rad}A${rad} ${rad} 0 0 1 ${x + rad} ${y}Z`
+  )
+}
+
+function paint() {
+  const el = root.value
+  if (!el || !lensW) return
+  const x = xSim.position
+  const lift = liftSim.position
+  // Reduced motion: the glass only fades; nothing scales or stretches.
+  const g = reduced.value ? 0 : Math.max(0, lift)
+  const stretch = reduced.value ? 0 : Math.min(0.2, Math.abs(xSim.velocity) / 5000)
+  const sx = (1 + (g * GROW * 2) / lensW) * (1 + stretch)
+  const sy = (1 + (g * GROW * 2) / lensH) * (1 - stretch * 0.5)
+  const s = el.style
+  s.setProperty('--_lx', `${x}px`)
+  s.setProperty('--_lw', `${lensW}px`)
+  s.setProperty('--_lh', `${lensH}px`)
+  s.setProperty('--_lt', `${padTop}px`)
+  s.setProperty('--_sx', String(sx))
+  s.setProperty('--_sy', String(sy))
+  s.setProperty('--_lift', String(Math.min(1, Math.max(0, lift))))
+  s.setProperty('--_mag', String(1 + g * MAGNIFY))
+  // The lens as drawn (scaled about its centre), in list coordinates.
+  const lw = lensW * sx
+  const lh = lensH * sy
+  const lx = x + (lensW - lw) / 2
+  const ly = padTop + (lensH - lh) / 2
+  s.setProperty('--_clip', `inset(${ly}px ${listW - lx - lw}px ${listH - ly - lh}px ${lx}px round ${lh / 2}px)`)
+  // The plain faces get a lens-shaped hole (even-odd), so the magnified copy never overlaps them.
+  faceEls.value.forEach((face, i) => {
+    const b = boxAt(i)
+    const ox = b.x
+    const oy = tabEls.value[i]?.offsetTop ?? 0
+    const outer = `M${-ox - 50} ${-oy - 50}H${listW - ox + 50}V${listH - oy + 50}H${-ox - 50}Z`
+    face.style.clipPath = `path(evenodd, "${outer}${rr(lx - ox, ly - oy, lw, lh, lh / 2)}")`
+  })
+}
+
+function frame() {
+  // performance.now(), not the rAF timestamp: that is the frame's start and can precede the time
+  // the loop was kicked, and a negative dt makes a spring diverge.
+  const now = performance.now()
+  const dt = Math.min(0.064, Math.max(0, (now - last) / 1000))
+  last = now
+  const a = xSim.step(dt)
+  const b = liftSim.step(dt)
+  paint()
+  raf = a || b ? requestAnimationFrame(frame) : 0
+}
+function kick() {
+  paint() // jumps (reduced motion, resize) show at once; springs continue in frames
+  if (typeof requestAnimationFrame === 'undefined') return
+  if (!raf) {
+    last = performance.now()
+    raf = requestAnimationFrame(frame)
+  }
+}
+function moveLensTo(i: number, spring: SpringConfig, jump = false) {
+  const b = boxes[i]
+  if (!b) return
+  if (b.w !== lensW) lensW = b.w // tabs normally share one width; a different one resizes the lens
+  if (jump || reduced.value) xSim.jumpTo(b.x)
+  else {
+    xSim.config = spring
+    xSim.setTarget(b.x)
+  }
+  kick()
+}
+function setLift(on: boolean) {
+  liftSim.config = on ? LIFT : DROP
+  liftSim.setTarget(on ? 1 : 0)
+  kick()
+}
+
+/* ── selection ── */
+/** The spring for the next lens move (a drop settles, a tap moves). */
+let nextSpring: SpringConfig | null = null
+
+function select(index: number, focus = true) {
+  const item = props.items[index]
+  if (!item || item.disabled) return
+  focusIndex.value = index
+  if (item.value !== model.value) {
+    model.value = item.value
+    emit('change', item.value)
+  }
+  if (focus) tabEls.value[index]?.focus()
+}
+
+function nextEnabled(from: number, step: 1 | -1): number {
+  const n = props.items.length
+  for (let k = 1; k <= n; k++) {
+    const i = (from + step * k + n) % n
+    if (!props.items[i]?.disabled) return i
+  }
+  return from
+}
+
+function onKeydown(e: KeyboardEvent, index: number) {
+  const rtl = getDirection(list.value) === 'rtl'
+  let target: number | null = null
+  if (e.key === 'ArrowRight') target = nextEnabled(index, rtl ? -1 : 1)
+  else if (e.key === 'ArrowLeft') target = nextEnabled(index, rtl ? 1 : -1)
+  else if (e.key === 'Home') target = nextEnabled(-1, 1)
+  else if (e.key === 'End') target = nextEnabled(props.items.length, -1)
+  else if ((e.key === 'Enter' || e.key === ' ') && props.activation === 'manual') {
+    e.preventDefault()
+    select(index)
+    return
+  }
+  if (target === null) return
+  e.preventDefault()
+  focusIndex.value = target
+  if (props.activation === 'auto') select(target)
+  else tabEls.value[target]?.focus()
+}
+
+watch(selectedIndex, (i) => {
+  focusIndex.value = i
+  const spring = nextSpring ?? MOVE
+  nextSpring = null
+  // A drag in progress owns the lens; it settles on release.
+  if (!dragging.value) moveLensTo(i, spring)
+})
+
+/* ── drag the lens ── */
+const drag = createDragSession({ axis: 'x' })
+let press: { index: number; grab: number } | null = null
+/** Where the pointer puts the lens. Release decides from this, not from the spring, which may lag a frame behind a flick. */
+let dragTarget = 0
+
+/** Pointer x in list coordinates (corrects for a scaled bar). */
+function localX(e: PointerEvent): number {
+  const host = list.value!
+  const r = host.getBoundingClientRect()
+  return ((e.clientX - r.left) * host.offsetWidth) / (r.width || 1)
+}
+function lensTargetFor(px: number, grab: number): number {
+  const raw = px - grab - lensW / 2
+  const lo = minX()
+  const hi = maxX()
+  if (raw < lo) return lo + rubberBand(raw - lo)
+  if (raw > hi) return hi + rubberBand(raw - hi)
+  return raw
+}
+/** The enabled tab whose centre is nearest the lens centre (ties go to the leading one). */
+function nearestTab(): number {
+  const c = dragTarget + lensW / 2
+  let best = selectedIndex.value
+  let bestD = Infinity
+  boxes.forEach((b, i) => {
+    if (props.items[i]?.disabled) return
+    const d = Math.abs(b.x + b.w / 2 - c)
+    if (d < bestD - 0.5) {
+      best = i
+      bestD = d
+    }
+  })
+  return best
+}
+
+function onPointerDown(e: PointerEvent) {
+  if (!props.draggable || !ready.value || (e.pointerType === 'mouse' && e.button !== 0)) return
+  const tab = (e.target as Element).closest<HTMLElement>('.wk-glass-tabs__tab')
+  const index = tab ? tabEls.value.indexOf(tab) : -1
+  if (index < 0 || props.items[index]?.disabled) return
+  if (!drag.start(e)) return // one pointer owns the gesture
+  const px = localX(e)
+  const onLens = index === selectedIndex.value
+  // Grabbing the lens keeps the grab point under the pointer; elsewhere the lens heads for the pointer.
+  press = { index, grab: onLens ? px - (xSim.position + lensW / 2) : 0 }
+  if (e.pointerType !== 'mouse') {
+    pressed.value = true
+    setLift(true)
+    if (!onLens) {
+      xSim.config = MOVE
+      if (reduced.value) xSim.jumpTo(lensTargetFor(px, 0))
+      else xSim.setTarget(lensTargetFor(px, 0))
+      kick()
+    }
+  }
+}
+
+function onPointerMove(e: PointerEvent) {
+  const m = drag.move(e)
+  if (!m || !press) return
+  if (m.phase === 'rejected') return cancelPress() // a vertical swipe: the page scrolls
+  if (m.phase !== 'dragging') return
+  if (m.started) {
+    list.value?.setPointerCapture?.(e.pointerId)
+    dragging.value = true
+    pressed.value = true
+    setLift(true)
+  }
+  const target = lensTargetFor(localX(e), press.grab)
+  dragTarget = target
+  // Direct manipulation: the lens follows the pointer even under reduced motion.
+  if (reduced.value) xSim.jumpTo(target)
+  else {
+    xSim.config = CHASE
+    xSim.setTarget(target)
+  }
+  kick()
+}
+
+function onPointerUp(e: PointerEvent) {
+  const release = drag.end(e)
+  if (!press) return
+  press = null
+  pressed.value = false
+  setLift(false)
+  if (!release) {
+    // A tap: the click that follows selects the tab (and moves the lens there). If no click comes
+    // (released off the tab), the lens must not stay where it headed: re-aim it after the click.
+    setTimeout(() => {
+      if (!press && !dragging.value) moveLensTo(selectedIndex.value, MOVE)
+    }, 0)
+    return
+  }
+  // The click after a drag would select the tab the drag started on.
+  suppressNextClick(list.value)
+  dragging.value = false
+  const target = nearestTab()
+  if (target === selectedIndex.value) moveLensTo(target, SETTLE)
+  else {
+    nextSpring = SETTLE
+    select(target, true)
+  }
+}
+
+/** pointercancel / lostpointercapture / a vertical swipe: snap back, never commit. */
+function cancelPress(e?: PointerEvent) {
+  if (e) drag.cancel(e)
+  else drag.cancel()
+  if (!press && !dragging.value) return
+  press = null
+  dragging.value = false
+  pressed.value = false
+  setLift(false)
+  moveLensTo(selectedIndex.value, SETTLE)
+}
+
+/* ── lifecycle ── */
+let resizeObserver: ResizeObserver | undefined
+function remeasure(jump: boolean) {
+  measure()
+  if (!dragging.value) moveLensTo(selectedIndex.value, MOVE, jump)
+  else paint()
+}
+onMounted(() => {
+  focusIndex.value = selectedIndex.value
+  remeasure(true)
+  ready.value = true
+  if (list.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => remeasure(true))
+    resizeObserver.observe(list.value)
+  }
+})
+watch(
+  () => [props.items, layout.value],
+  () => nextTick(() => remeasure(true)),
+  { deep: true },
+)
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  if (raf) cancelAnimationFrame(raf)
+})
+</script>
+
+<template>
+  <div
+    ref="root"
+    :class="[
+      'wk-glass-tabs',
+      `wk-glass-tabs--${layout}`,
+      { 'wk-glass-tabs--pressed': pressed, 'wk-glass-tabs--dragging': dragging, 'wk-glass-tabs--draggable': draggable },
+    ]"
+    :data-ready="ready ? '' : undefined"
+  >
+    <WGlass class="wk-glass-tabs__bar" :radius="999" :bezel="16" :thickness="24" :tint="tint">
+      <div
+        ref="list"
+        class="wk-glass-tabs__list"
+        role="tablist"
+        :aria-label="label"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="cancelPress"
+        @lostpointercapture.self="cancelPress"
+      >
+        <span class="wk-glass-tabs__pill" aria-hidden="true" />
+        <button
+          v-for="(item, i) in items"
+          :id="tabId(i)"
+          :key="item.value"
+          :ref="(el) => setTabEl(i, el)"
+          type="button"
+          role="tab"
+          class="wk-glass-tabs__tab"
+          :aria-selected="i === selectedIndex ? 'true' : 'false'"
+          :aria-controls="hasPanel ? panelId : undefined"
+          :aria-disabled="item.disabled ? 'true' : undefined"
+          :tabindex="i === focusIndex ? 0 : -1"
+          @click="select(i)"
+          @keydown="onKeydown($event, i)"
+        >
+          <span :ref="(el) => setFaceEl(i, el)" class="wk-glass-tabs__face">
+            <slot name="tab" :item="item" :selected="i === selectedIndex">
+              <span v-if="item.icon" class="wk-glass-tabs__icon" aria-hidden="true" v-html="item.icon" />
+              <span class="wk-glass-tabs__label"
+                >{{ item.label }}<span v-if="item.badge !== undefined" class="wk-glass-tabs__badge">{{ item.badge }}</span></span
+              >
+            </slot>
+          </span>
+        </button>
+        <!-- The selected look, clipped to the lens (decorative: the real tabs carry the semantics). -->
+        <div class="wk-glass-tabs__copy" aria-hidden="true">
+          <div class="wk-glass-tabs__copy-track">
+          <span v-for="(item, i) in items" :key="item.value" class="wk-glass-tabs__copy-tab">
+            <span class="wk-glass-tabs__face">
+              <slot name="tab" :item="item" :selected="i === selectedIndex">
+                <span v-if="item.icon" class="wk-glass-tabs__icon" v-html="item.icon" />
+                <span class="wk-glass-tabs__label"
+                  >{{ item.label }}<span v-if="item.badge !== undefined" class="wk-glass-tabs__badge">{{ item.badge }}</span></span
+                >
+              </slot>
+            </span>
+          </span>
+          </div>
+        </div>
+        <WGlass
+          as="span"
+          class="wk-glass-tabs__lens"
+          aria-hidden="true"
+          :radius="999"
+          :bezel="12"
+          :thickness="16"
+          :blur="0"
+          :specular="0.9"
+          tint="none"
+        />
+      </div>
+    </WGlass>
+    <div
+      v-if="selectedItem && hasPanel"
+      :id="panelId"
+      class="wk-glass-tabs__panel"
+      role="tabpanel"
+      tabindex="0"
+      :aria-labelledby="tabId(selectedIndex)"
+    >
+      <Transition name="wk-glass-tabs-panel" mode="out-in">
+        <div :key="selectedItem.value">
+          <slot :name="`panel-${selectedItem.value}`">
+            <slot :item="selectedItem" :value="selectedItem.value" />
+          </slot>
+        </div>
+      </Transition>
+    </div>
+  </div>
+</template>

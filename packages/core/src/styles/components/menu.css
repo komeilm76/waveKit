@@ -37,5 +37,70 @@
   .wk-menu__chevron { inline-size: 20px; block-size: 20px; margin-inline-end: -8px; color: var(--wk-color-on-surface-variant); }
   .wk-menu__chevron:dir(rtl) { scale: -1 1; }
   .wk-menu__item--expanded::before { opacity: var(--wk-state-hover); }
+  /* ── Liquid Glass menu ── a thick glass panel (the surface itself is only a positioned frame) that
+     grows out of its button (transform-origin points at it) and folds back into it. */
+  .wk-popover.wk-menu--glass {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: visible;
+    border-radius: 24px;
+    background: none;
+    box-shadow: none;
+  }
+  .wk-menu__glass {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+    /* Larger glass casts a deeper shadow. */
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.5),
+      inset 0 0 0 1px rgb(255 255 255 / 0.18),
+      0 20px 48px -12px rgb(0 0 0 / 0.45);
+  }
+  /* Menus stay legible over anything: the light glass carries the theme's surface tint (so it adapts
+     to the theme, and never flips with the content behind it). */
+  .wk-menu__glass.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) 62%, transparent); color: var(--wk-color-on-surface); }
+  .wk-menu__glass.wk-glass--dark { background-color: rgb(20 20 24 / 0.55); }
+  .wk-menu__glass > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding-block: 8px; border-radius: inherit; }
+  .wk-menu--glass .wk-menu__list { position: relative; }
+  .wk-menu--glass .wk-menu__item { margin-inline: 8px; border-radius: 12px; }
+  .wk-menu--glass .wk-menu__item::before { border-radius: inherit; }
+  .wk-menu--glass .wk-menu__item:focus::before { opacity: 0; }
+  .wk-menu--sliding .wk-menu__item:focus-visible { outline: none; }
+  .wk-menu--glass .wk-menu__item:not([aria-disabled='true']):active::before { opacity: var(--wk-state-hover); }
+  .wk-glass--dark .wk-menu__icon, .wk-glass--dark .wk-menu__shortcut, .wk-glass--dark .wk-menu__chevron { color: rgb(255 255 255 / 0.75); }
+  .wk-glass--dark .wk-menu__item--danger { color: #ff8a80; }
+  /* The highlight slides between rows (the spring's overshoot is the wobble). */
+  .wk-menu__highlight {
+    position: absolute;
+    inset-inline: 8px;
+    inset-block-start: 0;
+    border-radius: 12px;
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+    pointer-events: none;
+    transition:
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-menu--glass.wk-popover-enter-active {
+    transition:
+      opacity var(--wk-duration-short3) linear,
+      transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-menu--glass.wk-popover-leave-active {
+    transition:
+      opacity var(--wk-duration-medium1) var(--wk-ease-emphasized-accelerate),
+      transform var(--wk-duration-medium1) var(--wk-ease-emphasized-accelerate);
+  }
+  .wk-popover.wk-menu--glass.wk-popover-enter-from, .wk-popover.wk-menu--glass.wk-popover-leave-to { opacity: 0; transform: scale(0.3, 0.2); }
+  /* The rows arrive just after the glass has opened up. */
+  .wk-menu--glass.wk-popover-enter-active .wk-menu__list { transition: opacity var(--wk-duration-short4) linear 60ms; }
+  .wk-menu--glass.wk-popover-enter-from .wk-menu__list { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-menu__highlight { transition: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-menu__highlight { transition: none; }
   .wk-menu__divider { block-size: 1px; margin-block: 8px; background-color: var(--wk-color-outline-variant); }
 }

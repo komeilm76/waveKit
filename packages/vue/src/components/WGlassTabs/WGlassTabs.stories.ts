@@ -1,0 +1,82 @@
+import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { ref } from 'vue'
+import { iconSvg, icons } from '../../stories/icons.ts'
+import type { TabItem } from '../WTabs/types.ts'
+import WGlassTabs from './WGlassTabs.vue'
+
+const meta = {
+  title: 'Effects/Glass tabs',
+  component: WGlassTabs,
+  parameters: {
+    layout: 'fullscreen',
+    docs: {
+      description: {
+        component:
+          'Liquid Glass tabs, modelled on the iOS 26 tab bar: a floating glass capsule with a selection lens. Tap or click a tab to select it, or press the active tab and drag the lens onto another tab, then let go. While held, the lens lifts into clear glass and magnifies the tab under it. The selected look is clipped to the lens, so a tab half under it is half tinted. WAI-ARIA tabs semantics: arrow keys, Home and End. Dragging is an extra; a tap always does the same.',
+      },
+    },
+  },
+  args: { items: [] },
+} satisfies Meta<typeof WGlassTabs>
+export default meta
+type Story = StoryObj<typeof meta>
+
+const bar: TabItem[] = [
+  { value: 'home', label: 'Home', icon: iconSvg(icons.home) },
+  { value: 'explore', label: 'Explore', icon: iconSvg(icons.explore) },
+  { value: 'inbox', label: 'Inbox', icon: iconSvg(icons.mail), badge: 3 },
+  { value: 'profile', label: 'Profile', icon: iconSvg(icons.person) },
+]
+
+/** A tab bar over a colourful backdrop. Press the selected tab and drag it onto another one. */
+export const TabBar: Story = {
+  render: () => ({
+    components: { WGlassTabs },
+    setup: () => ({ tab: ref('home'), bar }),
+    template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; align-content: end; padding-block-end: 24px">
+      <WGlassTabs v-model="tab" :items="bar" label="Sections" tint="dark" />
+      <p style="color: white; font: 500 14px/1.5 var(--wk-font-sans); margin: 16px 0 0">Selected: {{ tab }}</p>
+    </div>`,
+  }),
+}
+
+/** Text-only tabs with panels (`inline` layout, 48 px), dark glass, one disabled tab. */
+export const WithPanels: Story = {
+  render: () => ({
+    components: { WGlassTabs },
+    setup: () => ({
+      tab: ref('day'),
+      items: [
+        { value: 'day', label: 'Day' },
+        { value: 'week', label: 'Week' },
+        { value: 'month', label: 'Month' },
+        { value: 'year', label: 'Year', disabled: true },
+      ] satisfies TabItem[],
+    }),
+    template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; align-content: center">
+      <WGlassTabs v-model="tab" :items="items" label="Range" tint="dark">
+        <template #default="{ item }">
+          <p style="color: white; font: 500 16px/1.5 var(--wk-font-sans); text-align: center; margin: 0">Showing the {{ item.label.toLowerCase() }} view.</p>
+        </template>
+      </WGlassTabs>
+    </div>`,
+  }),
+}
+
+/** Right to left, light glass over a light scene: the arrow keys and the drag follow the reading direction. */
+export const RightToLeft: Story = {
+  render: () => ({
+    components: { WGlassTabs },
+    setup: () => ({
+      tab: ref('home'),
+      items: [
+        { value: 'home', label: 'خانه', icon: iconSvg(icons.home) },
+        { value: 'explore', label: 'کاوش', icon: iconSvg(icons.explore) },
+        { value: 'profile', label: 'نمایه', icon: iconSvg(icons.person) },
+      ] satisfies TabItem[],
+    }),
+    template: `<div dir="rtl" style="display: grid; place-items: center; min-block-size: 100vh; background: radial-gradient(circle at 30% 40%, #ffd3a8 0 18%, transparent 19%), radial-gradient(circle at 70% 60%, #a8e6cf 0 16%, transparent 17%), linear-gradient(135deg, #f4f6ff, #e3e8ff)">
+      <WGlassTabs v-model="tab" :items="items" label="بخش‌ها" />
+    </div>`,
+  }),
+}

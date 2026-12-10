@@ -1,0 +1,147 @@
+/* WGlassTabs — framework-neutral styles (BEM `.wk-glass-tabs`); used by every adapter.
+   Lens geometry is painted from JS as custom properties on the root (per frame, no re-render):
+   --_lx  lens x (px, physical: measured from offsetLeft in both directions)
+   --_lw / --_lh / --_lt  lens size and top inset
+   --_sx / --_sy  lens scale (lift growth × speed stretch)
+   --_lift  0 at rest → 1 lifted (clear glass);  --_mag  magnification of the tab under the lens
+   --_clip  the lens as drawn, as an inset() clip in list coordinates */
+@layer wavekit.components {
+  .wk-glass-tabs {
+    --_lx: 0px;
+    --_lw: 0px;
+    --_lh: 0px;
+    --_lt: 4px;
+    --_sx: 1;
+    --_sy: 1;
+    --_lift: 0;
+    --_mag: 1;
+    --_clip: inset(50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-inline-size: 100%;
+    font-family: var(--wk-font-sans);
+  }
+  .wk-glass-tabs__bar {
+    max-inline-size: 100%;
+    transition: transform 360ms var(--wk-ease-standard);
+  }
+  /* The bar flexes while held (UIKit: 1.0488). */
+  .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: scale(1.04); transition-duration: 314ms; }
+  .wk-glass-tabs__list {
+    position: relative;
+    display: flex;
+    padding: 4px;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-glass-tabs__tab, .wk-glass-tabs__copy-tab {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    box-sizing: border-box;
+    min-inline-size: 64px;
+    block-size: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .wk-glass-tabs--stacked .wk-glass-tabs__tab, .wk-glass-tabs--stacked .wk-glass-tabs__copy-tab { min-inline-size: 76px; block-size: 54px; }
+  .wk-glass-tabs__tab { z-index: 1; cursor: pointer; }
+  .wk-glass-tabs__tab:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }
+  .wk-glass-tabs__tab[aria-disabled='true'] { cursor: default; opacity: 0.38; }
+  .wk-glass-tabs--dragging .wk-glass-tabs__tab { cursor: grabbing; }
+  .wk-glass-tabs__face {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-inline-size: 0;
+    padding-inline: 14px;
+    font-size: var(--wk-type-label-lg-size);
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  .wk-glass-tabs--stacked .wk-glass-tabs__face {
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: 8px;
+    font-size: var(--wk-type-label-md-size);
+    line-height: var(--wk-type-label-md-line-height);
+  }
+  .wk-glass-tabs__icon { display: inline-flex; inline-size: 24px; block-size: 24px; }
+  .wk-glass-tabs__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-glass-tabs__label { position: relative; overflow: hidden; text-overflow: ellipsis; }
+  .wk-glass-tabs__badge {
+    display: inline-block;
+    min-inline-size: 16px;
+    margin-inline-start: 4px;
+    padding-inline: 4px;
+    border-radius: 999px;
+    background-color: var(--wk-color-error);
+    color: var(--wk-color-on-error);
+    font-size: 0.6875rem;
+    line-height: 16px;
+    text-align: center;
+  }
+  /* Until mounted (SSR, no JS) the selected tab is simply tinted. */
+  .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__tab[aria-selected='true'] { color: var(--wk-color-primary); }
+  .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__pill,
+  .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__copy,
+  .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__lens { display: none; }
+
+  /* The resting selection: a soft capsule under the selected tab; it gives way to clear glass when lifted. */
+  .wk-glass-tabs__pill, .wk-glass-tabs__lens {
+    position: absolute;
+    top: var(--_lt);
+    left: 0;
+    inline-size: var(--_lw);
+    block-size: var(--_lh);
+    border-radius: 999px;
+    pointer-events: none;
+    transform: translateX(var(--_lx)) scale(var(--_sx), var(--_sy));
+    will-change: transform;
+  }
+  .wk-glass-tabs__pill {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+    opacity: calc(1 - var(--_lift));
+  }
+  /* The tinted copy of every tab, clipped to the lens and magnified about its centre. */
+  .wk-glass-tabs__copy {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    clip-path: var(--_clip);
+    color: var(--wk-color-primary);
+    pointer-events: none;
+  }
+  /* Dark glass always carries white text: a light primary keeps the selection readable on it. */
+  .wk-glass--dark .wk-glass-tabs__copy, .wk-glass-tabs:not([data-ready]) .wk-glass--dark .wk-glass-tabs__tab[aria-selected='true'] { color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); }
+  .wk-glass-tabs__copy-track {
+    display: flex;
+    block-size: 100%;
+    box-sizing: border-box;
+    padding: 4px;
+    transform-origin: calc(var(--_lx) + var(--_lw) / 2) calc(var(--_lt) + var(--_lh) / 2);
+    transform: scale(var(--_mag));
+  }
+  .wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
+  .wk-glass-tabs__panel { align-self: stretch; outline: none; }
+  .wk-glass-tabs__panel:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-glass-tabs-panel-enter-active { transition: opacity var(--wk-duration-short4) var(--wk-ease-standard); }
+  .wk-glass-tabs-panel-leave-active { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard); }
+  .wk-glass-tabs-panel-enter-from, .wk-glass-tabs-panel-leave-to { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: none; }
+}

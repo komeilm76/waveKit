@@ -138,10 +138,61 @@
   .wk-dialog-sheet-enter-from .wk-dialog__scrim,
   .wk-dialog-sheet-leave-to .wk-dialog__scrim { opacity: 0; }
 
+  /* Full-screen dialog (M3): the window edge to edge, surface colour, no corners, no elevation.
+     The scrim stays underneath, so it still fades in behind the sliding panel. */
+  .wk-dialog--fullscreen { padding: 0; place-items: stretch; }
+  .wk-dialog__panel--fullscreen {
+    inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    border-radius: 0;
+    background-color: var(--wk-color-surface);
+    box-shadow: none;
+    padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+  /* The glass variant keeps its translucency, without a frame. */
+  .wk-dialog__panel--fullscreen.wk-dialog__panel--glass { border: 0; }
+  /* 56 px header, top-app-bar alignment: the close icon 16 px from the edge, the title at 56 px. */
+  .wk-dialog__panel--fullscreen .wk-dialog__header {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    gap: 8px;
+    min-block-size: 56px;
+    padding-block: 0;
+    padding-inline: 8px 12px;
+    transition:
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-dialog__panel--fullscreen .wk-dialog__title {
+    min-inline-size: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--wk-type-title-lg-size);
+    line-height: var(--wk-type-title-lg-line-height);
+    font-weight: var(--wk-type-title-lg-weight);
+  }
+  .wk-dialog__close--start { margin-inline-start: 0; color: var(--wk-color-on-surface); }
+  .wk-dialog__confirm { display: flex; flex: none; gap: 8px; margin-inline-start: auto; }
+  /* On scroll: surface-container at elevation 2. */
+  .wk-dialog__panel--scrolled .wk-dialog__header { background-color: var(--wk-color-surface-container); box-shadow: var(--wk-elevation-2); }
+  .wk-dialog__panel--fullscreen .wk-dialog__body { padding-block-start: 8px; }
+  .wk-dialog-full-enter-active .wk-dialog__panel { transition: transform var(--_enter) var(--wk-spring-default-spatial), opacity var(--wk-duration-short4) linear; }
+  .wk-dialog-full-leave-active .wk-dialog__panel { transition: transform var(--_leave) var(--wk-ease-emphasized-accelerate), opacity var(--_leave) var(--wk-ease-emphasized-accelerate); }
+  .wk-dialog-full-enter-active .wk-dialog__scrim { transition: opacity var(--wk-duration-medium1) var(--wk-ease-standard); }
+  .wk-dialog-full-leave-active .wk-dialog__scrim { transition: opacity var(--_leave) var(--wk-ease-standard); }
+  .wk-dialog-full-enter-from .wk-dialog__panel, .wk-dialog-full-leave-to .wk-dialog__panel { opacity: 0; transform: translateY(15%); }
+  .wk-dialog-full-enter-from .wk-dialog__scrim, .wk-dialog-full-leave-to .wk-dialog__scrim { opacity: 0; }
+
   /* Reduced motion: cross-fade only */
   @media (prefers-reduced-motion: reduce) {
     .wk-dialog-enter-from .wk-dialog__panel, .wk-dialog-leave-to .wk-dialog__panel,
-    .wk-dialog-sheet-enter-from .wk-dialog__panel, .wk-dialog-sheet-leave-to .wk-dialog__panel { transform: none; opacity: 0; }
+    .wk-dialog-sheet-enter-from .wk-dialog__panel, .wk-dialog-sheet-leave-to .wk-dialog__panel,
+    .wk-dialog-full-enter-from .wk-dialog__panel, .wk-dialog-full-leave-to .wk-dialog__panel { transform: none; opacity: 0; }
+    .wk-dialog-full-enter-active .wk-dialog__panel, .wk-dialog-full-leave-active .wk-dialog__panel { transition: opacity 150ms linear; }
     .wk-dialog-sheet-enter-active .wk-dialog__panel, .wk-dialog-sheet-leave-active .wk-dialog__panel { transition: opacity 150ms linear; }
     .wk-dialog__panel--bounce { animation: none; }
   }
