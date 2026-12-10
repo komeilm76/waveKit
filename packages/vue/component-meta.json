@@ -3469,7 +3469,7 @@
     {
       "name": "WNavigationDrawer",
       "file": "src/components/WNavigationDrawer/WNavigationDrawer.vue",
-      "description": "WNavigationDrawer — navigation in a side sheet.\n\n - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,\n   focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)\n   with a default spatial spring; **swipe toward the edge to close** — follows the finger\n   1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled\n   inward. Choosing a destination closes it (`closeOnSelect`).\n - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.\n\nContent: `items` (+ optional `sections` headings via `header`/default slots).",
+      "description": "WNavigationDrawer — navigation in a side sheet.\n\n - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,\n   focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)\n   with a default spatial spring; **swipe toward the edge to close** — follows the finger\n   1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled\n   inward. Choosing a destination closes it (`closeOnSelect`).\n - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.\n\nContent: `items`, then labelled `sections` (M3: a divider and a headline before each group;\none `v-model` across all of them), then the default slot. Items with `to` render router links.",
       "props": [
         {
           "name": "items",
@@ -3477,6 +3477,13 @@
           "required": false,
           "default": "[]",
           "description": ""
+        },
+        {
+          "name": "sections",
+          "type": "NavSection[]",
+          "required": false,
+          "default": "[]",
+          "description": "Further groups of destinations, each after a divider and its optional headline."
         },
         {
           "name": "label",

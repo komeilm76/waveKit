@@ -8,8 +8,15 @@
  *    (bar / rail: icon pill; expanded rail / drawer: full-width pill).
  *  - Icon swaps outlined → filled when active; the label weight increases.
  *  - Press: state layer + ripple confined to the indicator, like M3.
+ *  - `href` renders a link; `to` a NuxtLink / RouterLink (or `<a href>` without a router). A link
+ *    opened elsewhere (Ctrl/⌘/Shift/Alt-click: new tab, window, download) is not a selection.
+ *
+ * Kept internal on purpose (decided December 2026): the containers own selection, `layout`,
+ * labels-on-select and closing a modal drawer; `to` and drawer `sections` cover what a public
+ * item was wanted for. See docs/Knowledge/navigation-lists-and-actions.md.
  */
 import { computed, ref } from 'vue'
+import { resolveRouterLink } from '../../utils/router-link.ts'
 import { useRipple } from '../../composables/useRipple.ts'
 import WBadge from '../WBadge/WBadge.vue'
 import type { NavItem, NavItemLayout } from './types.ts'
@@ -26,20 +33,36 @@ useRipple(indicator, { disabled: () => Boolean(props.item.disabled) })
 const badgeContent = computed(() => (typeof props.item.badge === 'boolean' ? undefined : props.item.badge))
 const inline = computed(() => props.layout === 'rail-expanded' || props.layout === 'drawer')
 
+const routerLink = resolveRouterLink()
+/** A disabled destination is a focusable `aria-disabled` button, never a link. */
+const tag = computed(() => {
+  const { href, to, disabled } = props.item
+  if (disabled) return 'button'
+  if (to && routerLink) return routerLink
+  return href || typeof to === 'string' ? 'a' : 'button'
+})
+const linkAttrs = computed(() => {
+  const { href, to } = props.item
+  if (tag.value === 'button') return { type: 'button' }
+  if (tag.value !== 'a') return { to }
+  return { href: href ?? (to as string) }
+})
+
 function onClick(e: MouseEvent) {
   if (props.item.disabled) {
     e.preventDefault()
     return
   }
+  // Opened in another tab / window (or downloaded): this page's destination does not change.
+  if (tag.value !== 'button' && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return
   emit('select', props.item, e)
 }
 </script>
 
 <template>
   <component
-    :is="item.href && !item.disabled ? 'a' : 'button'"
-    :href="item.href && !item.disabled ? item.href : undefined"
-    :type="item.href ? undefined : 'button'"
+    :is="tag"
+    v-bind="linkAttrs"
     :class="['wk-nav-item', `wk-nav-item--${layout}`, { 'wk-nav-item--active': active, 'wk-nav-item--inline': inline }]"
     :aria-current="active ? 'page' : undefined"
     :aria-disabled="item.disabled ? 'true' : undefined"

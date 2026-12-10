@@ -207,11 +207,16 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **WDialog** takes its direction from where it is declared, not from the focused element (RTL sheets opened from Safari clicks or a `dir="ltr"` field).
 - Total tests: 2891 in 121 files.
 
+**Navigation items decided** (see [Navigation, lists and actions §5.1](./Knowledge/navigation-lists-and-actions.md)):
+- **WNavItem stays internal.** The containers own selection, layout and closing; a public item would push that wiring onto every app.
+- **`to` on navigation items** (bar, rail, drawer, scaffold): `NuxtLink` / `RouterLink` when registered, `<a href>` otherwise. A Ctrl/⌘/Shift/Alt-click on a link opens it elsewhere without selecting. A disabled item is a `type="button"` (it could submit a form before).
+- **WNavigationDrawer `sections`:** labelled groups after a divider, one `v-model` across all of them.
+- Total tests: 2901 in 121 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - WTimePicker: hour arrows in 12-hour mode wrap across noon/midnight and are not clamped to `min`/`max` (OK stays disabled and the range message shows instead); clamping like Vuetify's VTimeInput is undecided.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.
-- Decide whether WNavItem is public.
 - Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
 - WDataTable `row-click` is a pointer shortcut only (documented); an opt-in focusable-row or grid mode is undecided.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.

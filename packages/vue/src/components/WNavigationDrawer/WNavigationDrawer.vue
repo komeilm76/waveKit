@@ -9,7 +9,8 @@
  *    inward. Choosing a destination closes it (`closeOnSelect`).
  *  - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.
  *
- * Content: `items` (+ optional `sections` headings via `header`/default slots).
+ * Content: `items`, then labelled `sections` (M3: a divider and a headline before each group;
+ * one `v-model` across all of them), then the default slot. Items with `to` render router links.
  */
 import {
   createDragSession,
@@ -21,10 +22,10 @@ import {
   suppressNextClick,
   type FocusTrap,
 } from '@wavekit/core'
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import WNavItem from '../WNavItem/WNavItem.vue'
-import type { NavItem } from '../WNavItem/types.ts'
+import type { NavItem, NavSection } from '../WNavItem/types.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 
 /** Same vocabulary as WDialog / WSideSheet: `'backdrop'` is a scrim click, `'drag'` a swipe-to-dismiss. */
@@ -38,6 +39,8 @@ const teleportReady = useClientTeleport()
 const props = withDefaults(
   defineProps<{
     items?: NavItem[]
+    /** Further groups of destinations, each after a divider and its optional headline. */
+    sections?: NavSection[]
     label?: string
     modal?: boolean
     closeOnSelect?: boolean
@@ -45,7 +48,7 @@ const props = withDefaults(
     title?: string
     teleport?: string | false
   }>(),
-  { items: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body' },
+  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const model = defineModel<string | number | null>({ default: null })
@@ -66,6 +69,7 @@ defineSlots<{
 }>()
 
 const scope = useThemeScope()
+const uid = useId()
 const panel = ref<HTMLElement | null>(null)
 const dir = ref<'ltr' | 'rtl'>('ltr')
 const dragX = ref(0) // signed px toward the closing edge is negative in LTR
@@ -170,6 +174,19 @@ function onPointerUp(e: PointerEvent) {
       <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
         <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
       </WNavItem>
+      <div
+        v-for="(section, i) in sections"
+        :key="i"
+        class="wk-nav-drawer__section"
+        :role="section.label ? 'group' : undefined"
+        :aria-labelledby="section.label ? `${uid}-section-${i}` : undefined"
+      >
+        <hr v-if="i > 0 || items.length" class="wk-nav-drawer__divider" aria-hidden="true" />
+        <h3 v-if="section.label" :id="`${uid}-section-${i}`" class="wk-nav-drawer__section-label">{{ section.label }}</h3>
+        <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
+          <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
+        </WNavItem>
+      </div>
       <slot />
       <div v-if="$slots.footer" class="wk-nav-drawer__footer"><slot name="footer" /></div>
     </div>
@@ -202,6 +219,19 @@ function onPointerUp(e: PointerEvent) {
             <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
               <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
             </WNavItem>
+            <div
+              v-for="(section, i) in sections"
+              :key="i"
+              class="wk-nav-drawer__section"
+              :role="section.label ? 'group' : undefined"
+              :aria-labelledby="section.label ? `${uid}-section-${i}` : undefined"
+            >
+              <hr v-if="i > 0 || items.length" class="wk-nav-drawer__divider" aria-hidden="true" />
+              <h3 v-if="section.label" :id="`${uid}-section-${i}`" class="wk-nav-drawer__section-label">{{ section.label }}</h3>
+              <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
+                <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
+              </WNavItem>
+            </div>
             <slot />
             <div v-if="$slots.footer" class="wk-nav-drawer__footer"><slot name="footer" /></div>
           </nav>

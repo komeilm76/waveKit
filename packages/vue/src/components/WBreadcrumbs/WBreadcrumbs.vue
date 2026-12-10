@@ -20,7 +20,8 @@
  *  - Long titles truncate (`maxItemWidth`, default 24ch); the full text stays in the accessible
  *    name and tooltip, and a truncated link shows it in full while it has keyboard focus.
  */
-import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, resolveDynamicComponent, watch, type Component } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, watch, type Component } from 'vue'
+import { resolveRouterLink } from '../../utils/router-link.ts'
 import WMenu from '../WMenu/WMenu.vue'
 import type { MenuItem } from '../WMenu/types.ts'
 
@@ -78,13 +79,7 @@ defineSlots<{
 }>()
 
 // Router links: NuxtLink / RouterLink if the app registered one (resolved without warnings).
-const routerLink = ((): Component | null => {
-  for (const name of ['NuxtLink', 'RouterLink']) {
-    const c = resolveDynamicComponent(name)
-    if (typeof c !== 'string') return c as Component
-  }
-  return null
-})()
+const routerLink = resolveRouterLink()
 const isCurrent = (index: number) => index === props.items.length - 1
 const linkable = (item: T, index: number) => (item.href || item.to) && !item.disabled && (!isCurrent(index) || props.currentLink)
 const linkTag = (item: T): Component | 'a' => (item.to && routerLink ? routerLink : 'a')

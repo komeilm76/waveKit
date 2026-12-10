@@ -95,6 +95,79 @@ describe('navigation destinations (shared)', () => {
   })
 })
 
+describe('router links (`to`)', () => {
+  const RouterLink = defineComponent({
+    props: { to: { type: [String, Object], required: true } },
+    // Like vue-router: an <a> whose own aria-current would mark the route — WaveKit's model wins.
+    setup: (p, { slots }) => () => h('a', { href: `#router:${JSON.stringify(p.to)}`, class: 'rl', 'aria-current': 'page' }, slots.default?.()),
+  })
+  const routed: NavItem[] = [
+    { value: 'home', label: 'Home', icon: svg, to: '/' },
+    { value: 'inbox', label: 'Inbox', icon: svg, to: { name: 'inbox' } },
+    { value: 'docs', label: 'Docs', icon: svg, href: '/docs' },
+    { value: 'off', label: 'Archived', icon: svg, href: '/archived', disabled: true },
+  ]
+  const click = (el: HTMLElement, init: MouseEventInit = {}) => {
+    const e = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, ...init })
+    el.dispatchEvent(e)
+    return e
+  }
+
+  it('without a router: a string `to` is an <a href>; an object `to` stays a button that selects', async () => {
+    const { value } = mountNav(WNavigationRail, { items: routed })
+    expect(dests()[0]!.tagName).toBe('A')
+    expect(dests()[0]!.getAttribute('href')).toBe('/')
+    expect(dests()[1]!.tagName).toBe('BUTTON')
+    expect(dests()[1]!.getAttribute('type')).toBe('button')
+    dests()[1]!.click()
+    await nextTick()
+    expect(value.value).toBe('inbox')
+  })
+
+  it('with RouterLink registered: renders it with `to`; aria-current follows v-model, not the router', async () => {
+    const value = ref<string | number | null>('docs')
+    const w = mount(
+      defineComponent({
+        setup: () => () => h(WNavigationBar, { items: routed, modelValue: value.value, 'onUpdate:modelValue': (v: string | number | null) => (value.value = v) }),
+      }),
+      { attachTo: document.body, global: { components: { RouterLink } } },
+    )
+    mounted.push(w)
+    const [home, inbox, docs] = dests()
+    expect(home!.classList.contains('rl')).toBe(true)
+    expect(home!.getAttribute('href')).toBe('#router:"/"')
+    expect(inbox!.getAttribute('href')).toBe('#router:{"name":"inbox"}')
+    expect(home!.classList.contains('wk-nav-item')).toBe(true)
+    expect(home!.getAttribute('aria-current')).toBeNull()
+    expect(docs!.classList.contains('rl')).toBe(false) // plain href: a plain <a>
+    expect(docs!.getAttribute('aria-current')).toBe('page')
+    click(inbox!)
+    await nextTick()
+    expect(value.value).toBe('inbox')
+    expect(dests()[1]!.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('Ctrl / ⌘ / Shift / Alt-click on a link opens it elsewhere and does not select; buttons still select', async () => {
+    const { value, events } = mountNav(WNavigationRail, { items: routed })
+    for (const mod of ['ctrlKey', 'metaKey', 'shiftKey', 'altKey'] as const) click(dests()[2]!, { [mod]: true })
+    await nextTick()
+    expect(value.value).toBe('home')
+    expect(events).toEqual([])
+    click(dests()[1]!, { ctrlKey: true }) // a button: there is no "elsewhere"
+    await nextTick()
+    expect(value.value).toBe('inbox')
+  })
+
+  it('a disabled link is an aria-disabled button that cannot submit a form', () => {
+    mountNav(WNavigationRail, { items: routed })
+    const off = dests()[3]!
+    expect(off.tagName).toBe('BUTTON')
+    expect(off.getAttribute('type')).toBe('button')
+    expect(off.hasAttribute('href')).toBe(false)
+    expect(off.getAttribute('aria-disabled')).toBe('true')
+  })
+})
+
 describe('WNavigationBar hide on scroll', () => {
   it('hides when scrolling down and reveals on scroll up', async () => {
     const scroller = document.createElement('div')
@@ -258,6 +331,48 @@ describe('WNavigationDrawer (modal)', () => {
     } finally {
       document.documentElement.removeAttribute('dir')
     }
+  })
+
+  it('sections: labelled groups after a divider, one v-model across all; focus and close work from a section', async () => {
+    const sections = [
+      { label: 'Folders', items: [{ value: 'sent', label: 'Sent', icon: svg }, { value: 'trash', label: 'Trash', icon: svg }] },
+      { items: [{ value: 'settings', label: 'Settings', icon: svg }] },
+    ]
+    const { value, open, reasons, events } = mountDrawer({ sections })
+    await nextTick()
+    await nextTick()
+    const groups = [...document.querySelectorAll<HTMLElement>('.wk-nav-drawer__section')]
+    expect(groups).toHaveLength(2)
+    const heading = groups[0]!.querySelector('h3')!
+    expect(heading.textContent).toBe('Folders')
+    expect(groups[0]!.getAttribute('role')).toBe('group')
+    expect(groups[0]!.getAttribute('aria-labelledby')).toBe(heading.id)
+    // No headline: no group role (nothing would name it), only the divider sets it apart.
+    expect(groups[1]!.getAttribute('role')).toBeNull()
+    expect(groups[1]!.querySelector('h3')).toBeNull()
+    expect(groups.map((g) => g.querySelectorAll('hr.wk-nav-drawer__divider[aria-hidden="true"]').length)).toEqual([1, 1])
+    expect(dests().map((d) => d.querySelector('.wk-nav-item__label')!.textContent)).toEqual(['Home', 'Inbox', 'Docs', 'Archived', 'Sent', 'Trash', 'Settings'])
+    const sent = dests().find((d) => d.textContent!.includes('Sent'))!
+    sent.click()
+    await nextTick()
+    expect(value.value).toBe('sent')
+    expect(events).toEqual(['select:sent'])
+    expect(open.value).toBe(false)
+    expect(reasons).toEqual(['select'])
+    // Reopened: the current destination (inside a section) takes focus.
+    open.value = true
+    await nextTick()
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement?.textContent).toContain('Sent')
+    expect(document.activeElement?.getAttribute('aria-current')).toBe('page')
+  })
+
+  it('sections without top-level items: no divider before the first one', async () => {
+    mountDrawer({ items: [], sections: [{ label: 'A', items: [{ value: 'a', label: 'A1' }] }, { label: 'B', items: [{ value: 'b', label: 'B1' }] }] })
+    await nextTick()
+    const groups = [...document.querySelectorAll<HTMLElement>('.wk-nav-drawer__section')]
+    expect(groups.map((g) => g.querySelectorAll('hr').length)).toEqual([0, 1])
   })
 
   it('modal=false renders an in-flow nav without dialog semantics', () => {
