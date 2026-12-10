@@ -301,10 +301,6 @@ describe('WGlassTabs', () => {
       expect(strut).toMatch(/flex:\s*0 10000 auto/)
       expect(strut).toMatch(/min-inline-size:\s*0/)
     })
-    it('light glass carries dark labels in a dark theme too (light themes keep their tokens)', () => {
-      expect(rule('.wk-glass-tabs__bar.wk-glass--light')).toMatch(/color:\s*light-dark\(var\(--wk-color-on-surface\),\s*#1d1b20\)/)
-      expect(css).toMatch(/\.wk-glass--light \.wk-glass-tabs__copy[^{]*\{\s*color:\s*light-dark\(var\(--wk-color-primary\),\s*color-mix\(in srgb, var\(--wk-color-primary\) 50%, #000\)\)/)
-    })
     it('without SVG refraction the lens stays clear (no frosted blur over the magnified tab)', () => {
       expect(rule('.wk-glass-tabs__lens.wk-glass:not(.wk-glass--refraction)')).not.toMatch(/blur/)
     })
@@ -326,8 +322,9 @@ describe('WGlassTabs', () => {
 
     it('mouse: dragging the active tab onto another tab selects that tab on release', async () => {
       setMedia('(prefers-reduced-motion: reduce)', true)
-      const { list, model, changes, root, lensX } = mountTabs()
+      const { list, model, changes, root, lensX, tabs } = mountTabs()
       await flush()
+      tabs()[0]!.focus() // a browser focuses a button on mouse down
       await drag(list, cx(0), cx(2))
       expect(root().classList.contains('wk-glass-tabs--dragging')).toBe(true)
       expect(model.value).toBe('home') // nothing commits while dragging
@@ -337,6 +334,26 @@ describe('WGlassTabs', () => {
       expect(changes).toEqual(['inbox'])
       expect(root().classList.contains('wk-glass-tabs--dragging')).toBe(false)
       expect(document.activeElement).toBe(list.querySelectorAll('[role="tab"]')[2])
+    })
+
+    it('touch: a drag does not pull focus in (no keyboard ring), but the tab stop moves to the new tab', async () => {
+      const { list, model, tabs } = mountTabs()
+      await flush()
+      ;(document.activeElement as HTMLElement | null)?.blur()
+      await drag(list, cx(0), cx(2), 'touch')
+      await release(list, cx(2), 'touch')
+      expect(model.value).toBe('inbox')
+      expect(document.activeElement).toBe(document.body)
+      expect(tabs().map((t) => t.tabIndex)).toEqual([-1, -1, 0, -1])
+    })
+
+    it('the lens is the bar\'s sibling, not inside it (a glass bar is a backdrop root the lens could not see past)', async () => {
+      const { w } = mountTabs()
+      await flush()
+      const lens = w.find('.wk-glass-tabs__lens').element
+      expect(lens.closest('.wk-glass-tabs__bar')).toBeNull()
+      expect(lens.parentElement!.classList.contains('wk-glass-tabs__frame')).toBe(true)
+      expect(lens.parentElement!.querySelector(':scope > .wk-glass-tabs__bar')).not.toBeNull()
     })
 
     it('the click that ends a drag does not select the tab the drag started on', async () => {

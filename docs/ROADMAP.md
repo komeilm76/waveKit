@@ -244,9 +244,14 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
   - A mouse click on another tab now lifts the lens for the trip, like a tap.
   - Idle tabs gave no pointer feedback; they now dim on hover (precise pointers) and a step more while pressed.
   - Without SVG refraction (Safari, Firefox) the lens used the frosted fallback and blurred the magnified tab; it now stays clear.
-  - Light glass in a dark theme had pale labels and a pale selection on a pale material (illegible over a light scene). Light glass now always carries dark text, as dark glass carries white; light themes are unchanged.
+  - The right-to-left story put light glass on a fixed light scene, so in the dark theme its labels (which follow the theme, like every \`light\` glass control) were pale on pale. The story's scene now follows the theme, as the convention expects.
 - **WMenu fix:** a glass menu's activator swallowed its first click when `performance.now()` was still 0 (seen under fake timers).
 - Total tests: 3090 in 127 files.
+
+**Glass tabs follow-up:**
+- **The lifted lens had a torn rim.** The lens lived inside the glass bar, and an element with \`backdrop-filter\` is a backdrop root: glass inside it only sees the bar. When the lens lifted and grew past the bar's top and bottom edges, the part outside showed nothing to refract, so its rim broke up into jagged noise and the bar's own edge line cut straight through it. The lens is now the bar's sibling inside a new \`__frame\` (which also carries the press flex), so it refracts the page beyond the bar as well.
+- **A touch drag left a keyboard focus ring** on the newly selected tab: the release focused it from script although the finger had never focused anything. Focus now follows a drag only when it was already in the tab list (a mouse press focuses the tab); the tab stop still moves to the new tab.
+- Total tests: 3092 in 127 files.
 
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.

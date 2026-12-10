@@ -343,3 +343,8 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **A hard `min-width` on equal tabs is an overflow bug waiting for a narrow phone.** Express the
   design width as a preference (a strut with `max-inline-size: 100%` inside `minmax(0, 1fr)`
   columns) and check the bar at 300 px.
+- **Glass inside glass sees only its parent.** \`backdrop-filter\` (like filter, opacity < 1, mask and
+  clip-path) makes an element a backdrop root. A nested lens that extends past its parent shows a
+  torn edge there. Make overlapping glass a sibling, not a child.
+- **Script focus after a touch gesture draws the keyboard ring.** Only move focus if it was already
+  inside the widget; otherwise update the roving tab stop and leave focus alone.

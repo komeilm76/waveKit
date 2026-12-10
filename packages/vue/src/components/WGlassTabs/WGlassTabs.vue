@@ -376,7 +376,9 @@ function onPointerUp(e: PointerEvent) {
   if (target === selectedIndex.value) moveLensTo(target, SETTLE)
   else {
     nextSpring = SETTLE
-    select(target, true)
+    // Focus follows only if it was already in the tab list (a mouse press focuses the tab). A touch
+    // drag never focused anything, and focusing from script then would draw the keyboard ring.
+    select(target, !!list.value?.contains(document.activeElement))
   }
 }
 
@@ -430,6 +432,9 @@ onBeforeUnmount(() => {
     ]"
     :data-ready="ready ? '' : undefined"
   >
+    <!-- The frame holds the bar and, beside it (not inside), the lens: a glass bar is a backdrop
+         root, so a lens inside it could not see past the bar's edges when it lifts over them. -->
+    <div class="wk-glass-tabs__frame">
     <WGlass class="wk-glass-tabs__bar" :radius="999" :bezel="16" :thickness="24" :tint="tint">
       <div
         ref="list"
@@ -482,19 +487,20 @@ onBeforeUnmount(() => {
           </span>
           </div>
         </div>
-        <WGlass
-          as="span"
-          class="wk-glass-tabs__lens"
-          aria-hidden="true"
-          :radius="999"
-          :bezel="12"
-          :thickness="16"
-          :blur="0"
-          :specular="0.9"
-          tint="none"
-        />
       </div>
     </WGlass>
+    <WGlass
+      as="span"
+      class="wk-glass-tabs__lens"
+      aria-hidden="true"
+      :radius="999"
+      :bezel="12"
+      :thickness="16"
+      :blur="0"
+      :specular="0.9"
+      tint="none"
+    />
+    </div>
     <div
       v-if="selectedItem && hasPanel"
       :id="panelId"

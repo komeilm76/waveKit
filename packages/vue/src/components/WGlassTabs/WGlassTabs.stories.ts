@@ -63,7 +63,11 @@ export const WithPanels: Story = {
   }),
 }
 
-/** Right to left, light glass over a light scene: the arrow keys and the drag follow the reading direction. */
+/**
+ * Right to left, light glass: the arrow keys and the drag follow the reading direction. \`light\` glass keeps the theme's
+ * text colour, so it sits on a scene that follows the colour mode (switch the theme); \`dark\` glass always has white
+ * text, for dark content in either mode.
+ */
 export const RightToLeft: Story = {
   render: () => ({
     components: { WGlassTabs },
@@ -75,7 +79,7 @@ export const RightToLeft: Story = {
         { value: 'profile', label: 'نمایه', icon: iconSvg(icons.person) },
       ] satisfies TabItem[],
     }),
-    template: `<div dir="rtl" style="display: grid; place-items: center; min-block-size: 100vh; background: radial-gradient(circle at 30% 40%, #ffd3a8 0 18%, transparent 19%), radial-gradient(circle at 70% 60%, #a8e6cf 0 16%, transparent 17%), linear-gradient(135deg, #f4f6ff, #e3e8ff)">
+    template: `<div dir="rtl" class="sb-backdrop sb-backdrop--themed" style="border-radius: 0; min-block-size: 100vh">
       <WGlassTabs v-model="tab" :items="items" label="بخش‌ها" />
     </div>`,
   }),

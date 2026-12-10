@@ -23,12 +23,18 @@
     max-inline-size: 100%;
     font-family: var(--wk-font-sans);
   }
-  .wk-glass-tabs__bar {
+  /* The bar and its lens. The lens is the bar's sibling: the bar's backdrop-filter makes it a
+     backdrop root, so glass inside it only sees the bar, and a lifted lens (which grows past the
+     bar's edges) would show a torn rim there. Out here it refracts the page, the bar and the tabs.
+     The bar fills the frame, so list coordinates are frame coordinates. */
+  .wk-glass-tabs__frame {
+    position: relative;
     max-inline-size: 100%;
     transition: transform 360ms var(--wk-ease-standard);
   }
-  /* The bar flexes while held (UIKit: 1.0488). */
-  .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: scale(1.04); transition-duration: 314ms; }
+  .wk-glass-tabs__bar { max-inline-size: 100%; }
+  /* The bar flexes while held (UIKit: 1.0488), lens and all. */
+  .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: scale(1.04); transition-duration: 314ms; }
   /* Equal columns: as wide as the widest tab when there is room (a shrink-to-fit grid sizes 1fr
      tracks from the largest max-content), sharing the width when there is not (labels ellipsize,
      the bar never overflows a narrow phone). */
@@ -151,11 +157,6 @@
     color: var(--wk-color-primary);
     pointer-events: none;
   }
-  /* Light glass always carries dark text, whatever the theme (as dark glass carries white): in a dark
-     theme the labels and the (light) primary would otherwise be pale on a pale material. Light
-     themes keep their tokens unchanged; engines without light-dark() keep the theme's colours. */
-  .wk-glass-tabs__bar.wk-glass--light { color: light-dark(var(--wk-color-on-surface), #1d1b20); }
-  .wk-glass--light .wk-glass-tabs__copy, .wk-glass-tabs:not([data-ready]) .wk-glass--light .wk-glass-tabs__tab[aria-selected='true'] { color: light-dark(var(--wk-color-primary), color-mix(in srgb, var(--wk-color-primary) 50%, #000)); }
   /* Dark glass always carries white text: a light primary keeps the selection readable on it. */
   .wk-glass--dark .wk-glass-tabs__copy, .wk-glass-tabs:not([data-ready]) .wk-glass--dark .wk-glass-tabs__tab[aria-selected='true'] { color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); }
   .wk-glass-tabs__copy-track {
@@ -178,7 +179,7 @@
   .wk-glass-tabs-panel-leave-active { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard); }
   .wk-glass-tabs-panel-enter-from, .wk-glass-tabs-panel-leave-to { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
-    .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: none; }
+    .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; }
   }
-  [data-wk-reduced-motion='true'] .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: none; }
+  [data-wk-reduced-motion='true'] .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; }
 }
