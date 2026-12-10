@@ -78,6 +78,9 @@
     gap: 8px;
     padding: 8px 24px 24px;
   }
+  /* An actions slot that renders nothing here (a Cancel kept to the basic layout with
+     v-if="!fullscreen") leaves no empty padded row. */
+  .wk-dialog__actions:empty { display: none; }
   .wk-dialog__panel--bounce { animation: wk-dialog-nope 300ms var(--wk-ease-emphasized); }
   @keyframes wk-dialog-nope { 40% { transform: scale(1.03); } }
 

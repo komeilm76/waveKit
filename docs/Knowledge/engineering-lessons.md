@@ -352,5 +352,9 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **Glass inside glass sees only its parent.** `backdrop-filter` (like filter, opacity < 1, mask and
   clip-path) makes an element a backdrop root. A nested lens that extends past its parent shows a
   torn edge there. Make overlapping glass a sibling, not a child.
+- **`aria-label` replaces the content, it does not add to it.** A nav item with a hidden label and a
+  badge lost "3 unread messages" from its name. Keep a hidden label as visually hidden text instead.
+- **A scroller with nothing focusable inside needs `tabindex="0"`**, but only while it overflows;
+  otherwise keyboard users cannot scroll it.
 - **Script focus after a touch gesture draws the keyboard ring.** Only move focus if it was already
   inside the widget; otherwise update the roving tab stop and leave focus alone.

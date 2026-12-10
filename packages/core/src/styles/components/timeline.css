@@ -25,6 +25,8 @@
     margin: -8px;
     scroll-padding-inline: 8px;
   }
+  /* The overflowing row is a tab stop (nothing inside is focusable); the padding keeps the ring inside. */
+  .wk-timeline-host--horizontal:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -2px; border-radius: var(--wk-radius-sm); }
   .wk-timeline {
     --_dot: 16px;
     --_gap: 24px;

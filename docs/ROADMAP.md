@@ -266,6 +266,19 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **The press dim stayed on the tab a mouse drag started from**, because `:active` sticks to that tab. It no longer applies once the press becomes a drag.
 - Calibration checked in Chrome at 3×. Bar: bezel 16, thickness 24. Lens: bezel 12, thickness 16; a stronger rim warped the magnified labels.
 
+**Component stability sweep (2026-12):** all 338 stories were run in headless Chrome twice: light, LTR, 1100 px with axe (WCAG 2.2 AA), and dark, RTL, 360 px with the contrast rule. Both passes also checked console errors, horizontal overflow and duplicate ids. There was no overflow, no duplicate id and no component console error. Fixed:
+- **WCalendar:** days of the adjacent months were faded with opacity to 3.1:1. They are selectable buttons, so they now use the variant colour at full opacity (above 4.5:1).
+- **WNavigationBar `labels="selected"`:** an inactive item was named by `aria-label`, which replaced its whole content, so the badge's "3 unread messages" was lost (axe label-content-name-mismatch). The hidden label is now visually hidden text, so the name carries both the label and the badge, as it does for the active item.
+- **WTimeline `horizontal`:** a row that scrolls sideways had nothing focusable in it, so keyboard users could not scroll it (WCAG 2.1.1). While it overflows, the row is now a tab stop with a focus ring and scrolls with the arrow keys.
+- **WDialog `fullscreen="compact"`:** in the full-screen layout the story's "Cancel" sat alone at the bottom of the screen, which M3 does not have (the close icon is the cancel). The `actions` slot now receives `fullscreen`, and an actions row that renders nothing takes no space.
+- **Stories:**
+  - pressing Escape on the nested "Discard changes?" confirm now means "Keep editing" (it was `persistent`, so Escape did nothing);
+  - the scroll demos are focusable regions;
+  - the flip card is named by its visible face;
+  - the glass menu's pencil item reads "Edit".
+- **Docs:** escaped backticks shown with a literal backslash in five story descriptions were removed. A repo guard (`test/doc-escapes.test.ts`) now catches them in source doc comments and markdown.
+- **Left as is, by WCAG 1.4.3:** the text of disabled controls (a disabled list item, a disabled range slider's label, a disabled field's support text) keeps M3's 38 % opacity, because inactive components are exempt from the contrast requirement.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.

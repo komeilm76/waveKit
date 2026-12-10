@@ -82,7 +82,10 @@ describe('navigation destinations (shared)', () => {
     mountNav(WNavigationBar, { labels: 'selected' })
     expect(dests()[0]!.querySelector('.wk-nav-item__label')).not.toBeNull()
     expect(dests()[1]!.querySelector('.wk-nav-item__label')).toBeNull()
-    expect(dests()[1]!.getAttribute('aria-label')).toBe('Inbox')
+    // The name comes from the content (a visually hidden label), not aria-label, which would drop the badge.
+    expect(dests()[1]!.hasAttribute('aria-label')).toBe(false)
+    expect(dests()[1]!.querySelector('.wk-visually-hidden:not(.wk-badge *)')?.textContent).toBe('Inbox')
+    expect(dests()[1]!.textContent).toContain('3 unread')
   })
 
   it('rail expanded puts labels inline', async () => {

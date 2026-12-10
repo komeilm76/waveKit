@@ -13,7 +13,9 @@
  *   corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the
  *   title and the `confirm` slot (e.g. "Save") at the end. The header tints when the body scrolls.
  *   `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);
- *   there the `confirm` slot moves to the end of the actions row.
+ *   there the `confirm` slot moves to the end of the actions row. A full-screen dialog has no
+ *   bottom actions row in M3 (its close icon is the cancel): the `actions` slot gets `fullscreen`,
+ *   so a dismiss-only "Cancel" can render `v-if="!fullscreen"` and appear in the basic layout only.
  * - `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask
  *   "Discard changes?" in a nested dialog first.
  */
@@ -99,7 +101,8 @@ defineSlots<{
   activator?: (p: { props: Record<string, unknown>; open: boolean }) => unknown
   default?: (p: { close: (reason?: DialogCloseReason) => void }) => unknown
   title?: () => unknown
-  actions?: (p: { close: (reason?: DialogCloseReason) => void }) => unknown
+  /** `fullscreen`: whether the full-screen layout is showing (its header close icon is the cancel). */
+  actions?: (p: { close: (reason?: DialogCloseReason) => void; fullscreen: boolean }) => unknown
   /** The confirming action ("Save", "Send"): in the full-screen header, else last in the actions row. */
   confirm?: (p: { close: (reason?: DialogCloseReason) => void }) => unknown
 }>()
@@ -385,7 +388,7 @@ const activatorProps = computed(() => ({
           <p v-if="description" :id="descId" class="wk-dialog__description">{{ description }}</p>
           <div v-if="$slots.default" class="wk-dialog__body" @scroll.passive="onBodyScroll"><slot :close="close" /></div>
           <footer v-if="$slots.actions || (!isFull && $slots.confirm)" class="wk-dialog__actions">
-            <slot name="actions" :close="close" />
+            <slot name="actions" :close="close" :fullscreen="isFull" />
             <slot v-if="!isFull" name="confirm" :close="close" />
           </footer>
         </div>

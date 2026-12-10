@@ -61,7 +61,7 @@ export const CollapseOnScroll: Story = {
     components: { WFab },
     setup: () => ({ args }),
     template: `<div style="position:relative;block-size:420px;border:1px solid var(--wk-color-outline-variant)">
-      <div id="fab-scroller" style="block-size:100%;overflow:auto">
+      <div id="fab-scroller" tabindex="0" role="region" aria-label="Scrollable content" style="block-size:100%;overflow:auto">
         <p v-for="n in 40" :key="n" style="margin:0;padding:12px 16px">Paragraph {{ n }} — scroll down to fold the FAB, up to unfold it.</p>
       </div>
       <WFab v-bind="args" collapse-on-scroll scroll-target="#fab-scroller" style="position:absolute;inset-inline-end:16px;inset-block-end:16px" />

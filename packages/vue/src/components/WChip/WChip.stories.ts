@@ -59,7 +59,7 @@ export const Suggestions: Story = {
   }),
 }
 
-/** \`layout="scroll"\` — the single-line row phones use by default (\`auto\`), forced here at every width. */
+/** `layout="scroll"` — the single-line row phones use by default (`auto`), forced here at every width. */
 export const ScrollRow: Story = {
   render: () => ({
     components: { WChip, WChipGroup },
@@ -74,7 +74,7 @@ export const ScrollRow: Story = {
 }
 
 
-/** \`layout="wrap"\` — chips wrap onto several lines at every width (phones too), e.g. for a settings sheet. */
+/** `layout="wrap"` — chips wrap onto several lines at every width (phones too), e.g. for a settings sheet. */
 export const WrapAlways: Story = {
   render: () => ({
     components: { WChip, WChipGroup },
@@ -109,7 +109,7 @@ export const Sizes: Story = {
   }),
 }
 
-/** \`color\` for tags and statuses: a tint with readable on-container text; unselected filter chips are outlined in the colour and selected ones take its solid container. */
+/** `color` for tags and statuses: a tint with readable on-container text; unselected filter chips are outlined in the colour and selected ones take its solid container. */
 export const Colors: Story = {
   render: () => ({
     components: { WChip, WChipGroup },

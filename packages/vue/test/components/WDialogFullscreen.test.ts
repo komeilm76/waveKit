@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -108,6 +110,29 @@ describe('WDialog fullscreen (M3 full-screen dialog)', () => {
     open.value = true
     await flush()
     expect($('.wk-dialog__panel--scrolled')).toBeNull()
+  })
+
+  it('the actions slot learns which layout shows, so a dismiss-only Cancel can stay out of the full-screen one', async () => {
+    const seen: boolean[] = []
+    const actions = ({ close, fullscreen }: { close: Close; fullscreen: boolean }) => {
+      seen.push(fullscreen)
+      return fullscreen ? null : h('button', { id: 'cancel', onClick: () => close() }, 'Cancel')
+    }
+    setViewport(390)
+    mountDialog({ fullscreen: 'compact' }, { actions })
+    await flush()
+    expect(seen.at(-1)).toBe(true)
+    expect($('#cancel')).toBeNull()
+    expect($('.wk-dialog__actions')!.children).toHaveLength(0) // hidden by :empty (no padded row)
+    mounted.splice(0).forEach((w) => w.unmount())
+    setViewport(1280)
+    mountDialog({ fullscreen: 'compact' }, { actions })
+    await flush()
+    expect(seen.at(-1)).toBe(false)
+    const row = [...$('.wk-dialog__actions')!.children].map((e) => e.id)
+    expect(row).toEqual(['cancel', 'save']) // Cancel, then the confirm action last
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/dialog.css'), 'utf8')
+    expect(css).toMatch(/\.wk-dialog__actions:empty\s*\{\s*display:\s*none;\s*\}/)
   })
 
   it('confirm closes with reason "action"', async () => {

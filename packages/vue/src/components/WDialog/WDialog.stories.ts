@@ -131,7 +131,7 @@ export const FullScreen: Story = {
         <p v-for="n in 12" :key="n" style="margin: 0">Scroll the content: the header takes the container colour and lifts (elevation 2). Line {{ n }}.</p>
       </div>
     </WDialog>
-    <WDialog v-model:open="confirming" title="Discard changes?" description="The event has not been saved." persistent hide-close
+    <WDialog v-model:open="confirming" title="Discard changes?" description="The event has not been saved." hide-close
       @update:open="(v) => !v && decide(false)">
       <template #actions>
         <WButton variant="text" @click="decide(false)">Keep editing</WButton>
@@ -141,7 +141,10 @@ export const FullScreen: Story = {
   }),
 }
 
-/** `fullscreen="compact"`: full screen on phones, a basic dialog (with the confirm action in its actions row) on wider windows. */
+/**
+ * `fullscreen="compact"`: full screen on phones, a basic dialog (with the confirm action in its actions row) on wider windows.
+ * "Cancel" renders only in the basic layout (`v-if="!fullscreen"` on the `actions` slot): full screen, the close icon is the cancel.
+ */
 export const FullScreenOnCompact: Story = {
   args: { title: 'Rename file', description: undefined, fullscreen: 'compact' },
   render: (args) => ({
@@ -150,7 +153,7 @@ export const FullScreenOnCompact: Story = {
     template: `<WDialog v-bind="args" v-model:open="open">
       <template #activator="{ props }"><WButton v-bind="props" variant="tonal">Rename</WButton></template>
       <WTextField v-model="name" label="File name" autofocus />
-      <template #actions="{ close }"><WButton variant="text" @click="close()">Cancel</WButton></template>
+      <template #actions="{ close, fullscreen }"><WButton v-if="!fullscreen" variant="text" @click="close()">Cancel</WButton></template>
       <template #confirm="{ close }"><WButton variant="text" @click="close('action')">Save</WButton></template>
     </WDialog>`,
   }),

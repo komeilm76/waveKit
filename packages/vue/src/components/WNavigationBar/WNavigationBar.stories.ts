@@ -40,7 +40,7 @@ export const HideOnScroll: Story = {
     components: { WNavigationBar },
     setup: () => ({ args, v: ref<string | number | null>('inbox') }),
     template: `<div style="position:relative;block-size:420px;overflow:hidden;border:1px solid var(--wk-color-outline-variant)">
-      <div id="nav-bar-scroller" style="block-size:100%;overflow:auto">
+      <div id="nav-bar-scroller" tabindex="0" role="region" aria-label="Scrollable content" style="block-size:100%;overflow:auto">
         <p v-for="n in 40" :key="n" style="margin:0;padding:12px 16px">Message {{ n }} — scroll down to hide the bar, up to bring it back.</p>
       </div>
       <WNavigationBar v-bind="args" v-model="v" position="static" scroll-target="#nav-bar-scroller" style="position:absolute;inset-inline:0;inset-block-end:0" />

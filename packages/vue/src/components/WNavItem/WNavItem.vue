@@ -8,6 +8,9 @@
  *    (bar / rail: icon pill; expanded rail / drawer: full-width pill).
  *  - Icon swaps outlined → filled when active; the label weight increases.
  *  - Press: state layer + ripple confined to the indicator, like M3.
+ *  - A hidden label (bar `labels="selected"`) stays in the accessible name as visually hidden text,
+ *    not as `aria-label`, which would replace the whole content and drop the badge's
+ *    "3 unread messages".
  *  - `href` renders a link; `to` a NuxtLink / RouterLink (or `<a href>` without a router). A link
  *    opened elsewhere (Ctrl/⌘/Shift/Alt-click: new tab, window, download) is not a selection.
  *
@@ -66,7 +69,6 @@ function onClick(e: MouseEvent) {
     :class="['wk-nav-item', `wk-nav-item--${layout}`, { 'wk-nav-item--active': active, 'wk-nav-item--inline': inline }]"
     :aria-current="active ? 'page' : undefined"
     :aria-disabled="item.disabled ? 'true' : undefined"
-    :aria-label="hideLabel ? item.label : undefined"
     @click="onClick"
   >
     <span ref="indicator" class="wk-nav-item__indicator">
@@ -87,5 +89,6 @@ function onClick(e: MouseEvent) {
     <Transition name="wk-nav-label">
       <span v-if="!inline && !hideLabel" class="wk-nav-item__label">{{ item.label }}</span>
     </Transition>
+    <span v-if="!inline && hideLabel" class="wk-visually-hidden">{{ item.label }}</span>
   </component>
 </template>

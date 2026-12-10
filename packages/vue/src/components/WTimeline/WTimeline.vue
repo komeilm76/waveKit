@@ -13,10 +13,12 @@
  *    line whatever the text length). Columns share the width and the row scrolls sideways when
  *    there is not enough of it; the active step is scrolled into view. With `alternate` the content
  *    zig-zags above and below the line; an `opposite` slot sits above the line.
+ *    While the row overflows it is a tab stop (WCAG 2.1.1): keyboard users scroll it with the arrow
+ *    keys, as nothing inside it is focusable.
  *  - Works in shrink-to-fit parents (flex items, inline blocks, popovers): the host never collapses.
  *  - Slots: `item` (content), `dot`, `opposite`. All receive `{ item, index }`.
  */
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 
 export interface TimelineItem {
   title?: string
@@ -60,13 +62,31 @@ function revealActive(smooth: boolean) {
   if (typeof el.scrollBy === 'function') el.scrollBy({ left: delta, behavior: smooth ? 'smooth' : 'auto' })
   else el.scrollLeft += delta
 }
-onMounted(() => revealActive(false))
+/** Horizontal and wider than its host: the row scrolls, so it must be reachable from the keyboard. */
+const scrollable = ref(false)
+function measure() {
+  const el = host.value
+  scrollable.value = !!el && props.horizontal && el.scrollWidth > el.clientWidth + 1
+}
+let ro: ResizeObserver | undefined
+onMounted(() => {
+  revealActive(false)
+  measure()
+  if (typeof ResizeObserver === 'undefined' || !host.value) return
+  ro = new ResizeObserver(measure)
+  ro.observe(host.value)
+  const list = host.value.firstElementChild
+  if (list) ro.observe(list)
+})
+onBeforeUnmount(() => ro?.disconnect())
 watch([activeIndex, () => props.horizontal], () => nextTick(() => revealActive(true)))
+watch([() => props.items.length, () => props.horizontal], () => nextTick(measure))
 </script>
 
 <template>
   <div
     ref="host"
+    :tabindex="scrollable ? 0 : undefined"
     :class="['wk-timeline-host', { 'wk-timeline-host--horizontal': horizontal, 'wk-timeline-host--alternate': align === 'alternate' && !horizontal }]"
   >
     <ol :class="['wk-timeline', `wk-timeline--${align}`, { 'wk-timeline--horizontal': horizontal, 'wk-timeline--dense': dense }]">

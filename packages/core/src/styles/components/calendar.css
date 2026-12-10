@@ -87,7 +87,9 @@
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
   .wk-calendar__day:active:not([aria-disabled]) { scale: 0.9; }
-  .wk-calendar__day--outside { color: var(--wk-color-on-surface-variant); opacity: 0.6; }
+  /* Days of the adjacent months stay selectable buttons, so they keep 4.5:1 text (WCAG 1.4.3): the
+     lower emphasis comes from the variant colour alone, not from opacity (which gave 3.1:1). */
+  .wk-calendar__day--outside { color: var(--wk-color-on-surface-variant); }
   .wk-calendar__day--today { box-shadow: inset 0 0 0 1px var(--wk-color-primary); color: var(--wk-color-primary); }
   .wk-calendar__day--selected { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); opacity: 1; }
   .wk-calendar__day[aria-disabled] { opacity: 0.38; cursor: default; text-decoration: line-through; }

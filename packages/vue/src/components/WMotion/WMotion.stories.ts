@@ -71,7 +71,7 @@ export const InView: Story = {
   name: 'Reveal in view',
   render: () => ({
     components: { WMotion },
-    template: `<div style="block-size: 360px; overflow: auto; padding: 24px" class="sb-col">
+    template: `<div tabindex="0" role="region" aria-label="Scrollable sections" style="block-size: 360px; overflow: auto; padding: 24px" class="sb-col">
       <p>Scroll ↓</p><div style="block-size: 320px" />
       <WMotion v-for="i in 6" :key="i" :initial="{ opacity: 0, y: 40, scale: 0.96 }" :in-view="{ opacity: 1, y: 0, scale: 1 }"
         :in-view-options="{ amount: 0.4 }" class="sb-tile">Section {{ i }}</WMotion>

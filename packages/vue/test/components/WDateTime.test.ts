@@ -90,6 +90,13 @@ describe('WCalendar', () => {
     expect(active().classList).not.toContain('wk-calendar__day--outside')
   })
 
+  it('CSS: days of the adjacent months are selectable, so their text is not faded below 4.5:1 with opacity', () => {
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/calendar.css'), 'utf8')
+    const rule = css.match(/\.wk-calendar__day--outside\s*\{([^}]*)\}/)?.[1] ?? ''
+    expect(rule).toContain('color: var(--wk-color-on-surface-variant)')
+    expect(rule).not.toMatch(/opacity/)
+  })
+
   it('a value set from outside does not steal focus', async () => {
     const { value } = host(WCalendar, '2026-12-06', { locale: 'en-US' })
     const other = document.createElement('button')

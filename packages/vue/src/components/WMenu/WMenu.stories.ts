@@ -115,7 +115,7 @@ export const Submenus: Story = {
 }
 
 const glassItems = [
-  { value: 'copy', label: 'Copy', icon: iconSvg(icons.edit) },
+  { value: 'edit', label: 'Edit', icon: iconSvg(icons.edit) },
   { value: 'share', label: 'Share', icon: iconSvg(icons.share) },
   { value: 'archive', label: 'Archive', icon: iconSvg(icons.archive) },
   { value: 'more', label: 'More', icon: iconSvg(icons.more), children: [
@@ -126,9 +126,9 @@ const glassItems = [
 ]
 
 /**
- * Liquid Glass menu (\`glass\`), as on iOS 26: the button's glass becomes the menu. The panel opens **over** the button,
- * morphing out of its shape (the button hides meanwhile), and folds back into it when dismissed. \`bottom-start\` pins the
- * panel's top-start corner to the button's, \`bottom-end\` its top-end corner; near the bottom of the screen it grows
+ * Liquid Glass menu (`glass`), as on iOS 26: the button's glass becomes the menu. The panel opens **over** the button,
+ * morphing out of its shape (the button hides meanwhile), and folds back into it when dismissed. `bottom-start` pins the
+ * panel's top-start corner to the button's, `bottom-end` its top-end corner; near the bottom of the screen it grows
  * upwards instead. A highlight slides between the rows. **Press and slide:** press a button, slide onto an item without
  * lifting, and let go to choose it. A tap or a still press just opens the menu.
  */

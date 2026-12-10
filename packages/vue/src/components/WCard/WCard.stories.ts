@@ -94,8 +94,8 @@ export const GlassGallery: Story = {
 const avatarImg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#00897b"/><text x="20" y="26" font-family="sans-serif" font-size="16" fill="#fff" text-anchor="middle">MK</text></svg>')}`
 
 /**
- * The built-in M3 card header: \`title\` (a real heading, \`heading-level\`) and \`subtitle\`, an avatar in
- * \`leading\` and an overflow button in \`trailing\`. On a clickable card the trailing button stays its own
+ * The built-in M3 card header: `title` (a real heading, `heading-level`) and `subtitle`, an avatar in
+ * `leading` and an overflow button in `trailing`. On a clickable card the trailing button stays its own
  * control (the card's primary action becomes a stretched overlay named by the title).
  */
 export const Header: Story = {
@@ -117,7 +117,7 @@ export const Header: Story = {
   }),
 }
 
-/** \`orientation="horizontal"\`: media at the inline start (mirrored in RTL), as wide as \`--wk-card-media-size\` (40 %). */
+/** `orientation="horizontal"`: media at the inline start (mirrored in RTL), as wide as `--wk-card-media-size` (40 %). */
 export const Horizontal: Story = {
   render: () => ({
     components: { WCard, WButton },
@@ -135,7 +135,7 @@ export const Horizontal: Story = {
   }),
 }
 
-/** \`loading\`: an indeterminate bar along the top edge, \`aria-busy\` on the card. */
+/** `loading`: an indeterminate bar along the top edge, `aria-busy` on the card. */
 export const Loading: Story = {
   render: () => ({
     components: { WCard },

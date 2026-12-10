@@ -64,8 +64,8 @@ export const WithPanels: Story = {
 }
 
 /**
- * Right to left, light glass: the arrow keys and the drag follow the reading direction. \`light\` glass keeps the theme's
- * text colour, so it sits on a scene that follows the colour mode (switch the theme); \`dark\` glass always has white
+ * Right to left, light glass: the arrow keys and the drag follow the reading direction. `light` glass keeps the theme's
+ * text colour, so it sits on a scene that follows the colour mode (switch the theme); `dark` glass always has white
  * text, for dark content in either mode.
  */
 export const RightToLeft: Story = {

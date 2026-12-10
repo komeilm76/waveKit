@@ -64,6 +64,32 @@ describe('WTimeline', () => {
     delete (proto as unknown as { scrollBy?: unknown }).scrollBy
   })
 
+  it('an overflowing horizontal row is a tab stop (nothing inside is focusable); otherwise it is not', async () => {
+    const proto = HTMLElement.prototype
+    let sw = 800
+    const swSpy = vi.spyOn(proto, 'scrollWidth', 'get').mockImplementation(() => sw)
+    const cwSpy = vi.spyOn(proto, 'clientWidth', 'get').mockReturnValue(280)
+    const w = mount(WTimeline, { props: { items, horizontal: true }, attachTo: document.body })
+    const host = () => w.find('.wk-timeline-host').element as HTMLElement
+    await nextTick()
+    expect(host().getAttribute('tabindex')).toBe('0')
+    sw = 280 // it fits now
+    await w.setProps({ items: items.slice(0, 2) })
+    await nextTick()
+    await nextTick()
+    expect(host().hasAttribute('tabindex')).toBe(false)
+    sw = 800
+    await w.setProps({ horizontal: false })
+    await nextTick()
+    await nextTick()
+    expect(host().hasAttribute('tabindex')).toBe(false) // vertical never scrolls sideways
+    w.unmount()
+    swSpy.mockRestore()
+    cwSpy.mockRestore()
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/timeline.css'), 'utf8')
+    expect(css).toMatch(/\.wk-timeline-host--horizontal:focus-visible\s*\{[^}]*outline:/)
+  })
+
   it('CSS: the host is never size-contained (it would collapse to 0 px in shrink-to-fit parents)', () => {
     const css = readFileSync(join(__dirname, '../../../core/src/styles/components/timeline.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel, body]) => /container-type/.test(body!) && sel!.trim() && !sel!.includes('@'))
