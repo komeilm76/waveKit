@@ -545,7 +545,7 @@
     {
       "name": "WConfirmEdit",
       "file": "src/components/WConfirmEdit/WConfirmEdit.vue",
-      "description": "WConfirmEdit — edit a copy, then save or cancel (Vuetify's `v-confirm-edit`).\n\n```vue\n<WConfirmEdit v-model=\"settings\" v-slot=\"{ model: draft }\">\n  <WTextField v-model=\"draft.value.name\" label=\"Name\" />\n</WConfirmEdit>\n```\n\n - The slot edits `model` — a ref holding a deep copy of `v-model` (Dates, Maps, Files survive;\n   Vue proxies are unwrapped first). The bound value is untouched until **OK** (`save`), which\n   writes the copy back and emits `save`; **Cancel** throws the edits away and emits `cancel`.\n - A new value from outside replaces the copy (and any unsaved edits) — the outside wins.\n - `isPristine`: the copy still equals the value (deep). While pristine both actions are\n   disabled, unless `disabled` decides: `true` / `false` for both, or a list\n   (`['save']`) of the ones to disable.\n - The default actions (Cancel, OK) follow the slot. Place them yourself by rendering the slot's\n   `actions`, or drop them with `hideActions` and call `save` / `cancel` (also exposed).\n - It renders no wrapper element of its own.",
+      "description": "WConfirmEdit — edit a copy, then save or cancel (Vuetify's `v-confirm-edit`).\n\n```vue\n<WConfirmEdit v-model=\"settings\" v-slot=\"{ model: draft }\">\n  <WTextField v-model=\"draft.value.name\" label=\"Name\" />\n</WConfirmEdit>\n```\n\n - The slot edits `model` — a ref holding a deep copy of `v-model` (Dates, Maps, Files survive;\n   Vue proxies are unwrapped first). The bound value is untouched until **OK** (`save`), which\n   writes the copy back and emits `save`; **Cancel** throws the edits away and emits `cancel`.\n - A new value from outside replaces the copy (and any unsaved edits) — the outside wins.\n - `isPristine`: the copy still equals the value (deep). While pristine both actions are\n   disabled, unless `disabled` decides: `true` / `false` for both, or a list\n   (`['save']`) of the ones to disable.\n - The default actions (Cancel, OK) follow the slot. Place them yourself by rendering the slot's\n   `actions` (a VNode: `<component :is=\"actions\" />`) — anywhere, also inside another component's\n   slot (a card footer): while it is mounted the fallback row is not rendered. Or drop them with\n   `hideActions` and call `save` / `cancel` (also exposed).\n - It renders no wrapper element of its own.",
       "props": [
         {
           "name": "color",
@@ -4449,7 +4449,7 @@
     {
       "name": "WRangeSlider",
       "file": "src/components/WRangeSlider/WRangeSlider.vue",
-      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward, and grabbing collapsed\n  thumbs picks the one you then drag toward. Grabbing a thumb off-centre never moves it.\n- Touch waits for the touch slop: horizontal starts a drag, vertical is a page scroll (no value\n  change), a tap jumps on release. If the browser takes over (pointercancel), the range reverts.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).",
+      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward, and grabbing collapsed\n  thumbs picks the one you then drag toward. Grabbing a thumb off-centre never moves it.\n- Touch waits for the touch slop: horizontal starts a drag, vertical is a page scroll (no value\n  change), a tap jumps on release. If the browser takes over (pointercancel), the range reverts.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).\n- Variants (same as WSlider): `size` xs–xl, `orientation=\"vertical\"` (the range grows upward; a\n  vertical touch drag adjusts it, a horizontal one scrolls the page; arrows never mirror on the\n  vertical axis) and `marks` (stop dots, optionally labelled; pressing a label jumps the closer thumb there).",
       "props": [
         {
           "name": "min",
@@ -4539,6 +4539,20 @@
           "required": false,
           "default": "undefined",
           "description": "Error state; a string is also shown as the message under the slider (e.g. from `useForm`)."
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": ""
+        },
+        {
+          "name": "marks",
+          "type": "SliderMark[]",
+          "required": false,
+          "default": "undefined",
+          "description": "Stop dots on the track, optionally labelled: `[0, 50, 100]` or `[{ value: 0, label: 'Free' }, …]`."
         },
         {
           "name": "modelValue",
@@ -5491,7 +5505,7 @@
     {
       "name": "WTimeline",
       "file": "src/components/WTimeline/WTimeline.vue",
-      "description": "WTimeline — events in order (order tracking, activity feeds, histories).\n\n - An ordered list (`<ol>`). Each item has a dot, a connector to the next item, a `title`,\n   optional `time` and `text`, and an `opposite` column (`align=\"alternate\"` or the slot).\n - Item `state`: `done` (filled dot), `active` (ringed dot; the item gets `aria-current=\"step\"`),\n   `pending` (hollow dot and a dashed connector), or none. `color` tints the dot.\n - `align`: `start` (content after the line, default) or `alternate` (zig-zag). Alternate drops to\n   `start` in narrow containers through a container query, so it is never cramped on phones.\n - `horizontal` lays the events out in a row that scrolls sideways.\n - Slots: `item` (content), `dot`, `opposite`. All receive `{ item, index }`.",
+      "description": "WTimeline — events in order (order tracking, activity feeds, histories).\n\n - An ordered list (`<ol>`). Each item has a dot, a connector to the next item, a `title`,\n   optional `time` and `text`, and an `opposite` column (`align=\"alternate\"` or the slot).\n - Item `state`: `done` (filled dot), `active` (ringed dot; the item gets `aria-current=\"step\"`),\n   `pending` (hollow dot and a dashed connector), or none. `color` tints the dot.\n - `align`: `start` (content after the line, default) or `alternate` (zig-zag). Vertical alternate\n   drops to `start` in containers narrower than 560 px (container query on the list), so it is\n   never cramped on phones; the time then moves back into the content instead of disappearing.\n - `horizontal` lays the events out in a row (a grid with subgrid rows, so every dot sits on one\n   line whatever the text length). Columns share the width and the row scrolls sideways when\n   there is not enough of it; the active step is scrolled into view. With `alternate` the content\n   zig-zags above and below the line; an `opposite` slot sits above the line.\n - Works in shrink-to-fit parents (flex items, inline blocks, popovers): the host never collapses.\n - Slots: `item` (content), `dot`, `opposite`. All receive `{ item, index }`.",
       "props": [
         {
           "name": "items",
@@ -6246,7 +6260,7 @@
     {
       "name": "WSlider",
       "file": "src/components/WSlider/WSlider.vue",
-      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
+      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- `marks`: stop dots on the track (filled where the track is active) with optional labels under it\n  (beside it when vertical). Pressing a label jumps there. A labelled mark is also the\n  `aria-valuetext` when the value sits on it (unless `format` is given).\n- `icon` (md / lg / xl): an inset icon at the start of the active track (M3 Expressive). When the\n  active part gets too short for it, it moves past the handle onto the inactive track.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
       "props": [
         {
           "name": "min",
@@ -6336,6 +6350,20 @@
           "required": false,
           "default": "undefined",
           "description": "Error state; a string is also shown as the message under the slider (e.g. from `useForm`)."
+        },
+        {
+          "name": "marks",
+          "type": "SliderMark[]",
+          "required": false,
+          "default": "undefined",
+          "description": "Stop dots on the track, optionally labelled: `[0, 50, 100]` or `[{ value: 0, label: 'Off' }, …]`."
+        },
+        {
+          "name": "icon",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Inset icon (SVG markup, trusted strings only) at the start of the active track; md / lg / xl sizes only."
         },
         {
           "name": "modelValue",
@@ -7075,7 +7103,7 @@
     {
       "name": "WTabs",
       "file": "src/components/WTabs/WTabs.vue",
-      "description": "WTabs — WAI-ARIA tabs with an *elastic* sliding indicator.\n\n- Indicator edges move on different springs (the leading edge is faster than the trailing\n  edge), so it stretches toward the destination and contracts on arrival.\n- Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation=\"manual\"` requires\n  Enter/Space to select (for panels that are expensive to render).\n- Overflowing tab bars scroll horizontally with snap; the active tab is kept in view.\n- `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical\n  scrolling stays native (`touch-action: pan-y`).\n- Direction-aware panel transitions (content slides in from the side you navigated to).",
+      "description": "WTabs — WAI-ARIA tabs with an *elastic* sliding indicator.\n\n- Indicator edges move on different springs (the leading edge is faster than the trailing\n  edge), so it stretches toward the destination and contracts on arrival.\n- Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation=\"manual\"` requires\n  Enter/Space to select (for panels that are expensive to render).\n- `orientation=\"vertical\"`: the tabs stack beside the panel (`aria-orientation=\"vertical\"`), ↑/↓\n  move between them (never mirrored), the indicator runs along the edge next to the panel\n  (inline-end, so it mirrors in RTL) and panels slide vertically.\n- `size`: `sm` / `md` / `lg` (default, the M3 spec) — tab height 32 / 40 / 48 px, or 48 / 56 / 64 px\n  with stacked icons; padding and icon size scale with it.\n- Overflowing tab bars scroll (sideways, or up/down when vertical) with snap; the active tab is kept in view.\n- `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical\n  scrolling stays native (`touch-action: pan-y`).\n- Direction-aware panel transitions (content slides in from the side you navigated to).",
       "props": [
         {
           "name": "items",
@@ -7124,6 +7152,20 @@
           "required": false,
           "default": "undefined",
           "description": "Where item icons go: `stacked` above the label (primary default, 64 px tabs) or `inline` before it (secondary default)."
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "Tabs in a row above the panel (default) or a column beside it."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"sm\" | \"lg\"",
+          "required": false,
+          "default": "\"lg\"",
+          "description": "Tab height: `sm` 32 px, `md` 40 px, `lg` 48 px (M3 default); +16 px with stacked icons."
         },
         {
           "name": "modelValue",
@@ -7542,7 +7584,7 @@
     {
       "name": "WTimePicker",
       "file": "src/components/WTimePicker/WTimePicker.vue",
-      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`), typing digits\nworks, Enter confirms. The 12/24-hour cycle follows the locale unless `hour12` is given.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.",
+      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).\nTyping digits applies them as you type (focus selects the segment, so typing replaces it); a\ncomplete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what\nwas typed. The 12/24-hour cycle follows the locale unless `hour12` is given.\nLayout: portrait (display above the dial), or landscape (display beside the dial, M3) when the\nportrait panel does not fit the space the popover gets (`layout=\"auto\"`). Cancel/OK stay in view\neven when the panel has to scroll.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.",
       "props": [
         {
           "name": "label",
@@ -7648,6 +7690,13 @@
           "required": false,
           "default": "{}",
           "description": ""
+        },
+        {
+          "name": "layout",
+          "type": "\"auto\" | \"portrait\" | \"landscape\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "Panel layout: `auto` (landscape when portrait does not fit), or always `portrait` / `landscape`."
         },
         {
           "name": "modelValue",
@@ -8005,7 +8054,7 @@
     },
     {
       "name": "useFloating",
-      "description": "Positions `floating` next to `anchor` while `open` is true, and keeps it there on scroll,\nresize, mobile-keyboard (visual viewport) changes and size changes.\n\nReturns reactive `styles` (fixed position, max sizes, transform-origin) and the resolved\nplacement, so surfaces can animate out of the side they are attached to.\n/"
+      "description": "Positions `floating` next to `anchor` while `open` is true, and keeps it there on scroll,\nresize, mobile-keyboard (visual viewport) changes and size changes.\n\nReturns reactive `styles` (fixed position, max sizes, transform-origin) and the resolved\nplacement, so surfaces can animate out of the side they are attached to.\n\nAlignment is logical: `bottom-start` lines the surface up with the anchor's inline-start edge,\nwhich is its right edge in RTL (the side is physical; only top/bottom alignments mirror)."
     },
     {
       "name": "useForm",

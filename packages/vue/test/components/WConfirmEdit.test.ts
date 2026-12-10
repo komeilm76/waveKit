@@ -82,6 +82,56 @@ describe('WConfirmEdit', () => {
     expect(setup({ hideActions: true }).w.find('.wk-confirm-edit__actions').exists()).toBe(false)
   })
 
+  it('actions placed inside another component’s slot (a card footer) render once — no second fallback row', async () => {
+    // A card renders its slot lazily, after WConfirmEdit has rendered: the getter is read too late.
+    const Card = defineComponent({ setup: (_, { slots }) => () => h('article', { class: 'card' }, slots.default?.()) })
+    const show = ref(true)
+    const nested = setup({}, (p) => h(Card, null, { default: () => [h('p', 'body'), show.value ? h('footer', [p.actions]) : null] }))
+    await nextTick()
+    expect(nested.w.findAll('.wk-confirm-edit__actions')).toHaveLength(1)
+    expect(nested.w.find('.card footer .wk-confirm-edit__actions').exists()).toBe(true)
+    // the placed actions work like the default ones
+    nested.slot().model.value.name = 'Grace'
+    await nextTick()
+    await nested.w.findAll('.card footer button')[1]!.trigger('click')
+    expect(nested.value.value.name).toBe('Grace')
+    // no longer rendered by the slot → the fallback row comes back
+    show.value = false
+    await nextTick()
+    await nextTick()
+    expect(nested.w.findAll('.wk-confirm-edit__actions')).toHaveLength(1)
+    expect(nested.w.find('.card .wk-confirm-edit__actions').exists()).toBe(false)
+  })
+
+  it('templates: `v-slot="edit"` + `<component :is="edit.actions" />` in a card slot renders once too', async () => {
+    // (Destructuring `v-slot="{ actions }"` reads the getter up front; a named slot object doesn't.)
+    const Card = defineComponent({ template: '<article class="card"><slot /></article>' })
+    const w = mount(
+      defineComponent({
+        components: { WConfirmEdit, Card },
+        setup: () => ({ v: ref('a') }),
+        template: '<WConfirmEdit v-model="v" v-slot="edit"><Card><input v-model="edit.model.value" /><component :is="edit.actions" /></Card></WConfirmEdit>',
+      }),
+    )
+    await nextTick()
+    expect(w.findAll('.wk-confirm-edit__actions')).toHaveLength(1)
+    expect(w.find('.card .wk-confirm-edit__actions').exists()).toBe(true)
+  })
+
+  it('templates: destructured `actions` in a card slot renders once', async () => {
+    const Card = defineComponent({ template: '<article class="card"><slot /></article>' })
+    const w = mount(
+      defineComponent({
+        components: { WConfirmEdit, Card },
+        setup: () => ({ v: ref('a') }),
+        template: '<WConfirmEdit v-model="v" v-slot="{ model, actions }"><Card><input v-model="model.value" /><component :is="actions" /></Card></WConfirmEdit>',
+      }),
+    )
+    await nextTick()
+    expect(w.findAll('.wk-confirm-edit__actions')).toHaveLength(1)
+    expect(w.find('.card .wk-confirm-edit__actions').exists()).toBe(true)
+  })
+
   it('exposes save / cancel / isPristine', async () => {
     const value = ref({ n: 1 })
     const w = mount(WConfirmEdit as unknown as Component, { props: { modelValue: value.value, 'onUpdate:modelValue': (v: { n: number }) => (value.value = v), hideActions: true }, slots: { default: () => 'x' } })

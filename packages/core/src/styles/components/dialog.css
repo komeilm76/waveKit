@@ -5,6 +5,8 @@
     inset: 0;
     z-index: var(--wk-z-modal);
     display: grid;
+    /* minmax(0, …): wide content scrolls inside the body instead of widening the panel past the viewport */
+    grid-template-columns: minmax(0, 1fr);
     place-items: center;
     padding: 24px;
     font-family: var(--wk-font-sans);

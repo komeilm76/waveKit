@@ -35,3 +35,39 @@ export const MinimumDistance: Story = {
 }
 
 export const Disabled: Story = { ...Playground, args: { disabled: true, format: price } }
+
+/** Sizes: the same M3 Expressive track scale as WSlider (16 / 24 / 40 / 56 / 96 px). */
+export const Sizes: Story = {
+  render: () => ({
+    components: { WRangeSlider },
+    setup: () => ({ v: ref<[number, number]>([20, 70]), sizes: ['xs', 'sm', 'md', 'lg', 'xl'] as const }),
+    template: `<div style="display:grid;gap:16px;inline-size:min(420px, var(--sb-avail));padding-top:48px">
+      <WRangeSlider v-for="s in sizes" :key="s" v-model="v" :size="s" :label="'Size ' + s" />
+    </div>`,
+  }),
+}
+
+/** Marks: labelled stops; screen readers hear the label when a thumb sits on one. */
+export const Marks: Story = {
+  render: () => ({
+    components: { WRangeSlider },
+    setup: () => ({ v: ref<[number, number]>([9, 17]), hours: [0, 6, 9, 12, 17, 21, 24].map((h) => ({ value: h, label: `${String(h).padStart(2, '0')}:00` })) }),
+    template: `<div style="inline-size:min(480px, var(--sb-avail));padding-top:48px">
+      <WRangeSlider v-model="v" :min="0" :max="24" :marks="hours" size="sm" label="Quiet hours" :labels="{ start: 'From', end: 'Until' }" />
+    </div>`,
+  }),
+}
+
+/** Vertical: the range grows upward; ↑/↓ move the focused thumb (never mirrored in RTL). */
+export const Vertical: Story = {
+  render: () => ({
+    components: { WRangeSlider },
+    setup: () => ({ a: ref<[number, number]>([20, 80]), b: ref<[number, number]>([30, 60]), c: ref<[number, number]>([1, 3]) }),
+    template: `<div style="display:flex;gap:48px;align-items:end;padding-block:16px;padding-inline-start:72px">
+      <WRangeSlider v-model="a" orientation="vertical" label="Band" />
+      <WRangeSlider v-model="b" orientation="vertical" size="md" label="Comfort" />
+      <WRangeSlider v-model="c" orientation="vertical" :min="0" :max="4" :marks="[{ value: 0, label: 'Low' }, { value: 2, label: 'Mid' }, { value: 4, label: 'High' }]" label="Levels" />
+    </div>`,
+  }),
+}
+

@@ -1,4 +1,4 @@
-import { autoUpdate, computePosition, getViewportRect, type Placement, type PositionOptions, type PositionResult } from '@wavekit/core'
+import { autoUpdate, computePosition, getDirection, getViewportRect, type Placement, type PositionOptions, type PositionResult } from '@wavekit/core'
 import { onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface UseFloatingOptions extends Omit<PositionOptions, 'placement'> {
@@ -11,7 +11,17 @@ export interface UseFloatingOptions extends Omit<PositionOptions, 'placement'> {
  *
  * Returns reactive `styles` (fixed position, max sizes, transform-origin) and the resolved
  * placement, so surfaces can animate out of the side they are attached to.
+ *
+ * Alignment is logical: `bottom-start` lines the surface up with the anchor's inline-start edge,
+ * which is its right edge in RTL (the side is physical; only top/bottom alignments mirror).
  */
+export function logicalPlacement(placement: Placement, rtl: boolean): Placement {
+  if (!rtl) return placement
+  const [side, align] = placement.split('-') as [string, string | undefined]
+  if ((side !== 'top' && side !== 'bottom') || !align) return placement
+  return `${side}-${align === 'start' ? 'end' : 'start'}` as Placement
+}
+
 export function useFloating(
   anchor: Ref<HTMLElement | null | undefined>,
   floating: Ref<HTMLElement | null | undefined>,
@@ -34,7 +44,7 @@ export function useFloating(
     f.style.maxHeight = prevMax
     const res = computePosition({ x: r.left, y: r.top, width: r.width, height: r.height }, size, getViewportRect(), {
       ...options,
-      placement: toValue(options.placement) ?? 'bottom',
+      placement: logicalPlacement(toValue(options.placement) ?? 'bottom', getDirection(a) === 'rtl'),
     })
     result.value = res
     styles.value = {

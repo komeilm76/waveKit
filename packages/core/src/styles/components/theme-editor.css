@@ -2,6 +2,8 @@
 @layer wavekit.components {
   .wk-theme-editor {
     container-type: inline-size;
+    /* size containment zeroes the intrinsic width: in a shrink-to-fit parent it would collapse to 0 px */
+    contain-intrinsic-inline-size: 320px;
     display: grid;
     /* one column that never grows past the editor (an auto track takes the content's min-width) */
     grid-template-columns: minmax(0, 1fr);

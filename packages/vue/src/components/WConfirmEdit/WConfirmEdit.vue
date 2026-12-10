@@ -16,10 +16,12 @@
  *    disabled, unless `disabled` decides: `true` / `false` for both, or a list
  *    (`['save']`) of the ones to disable.
  *  - The default actions (Cancel, OK) follow the slot. Place them yourself by rendering the slot's
- *    `actions`, or drop them with `hideActions` and call `save` / `cancel` (also exposed).
+ *    `actions` (a VNode: `<component :is="actions" />`) — anywhere, also inside another component's
+ *    slot (a card footer): while it is mounted the fallback row is not rendered. Or drop them with
+ *    `hideActions` and call `save` / `cancel` (also exposed).
  *  - It renders no wrapper element of its own.
  */
-import { computed, h, ref, watch, type Ref, type VNode } from 'vue'
+import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type Ref, type VNode } from 'vue'
 import { cloneValue, deepEqual } from '../../utils/clone.ts'
 import type { ButtonColor } from '../WButton/types.ts'
 import WButton from '../WButton/WButton.vue'
@@ -78,7 +80,22 @@ const actions = () =>
     h(WButton, { variant: 'text', color: props.color, disabled: isDisabled('save'), onClick: save }, () => props.okText),
   ])
 
-/** The slot decides where the actions go: reading `actions` means it rendered them itself. */
+/**
+ * The actions the slot placed itself. A component (not a bare element), so it can report that it is
+ * mounted: a slot can hand `actions` to another component's slot (a card footer), which renders
+ * *after* this component — reading the getter alone can't see that in time.
+ */
+const placedCount = ref(0)
+const PlacedActions = defineComponent({
+  name: 'WConfirmEditActions',
+  setup() {
+    onMounted(() => placedCount.value++)
+    onBeforeUnmount(() => placedCount.value--)
+    return actions
+  },
+})
+
+/** The slot decides where the actions go: rendered by the slot (directly or nested) → no fallback row. */
 const Body = () => {
   let placed = false
   const content = slots.default?.({
@@ -88,10 +105,10 @@ const Body = () => {
     isPristine: isPristine.value,
     get actions() {
       placed = true
-      return actions()
+      return h(PlacedActions)
     },
   })
-  return [content, !props.hideActions && !placed ? actions() : null]
+  return [content, !props.hideActions && !placed && placedCount.value === 0 ? actions() : null]
 }
 
 defineExpose({ save, cancel, isPristine })

@@ -135,6 +135,23 @@ describe('WScrollField', () => {
     expect(value.value).toBe(12)
   })
 
+  it('keys that belong to an IME composition (isComposing) are left alone', async () => {
+    const { value, input } = mountField({ max: 50 })
+    const el = input()
+    el.focus()
+    el.value = '42'
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    await nextTick()
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true, cancelable: true }))
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', isComposing: true, bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(value.value).toBe(5)
+    expect(el.value).toBe('42')
+    key(el, 'Enter')
+    await nextTick()
+    expect(value.value).toBe(42)
+  })
+
   it('typing in a looping field wraps out-of-range values', async () => {
     const { value, input } = mountField({ max: 59, loop: true })
     const el = input()

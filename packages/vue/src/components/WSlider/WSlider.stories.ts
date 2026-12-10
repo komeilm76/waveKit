@@ -56,3 +56,58 @@ export const Vertical: Story = {
     </div>`,
   }),
 }
+
+const volumeIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 5V4L7 9H3Zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12Z"/></svg>'
+const sunIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM11 1h2v3h-2Zm0 19h2v3h-2ZM3.5 4.9l1.4-1.4 2.1 2.1-1.4 1.4Zm12.6 12.6 1.4-1.4 2.1 2.1-1.4 1.4ZM1 11h3v2H1Zm19 0h3v2h-3ZM3.5 19.1l2.1-2.1 1.4 1.4-2.1 2.1ZM16.1 6.5l2.1-2.1 1.4 1.4-2.1 2.1Z"/></svg>'
+
+/** Marks: labelled stops under the track. A labelled mark is also what screen readers hear when the value sits on it. */
+export const Marks: Story = {
+  render: () => ({
+    components: { WSlider },
+    setup: () => ({
+      speed: ref(50),
+      temp: ref(20),
+      speeds: [{ value: 0, label: 'Off' }, { value: 25, label: 'Low' }, { value: 50, label: 'Medium' }, { value: 75, label: 'High' }, { value: 100, label: 'Max' }],
+      temps: [16, 18, 20, 22, 24, 26, 28].map((v) => ({ value: v, label: `${v}°` })),
+    }),
+    template: `<div style="display:grid;gap:32px;inline-size:min(420px, var(--sb-avail));padding-top:48px">
+      <WSlider v-model="speed" :marks="speeds" :step="25" label="Fan speed" size="sm" />
+      <WSlider v-model="temp" :marks="temps" :min="16" :max="28" :step="2" label="Temperature" :format="(v) => v + ' °C'" />
+    </div>`,
+  }),
+}
+
+/** Inset icon (md / lg / xl): at the start of the active track; it moves past the handle when the fill gets too short. */
+export const InsetIcon: Story = {
+  render: () => ({
+    components: { WSlider },
+    setup: () => ({ a: ref(60), b: ref(8), c: ref(45), volumeIcon, sunIcon }),
+    template: `<div style="display:grid;gap:16px;inline-size:min(420px, var(--sb-avail));padding-top:48px">
+      <WSlider v-model="a" size="md" :icon="volumeIcon" label="Volume (md)" />
+      <WSlider v-model="b" size="lg" :icon="volumeIcon" label="Volume (lg, short fill: icon outside)" />
+      <WSlider v-model="c" size="xl" :icon="sunIcon" label="Brightness (xl)" />
+    </div>`,
+  }),
+}
+
+/** Every variant at a glance: standard, stepped, centred, marks, inset icon, vertical. */
+export const Variants: Story = {
+  render: () => ({
+    components: { WSlider },
+    setup: () => ({ v: ref({ a: 40, b: 6, c: 0.5, d: 50, e: 70, f: 60, g: 3 }), volumeIcon }),
+    template: `<div style="display:flex;flex-wrap:wrap;gap:40px;align-items:end;padding-top:48px">
+      <div style="display:grid;gap:24px;inline-size:min(360px, var(--sb-avail))">
+        <WSlider v-model="v.a" label="Standard" />
+        <WSlider v-model="v.b" :max="10" ticks label="Stepped (ticks)" />
+        <WSlider v-model="v.c" :min="-2" :max="2" :step="0.1" centered label="Centred" />
+        <WSlider v-model="v.d" :step="25" :marks="[{ value: 0, label: '0' }, { value: 50, label: '50' }, { value: 100, label: '100' }]" label="Marks" />
+        <WSlider v-model="v.e" size="md" :icon="volumeIcon" label="Inset icon" />
+      </div>
+      <div style="display:flex;gap:32px;padding-inline-start:72px">
+        <WSlider v-model="v.f" orientation="vertical" size="sm" label="Vertical" />
+        <WSlider v-model="v.g" orientation="vertical" :max="4" :marks="[{ value: 0, label: 'Low' }, { value: 2, label: 'Mid' }, { value: 4, label: 'High' }]" label="Marks" />
+      </div>
+    </div>`,
+  }),
+}
+

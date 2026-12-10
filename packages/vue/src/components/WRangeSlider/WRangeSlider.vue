@@ -14,11 +14,15 @@
  * - Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.
  * - `change` fires on commit and only when the range actually changed, like a native range input.
  * - Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).
+ * - Variants (same as WSlider): `size` xs–xl, `orientation="vertical"` (the range grows upward; a
+ *   vertical touch drag adjusts it, a horizontal one scrolls the page; arrows never mirror on the
+ *   vertical axis) and `marks` (stop dots, optionally labelled; pressing a label jumps the closer thumb there).
  */
-import { closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
+import { clamp, closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 import { focusLeaves } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
+import { normalizeMarks, type SliderMark } from '../WSlider/marks.ts'
 
 // class/style go on the root; other attributes (data-*, listeners) on the group element.
 defineOptions({ name: 'WRangeSlider', inheritAttrs: false })
@@ -44,8 +48,11 @@ const props = withDefaults(
     size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
     /** Error state; a string is also shown as the message under the slider (e.g. from `useForm`). */
     error?: string | boolean
+    orientation?: 'horizontal' | 'vertical'
+    /** Stop dots on the track, optionally labelled: `[0, 50, 100]` or `[{ value: 0, label: 'Free' }, …]`. */
+    marks?: SliderMark[]
   }>(),
-  { min: 0, max: 100, step: 1, minDistance: 0, bubble: true, label: undefined, format: undefined, name: undefined, labels: () => ({}), error: undefined, size: 'xs' },
+  { min: 0, max: 100, step: 1, minDistance: 0, bubble: true, label: undefined, format: undefined, name: undefined, labels: () => ({}), error: undefined, size: 'xs', orientation: 'horizontal', marks: undefined },
 )
 const model = defineModel<RangeValue>({ default: () => [0, 100] })
 /** `blur` fires once focus leaves both thumbs (moving between them is not a blur). */
@@ -78,7 +85,16 @@ const tickCount = computed(() => {
   const n = Math.round(span.value / props.step)
   return props.ticks && n <= 20 ? n : 0
 })
-const isRtl = () => (track.value ? getComputedStyle(track.value).direction === 'rtl' : false)
+const vertical = computed(() => props.orientation === 'vertical')
+// The vertical axis is never mirrored in RTL.
+const isRtl = () => (!vertical.value && track.value ? getComputedStyle(track.value).direction === 'rtl' : false)
+/** The pointer coordinate along the slider axis. */
+const along = (e: { clientX: number; clientY: number }) => (vertical.value ? e.clientY : e.clientX)
+/** The same for a remembered press `{ x, y }`. */
+const along2 = (p: { x: number; y: number }) => (vertical.value ? p.y : p.x)
+const markList = computed(() => normalizeMarks(props.marks, props.min, props.max))
+const hasLabels = computed(() => markList.value.some((m) => m.label))
+const markText = (v: number) => markList.value.find((m) => m.value === v && m.label)?.label
 
 const same = (a: RangeValue, b: RangeValue) => a[0] === b[0] && a[1] === b[1]
 
@@ -94,9 +110,11 @@ function move(thumb: 0 | 1, target: number): RangeValue | null {
   return next
 }
 
-function valueAtX(clientX: number): number {
-  const el = track.value!
-  return props.min + trackRatio(clientX, el.getBoundingClientRect(), isRtl()) * span.value
+/** Value under a pointer coordinate along the axis (vertical: the bottom is `min`). */
+function valueAt(coord: number): number {
+  const r = track.value!.getBoundingClientRect()
+  const ratio = vertical.value ? (r.height > 0 ? clamp((r.bottom - coord) / r.height, 0, 1) : 0) : trackRatio(coord, r, isRtl())
+  return props.min + ratio * span.value
 }
 
 /** The pointer that owns the drag (other fingers are ignored). */
@@ -108,25 +126,27 @@ let pending: { x: number; y: number; id: number; hit: -1 | 0 | 1; collapsed: boo
 
 const centreOf = (thumb: 0 | 1) => {
   const r = thumbEls[thumb]?.getBoundingClientRect()
-  return r ? r.left + r.width / 2 : 0
+  return r ? (vertical.value ? r.top + r.height / 2 : r.left + r.width / 2) : 0
 }
 /** Both thumbs as close as they may get: a grab cannot tell which one the user means yet. */
 const isCollapsed = () => value.value[1] - value.value[0] <= Math.max(props.minDistance, 0) + Number.EPSILON
 
-function begin(e: PointerEvent, thumb: 0 | 1, downX: number, onThumb: boolean) {
+function begin(e: PointerEvent, thumb: 0 | 1, downAt: number, onThumb: boolean) {
   active.value = thumb
   raised.value = thumb
   dragId = e.pointerId
   dragStart = [...value.value]
   latest = null
-  grab = onThumb ? downX - centreOf(thumb) : 0
+  grab = onThumb ? downAt - centreOf(thumb) : 0
   track.value?.setPointerCapture?.(e.pointerId)
   thumbEls[thumb]?.focus({ preventScroll: true })
 }
-/** Thumb for a press at `downX`; for collapsed thumbs, the one the movement `dx` heads toward. */
-function pickThumb(p: NonNullable<typeof pending>, dx: number): 0 | 1 {
-  if (p.collapsed && p.hit >= 0 && dx !== 0) return (dx < 0) !== (getDirection(track.value) === 'rtl') ? 0 : 1
-  return p.hit === -1 ? closestThumb(valueAtX(p.x), value.value) : p.hit
+/** Thumb for a press; for collapsed thumbs, the one the movement (dx, dy) heads toward. */
+function pickThumb(p: NonNullable<typeof pending>, dx: number, dy = 0): 0 | 1 {
+  // Movement toward `min`: leftward (rightward in RTL), or downward when vertical.
+  const towardMin = vertical.value ? dy > 0 : (dx < 0) !== (getDirection(track.value) === 'rtl')
+  if (p.collapsed && p.hit >= 0 && (vertical.value ? dy : dx) !== 0) return towardMin ? 0 : 1
+  return p.hit === -1 ? closestThumb(valueAt(along2(p)), value.value) : p.hit
 }
 
 function onDown(e: PointerEvent) {
@@ -142,8 +162,8 @@ function onDown(e: PointerEvent) {
     return
   }
   const thumb = pickThumb(p, 0)
-  begin(e, thumb, e.clientX, hit >= 0)
-  if (hit < 0) move(thumb, valueAtX(e.clientX))
+  begin(e, thumb, along(e), hit >= 0)
+  if (hit < 0) move(thumb, valueAt(along(e)))
 }
 function onMove(e: PointerEvent) {
   if (pending && e.pointerId === pending.id) {
@@ -152,10 +172,11 @@ function onMove(e: PointerEvent) {
     if (Math.hypot(dx, dy) < dragSlop(e.pointerType)) return
     const p = pending
     pending = null
-    if (e.pointerType === 'touch' && Math.abs(dx) <= Math.abs(dy)) return // a page scroll
-    begin(e, pickThumb(p, dx), p.x, p.hit >= 0)
+    // Touch movement across the slider axis is a page scroll; the browser takes it.
+    if (e.pointerType === 'touch' && (vertical.value ? Math.abs(dy) <= Math.abs(dx) : Math.abs(dx) <= Math.abs(dy))) return
+    begin(e, pickThumb(p, dx, dy), along2(p), p.hit >= 0)
   }
-  if (active.value !== null && e.pointerId === dragId) move(active.value, valueAtX(e.clientX - grab))
+  if (active.value !== null && e.pointerId === dragId) move(active.value, valueAt(along(e) - grab))
 }
 function onUp(e: PointerEvent) {
   if (pending && e.pointerId === pending.id) {
@@ -167,7 +188,7 @@ function onUp(e: PointerEvent) {
     thumbEls[thumb]?.focus({ preventScroll: true })
     if (p.hit >= 0) return
     latest = null
-    const written = move(thumb, valueAtX(p.x))
+    const written = move(thumb, valueAt(along2(p)))
     latest = null
     if (written) emit('change', [...written])
     return
@@ -191,6 +212,23 @@ function onCancel(e: PointerEvent) {
   if (start && !same(start, value.value)) model.value = start
 }
 
+/** Pressing a mark label moves the closer thumb to exactly that mark (ties: the one it can reach). */
+function onMarkPress(e: PointerEvent, v: number) {
+  e.stopPropagation()
+  if (props.disabled || e.button > 0 || active.value !== null || pending) return
+  e.preventDefault()
+  pointerType = e.pointerType
+  const [lo, hi] = value.value
+  // Closer by distance; outside the range this is always the near end. Ties: the lower thumb.
+  const thumb: 0 | 1 = v - lo <= hi - v ? 0 : 1
+  raised.value = thumb
+  latest = null
+  const written = move(thumb, v)
+  latest = null
+  thumbEls[thumb]?.focus({ preventScroll: true })
+  if (written) emit('change', [...written])
+}
+
 function onKeydown(thumb: 0 | 1, e: KeyboardEvent) {
   if (props.disabled) return
   // Full-range step sizes (PageUp = 10 % of the slider); moveRangeThumb applies the thumb's limits,
@@ -212,7 +250,7 @@ const thumbAria = (thumb: 0 | 1) => {
     'aria-valuemin': lo,
     'aria-valuemax': hi,
     'aria-valuenow': value.value[thumb],
-    'aria-valuetext': props.format ? display(value.value[thumb]) : undefined,
+    'aria-valuetext': props.format ? display(value.value[thumb]) : markText(value.value[thumb]),
     'aria-label': names.value[thumb],
   }
 }
@@ -221,7 +259,19 @@ const thumbAria = (thumb: 0 | 1) => {
 <template>
   <div
     ref="root"
-    :class="['wk-slider', 'wk-slider--range', { [`wk-slider--${size}`]: size !== 'xs', 'wk-slider--disabled': disabled, 'wk-slider--focused': focused !== null, 'wk-slider--error': !!error }, $attrs.class]"
+    :class="[
+      'wk-slider',
+      'wk-slider--range',
+      {
+        [`wk-slider--${size}`]: size !== 'xs',
+        'wk-slider--disabled': disabled,
+        'wk-slider--focused': focused !== null,
+        'wk-slider--error': !!error,
+        'wk-slider--vertical': vertical,
+        'wk-slider--marks': hasLabels,
+      },
+      $attrs.class,
+    ]"
     :style="($attrs.style as any)"
   >
     <span v-if="label" :id="labelId" class="wk-slider__label">{{ label }}</span>
@@ -241,7 +291,18 @@ const thumbAria = (thumb: 0 | 1) => {
     >
       <span class="wk-slider__track" aria-hidden="true">
         <span class="wk-slider__fill" />
-        <span v-for="i in Math.max(0, tickCount - 1)" :key="i" class="wk-slider__tick" :style="{ insetInlineStart: `${(i / tickCount) * 100}%` }" />
+        <span
+          v-for="i in Math.max(0, tickCount - 1)"
+          :key="i"
+          class="wk-slider__tick"
+          :style="vertical ? { insetBlockEnd: `${(i / tickCount) * 100}%` } : { insetInlineStart: `${(i / tickCount) * 100}%` }"
+        />
+        <span
+          v-for="m in markList"
+          :key="`m${m.value}`"
+          :class="['wk-slider__stop', { 'wk-slider__stop--active': m.percent >= percents[0] && m.percent <= percents[1] }]"
+          :style="{ '--_m': `${m.percent}%` }"
+        />
       </span>
       <span
         v-for="thumb in ([0, 1] as const)"
@@ -255,12 +316,15 @@ const thumbAria = (thumb: 0 | 1) => {
         :aria-disabled="disabled ? 'true' : undefined"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `${labelId}-error` : undefined)"
-        aria-orientation="horizontal"
+        :aria-orientation="orientation"
         @keydown="onKeydown(thumb, $event)"
         @focus="focused = thumb"
         @blur="focused = null"
       >
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display(value[thumb]) }}</span>
+      </span>
+      <span v-if="hasLabels" class="wk-slider__marks" aria-hidden="true">
+        <span v-for="m in markList.filter((x) => x.label)" :key="m.value" class="wk-slider__mark" :style="{ '--_m': `${m.percent}%` }" @pointerdown="onMarkPress($event, m.value)">{{ m.label }}</span>
       </span>
     </div>
     <template v-if="name">

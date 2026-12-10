@@ -13,11 +13,13 @@ const items = [
 const meta = {
   title: 'Components/Tabs',
   component: WTabs,
-  args: { items, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: 'Travel sections' },
+  args: { items, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: 'Travel sections', orientation: 'horizontal', size: 'lg' },
   argTypes: {
     variant: { control: 'inline-radio', options: ['primary', 'secondary'] },
     align: { control: 'inline-radio', options: ['start', 'center', 'stretch'] },
     activation: { control: 'inline-radio', options: ['auto', 'manual'] },
+    orientation: { control: 'inline-radio', options: ['horizontal', 'vertical'] },
+    size: { control: 'inline-radio', options: ['sm', 'md', 'lg'] },
   },
   parameters: {
     layout: 'padded',
@@ -27,6 +29,8 @@ const meta = {
           'The indicator is **elastic**: its leading edge moves on a faster spring than its trailing edge, so it stretches',
           'toward the target and contracts on arrival. Panels slide in from the side you navigated toward. On touch screens',
           'you can **swipe the panel** to change tabs. Arrow keys, Home and End move focus (roving tabindex).',
+          '`orientation="vertical"` stacks the tabs beside the panel (↑/↓, the indicator on the edge next to the panel).',
+          '`size` is `sm` / `md` / `lg` (32 / 40 / 48 px; lg is the M3 default).',
         ].join(' '),
       },
     },
@@ -74,6 +78,38 @@ export const WithIcons: Story = {
     template: `<div style="display:grid;gap:24px;inline-size:min(520px, var(--sb-avail))">
       <WTabs v-model="a" :items="items" align="stretch" label="Travel (primary, stacked icons)" />
       <WTabs v-model="b" :items="items" variant="secondary" align="stretch" label="Travel (secondary, inline icons)" />
+    </div>`,
+  }),
+}
+
+/** Sizes: `sm` 32 px, `md` 40 px, `lg` 48 px (the M3 default); with stacked icons 48 / 56 / 64 px. */
+export const Sizes: Story = {
+  render: () => ({
+    components: { WTabs },
+    setup: () => ({ items, iconTabs, t: ref({ sm: 'flights', md: 'flights', lg: 'flights', ism: 'flights', imd: 'flights', ilg: 'flights' }) }),
+    template: `<div style="display:grid;gap:20px;inline-size:min(520px, var(--sb-avail))">
+      <WTabs v-for="s in ['sm', 'md', 'lg']" :key="s" v-model="t[s]" :items="items" :size="s" :label="'Size ' + s" />
+      <WTabs v-for="s in ['sm', 'md', 'lg']" :key="'i' + s" v-model="t['i' + s]" :items="iconTabs" :size="s" align="stretch" :label="'Size ' + s + ' with icons'" />
+    </div>`,
+  }),
+}
+
+/** Vertical: tabs beside the panel; ↑/↓ move, the indicator sits on the edge next to the panel (mirrors in RTL). */
+export const Vertical: Story = {
+  args: { orientation: 'vertical' },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => ({ args, tab: ref('flights'), tab2: ref('trips'), iconTabs }),
+    template: `<div style="display:grid;gap:32px;inline-size:min(560px, var(--sb-avail))">
+      <WTabs v-bind="args" v-model="tab">
+        <template #default="{ item }">
+          <h3 style="margin: 0 0 8px">{{ item.label }}</h3>
+          <p style="margin: 0; color: var(--wk-color-on-surface-variant)">Content for “{{ item.label }}”. Use ↑ and ↓ to move between the tabs.</p>
+        </template>
+      </WTabs>
+      <WTabs v-model="tab2" :items="iconTabs" orientation="vertical" variant="secondary" size="md" label="Travel (secondary, vertical, md)">
+        <template #default="{ item }"><p style="margin: 0">{{ item.label }} panel</p></template>
+      </WTabs>
     </div>`,
   }),
 }

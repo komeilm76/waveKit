@@ -19,7 +19,8 @@ const face = ref<HTMLElement | null>(null)
 const dragging = ref(false)
 const R = computed(() => props.size / 2)
 const outerR = computed(() => R.value - 24)
-const innerR = computed(() => R.value - 64)
+// 24-hour inner ring: far enough in that the selected outer knob (48 px) never touches its labels.
+const innerR = computed(() => R.value - 70)
 const numbers = computed(() => {
   if (props.mode === 'minute') return Array.from({ length: 12 }, (_, i) => ({ value: i * 5, label: String(i * 5).padStart(2, '0'), inner: false }))
   const outer = Array.from({ length: 12 }, (_, i) => ({ value: i === 0 ? 12 : i, label: String(i === 0 ? 12 : i), inner: false }))

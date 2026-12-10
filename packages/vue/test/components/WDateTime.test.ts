@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WCalendar from '../../src/components/WCalendar/WCalendar.vue'
 import WDatePicker from '../../src/components/WDatePicker/WDatePicker.vue'
@@ -334,20 +334,133 @@ describe('WTimePicker', () => {
     expect(document.activeElement).toBe(toggle)
   })
 
-  it('typing into a segment and Enter confirms', async () => {
-    const { value } = host(WTimePicker, '09:30', { hour12: false })
+  /** Types like a browser does: the segment's text changes and an `input` event fires (no `change` until blur). */
+  async function typeInto(el: HTMLInputElement, text: string) {
+    el.value = text
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: text }))
+    await nextTick()
+  }
+  async function openPanel() {
     document.querySelector<HTMLButtonElement>('.wk-date-picker__toggle')!.click()
     await flush()
+  }
+
+  it('typing into a segment and Enter confirms (Enter comes before any change event)', async () => {
+    const { value } = host(WTimePicker, '09:30', { hour12: false })
+    await openPanel()
     const [hour, minute] = segments()
-    hour!.value = '18'
-    hour!.dispatchEvent(new Event('change'))
-    minute!.value = '45'
-    minute!.dispatchEvent(new Event('change'))
-    await nextTick()
+    await typeInto(hour!, '18')
+    await typeInto(minute!, '45')
     key(segments()[1]!, 'Enter')
     await flush()
     expect(value.value).toBe('18:45')
     expect(document.querySelector('.wk-time-panel__period')).toBeNull()
+  })
+
+  it('the reported bug: type 11 in the hour, press Enter → 11:30 (not the old 9:30)', async () => {
+    const { value } = host(WTimePicker, '09:30', { locale: 'en-US' })
+    await openPanel()
+    const hour = segments()[0]!
+    hour.focus()
+    await typeInto(hour, '1')
+    expect(segments()[0]!.value).toBe('1') // shown as typed, not re-rendered as "01" mid-entry
+    await typeInto(hour, '11')
+    expect(document.activeElement).toBe(segments()[1]) // a complete hour moves on to the minutes
+    key(document.activeElement as HTMLElement, 'Enter')
+    await flush()
+    expect(value.value).toBe('11:30')
+  })
+
+  it('a single digit + Enter in the hour segment is applied too', async () => {
+    const { value } = host(WTimePicker, '09:30', { hour12: false })
+    await openPanel()
+    await typeInto(segments()[0]!, '1')
+    key(segments()[0]!, 'Enter')
+    await flush()
+    expect(value.value).toBe('01:30')
+  })
+
+  it('auto-advance: 12-hour "7" and 24-hour "3" are complete, 24-hour "2" is not', async () => {
+    host(WTimePicker, '09:30', { locale: 'en-US' })
+    await openPanel()
+    await typeInto(segments()[0]!, '7')
+    expect(document.activeElement).toBe(segments()[1])
+    await flush()
+    mounted.splice(0).forEach((w) => w.unmount())
+    host(WTimePicker, '09:30', { hour12: false })
+    await openPanel()
+    segments()[0]!.focus()
+    await typeInto(segments()[0]!, '2')
+    expect(document.activeElement).toBe(segments()[0])
+    await typeInto(segments()[0]!, '3')
+    expect(document.activeElement).toBe(segments()[1])
+  })
+
+  it('an invalid entry (0 in 12-hour) is not applied and reverts on blur; full-width digits work; IME input waits', async () => {
+    const { value } = host(WTimePicker, '09:30', { locale: 'en-US' })
+    await openPanel()
+    const hour = segments()[0]!
+    await typeInto(hour, '0')
+    expect(hour.value).toBe('0')
+    hour.dispatchEvent(new FocusEvent('blur'))
+    await nextTick()
+    expect(segments()[0]!.value).toBe('09')
+    // IME composition: ignored until committed
+    segments()[1]!.value = '４'
+    segments()[1]!.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
+    await nextTick()
+    await typeInto(segments()[1]!, '４５') // committed full-width digits
+    key(segments()[1]!, 'Enter')
+    await flush()
+    expect(value.value).toBe('09:45')
+  })
+
+  it('minute arrows move along the step grid; a typed off-grid minute snaps on OK', async () => {
+    const { value } = host(WTimePicker, '09:07', { hour12: false, step: 15 })
+    await openPanel()
+    key(segments()[1]!, 'ArrowUp')
+    await nextTick()
+    expect(segments()[1]!.value).toBe('15')
+    key(segments()[1]!, 'ArrowDown')
+    await nextTick()
+    expect(segments()[1]!.value).toBe('00')
+    key(segments()[1]!, 'ArrowDown')
+    await nextTick()
+    expect(segments().map((s) => s.value)).toEqual(['08', '45'])
+    await typeInto(segments()[1]!, '52')
+    key(segments()[1]!, 'Enter')
+    await flush()
+    expect(value.value).toBe('08:45') // 52 → nearest 15-minute step
+  })
+
+  it('layout: landscape on request; auto switches to landscape only when portrait would scroll and there is room', async () => {
+    host(WTimePicker, '09:30', { locale: 'en-US', layout: 'landscape' })
+    await openPanel()
+    expect(document.querySelector('.wk-time-panel')!.classList).toContain('wk-time-panel--landscape')
+    mounted.splice(0).forEach((w) => w.unmount())
+    await flush()
+
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((cb) => window.setTimeout(() => cb(0), 1))
+    const sh = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(442)
+    const ch = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(388)
+    const style = window.getComputedStyle
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((el, p) => {
+      const cs = style(el, p)
+      return (el as HTMLElement).classList?.contains('wk-popover') ? ({ ...cs, overflowY: 'auto', getPropertyValue: cs.getPropertyValue.bind(cs) } as CSSStyleDeclaration) : cs
+    })
+    host(WTimePicker, '09:30', { locale: 'en-US' })
+    await openPanel()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.querySelector('.wk-time-panel')!.classList).toContain('wk-time-panel--landscape')
+    mounted.splice(0).forEach((w) => w.unmount())
+    await flush()
+    // fits → portrait
+    sh.mockReturnValue(300)
+    host(WTimePicker, '09:30', { locale: 'en-US' })
+    await openPanel()
+    await new Promise((r) => setTimeout(r, 20))
+    expect(document.querySelector('.wk-time-panel')!.classList).not.toContain('wk-time-panel--landscape')
+    raf.mockRestore(); sh.mockRestore(); ch.mockRestore()
   })
 })
 

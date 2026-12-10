@@ -14,13 +14,19 @@
  *   grows from the middle of the range, for values around a neutral point like balance or
  *   exposure) and `orientation="vertical"` (value grows upward; a vertical touch drag adjusts it and a
  *   horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).
+ * - `marks`: stop dots on the track (filled where the track is active) with optional labels under it
+ *   (beside it when vertical). Pressing a label jumps there. A labelled mark is also the
+ *   `aria-valuetext` when the value sits on it (unless `format` is given).
+ * - `icon` (md / lg / xl): an inset icon at the start of the active track (M3 Expressive). When the
+ *   active part gets too short for it, it moves past the handle onto the inactive track.
  * - Haptic tick on step changes for touch (where supported).
  * - `change` fires on commit (release / key press) and only when the value actually changed,
  *   like a native range input; `update:modelValue` tracks every step while dragging.
  */
 import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
+import { normalizeMarks, type SliderMark } from './marks.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
 // the element with role="slider" — a slider without a visible `label` needs `aria-label` there.
@@ -45,8 +51,12 @@ const props = withDefaults(
     orientation?: 'horizontal' | 'vertical'
     /** Error state; a string is also shown as the message under the slider (e.g. from `useForm`). */
     error?: string | boolean
+    /** Stop dots on the track, optionally labelled: `[0, 50, 100]` or `[{ value: 0, label: 'Off' }, …]`. */
+    marks?: SliderMark[]
+    /** Inset icon (SVG markup, trusted strings only) at the start of the active track; md / lg / xl sizes only. */
+    icon?: string
   }>(),
-  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal', error: undefined },
+  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal', error: undefined, marks: undefined, icon: undefined },
 )
 const model = defineModel<number>({ default: 0 })
 const emit = defineEmits<{ change: [value: number] }>()
@@ -66,12 +76,42 @@ const range = computed(() => Math.max(props.max - props.min, Number.EPSILON))
 const value = computed(() => clamp(model.value, props.min, props.max))
 const percent = computed(() => ((value.value - props.min) / range.value) * 100)
 const display = computed(() => (props.format ? props.format(value.value) : String(value.value)))
+const markList = computed(() => normalizeMarks(props.marks, props.min, props.max))
+const hasLabels = computed(() => markList.value.some((m) => m.label))
+/** Spoken value: `format` wins, then the label of a mark the value sits on. */
+const valueText = computed(() => (props.format ? display.value : markList.value.find((m) => m.value === value.value && m.label)?.label))
+/** Is the track active (filled) at this percentage? */
+const activeAt = (p: number) => (props.centered ? (p >= Math.min(50, percent.value) && p <= Math.max(50, percent.value)) : p <= percent.value)
 const tickCount = computed(() => {
   const n = Math.round(range.value / props.step)
   return props.ticks && n <= 20 ? n : 0
 })
 
 const vertical = computed(() => props.orientation === 'vertical')
+
+/* Inset icon: only on tracks thick enough to hold it, and not for centred sliders (no single start). */
+const showIcon = computed(() => !!props.icon && !props.centered && (props.size === 'md' || props.size === 'lg' || props.size === 'xl'))
+const trackEl = ref<HTMLElement | null>(null)
+const trackLength = ref(0)
+let trackObserver: ResizeObserver | undefined
+const measureTrack = () => {
+  const el = trackEl.value
+  if (el) trackLength.value = vertical.value ? el.offsetHeight : el.offsetWidth
+}
+onMounted(() => {
+  measureTrack()
+  if (trackEl.value && typeof ResizeObserver !== 'undefined') {
+    trackObserver = new ResizeObserver(measureTrack)
+    trackObserver.observe(trackEl.value)
+  }
+})
+watch(() => [props.orientation, props.size], () => nextTick(measureTrack))
+onBeforeUnmount(() => trackObserver?.disconnect())
+/** The icon (plus its inset and the gap to the handle) no longer fits in the active part: move it past the handle. */
+const iconOutside = computed(() => {
+  const iconSize = props.size === 'xl' ? 32 : 24
+  return (percent.value / 100) * trackLength.value < iconSize + 10 + 12
+})
 /** Centred fill: from the middle of the range to the value (either side). */
 const fillStyle = computed(() => {
   if (!props.centered) return {}
@@ -187,6 +227,18 @@ function onCancel(e: PointerEvent) {
   if (start !== null && start !== value.value) model.value = start
 }
 
+/** Pressing a mark label jumps to exactly that mark (labels sit outside the track's hit area). */
+function onMarkPress(e: PointerEvent, v: number) {
+  e.stopPropagation()
+  if (props.disabled || e.button > 0 || dragging.value) return
+  e.preventDefault() // keep focus where it goes next: the thumb
+  pointerType.value = e.pointerType
+  const written = set(v)
+  dragLatest = null
+  thumbEl()?.focus({ preventScroll: true })
+  if (written !== null) emit('change', written)
+}
+
 function onKeydown(e: KeyboardEvent) {
   if (props.disabled) return
   const next = sliderKeyTarget(e.key, value.value, bounds(), isRtl())
@@ -210,6 +262,7 @@ function onKeydown(e: KeyboardEvent) {
         'wk-slider--centered': centered,
         'wk-slider--vertical': vertical,
         'wk-slider--error': !!error,
+        'wk-slider--marks': hasLabels,
       },
       $attrs.class,
     ]"
@@ -226,8 +279,15 @@ function onKeydown(e: KeyboardEvent) {
       @pointercancel="onCancel"
       @lostpointercapture.self="onUp"
     >
-      <span class="wk-slider__track" aria-hidden="true">
+      <span ref="trackEl" class="wk-slider__track" aria-hidden="true">
         <span class="wk-slider__fill" />
+        <span
+          v-for="m in markList"
+          :key="`m${m.value}`"
+          :class="['wk-slider__stop', { 'wk-slider__stop--active': activeAt(m.percent) }]"
+          :style="{ '--_m': `${m.percent}%` }"
+        />
+        <span v-if="showIcon" :class="['wk-slider__icon', { 'wk-slider__icon--outside': iconOutside }]" v-html="icon" />
         <span
           v-for="i in Math.max(0, tickCount - 1)"
           :key="i"
@@ -242,7 +302,7 @@ function onKeydown(e: KeyboardEvent) {
         :aria-valuemin="min"
         :aria-valuemax="max"
         :aria-valuenow="value"
-        :aria-valuetext="format ? display : undefined"
+        :aria-valuetext="valueText"
         :aria-labelledby="label ? `wk-slider-label-${uid}` : undefined"
         :aria-disabled="disabled ? 'true' : undefined"
         :aria-orientation="orientation"
@@ -254,6 +314,9 @@ function onKeydown(e: KeyboardEvent) {
         :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `wk-slider-error-${uid}` : undefined)"
       >
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display }}</span>
+      </span>
+      <span v-if="hasLabels" class="wk-slider__marks" aria-hidden="true">
+        <span v-for="m in markList.filter((x) => x.label)" :key="m.value" class="wk-slider__mark" :style="{ '--_m': `${m.percent}%` }" @pointerdown="onMarkPress($event, m.value)">{{ m.label }}</span>
       </span>
     </div>
     <input v-if="name" type="hidden" :name="name" :value="value" />

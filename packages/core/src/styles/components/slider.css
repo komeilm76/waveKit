@@ -133,7 +133,10 @@
     margin: 0 0 -2px;
   }
   .wk-slider--vertical .wk-slider__thumb::before { inset: -20px -4px; }
-  .wk-slider--vertical.wk-slider--active .wk-slider__thumb { inline-size: calc(var(--_thumb) + 4px); block-size: 2px; margin: 0 0 -1px; }
+  .wk-slider--vertical.wk-slider--active .wk-slider__thumb,
+  .wk-slider--vertical .wk-slider__thumb--active { inline-size: calc(var(--_thumb) + 4px); block-size: 2px; margin: 0 0 -1px; }
+  /* Vertical range: the fill runs upward between the two thumbs. */
+  .wk-slider--vertical.wk-slider--range .wk-slider__fill { inset-inline-start: 0; inline-size: auto; inset-block-end: var(--_p0); block-size: calc(var(--_p1) - var(--_p0)); }
   .wk-slider--vertical .wk-slider__bubble,
   [dir='rtl'] .wk-slider--vertical .wk-slider__bubble {
     inset-block-end: 50%;
@@ -143,9 +146,69 @@
     transform-origin: center;
   }
   .wk-slider--vertical.wk-slider--active .wk-slider__bubble,
+  .wk-slider--vertical .wk-slider__thumb--active .wk-slider__bubble,
   .wk-slider--vertical .wk-slider__thumb:focus-visible .wk-slider__bubble,
   [dir='rtl'] .wk-slider--vertical.wk-slider--active .wk-slider__bubble,
+  [dir='rtl'] .wk-slider--vertical .wk-slider__thumb--active .wk-slider__bubble,
   [dir='rtl'] .wk-slider--vertical .wk-slider__thumb:focus-visible .wk-slider__bubble { transform: translateY(50%) scale(1); }
+
+  /* Marks: stop dots on the track (on-primary over the active part) and optional labels under the track.
+     Labels sit inside the hit area (absolutely, so pressing one jumps there); each is shifted by its own
+     position so the first starts at the track start and the last ends at the track end. */
+  .wk-slider__stop {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: clamp(4px, var(--_m), calc(100% - 4px));
+    inline-size: 4px;
+    block-size: 4px;
+    margin-block-start: -2px;
+    margin-inline-start: -2px;
+    border-radius: 50%;
+    background-color: var(--wk-color-on-secondary-container);
+  }
+  .wk-slider__stop--active { background-color: var(--wk-color-on-primary); }
+  .wk-slider--marks .wk-slider__hit { margin-block-end: 22px; }
+  .wk-slider__marks { position: absolute; inset-inline: 0; inset-block-start: calc(100% + 2px); block-size: 20px; pointer-events: none; }
+  /* The labels themselves take presses (they jump to their mark); the gaps between them don't. */
+  .wk-slider:not(.wk-slider--disabled) .wk-slider__mark { pointer-events: auto; cursor: pointer; }
+  .wk-slider__mark {
+    position: absolute;
+    inset-inline-start: var(--_m);
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-label-md-size);
+    line-height: var(--wk-type-label-md-line-height);
+    white-space: nowrap;
+    transform: translateX(calc(var(--_m) * -1));
+  }
+  .wk-slider__mark:dir(rtl) { transform: translateX(var(--_m)); }
+
+  /* Inset icon (md / lg / xl): at the start of the active track; past the handle once that part is too short. */
+  .wk-slider__icon {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 10px;
+    display: inline-flex;
+    inline-size: 24px;
+    block-size: 24px;
+    margin-block-start: -12px;
+    color: var(--wk-color-on-primary);
+    pointer-events: none;
+  }
+  .wk-slider--xl .wk-slider__icon { inline-size: 32px; block-size: 32px; margin-block-start: -16px; }
+  .wk-slider__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-slider__icon--outside { inset-inline-start: calc(var(--_p) + 12px); color: var(--wk-color-on-secondary-container); }
+
+  /* Vertical marks and icon: labels beside the track (inline-end), the icon at the bottom of the fill. */
+  .wk-slider--vertical .wk-slider__stop { inset-block-start: auto; inset-block-end: clamp(4px, var(--_m), calc(100% - 4px)); inset-inline-start: 50%; margin-block: 0 -2px; }
+  /* Room beside a vertical track for the mark labels (override per instance for long labels). */
+  .wk-slider--vertical { --wk-slider-mark-space: 48px; }
+  .wk-slider--vertical.wk-slider--marks .wk-slider__hit { margin-block-end: 0; margin-inline-end: var(--wk-slider-mark-space); }
+  .wk-slider--vertical .wk-slider__marks { inset-block: 0; inset-inline: calc(100% + 4px) auto; block-size: auto; inline-size: var(--wk-slider-mark-space); }
+  .wk-slider--vertical .wk-slider__mark,
+  .wk-slider--vertical .wk-slider__mark:dir(rtl) { inset-inline-start: 0; inset-block-end: var(--_m); transform: translateY(var(--_m)); }
+  .wk-slider--vertical .wk-slider__icon { inset-block-start: auto; inset-block-end: 10px; inset-inline-start: 50%; margin-block-start: 0; margin-inline-start: -12px; }
+  .wk-slider--vertical.wk-slider--xl .wk-slider__icon { margin-inline-start: -16px; }
+  .wk-slider--vertical .wk-slider__icon--outside { inset-block-end: calc(var(--_p) + 12px); }
 
   .wk-slider--disabled { opacity: 0.38; }
   .wk-slider--disabled .wk-slider__hit { cursor: not-allowed; }

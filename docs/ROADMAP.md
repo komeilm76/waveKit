@@ -190,18 +190,28 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - React: WDialog, WTooltip and WTextField got the same fixes.
 - Total tests: 2776 in 118 files (core 310).
 
+**Pickers, tabs and sliders batch delivered** (see [Component review: pickers, tabs and sliders](./Knowledge/component-review-pickers-tabs-sliders.md)):
+- **WTimePicker:** typing into a segment applies live (`11` + Enter now gives 11:30, not the old 9:30), the hour moves on to the minutes once complete, focus selects the segment, an incomplete entry reverts on blur; minute arrows follow the `step` grid and typed minutes snap on OK. New `layout` (`auto` / `portrait` / `landscape`): `auto` turns landscape when the portrait panel would scroll the popover (OK was hidden at 800 px tall). The phone sheet no longer overflows a 360 px screen; the 24-hour inner ring no longer touches the knob.
+- **Popovers in RTL:** `-start` / `-end` placements are logical (a `bottom-start` popover lines up with the anchor's right edge in RTL); sides stay physical.
+- **WConfirmEdit:** `actions` placed inside another component's slot (a card footer) no longer renders a second fallback row; the Playground wires every prop; new "Own buttons (hideActions)" story.
+- **WTabs:** `orientation="vertical"` (indicator on the inline-end edge, ↑/↓) and `size` (`sm` / `md` / `lg`: 32 / 40 / 48 px, stacked 48 / 56 / 64).
+- **WSlider:** `marks` (stop dots, optional labels; a label is the `aria-valuetext`; pressing a label jumps there) and an inset `icon`. **WRangeSlider:** `orientation="vertical"` and `marks`.
+- **WTimeline:** the horizontal layouts align their rows (subgrid), keep the dot halos unclipped and scroll the active item into view without moving the page.
+- **WScrollField:** keys during an IME composition are ignored.
+- Total tests: 2852 in 120 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
+- WTimePicker: hour arrows in 12-hour mode wrap across noon/midnight and are not clamped to `min`/`max` (OK stays disabled and the range message shows instead); clamping like Vuetify's VTimeInput is undecided.
 - WTimeInput: an optional picker menu (WTimePicker in a popover) and the grey format hint; the React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput and the toggle group.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
 - Decide whether WNavItem is public.
 - Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
-- Slider marks with labels (vertical sliders and XS–XL sizes are done).
 - WDataTable `row-click` is a pointer shortcut only (documented); an opt-in focusable-row or grid mode is undecided.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical, tab icons, segmented list, rich tooltip):
+1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical/marks/inset icon, WRangeSlider vertical and marks, tab icons, vertical tabs and tab sizes, WTimePicker landscape layout, segmented list, rich tooltip):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

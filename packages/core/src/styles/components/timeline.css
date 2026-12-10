@@ -1,7 +1,30 @@
 /* WTimeline — framework-neutral styles (BEM `.wk-timeline`); used by every adapter. */
 @layer wavekit.components {
-  .wk-timeline-host { container-type: inline-size; }
-  .wk-timeline-host--horizontal { overflow-x: auto; overscroll-behavior-x: contain; }
+  /* No size containment on the host: it would give the host zero intrinsic width and collapse it in
+     shrink-to-fit parents (flex items, inline blocks, centred layouts). Only vertical alternate needs a
+     container query, and its container is the list itself. */
+  .wk-timeline-host { min-inline-size: 0; }
+  /* Alternate: the contained list contributes no width, so a hidden sizer asks shrink-to-fit parents for
+     ~580 px (the zig-zag breakpoint) while still shrinking to the space there is (it wraps). */
+  .wk-timeline-host--alternate::before {
+    content: 'x x x x x x x';
+    display: block;
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    font: 10px/0 monospace;
+    word-spacing: 84px;
+  }
+  /* A scroller clips both axes: the padding (cancelled by the margin) keeps the active dot's halo and the
+     focus ring visible without moving the timeline. */
+  .wk-timeline-host--horizontal {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+    padding: 8px;
+    margin: -8px;
+    scroll-padding-inline: 8px;
+  }
   .wk-timeline {
     --_dot: 16px;
     --_gap: 24px;
@@ -49,11 +72,13 @@
   .wk-timeline__text { margin-block-start: 2px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-md-size); line-height: var(--wk-type-body-md-line-height); }
   .wk-timeline__item--pending .wk-timeline__title { color: var(--wk-color-on-surface-variant); }
   /* A custom opposite slot shows in a start-aligned timeline too, as a leading column. */
-  .wk-timeline--start .wk-timeline__item:has(> .wk-timeline__opposite) { grid-template-columns: max-content auto minmax(0, 1fr); }
-  .wk-timeline--start .wk-timeline__opposite { display: block; grid-column: 1; text-align: end; }
-  .wk-timeline--start .wk-timeline__item:has(> .wk-timeline__opposite) .wk-timeline__axis { grid-column: 2; }
-  .wk-timeline--start .wk-timeline__item:has(> .wk-timeline__opposite) .wk-timeline__content { grid-column: 3; }
-  /* Alternate: line in the middle, content zig-zags. Only where there is room for two columns. */
+  .wk-timeline--start:not(.wk-timeline--horizontal) .wk-timeline__item:has(> .wk-timeline__opposite) { grid-template-columns: max-content auto minmax(0, 1fr); }
+  .wk-timeline--start:not(.wk-timeline--horizontal) .wk-timeline__opposite { display: block; grid-column: 1; text-align: end; }
+  .wk-timeline--start:not(.wk-timeline--horizontal) .wk-timeline__item:has(> .wk-timeline__opposite) .wk-timeline__axis { grid-column: 2; }
+  .wk-timeline--start:not(.wk-timeline--horizontal) .wk-timeline__item:has(> .wk-timeline__opposite) .wk-timeline__content { grid-column: 3; }
+  /* Alternate: line in the middle, content zig-zags. Only where there is room for two columns;
+     narrower, it stacks like `start` and the time shows in the content (the --inline copy). */
+  .wk-timeline--alternate:not(.wk-timeline--horizontal) { container-type: inline-size; }
   @container (min-width: 560px) {
     .wk-timeline--alternate .wk-timeline__item { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
     .wk-timeline--alternate .wk-timeline__opposite { display: block; grid-column: 1; grid-row: 1; text-align: end; padding-block-end: var(--_gap); }
@@ -61,14 +86,35 @@
     .wk-timeline--alternate .wk-timeline__content { grid-column: 3; }
     .wk-timeline--alternate .wk-timeline__item:nth-child(even) .wk-timeline__opposite { grid-column: 3; text-align: start; }
     .wk-timeline--alternate .wk-timeline__item:nth-child(even) .wk-timeline__content { grid-column: 1; text-align: end; }
+    .wk-timeline--alternate .wk-timeline__time--inline { display: none; }
   }
-  /* Horizontal: a row of columns; the connector runs to the right (left in RTL). */
-  .wk-timeline--horizontal { flex-direction: row; inline-size: max-content; min-inline-size: 100%; }
-  .wk-timeline--horizontal .wk-timeline__item { grid-template-columns: none; grid-template-rows: auto auto; flex: 1 0 160px; max-inline-size: 280px; }
-  .wk-timeline--horizontal .wk-timeline__axis { flex-direction: row; grid-column: 1; grid-row: 1; margin-block-end: 12px; }
+  /* Horizontal: one grid column per event; subgrid rows (opposite / line / content) keep every dot on
+     one line however long the text above it is. Columns share the width and scroll when it runs out.
+     The connector runs to the next dot (toward the left in RTL: the grid follows the writing direction). */
+  .wk-timeline.wk-timeline--horizontal {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(160px, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+  .wk-timeline--horizontal .wk-timeline__item {
+    display: grid;
+    grid-row: 1 / span 3;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    scroll-snap-align: start;
+  }
+  .wk-timeline--horizontal .wk-timeline__opposite { display: block; grid-column: 1; grid-row: 1; align-self: end; padding-block-end: 8px; padding-inline-end: 16px; }
+  .wk-timeline--horizontal .wk-timeline__axis { flex-direction: row; grid-column: 1; grid-row: 2; }
+  .wk-timeline--horizontal .wk-timeline__dot { margin-block-start: 0; }
   .wk-timeline--horizontal .wk-timeline__connector { inline-size: auto; block-size: 2px; min-block-size: 0; min-inline-size: var(--_gap); margin: 0 4px; }
   .wk-timeline--horizontal .wk-timeline__connector--pending { background: repeating-linear-gradient(to right, var(--wk-color-outline-variant) 0 4px, transparent 4px 8px); }
-  .wk-timeline--horizontal .wk-timeline__content { grid-column: 1; grid-row: 2; padding-block-end: 0; padding-inline-end: 16px; }
-  .wk-timeline--horizontal .wk-timeline__opposite { display: none; }
+  .wk-timeline--horizontal .wk-timeline__content { grid-column: 1; grid-row: 3; align-self: start; padding-block: 12px 0; padding-inline-end: 16px; }
+  .wk-timeline--horizontal.wk-timeline--dense .wk-timeline__content { padding-block-start: 8px; }
+  /* Horizontal alternate: odd events below the line (time above), even events above it (time below). */
+  .wk-timeline--horizontal .wk-timeline__time--inline { display: none; }
+  .wk-timeline--horizontal.wk-timeline--alternate .wk-timeline__item:nth-child(even) .wk-timeline__content { grid-row: 1; align-self: end; padding-block: 0 12px; }
+  .wk-timeline--horizontal.wk-timeline--alternate .wk-timeline__item:nth-child(even) .wk-timeline__opposite { grid-row: 3; align-self: start; padding-block: 8px 0; }
   @media (forced-colors: active) { .wk-timeline__connector { background: CanvasText; } }
 }

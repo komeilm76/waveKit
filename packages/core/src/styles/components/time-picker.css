@@ -42,6 +42,37 @@
   .wk-time-panel__period button:focus-visible { outline: 2px solid var(--wk-color-primary); outline-offset: -2px; }
   .wk-time-panel__actions { display: flex; justify-content: flex-end; gap: 8px; align-self: stretch; }
   .wk-time-panel__range { align-self: stretch; margin: 0; text-align: center; }
+  /* In a sheet the dialog body already pads the sides (20 + 24 px each would overflow a 360 px phone). */
+  .wk-dialog__body > .wk-time-panel { padding-inline: 0; }
+  /* The landscape panel is wider than the popover's 360 px cap. */
+  .wk-date-picker__popover:has(.wk-time-panel--landscape) { max-inline-size: calc(100vw - 16px); }
+  /* When the popover is shorter than the panel (it scrolls), Cancel/OK stay pinned to its bottom. */
+  .wk-date-picker__popover .wk-time-panel__actions {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    margin-block-end: -12px;
+    padding-block: 8px 12px;
+    background-color: var(--wk-color-surface-container-high);
+  }
+  /* Landscape (M3): the display (hh:mm over a side-by-side AM/PM toggle) beside the dial — chosen when the
+     portrait panel does not fit the popover's height. */
+  .wk-time-panel--landscape {
+    display: grid;
+    grid-template-columns: auto auto;
+    grid-template-areas: 'display dial' 'range range' 'actions actions';
+    align-items: center;
+    justify-items: center;
+    column-gap: 32px;
+    row-gap: 12px;
+  }
+  .wk-time-panel--landscape .wk-time-panel__display { grid-area: display; flex-direction: column; align-items: stretch; gap: 12px; }
+  .wk-time-panel--landscape .wk-clock-dial { grid-area: dial; }
+  .wk-time-panel--landscape .wk-time-panel__range { grid-area: range; }
+  .wk-time-panel--landscape .wk-time-panel__actions { grid-area: actions; justify-self: stretch; }
+  .wk-time-panel--landscape .wk-time-panel__period { flex-direction: row; margin-inline-start: 0; }
+  .wk-time-panel--landscape .wk-time-panel__period button { flex: 1; inline-size: auto; block-size: 40px; }
+  .wk-time-panel--landscape .wk-time-panel__period button + button { border-block-start: 0; border-inline-start: 1px solid var(--wk-color-outline); }
   .wk-clock-dial {
     position: relative;
     flex: none;

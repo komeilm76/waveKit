@@ -61,7 +61,7 @@ export function WTabs({
   const selectedItem = items[selectedIndex]
   const [focusIndex, setFocusIndex] = useState(selectedIndex)
   const [direction, setDirection] = useState<'forward' | 'backward'>('forward')
-  const [indicator, setIndicator] = useState({ left: 0, right: 0, moving: 'none' as 'left' | 'right' | 'none' })
+  const [indicator, setIndicator] = useState({ left: 0, right: 0, moving: 'none' as 'forward' | 'backward' | 'none' })
   const tabId = (i: number) => `wk-tab-${uid}-${i}`
   const panelId = `wk-tabpanel-${uid}`
   const isRtl = () => (list.current ? getComputedStyle(list.current).direction === 'rtl' : false)
@@ -117,7 +117,7 @@ export function WTabs({
     }
     const right = host.scrollWidth - (left + width)
     setIndicator((prev) => {
-      const moving = left > prev.left ? 'right' : left < prev.left ? 'left' : 'none'
+      const moving = left > prev.left ? 'forward' : left < prev.left ? 'backward' : 'none'
       return prev.left === left && prev.right === right && prev.moving === moving ? prev : { left, right, moving }
     })
     el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })

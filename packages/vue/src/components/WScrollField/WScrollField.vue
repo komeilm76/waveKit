@@ -202,7 +202,8 @@ function cancelDraft() {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (props.disabled) return
+  // An IME's Enter / Escape / arrows belong to the composition, not to the field.
+  if (props.disabled || e.isComposing) return
   const page = Math.max(1, Math.round((props.pageStep ?? props.step * 10) / props.step))
   switch (e.key) {
     case 'ArrowUp':

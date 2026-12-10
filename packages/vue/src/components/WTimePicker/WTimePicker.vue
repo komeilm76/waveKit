@@ -4,12 +4,17 @@
  * picker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch
  * clock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).
  *
- * Keyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`), typing digits
- * works, Enter confirms. The 12/24-hour cycle follows the locale unless `hour12` is given.
+ * Keyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).
+ * Typing digits applies them as you type (focus selects the segment, so typing replaces it); a
+ * complete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what
+ * was typed. The 12/24-hour cycle follows the locale unless `hour12` is given.
+ * Layout: portrait (display above the dial), or landscape (display beside the dial, M3) when the
+ * portrait panel does not fit the space the popover gets (`layout="auto"`). Cancel/OK stay in view
+ * even when the panel has to scroll.
  * Model: `HH:mm` (like `<input type="time">`). `min`/`max` bound it within one day (no wrap past
  * midnight): a typed time outside the range shows an error, and the panel's OK is disabled.
  */
-import { dayPeriodNames, formatTime, fromISOTime, parseTime, snapTime, toISOTime, uses12Hour, type PlainTime } from '@wavekit/core'
+import { dayPeriodNames, formatTime, fromISOTime, parseTime, snapTime, toAsciiDigits, toISOTime, uses12Hour, type PlainTime } from '@wavekit/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
@@ -42,8 +47,10 @@ const props = withDefaults(
     name?: string
     sheet?: 'auto' | 'always' | 'never'
     labels?: { open?: string; hour?: string; minute?: string; invalid?: string; outOfRange?: string; cancel?: string; ok?: string }
+    /** Panel layout: `auto` (landscape when portrait does not fit), or always `portrait` / `landscape`. */
+    layout?: 'auto' | 'portrait' | 'landscape'
   }>(),
-  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}) },
+  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}), layout: 'auto' },
 )
 const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
@@ -132,9 +139,38 @@ function show() {
   if (lo.value && toISOTime(draft.value) < lo.value) draft.value = fromISOTime(lo.value)!
   else if (hi.value && toISOTime(draft.value) > hi.value) draft.value = fromISOTime(hi.value)!
   mode.value = 'hour'
+  editing.value = null
   open.value = true
+  fitLayout()
   void nextTick(() => setTimeout(() => panel.value?.querySelector<HTMLInputElement>('.wk-time-panel__segment')?.focus(), 0))
 }
+
+/* layout */
+const landscape = ref(props.layout === 'landscape')
+/** The element that scrolls the panel when it is too tall (the popover / sheet surface). */
+function scrollBox(el: HTMLElement): HTMLElement | null {
+  for (let n = el.parentElement; n; n = n.parentElement) {
+    if (/(auto|scroll)/.test(getComputedStyle(n).overflowY)) return n
+  }
+  return null
+}
+/** Landscape (display beside the dial) when portrait would scroll and there is room sideways. */
+function fitLayout() {
+  if (props.layout !== 'auto') {
+    landscape.value = props.layout === 'landscape'
+    return
+  }
+  landscape.value = false
+  // Two frames: the surface is mounted and positioned (its max-height applied) by then.
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const el = panel.value
+      const box = el && open.value ? scrollBox(el) : null
+      if (box && box.scrollHeight > box.clientHeight + 1 && window.innerWidth >= 600) landscape.value = true
+    }),
+  )
+}
+watch(() => props.layout, () => open.value && fitLayout())
 async function close(returnFocus = true) {
   open.value = false
   if (returnFocus) {
@@ -144,8 +180,10 @@ async function close(returnFocus = true) {
 }
 const draftOk = computed(() => inRange(toISOTime(draft.value)))
 function confirm() {
-  if (!draftOk.value) return
-  set(toISOTime(draft.value))
+  // Typed minutes may be off the step grid (the dial and arrows never are).
+  const v = props.step > 1 ? snapTime(draft.value, props.step) : draft.value
+  if (!inRange(toISOTime(v))) return
+  set(toISOTime(v))
   void close()
 }
 function setHour(h: number) {
@@ -166,34 +204,68 @@ function onDialInput(v: number) {
   if (mode.value === 'hour') setHour(v)
   else draft.value = { ...draft.value, minute: v }
 }
+/** What the user is typing into a segment. While set, the segment shows it as typed (a re-render
+ * must not turn `1` into `01` mid-entry — maxlength would then block the second digit). */
+const editing = ref<{ which: 'hour' | 'minute'; text: string } | null>(null)
+const segmentText = (which: 'hour' | 'minute') =>
+  editing.value?.which === which ? editing.value.text : which === 'hour' ? pad(hourShown.value) : pad(draft.value.minute)
+const segmentEl = (which: 'hour' | 'minute') => panel.value?.querySelectorAll<HTMLInputElement>('.wk-time-panel__segment')[which === 'hour' ? 0 : 1]
+
+function onSegmentFocus(e: FocusEvent, which: 'hour' | 'minute') {
+  mode.value = which
+  editing.value = null
+  // Typing replaces the segment instead of appending to it (maxlength 2).
+  ;(e.target as HTMLInputElement).select()
+}
+function onSegmentBlur() {
+  editing.value = null // shows the applied value again (an incomplete / invalid entry reverts)
+}
 function onSegmentKey(e: KeyboardEvent, which: 'hour' | 'minute') {
+  if (e.isComposing) return
   const dir = e.key === 'ArrowUp' ? 1 : e.key === 'ArrowDown' ? -1 : 0
   if (e.key === 'Enter') {
     e.preventDefault()
+    editing.value = null
     confirm()
     return
   }
   if (!dir) return
   e.preventDefault()
+  editing.value = null
   if (which === 'hour') draft.value = { ...draft.value, hour: (draft.value.hour + dir + 24) % 24 }
   else {
-    const total = draft.value.hour * 60 + draft.value.minute + dir * props.step
-    draft.value = snapTime({ hour: 0, minute: ((total % 1440) + 1440) % 1440 }, 1)
+    // Move along the step grid: 09:07 +15 → 09:15, −15 → 09:00.
+    const now = draft.value.hour * 60 + draft.value.minute
+    const total = dir > 0 ? Math.floor(now / props.step) * props.step + props.step : Math.ceil(now / props.step) * props.step - props.step
+    const m = ((total % 1440) + 1440) % 1440
+    draft.value = { hour: Math.floor(m / 60), minute: m % 60 }
   }
 }
 function onSegmentInput(e: Event, which: 'hour' | 'minute') {
+  if ((e as InputEvent).isComposing) return // applied once the IME commits
   const el = e.target as HTMLInputElement
-  const n = Number(el.value.replace(/\D/g, '').slice(-2))
-  if (Number.isNaN(n)) return
-  if (which === 'hour') {
-    const max = is12.value ? 12 : 23
-    if (n <= max && (!is12.value || n >= 1)) setHour(n)
-  } else if (n < 60) draft.value = { ...draft.value, minute: n }
-  el.value = which === 'hour' ? pad(hourShown.value) : pad(draft.value.minute)
+  const digits = toAsciiDigits(el.value).replace(/\D/g, '').slice(-2)
+  if (el.value !== digits) el.value = digits
+  editing.value = { which, text: digits }
+  if (!digits) return
+  const n = Number(digits)
+  if (which === 'minute') {
+    if (n < 60) draft.value = { ...draft.value, minute: n }
+    return
+  }
+  const lowest = is12.value ? 1 : 0
+  const highest = is12.value ? 12 : 23
+  if (n < lowest || n > highest) return
+  setHour(n)
+  // Complete when no second digit could follow (`7` → 70 is too big) or both are typed: on to minutes.
+  if (digits.length === 2 || n * 10 > highest) {
+    mode.value = 'minute'
+    segmentEl('minute')?.focus()
+  }
 }
 function onKeydown(e: KeyboardEvent) {
   if (e.target === input()) {
-    if (e.key === 'Enter') commitText()
+    if (e.key === 'Enter' && !e.isComposing) commitText()
     else if (e.key === 'ArrowDown' && e.altKey) {
       e.preventDefault()
       show()
@@ -241,7 +313,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       :open="open"
       @update:open="(v: boolean) => !v && close(asSheet)"
     >
-      <div ref="panel" class="wk-time-panel">
+      <div ref="panel" :class="['wk-time-panel', { 'wk-time-panel--landscape': landscape }]">
         <div class="wk-time-panel__display">
           <!-- hh:mm always reads left-to-right (also in RTL); the AM/PM group still follows the page direction -->
           <span class="wk-time-panel__hm">
@@ -255,10 +327,11 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
             :aria-valuenow="hourShown"
             :aria-valuemin="is12 ? 1 : 0"
             :aria-valuemax="is12 ? 12 : 23"
-            :value="pad(hourShown)"
-            @focus="mode = 'hour'"
+            :value="segmentText('hour')"
+            @focus="onSegmentFocus($event, 'hour')"
+            @blur="onSegmentBlur"
             @keydown="onSegmentKey($event, 'hour')"
-            @change="onSegmentInput($event, 'hour')"
+            @input="onSegmentInput($event, 'hour')"
           />
           <span class="wk-time-panel__colon" aria-hidden="true">:</span>
           <input
@@ -271,10 +344,11 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
             :aria-valuenow="draft.minute"
             aria-valuemin="0"
             aria-valuemax="59"
-            :value="pad(draft.minute)"
-            @focus="mode = 'minute'"
+            :value="segmentText('minute')"
+            @focus="onSegmentFocus($event, 'minute')"
+            @blur="onSegmentBlur"
             @keydown="onSegmentKey($event, 'minute')"
-            @change="onSegmentInput($event, 'minute')"
+            @input="onSegmentInput($event, 'minute')"
           />
           </span>
           <div v-if="is12" class="wk-time-panel__period" role="group">

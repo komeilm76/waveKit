@@ -75,6 +75,7 @@ export { default as WScrollProgress } from './components/WScrollProgress/WScroll
 export { default as WSelect } from './components/WSelect/WSelect.vue'
 export { default as WSkeleton } from './components/WSkeleton/WSkeleton.vue'
 export { default as WSlider } from './components/WSlider/WSlider.vue'
+export type { SliderMark } from './components/WSlider/marks.ts'
 export { default as WSnackbar } from './components/WSnackbar/WSnackbar.vue'
 export { default as WSnackbarHost } from './components/WSnackbar/WSnackbarHost.vue'
 export { default as WSnackbarQueue } from './components/WSnackbar/WSnackbarQueue.vue'

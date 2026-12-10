@@ -143,4 +143,92 @@ describe('WTabs — lifecycle', () => {
       vi.unstubAllGlobals()
     }
   })
+
+  it('vertical: aria-orientation, ↓/↑ move (skipping disabled, wrapping), ←/→ are left alone', async () => {
+    const w = mountTabs({ orientation: 'vertical' })
+    expect(w.find('[role="tablist"]').attributes('aria-orientation')).toBe('vertical')
+    expect(w.find('.wk-tabs').classes()).toContain('wk-tabs--vertical')
+    const tabs = () => w.findAll('[role="tab"]')
+    await tabs()[0]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(w.props('modelValue')).toBe('c')
+    await tabs()[2]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(w.props('modelValue')).toBe('a')
+    await tabs()[0]!.trigger('keydown', { key: 'ArrowUp' })
+    expect(w.props('modelValue')).toBe('c')
+    const ev = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true })
+    tabs()[2]!.element.dispatchEvent(ev)
+    expect(w.props('modelValue')).toBe('c')
+    expect(ev.defaultPrevented).toBe(false)
+    // …and a horizontal bar ignores ↑/↓ (they scroll the page).
+    const hz = mountTabs()
+    expect(hz.find('[role="tablist"]').attributes('aria-orientation')).toBeUndefined()
+    await hz.findAll('[role="tab"]')[0]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(hz.props('modelValue')).toBe('a')
+    w.unmount(); hz.unmount()
+  })
+
+  it('vertical in RTL: ↓ still moves forward (the vertical axis never mirrors); horizontal → does mirror', async () => {
+    // three enabled tabs, so forward (→ b) and backward (wraps → c) differ
+    const three = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }, { value: 'c', label: 'C' }]
+    const w = mountTabs({ orientation: 'vertical', items: three })
+    ;(w.find('[role="tablist"]').element as HTMLElement).style.direction = 'rtl'
+    await w.findAll('[role="tab"]')[0]!.trigger('keydown', { key: 'ArrowDown' })
+    expect(w.props('modelValue')).toBe('b')
+    const hz = mountTabs({ items: three })
+    ;(hz.find('[role="tablist"]').element as HTMLElement).style.direction = 'rtl'
+    await hz.findAll('[role="tab"]')[0]!.trigger('keydown', { key: 'ArrowLeft' })
+    expect(hz.props('modelValue')).toBe('b')
+    w.unmount(); hz.unmount()
+  })
+
+  it('vertical: the indicator is placed from offsetTop/offsetHeight (top/bottom vars), primary hugs the label height', async () => {
+    const proto = HTMLElement.prototype
+    const spies = [
+      vi.spyOn(proto, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('role') === 'tab' ? [...this.parentElement!.children].indexOf(this) * 48 : 0
+      }),
+      vi.spyOn(proto, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('role') === 'tab' ? 48 : this.classList.contains('wk-tabs__label') ? 20 : 0
+      }),
+      vi.spyOn(proto, 'scrollHeight', 'get').mockReturnValue(144),
+    ]
+    const w = mountTabs({ orientation: 'vertical', modelValue: 'c' })
+    await new Promise((r) => setTimeout(r))
+    const style = w.find('[role="tablist"]').attributes('style') ?? ''
+    // tab 2 → top 96, height 48; the label is 20 high → inset (48 − 20) / 2 − 2 = 12
+    expect(style).toContain('--_t: 108px')
+    expect(style).toContain('--_b: 12px')
+    expect(style).not.toContain('--_l')
+    await w.setProps({ variant: 'secondary' })
+    await new Promise((r) => setTimeout(r))
+    expect(w.find('[role="tablist"]').attributes('style')).toContain('--_t: 96px')
+    spies.forEach((sp) => sp.mockRestore())
+    w.unmount()
+  })
+
+  it('size: sm / md add a class, lg (the M3 default) adds none; vertical defaults icons to inline', () => {
+    const icon = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"/></svg>'
+    const withIcons = items.map((i) => ({ ...i, icon }))
+    expect(mountTabs({ size: 'sm' }).find('.wk-tabs').classes()).toContain('wk-tabs--sm')
+    expect(mountTabs({ size: 'md' }).find('.wk-tabs').classes()).toContain('wk-tabs--md')
+    const lg = mountTabs().find('.wk-tabs').classes()
+    expect(lg.filter((c) => /wk-tabs--(sm|md|lg)$/.test(c))).toEqual([])
+    expect(mountTabs({ items: withIcons, orientation: 'vertical' }).find('.wk-tabs').classes()).toContain('wk-tabs--icons-inline')
+    expect(mountTabs({ items: withIcons, orientation: 'vertical', iconLayout: 'stacked' }).find('.wk-tabs').classes()).toContain('wk-tabs--icons-stacked')
+  })
+
+  it('the indicator does not animate into place on mount (data-settling until the first measurement has painted)', async () => {
+    vi.useFakeTimers()
+    try {
+      const w = mountTabs()
+      const list = () => w.find('[role="tablist"]')
+      expect(list().attributes('data-settling')).toBe('')
+      await vi.advanceTimersByTimeAsync(50)
+      expect(list().attributes('data-settling')).toBeUndefined()
+      w.unmount()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })
+

@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import WCard from '../WCard/WCard.vue'
+import WButton from '../WButton/WButton.vue'
 import WCheckbox from '../WCheckbox/WCheckbox.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WConfirmEdit from './WConfirmEdit.vue'
@@ -8,7 +9,17 @@ import WConfirmEdit from './WConfirmEdit.vue'
 const meta = {
   title: 'Components/Confirm Edit',
   component: WConfirmEdit,
-  args: { modelValue: undefined, okText: 'OK', cancelText: 'Cancel', color: 'primary', hideActions: false },
+  args: { modelValue: undefined, okText: 'OK', cancelText: 'Cancel', color: 'primary', hideActions: false, disabled: undefined },
+  argTypes: {
+    modelValue: { control: false },
+    color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error'] },
+    disabled: {
+      control: 'select',
+      options: ['auto', 'true', 'false', 'save', 'cancel'],
+      mapping: { auto: undefined, true: true, false: false, save: ['save'], cancel: ['cancel'] },
+      description: 'Default (auto): both disabled while nothing changed. `true` / `false` for both, or a list (`[\'save\']`).',
+    },
+  },
   parameters: {
     docs: {
       description: {
@@ -24,13 +35,36 @@ type Story = StoryObj<typeof meta>
 export const Playground: Story = {
   args: { modelValue: 'Ada Lovelace' },
   render: (args) => ({
-    components: { WConfirmEdit, WTextField },
+    components: { WConfirmEdit, WTextField, WButton },
     setup: () => ({ args, name: ref('Ada Lovelace') }),
     template: `<div style="display: grid; gap: 12px; max-width: 360px">
-      <WConfirmEdit v-model="name" :ok-text="args.okText" :cancel-text="args.cancelText" :color="args.color" :hide-actions="args.hideActions" v-slot="{ model }">
-        <WTextField v-model="model.value" label="Display name" />
+      <WConfirmEdit v-model="name" :ok-text="args.okText" :cancel-text="args.cancelText" :color="args.color" :hide-actions="args.hideActions" :disabled="args.disabled" v-slot="{ model, save, cancel, isPristine }">
+        <WTextField v-model="model.value" label="Display name" @keydown.enter="save" />
+        <div v-if="args.hideActions" style="display: flex; gap: 8px">
+          <WButton variant="tonal" :disabled="isPristine" @click="save">Apply</WButton>
+          <WButton variant="text" :disabled="isPristine" @click="cancel">Revert</WButton>
+        </div>
       </WConfirmEdit>
       <code>saved = {{ name }}</code>
+    </div>`,
+  }),
+}
+
+export const OwnButtons: Story = {
+  name: 'Own buttons (hideActions)',
+  parameters: { docs: { description: { story: '`hide-actions` drops the default row; the slot\'s `save`, `cancel` and `isPristine` drive your own controls (Enter in the field applies, too).' } } },
+  render: () => ({
+    components: { WConfirmEdit, WTextField, WButton },
+    setup: () => ({ limit: ref('250') }),
+    template: `<div style="display: grid; gap: 12px; max-width: 360px">
+      <WConfirmEdit v-model="limit" hide-actions v-slot="{ model, save, cancel, isPristine }">
+        <WTextField v-model="model.value" inputmode="numeric" label="Monthly limit" suffix="€" @keydown.enter="save" />
+        <div style="display: flex; gap: 8px; justify-content: flex-end">
+          <WButton variant="text" :disabled="isPristine" @click="cancel">Revert</WButton>
+          <WButton variant="filled" :disabled="isPristine" @click="save">Apply</WButton>
+        </div>
+      </WConfirmEdit>
+      <code>saved = {{ limit }}</code>
     </div>`,
   }),
 }

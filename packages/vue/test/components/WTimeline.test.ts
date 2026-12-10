@@ -1,5 +1,8 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { WTimeline } from '../../src/index.ts'
 
 const items = [
@@ -24,9 +27,49 @@ describe('WTimeline', () => {
   it('alternate puts the time in the opposite column; horizontal and slots', () => {
     const w = mount(WTimeline, { props: { items, align: 'alternate' } })
     expect(w.find('.wk-timeline__opposite').text()).toBe('09:12')
-    expect(w.find('.wk-timeline__content').text()).not.toContain('09:12')
+    // The content keeps an --inline copy for the stacked (narrow) layout, where the opposite column is hidden.
+    expect(w.find('.wk-timeline__content .wk-timeline__time').classes()).toContain('wk-timeline__time--inline')
+    expect(w.find('.wk-timeline-host').classes()).toContain('wk-timeline-host--alternate')
+    const s = mount(WTimeline, { props: { items } })
+    expect(s.find('.wk-timeline__content .wk-timeline__time').classes()).not.toContain('wk-timeline__time--inline')
     const h = mount(WTimeline, { props: { items, horizontal: true }, slots: { item: '<template #item="{ item, index }"><b>{{ index }}:{{ item.title }}</b></template>' } })
     expect(h.find('.wk-timeline').classes()).toContain('wk-timeline--horizontal')
     expect(h.find('b').text()).toBe('0:Ordered')
+  })
+
+  it('horizontal scrolls only the row to bring the active step into view (not the page)', async () => {
+    const proto = HTMLElement.prototype
+    const sw = vi.spyOn(proto, 'scrollWidth', 'get').mockReturnValue(800)
+    const cw = vi.spyOn(proto, 'clientWidth', 'get').mockReturnValue(280)
+    const rect = vi.spyOn(proto, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('wk-timeline-host')) return DOMRect.fromRect({ x: 40, y: 0, width: 280, height: 100 })
+      const i = [...(this.parentElement?.children ?? [])].indexOf(this)
+      return DOMRect.fromRect({ x: 40 + i * 160, y: 0, width: 160, height: 100 })
+    })
+    const scrollBy = vi.fn()
+    ;(proto as unknown as { scrollBy: unknown }).scrollBy = scrollBy
+    const w = mount(WTimeline, { props: { items, horizontal: true }, attachTo: document.body })
+    // active = item 1 (centre 40 + 160 + 80 = 280) → host centre 180 → +100
+    expect(scrollBy).toHaveBeenCalledWith({ left: 100, behavior: 'auto' })
+    scrollBy.mockClear()
+    await w.setProps({ items: items.map((it, i) => ({ ...it, state: i === 2 ? 'active' : 'done' })) })
+    await nextTick()
+    expect(scrollBy).toHaveBeenCalledWith({ left: 260, behavior: 'smooth' })
+    // Vertical timelines never scroll anything.
+    scrollBy.mockClear()
+    mount(WTimeline, { props: { items }, attachTo: document.body })
+    expect(scrollBy).not.toHaveBeenCalled()
+    w.unmount()
+    sw.mockRestore(); cw.mockRestore(); rect.mockRestore()
+    delete (proto as unknown as { scrollBy?: unknown }).scrollBy
+  })
+
+  it('CSS: the host is never size-contained (it would collapse to 0 px in shrink-to-fit parents)', () => {
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/timeline.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, sel, body]) => /container-type/.test(body!) && sel!.trim() && !sel!.includes('@'))
+    for (const [, sel] of rules) expect(sel!.trim()).not.toMatch(/wk-timeline-host/)
+    expect(rules.map(([, sel]) => sel!.trim())).toEqual(['.wk-timeline--alternate:not(.wk-timeline--horizontal)'])
+    // Horizontal uses subgrid rows so every dot shares one line.
+    expect(css).toMatch(/grid-template-rows:\s*subgrid/)
   })
 })

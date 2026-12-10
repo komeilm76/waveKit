@@ -6,7 +6,12 @@
  *   edge), so it stretches toward the destination and contracts on arrival.
  * - Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation="manual"` requires
  *   Enter/Space to select (for panels that are expensive to render).
- * - Overflowing tab bars scroll horizontally with snap; the active tab is kept in view.
+ * - `orientation="vertical"`: the tabs stack beside the panel (`aria-orientation="vertical"`), ↑/↓
+ *   move between them (never mirrored), the indicator runs along the edge next to the panel
+ *   (inline-end, so it mirrors in RTL) and panels slide vertically.
+ * - `size`: `sm` / `md` / `lg` (default, the M3 spec) — tab height 32 / 40 / 48 px, or 48 / 56 / 64 px
+ *   with stacked icons; padding and icon size scale with it.
+ * - Overflowing tab bars scroll (sideways, or up/down when vertical) with snap; the active tab is kept in view.
  * - `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical
  *   scrolling stays native (`touch-action: pan-y`).
  * - Direction-aware panel transitions (content slides in from the side you navigated to).
@@ -27,8 +32,12 @@ const props = withDefaults(
     label?: string
     /** Where item icons go: `stacked` above the label (primary default, 64 px tabs) or `inline` before it (secondary default). */
     iconLayout?: 'stacked' | 'inline'
+    /** Tabs in a row above the panel (default) or a column beside it. */
+    orientation?: 'horizontal' | 'vertical'
+    /** Tab height: `sm` 32 px, `md` 40 px, `lg` 48 px (M3 default); +16 px with stacked icons. */
+    size?: 'sm' | 'md' | 'lg'
   }>(),
-  { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined },
+  { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg' },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -44,7 +53,14 @@ const list = ref<HTMLElement | null>(null)
 const tabEls = ref<HTMLElement[]>([])
 const focusIndex = ref(0)
 const direction = ref<'forward' | 'backward'>('forward')
-const indicator = ref({ left: 0, right: 0, moving: 'none' as 'left' | 'right' | 'none' })
+/** Indicator edges in px from the list's edges (left/right, or top/bottom when vertical) and the leading edge. */
+const indicator = ref({ start: 0, end: 0, moving: 'none' as 'forward' | 'backward' | 'none' })
+/** True until the frame after the first measurement: the indicator appears in place instead of
+ * animating in from a full-length bar (measuring forces a style recalc, which would start a transition). */
+const settling = ref(true)
+const vertical = computed(() => props.orientation === 'vertical')
+/** Stacked icons read badly in a column, so vertical tabs default to inline icons. */
+const iconMode = computed(() => props.iconLayout ?? (props.variant === 'primary' && !vertical.value ? 'stacked' : 'inline'))
 
 const enabled = computed(() => props.items.filter((i) => !i.disabled))
 const selectedIndex = computed(() => Math.max(0, props.items.findIndex((i) => i.value === model.value)))
@@ -82,8 +98,9 @@ function nextEnabled(from: number, step: 1 | -1): number {
 function onKeydown(e: KeyboardEvent, index: number) {
   const rtl = list.value ? getComputedStyle(list.value).direction === 'rtl' : false
   let target: number | null = null
-  if (e.key === 'ArrowRight') target = nextEnabled(index, rtl ? -1 : 1)
-  else if (e.key === 'ArrowLeft') target = nextEnabled(index, rtl ? 1 : -1)
+  // The arrows along the tab axis move (a vertical list ignores ←/→, so they still scroll the page).
+  if (vertical.value ? e.key === 'ArrowDown' : e.key === 'ArrowRight') target = nextEnabled(index, rtl && !vertical.value ? -1 : 1)
+  else if (vertical.value ? e.key === 'ArrowUp' : e.key === 'ArrowLeft') target = nextEnabled(index, rtl && !vertical.value ? 1 : -1)
   else if (e.key === 'Home') target = nextEnabled(-1, 1)
   else if (e.key === 'End') target = nextEnabled(props.items.length, -1)
   else if ((e.key === 'Enter' || e.key === ' ') && props.activation === 'manual') {
@@ -102,19 +119,21 @@ function measure() {
   const el = tabEls.value[selectedIndex.value]
   const host = list.value
   if (!el || !host) return
-  let left = el.offsetLeft
-  let width = el.offsetWidth
+  // Along the tab axis: x (physical, from offsetLeft) or y.
+  let start = vertical.value ? el.offsetTop : el.offsetLeft
+  let length = vertical.value ? el.offsetHeight : el.offsetWidth
   if (props.variant === 'primary') {
+    // Primary: the indicator hugs the label (its width, or its height in a column).
     const label = el.querySelector<HTMLElement>('.wk-tabs__label')
     if (label) {
-      const inset = Math.max(0, (width - label.offsetWidth) / 2 - 2)
-      left += inset
-      width -= inset * 2
+      const inset = Math.max(0, (length - (vertical.value ? label.offsetHeight : label.offsetWidth)) / 2 - 2)
+      start += inset
+      length -= inset * 2
     }
   }
-  const right = host.scrollWidth - (left + width)
-  const moving = left > indicator.value.left ? 'right' : left < indicator.value.left ? 'left' : 'none'
-  indicator.value = { left, right, moving }
+  const end = (vertical.value ? host.scrollHeight : host.scrollWidth) - (start + length)
+  const moving = start > indicator.value.start ? 'forward' : start < indicator.value.start ? 'backward' : 'none'
+  indicator.value = { start, end, moving }
   el.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
 }
 
@@ -122,11 +141,12 @@ watch(selectedIndex, (i) => {
   focusIndex.value = i
   void nextTick(measure)
 })
-watch(() => [props.items, props.variant], () => nextTick(measure), { deep: true })
+watch(() => [props.items, props.variant, props.orientation, props.size, props.iconLayout], () => nextTick(measure), { deep: true })
 let resizeObserver: ResizeObserver | undefined
 onMounted(() => {
   focusIndex.value = selectedIndex.value
   measure()
+  requestAnimationFrame(() => requestAnimationFrame(() => (settling.value = false)))
   if (list.value && typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => measure())
     resizeObserver.observe(list.value)
@@ -161,7 +181,11 @@ function onPanelUp(e: PointerEvent) {
       'wk-tabs',
       `wk-tabs--${variant}`,
       `wk-tabs--align-${align}`,
-      { [`wk-tabs--icons-${iconLayout ?? (variant === 'primary' ? 'stacked' : 'inline')}`]: items.some((i) => i.icon) },
+      {
+        [`wk-tabs--icons-${iconMode}`]: items.some((i) => i.icon),
+        'wk-tabs--vertical': vertical,
+        [`wk-tabs--${size}`]: size !== 'lg',
+      },
     ]"
   >
     <div
@@ -169,8 +193,10 @@ function onPanelUp(e: PointerEvent) {
       class="wk-tabs__list"
       role="tablist"
       :aria-label="label"
+      :aria-orientation="vertical ? 'vertical' : undefined"
       :data-moving="indicator.moving"
-      :style="{ '--_l': `${indicator.left}px`, '--_r': `${indicator.right}px` }"
+      :data-settling="settling ? '' : undefined"
+      :style="vertical ? { '--_t': `${indicator.start}px`, '--_b': `${indicator.end}px` } : { '--_l': `${indicator.start}px`, '--_r': `${indicator.end}px` }"
     >
       <button
         v-for="(item, i) in items"

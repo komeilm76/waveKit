@@ -1,6 +1,17 @@
 /* WTabs — framework-neutral styles (BEM `.wk-tabs`); used by every adapter. */
 @layer wavekit.components {
-  .wk-tabs { font-family: var(--wk-font-sans); color: var(--wk-color-on-surface); min-inline-size: 0; }
+  /* Sizes: tab height (text only / stacked icons), inline padding, icon size. lg = the M3 spec. */
+  .wk-tabs {
+    --_h: var(--wk-target-min);
+    --_h-stacked: 64px;
+    --_pad: 16px;
+    --_icon: 24px;
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+    min-inline-size: 0;
+  }
+  .wk-tabs--md { --_h: 40px; --_h-stacked: 56px; --_pad: 14px; --_icon: 20px; }
+  .wk-tabs--sm { --_h: 32px; --_h-stacked: 48px; --_pad: 12px; --_icon: 18px; }
   .wk-tabs__list {
     position: relative;
     display: flex;
@@ -19,8 +30,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-block-size: var(--wk-target-min);
-    padding: 0 16px;
+    min-block-size: var(--_h);
+    padding: 0 var(--_pad);
     border: 0;
     background: transparent;
     color: var(--wk-color-on-surface-variant);
@@ -52,9 +63,9 @@
   .wk-tabs__label { display: inline-flex; align-items: center; gap: 6px; transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-tabs__tab:not([aria-disabled='true']):active .wk-tabs__label { transform: scale(0.95); }
   /* Icons: stacked above the label (primary, 64 px tabs) or inline before it. */
-  .wk-tabs__icon { display: inline-flex; flex: none; inline-size: 24px; block-size: 24px; font-size: 24px; }
+  .wk-tabs__icon { display: inline-flex; flex: none; inline-size: var(--_icon); block-size: var(--_icon); font-size: var(--_icon); }
   .wk-tabs__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
-  .wk-tabs--icons-stacked .wk-tabs__tab { min-block-size: 64px; }
+  .wk-tabs--icons-stacked .wk-tabs__tab { min-block-size: var(--_h-stacked); }
   .wk-tabs__text { display: inline-flex; align-items: center; gap: 6px; }
   .wk-tabs--icons-stacked .wk-tabs__label { flex-direction: column; gap: 2px; }
   .wk-tabs--icons-inline .wk-tabs__label { gap: 8px; }
@@ -83,8 +94,9 @@
     --_slow: var(--wk-spring-slow-spatial-duration) var(--wk-spring-default-spatial);
     transition: left var(--_slow), right var(--_slow);
   }
-  .wk-tabs__list[data-moving='right'] .wk-tabs__indicator { transition: left var(--_slow), right var(--_fast); }
-  .wk-tabs__list[data-moving='left'] .wk-tabs__indicator { transition: left var(--_fast), right var(--_slow); }
+  /* data-moving: forward = toward higher offsets (right, or down when vertical) — that edge leads. */
+  .wk-tabs__list[data-moving='forward'] .wk-tabs__indicator { transition: left var(--_slow), right var(--_fast); }
+  .wk-tabs__list[data-moving='backward'] .wk-tabs__indicator { transition: left var(--_fast), right var(--_slow); }
   .wk-tabs--secondary .wk-tabs__indicator { block-size: 2px; border-radius: 0; }
 
   .wk-tabs__panels { position: relative; overflow: hidden; touch-action: pan-y pinch-zoom; outline: none; }
@@ -97,6 +109,47 @@
   /* RTL: the next tab sits to the left, so its panel comes in from the left */
   .wk-tabs-forward-enter-from:dir(rtl), .wk-tabs-backward-leave-to:dir(rtl) { transform: translateX(calc(var(--wk-animate-distance) * -1)); }
   .wk-tabs-forward-leave-to:dir(rtl), .wk-tabs-backward-enter-from:dir(rtl) { transform: translateX(var(--wk-animate-distance)); }
+
+  /* Vertical: tabs in a column beside the panel. The indicator runs along the inline-end edge (next to
+     the panel), so it mirrors in RTL; its top/bottom come from JS (offsetTop), its side from the vars. */
+  .wk-tabs--vertical { display: flex; align-items: flex-start; }
+  .wk-tabs--vertical .wk-tabs__list {
+    flex-direction: column;
+    flex: none;
+    max-inline-size: 50%;
+    max-block-size: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scroll-snap-type: y proximity;
+    border-block-end: 0;
+    border-inline-end: 1px solid var(--wk-color-surface-variant);
+  }
+  .wk-tabs--vertical .wk-tabs__tab { justify-content: flex-start; text-align: start; white-space: normal; padding-block: 4px; }
+  .wk-tabs--vertical .wk-tabs__indicator {
+    --_l: auto;
+    --_r: 0px;
+    inset-block: var(--_t) var(--_b);
+    inline-size: 3px;
+    block-size: auto;
+    border-radius: 0;
+    border-start-start-radius: 3px;
+    border-end-start-radius: 3px;
+    transition: top var(--_slow), bottom var(--_slow);
+  }
+  .wk-tabs--vertical .wk-tabs__indicator:dir(rtl) { --_l: 0px; --_r: auto; }
+  .wk-tabs--vertical.wk-tabs--secondary .wk-tabs__indicator { inline-size: 2px; border-radius: 0; }
+  .wk-tabs--vertical .wk-tabs__list[data-moving='forward'] .wk-tabs__indicator { transition: top var(--_slow), bottom var(--_fast); }
+  .wk-tabs--vertical .wk-tabs__list[data-moving='backward'] .wk-tabs__indicator { transition: top var(--_fast), bottom var(--_slow); }
+  .wk-tabs--vertical .wk-tabs__panels { flex: 1; min-inline-size: 0; }
+  .wk-tabs--vertical .wk-tabs__panel { padding-block: 8px; padding-inline-start: 24px; }
+  /* the next tab is below, so its panel rises from below (the vertical axis never mirrors) */
+  .wk-tabs--vertical .wk-tabs-forward-enter-from, .wk-tabs--vertical .wk-tabs-backward-leave-to,
+  .wk-tabs--vertical .wk-tabs-forward-enter-from:dir(rtl), .wk-tabs--vertical .wk-tabs-backward-leave-to:dir(rtl) { transform: translateY(var(--wk-animate-distance)); }
+  .wk-tabs--vertical .wk-tabs-forward-leave-to, .wk-tabs--vertical .wk-tabs-backward-enter-from,
+  .wk-tabs--vertical .wk-tabs-forward-leave-to:dir(rtl), .wk-tabs--vertical .wk-tabs-backward-enter-from:dir(rtl) { transform: translateY(calc(var(--wk-animate-distance) * -1)); }
+
+  /* First placement after mount: no animation (set by the adapter until the first measurement has painted). */
+  .wk-tabs__list[data-settling] .wk-tabs__indicator { transition: none !important; }
   @media (prefers-reduced-motion: reduce) { .wk-tabs__indicator { transition-duration: 0ms !important; } }
   [data-wk-reduced-motion='true'] .wk-tabs__indicator { transition-duration: 0ms !important; }
 }
