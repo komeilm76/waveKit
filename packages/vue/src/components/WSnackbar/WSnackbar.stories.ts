@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { useSnackbar } from '../../composables/useSnackbar.ts'
 import WButton from '../WButton/WButton.vue'
 import { ref } from 'vue'
+import WSnackbar from './WSnackbar.vue'
 import WSnackbarHost from './WSnackbarHost.vue'
 import WSnackbarQueue from './WSnackbarQueue.vue'
 
@@ -49,7 +50,7 @@ export const Playground: Story = {
 }
 
 export const DeclarativeQueue: Story = {
-  parameters: { docs: { description: { story: '`WSnackbarQueue`: the `v-model` array is an inbox — it empties as messages are taken in. The log shows the `dismiss` / `action` events.' } } },
+  parameters: { docs: { description: { story: '`WSnackbarQueue`: the `v-model` array is an inbox — it empties as messages are taken in. Up to `totalVisible` (3) show at once, stacked `gap` px apart with the newest nearest the edge; the rest wait their turn (nothing is ever replaced). Swipe or close any one and the others glide into place. `:total-visible="1"` gives the classic one-at-a-time M3 behaviour. The log shows the `dismiss` / `action` events.' } } },
   render: (args) => ({
     components: { WSnackbarQueue, WButton },
     setup() {
@@ -77,3 +78,31 @@ export const DeclarativeQueue: Story = {
     </div>`,
   }),
 }
+
+export const SimpleVModel: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          '`WSnackbar`: one snackbar, opened with `v-model` (no host or composable needed) — it sets it back to `false` when it closes. `mode="instant"` (default) replaces whatever is on screen (`dismiss` reason `replaced`); `mode="queue"` waits its turn. It shares the slot with `useSnackbar()` messages, so they never overlap.',
+      },
+    },
+  },
+  render: () => ({
+    components: { WSnackbar, WButton },
+    setup: () => ({ saved: ref(false), deleted: ref(false), queued: ref(false), log: ref<string[]>([]) }),
+    template: `<div style="display: grid; gap: 12px; justify-items: start">
+      <div class="sb-row" style="gap: 8px">
+        <WButton variant="tonal" @click="saved = true">Save (instant)</WButton>
+        <WButton variant="tonal" @click="deleted = true">Delete (instant, with Undo)</WButton>
+        <WButton variant="outlined" @click="queued = true">Sync (queued)</WButton>
+      </div>
+      <code>saved = {{ saved }} · deleted = {{ deleted }} · queued = {{ queued }}</code>
+      <ol style="margin: 0; padding-inline-start: 20px; font: var(--wk-type-body-sm-size) var(--wk-font-sans)"><li v-for="(l, i) in log" :key="i">{{ l }}</li></ol>
+      <WSnackbar v-model="saved" text="Changes saved" @dismiss="(r) => log.unshift('saved — ' + r)" />
+      <WSnackbar v-model="deleted" text="Photo deleted" action="Undo" @action="log.unshift('deleted — undo')" @dismiss="(r) => log.unshift('deleted — ' + r)" />
+      <WSnackbar v-model="queued" mode="queue" text="Sync finished" @dismiss="(r) => log.unshift('sync — ' + r)" />
+    </div>`,
+  }),
+}
+

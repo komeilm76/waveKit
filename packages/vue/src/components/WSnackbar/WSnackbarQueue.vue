@@ -1,7 +1,9 @@
 <script setup lang="ts">
 /**
- * WSnackbarQueue — declarative snackbars: push messages into a `v-model` array and they are
- * shown one at a time.
+ * WSnackbarQueue — the multi-instance snackbar (Vuetify's `v-snackbar-queue`): push messages into
+ * a `v-model` array and up to `totalVisible` (3) are on screen at once, stacked `gap` px apart; the
+ * rest always wait their turn — nothing is replaced or cut short to make room. When one goes, the
+ * stack closes the gap and the next one comes in.
  *
  * ```vue
  * <WSnackbarQueue v-model="messages" />
@@ -11,10 +13,13 @@
  *
  *  - The array is an inbox: items are taken out as soon as they arrive (the model goes back to
  *    `[]`) and wait in this component's own queue, so the same text can be pushed again later.
- *  - Same behaviour as `useSnackbar()` + `WSnackbarHost` (one at a time, FIFO, de-duplication,
- *    `urgent`, timers that pause on hover / focus / touch / hidden tab, swipe to dismiss,
- *    persistent live regions) — but scoped to this component instead of the app-wide queue.
- *  - `duration`, `actionDuration` and `maxQueue` are read once, when the component is created.
+ *  - Same behaviour as `useSnackbar()` + `WSnackbarHost` (FIFO, de-duplication, timers that pause on
+ *    hover / focus / touch / hidden tab, swipe to dismiss, persistent live regions) — but scoped to
+ *    this component instead of the app-wide queue. Each visible message has its own clock; a hover
+ *    or focus on any of them holds them all, so the stack doesn't shift under the pointer.
+ *  - `totalVisible: 1` gives one at a time (the M3 default for app-wide messages).
+ *  - `duration`, `actionDuration`, `maxQueue` and `totalVisible` are read once, when the component
+ *    is created.
  *  - `dismiss` / `action` events report every message's outcome; the default slot replaces the
  *    message content (`{ toast, dismiss }`). Unmounting drops whatever is still waiting.
  */
@@ -32,24 +37,29 @@ const props = withDefaults(
     actionDuration?: number
     /** Most messages kept waiting; the oldest are dropped beyond it. Read once. */
     maxQueue?: number
+    /** Messages on screen at once; the rest wait. Read once. */
+    totalVisible?: number
+    /** Space between stacked messages, px. */
+    gap?: number
     /** Default for messages that don't set `closable`. */
     closable?: boolean
     position?: 'bottom' | 'bottom-start' | 'bottom-end' | 'top'
     closeLabel?: string
     teleport?: string | false
   }>(),
-  { duration: 4000, actionDuration: 7000, maxQueue: 10, closable: undefined, position: 'bottom', closeLabel: 'Dismiss', teleport: 'body' },
+  { duration: 4000, actionDuration: 7000, maxQueue: 10, totalVisible: 3, gap: 8, closable: undefined, position: 'bottom', closeLabel: 'Dismiss', teleport: 'body' },
 )
 const model = defineModel<Array<string | ToastOptions>>({ default: () => [] })
 const emit = defineEmits<{
-  /** A message left the screen (or was dropped on unmount). */
+  /** A message ended: left the screen, or was removed / dropped / cleared while waiting. Not
+   *  emitted once the component is unmounting (what is left is dropped silently). */
   dismiss: [toast: Toast, reason: ToastDismissReason]
   /** The action button of a message was used. */
   action: [toast: Toast]
 }>()
 defineSlots<{ default?: (p: { toast: Toast; dismiss: () => void }) => unknown }>()
 
-const queue = createToastQueue({ duration: props.duration, actionDuration: props.actionDuration, maxQueue: props.maxQueue })
+const queue = createToastQueue({ duration: props.duration, actionDuration: props.actionDuration, maxQueue: props.maxQueue, maxVisible: props.totalVisible })
 let alive = true
 
 function take(item: string | ToastOptions) {
@@ -69,7 +79,7 @@ function take(item: string | ToastOptions) {
   })
   // The normalised toast (id, duration…) as the queue holds it. A de-duplicated push returns the
   // existing message's id; its own callbacks report that one, these are never called.
-  self = [queue.current, ...queue.pending].find((t) => t?.id === id) ?? null
+  self = [...queue.visible, ...queue.pending].find((t) => t.id === id) ?? null
 }
 
 watch(
@@ -89,9 +99,9 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  /** Dismiss the visible message (`reason` defaults to `programmatic`). */
+  /** Dismiss the oldest visible message (`reason` defaults to `programmatic`). */
   dismiss: (reason?: ToastDismissReason) => queue.current && queue.dismiss(queue.current.id, reason),
-  /** Drop the visible message and everything waiting. */
+  /** Dismiss every visible message and everything waiting (reason `cleared`). */
   clear: () => queue.clear(),
   /** The underlying queue (`show`, `pending`, `paused`…). */
   queue,
@@ -99,7 +109,7 @@ defineExpose({
 </script>
 
 <template>
-  <WSnackbarHost :queue="queue" :position="position" :close-label="closeLabel" :teleport="teleport">
+  <WSnackbarHost :queue="queue" :gap="gap" :position="position" :close-label="closeLabel" :teleport="teleport">
     <template v-if="$slots.default" #default="p">
       <slot v-bind="p" />
     </template>

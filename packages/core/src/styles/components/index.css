@@ -11,6 +11,7 @@
 @import './spinner.css';
 @import './loading-indicator.css';
 @import './button.css';
+@import './confirm-edit.css';
 @import './button-group.css';
 @import './card.css';
 @import './carousel.css';
@@ -62,6 +63,7 @@
 @import './calendar.css';
 @import './date-picker.css';
 @import './time-picker.css';
+@import './time-input.css';
 @import './form.css';
 @import './file-upload.css';
 @import './data-table.css';

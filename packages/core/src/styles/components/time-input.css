@@ -1,0 +1,8 @@
+/* WTimeInput — framework-neutral styles (BEM `.wk-time-input`); used by every adapter.
+ * The input is `dir="ltr"` (hh:mm always reads left to right); in an RTL page its text sits at the
+ * start of the field, like any other value there (`end` of the LTR input = the page's start). */
+@layer wavekit.components {
+  .wk-time-input { display: block; }
+  .wk-time-input:dir(rtl) .wk-field__input { text-align: end; }
+  .wk-time-input .wk-field__input { font-variant-numeric: tabular-nums; }
+}

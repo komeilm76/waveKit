@@ -143,4 +143,108 @@ describe('createToastQueue', () => {
     ;['a', 'b', 'c', 'd'].forEach((m) => q.show(m))
     expect(q.pending.map((t) => t.message)).toEqual(['c', 'd'])
   })
+
+  it('a message shown from onDismiss waits behind the queue (none is skipped or lost)', () => {
+    const q = createToastQueue()
+    const lost = vi.fn()
+    q.show({ message: 'a', onDismiss: () => q.show('from callback') })
+    q.show({ message: 'b', onDismiss: lost })
+    q.dismiss()
+    expect(q.current?.message).toBe('b')
+    expect(q.pending.map((t) => t.message)).toEqual(['from callback'])
+    expect(lost).not.toHaveBeenCalled()
+  })
+
+  it('every message reports its end once: removed while waiting, dropped by maxQueue, cleared', () => {
+    const q = createToastQueue({ maxQueue: 1 })
+    const r: string[] = []
+    const track = (m: string) => ({ message: m, onDismiss: (why: string) => r.push(`${m}:${why}`) })
+    q.show(track('a'))
+    const b = q.show(track('b'))
+    q.dismiss(b, 'close')
+    q.show(track('c'))
+    q.show(track('d')) // c is dropped
+    q.clear()
+    expect(r).toEqual(['b:close', 'c:dropped', 'd:cleared', 'a:cleared'])
+  })
+
+  describe('maxVisible (a stack)', () => {
+    it('shows several at once, queues the rest, and fills the gap in order', () => {
+      const q = createToastQueue({ maxVisible: 3 })
+      const seen = vi.fn()
+      q.subscribe(seen)
+      ;['a', 'b', 'c', 'd', 'e'].forEach((m) => q.show(m))
+      expect(q.maxVisible).toBe(3)
+      expect(q.visible.map((t) => t.message)).toEqual(['a', 'b', 'c'])
+      expect(q.current?.message).toBe('a')
+      expect(q.pending.map((t) => t.message)).toEqual(['d', 'e'])
+      q.dismiss(q.visible[1]!.id, 'close')
+      expect(q.visible.map((t) => t.message)).toEqual(['a', 'c', 'd'])
+      expect(seen).toHaveBeenCalledTimes(4) // a, b, c, then the swap — queueing d and e changed nothing visible
+    })
+
+    it('each visible message keeps its own clock; a pause holds all of them with their remaining time', () => {
+      const q = createToastQueue({ maxVisible: 2 })
+      q.show({ message: 'a', duration: 1000 })
+      vi.advanceTimersByTime(600)
+      q.show({ message: 'b', duration: 1000 })
+      q.pause('hover')
+      vi.advanceTimersByTime(5000)
+      expect(q.visible).toHaveLength(2)
+      q.resume('hover')
+      vi.advanceTimersByTime(400)
+      expect(q.visible.map((t) => t.message)).toEqual(['b'])
+      vi.advanceTimersByTime(600)
+      expect(q.visible).toHaveLength(0)
+    })
+
+    it('de-duplicates against every visible message; urgent replaces the oldest only when full', () => {
+      const q = createToastQueue({ maxVisible: 2 })
+      const a = q.show('a')
+      expect(q.show('a')).toBe(a)
+      const r = vi.fn()
+      q.show({ message: 'now', urgent: true, onDismiss: r }) // room: no one is replaced
+      expect(q.visible.map((t) => t.message)).toEqual(['a', 'now'])
+      q.dismiss(a)
+      q.show('x')
+      expect(r).not.toHaveBeenCalled()
+      q.show({ message: 'y', urgent: true }) // full: the oldest ('now') makes way
+      expect(q.visible.map((t) => t.message)).toEqual(['x', 'y'])
+      expect(r).toHaveBeenCalledWith('replaced')
+    })
+
+    it('dismiss() / action() without an id act on the oldest visible message', () => {
+      const q = createToastQueue({ maxVisible: 2 })
+      const onAction = vi.fn()
+      q.show({ message: 'a', action: 'Undo', onAction })
+      q.show('b')
+      q.action()
+      expect(onAction).toHaveBeenCalledOnce()
+      expect(q.visible.map((t) => t.message)).toEqual(['b'])
+      q.action('nope')
+      q.dismiss()
+      expect(q.visible).toHaveLength(0)
+    })
+  })
+
+  describe("mode: 'instant'", () => {
+    it('every new message is shown at once and the previous one makes way', () => {
+      const q = createToastQueue({ mode: 'instant' })
+      const r = vi.fn()
+      q.show({ message: 'a', onDismiss: r })
+      q.show('b')
+      expect(q.current?.message).toBe('b')
+      expect(q.pending).toHaveLength(0)
+      expect(r).toHaveBeenCalledWith('replaced')
+    })
+
+    it('the same message again only restarts its clock', () => {
+      const q = createToastQueue({ mode: 'instant' })
+      const id = q.show({ message: 'Saved', duration: 1000 })
+      vi.advanceTimersByTime(900)
+      expect(q.show({ message: 'Saved', duration: 1000 })).toBe(id)
+      vi.advanceTimersByTime(900)
+      expect(q.current?.id).toBe(id)
+    })
+  })
 })

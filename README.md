@@ -10,7 +10,7 @@
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers. Seven presets that set colour, corner roundness and motion together, plus a theme editor component with a live contrast audit and shareable links.
 - 🧰 **Ecosystem**: a CLI (`init`, `theme`, `audit` for CI, Figma push), W3C design tokens and Figma Variables export, a Nuxt module with flash-free SSR colour mode, and an MCP server plus `llms.txt` so AI assistants know the real API.
 - ♿ **Accessible by default**: WAI-ARIA patterns, focus management, keyboard parity, reduced motion that *degrades* instead of deleting.
-- 🧪 **Tested and documented**: Vitest (2635 tests, including a cross-framework parity suite that proves Vue and React render identical DOM, and an audit that runs axe, ID-reference, leak, SSR and hydration checks on every story) and Storybook 11 for both frameworks, with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
+- 🧪 **Tested and documented**: Vitest (2735 tests, including a cross-framework parity suite that proves Vue and React render identical DOM, and an audit that runs axe, ID-reference, leak, SSR and hydration checks on every story) and Storybook 11 for both frameworks, with a11y checks, theme, motion and RTL toolbars, and phone, tablet and desktop viewports.
 
 ## Packages
 | Package | Description |
@@ -94,10 +94,10 @@ MCP (Claude, Cursor, VS Code…): `{ "mcpServers": { "wavekit": { "command": "np
 
 ## Components (80)
 - **Foundations:** `WThemeProvider` (presets, roundness, fonts) · `WThemeEditor` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
-- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup` · `WToolbar` (docked / floating)
-- **Inputs:** `WSwitch` (5 sizes, inset/outset, vertical) · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSearch` · `WSlider` · `WRangeSlider` · `WScrollField` · `WNumberInput` · `WOtpInput` (SMS autofill) · `WRating`
+- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected; toggle group of your own WButtons) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup` · `WToolbar` (docked / floating)
+- **Inputs:** `WSwitch` (5 sizes, inset/outset, round/square, vertical, indeterminate) · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSearch` · `WSlider` · `WRangeSlider` · `WScrollField` · `WNumberInput` · `WOtpInput` (SMS autofill) · `WTimeInput` (masked, ↑/↓ steps) · `WConfirmEdit` (edit a copy, OK / Cancel) · `WRating`
 - **Navigation:** `WAppBar` · `WNavigationBar` · `WNavigationRail` · `WNavigationDrawer` · `WNavigationScaffold` (adapts by window size class) · `WTabs` · `WBreadcrumbs` (router links, auto-fit collapse, collapse menu) · `WTreeView` (ARIA tree, cascading selection, search, lazy children)
-- **Overlays:** `WDialog` (bottom sheet on phones) · `WPopover` · `WMenu` (submenus) · `WTooltip` · `WSideSheet` · `WSnackbarHost` (+ `useSnackbar`) · `WSnackbarQueue` (declarative `v-model` inbox) · `WAlert`
+- **Overlays:** `WDialog` (bottom sheet on phones) · `WPopover` · `WMenu` (submenus) · `WTooltip` · `WSideSheet` · `WSnackbar` (`v-model`, instant or queued) · `WSnackbarHost` (+ `useSnackbar`, stacks) · `WSnackbarQueue` (declarative `v-model` inbox, several at once) · `WAlert`
 - **Display & feedback:** `WList` / `WListItem` (swipe actions) · `WCard` (3D tilt) · `WBadge` · `WAvatar` / `WAvatarGroup` · `WProgress` (M3 wavy) · `WSpinner` · `WLoadingIndicator` (morphing shapes) · `WCarousel` · `WExpansionPanels` / `WExpansionPanel` · `WTimeline` · `WEmptyState` · `WKbd` · `WInfiniteScroll`
 - **Motion:** `WMotion` (poses, gestures, in-view, `layout`, `layoutId`) · `WPresence` (exits, stagger, move FLIP) · `WNumberFlow` · `WTextReveal` · `WStackCards` · `WScrollProgress`
 - **Glass:** `WGlassToolbar` · `WGlassSwitch` · `WGlassSlider` · `WGlassMagnifier`

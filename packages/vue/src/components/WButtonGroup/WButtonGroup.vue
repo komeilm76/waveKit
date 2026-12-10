@@ -8,15 +8,19 @@
  *  - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;
  *    the **selected button morphs to fully round**.
  *
- * Selection (`select="single" | "multiple"`): toggle buttons with `aria-pressed`, `v-model`
- * is the value (single) or an array (multiple). `mandatory` keeps one selected in single
- * mode. Works with `items` or with WButtons in the default slot (shape behaviour only).
+ * **Toggle group** (`select="single" | "multiple"`, Vuetify's `v-btn-toggle`): toggle buttons with
+ * `aria-pressed`; `v-model` is the value (single) or an array in document order (multiple).
+ * Either pass `items`, or put WButtons with a `value` in the default slot — they become toggle
+ * buttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`
+ * never lets the last selection go (`'force'` also selects the first enabled button while
+ * nothing is selected); `max` caps a multiple selection; `disabled` disables every button.
  */
-import { computed, ref } from 'vue'
+import { computed, onMounted, provide, ref, shallowReactive, watch } from 'vue'
 import { focusLeaves } from '../../utils/focus.ts'
 import WButton from '../WButton/WButton.vue'
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../WButton/types.ts'
-import type { ButtonGroupItem, ButtonGroupValue } from './types.ts'
+import { BUTTON_GROUP_KEY } from './context.ts'
+import type { ButtonGroupContext, ButtonGroupItem, ButtonGroupValue } from './types.ts'
 
 defineOptions({ name: 'WButtonGroup' })
 
@@ -29,7 +33,12 @@ const props = withDefaults(
     color?: ButtonColor
     size?: ButtonSize
     select?: 'none' | 'single' | 'multiple'
-    mandatory?: boolean
+    /** Keep at least one selected; `'force'` also selects the first enabled button while none is. */
+    mandatory?: boolean | 'force'
+    /** Most buttons selected at once (`select="multiple"`). */
+    max?: number
+    /** Disables every button of the group. */
+    disabled?: boolean
     label?: string
     block?: boolean
     /** Form field name (selection modes): one hidden input per selected value. */
@@ -37,7 +46,7 @@ const props = withDefaults(
     /** Error state (`aria-invalid`), e.g. from `useForm`. A string message is not rendered: show it next to the group. */
     error?: string | boolean
   }>(),
-  { items: () => [], variant: 'standard', buttonVariant: 'tonal', color: 'primary', size: 'md', select: 'none', label: undefined, name: undefined, error: undefined },
+  { items: () => [], variant: 'standard', buttonVariant: 'tonal', color: 'primary', size: 'md', select: 'none', mandatory: false, max: undefined, label: undefined, name: undefined, error: undefined },
 )
 const model = defineModel<ButtonGroupValue | ButtonGroupValue[] | null>({ default: null })
 /** `change` fires when a click changes the selection; `blur` once focus leaves the whole group. */
@@ -52,23 +61,79 @@ defineSlots<{ default?: () => unknown }>()
 const selected = computed(() => new Set<ButtonGroupValue>(Array.isArray(model.value) ? model.value : model.value == null ? [] : [model.value]))
 const isSelected = (v: ButtonGroupValue) => selected.value.has(v)
 
-function onClick(item: ButtonGroupItem, e: MouseEvent) {
-  emit('click', item.value, e)
-  let next: ButtonGroupValue | ButtonGroupValue[] | null
-  if (props.select === 'single') {
-    if (isSelected(item.value)) {
-      if (props.mandatory) return
-      next = null
-    } else next = item.value
-  } else if (props.select === 'multiple') {
-    const set = new Set(selected.value)
-    if (set.has(item.value)) set.delete(item.value)
-    else set.add(item.value)
-    next = props.items.map((i) => i.value).filter((v) => set.has(v))
-  } else return
+/* slotted WButtons with a value */
+interface Member { value: () => ButtonGroupValue | undefined; el: () => HTMLElement | null; disabled: () => boolean }
+const members = shallowReactive(new Set<Member>())
+/** Buttons in document order (items, or the slotted members), with their disabled state. */
+function ordered(): Array<{ value: ButtonGroupValue; disabled: boolean }> {
+  if (props.items.length) return props.items.map((i) => ({ value: i.value, disabled: !!i.disabled }))
+  return [...members]
+    .filter((m) => m.value() !== undefined)
+    .sort((a, b) => {
+      const x = a.el()
+      const y = b.el()
+      if (!x || !y) return 0
+      return x.compareDocumentPosition(y) & 4 /* FOLLOWING */ ? -1 : 1
+    })
+    .map((m) => ({ value: m.value()!, disabled: m.disabled() }))
+}
+
+function commit(next: ButtonGroupValue | ButtonGroupValue[] | null) {
   model.value = next
   emit('change', next)
 }
+
+function toggle(value: ButtonGroupValue, e: MouseEvent) {
+  emit('click', value, e)
+  if (props.disabled) return
+  const on = isSelected(value)
+  if (props.select === 'single') {
+    if (on && props.mandatory) return
+    commit(on ? null : value)
+  } else if (props.select === 'multiple') {
+    const set = new Set(selected.value)
+    if (on) {
+      if (props.mandatory && set.size <= 1) return
+      set.delete(value)
+    } else {
+      if (props.max !== undefined && set.size >= props.max) return
+      set.add(value)
+    }
+    // document order; values the group doesn't render (yet) are kept, after them
+    const order = ordered().map((b) => b.value)
+    commit([...order.filter((v) => set.has(v)), ...[...set].filter((v) => !order.includes(v))])
+  }
+}
+
+/* mandatory="force": while nothing is selected, the first enabled button is */
+function force() {
+  if (props.mandatory !== 'force' || props.select === 'none' || selected.value.size) return
+  const first = ordered().find((b) => !b.disabled)
+  if (first) commit(props.select === 'multiple' ? [first.value] : first.value)
+}
+const mounted = ref(false)
+onMounted(() => {
+  mounted.value = true
+  force()
+})
+watch([selected, () => members.size, () => props.items, () => props.mandatory, () => props.select], () => mounted.value && force(), { flush: 'post' })
+
+const context: ButtonGroupContext = {
+  get selectable() {
+    return props.select !== 'none'
+  },
+  get disabled() {
+    return props.disabled
+  },
+  isSelected,
+  toggle,
+  register(value, el, disabled) {
+    const m: Member = { value, el, disabled }
+    members.add(m)
+    return () => members.delete(m)
+  },
+}
+provide(BUTTON_GROUP_KEY, context)
 </script>
 
 <template>
@@ -88,11 +153,11 @@ function onClick(item: ButtonGroupItem, e: MouseEvent) {
         :color="color"
         :size="size"
         :icon="!item.label"
-        :disabled="item.disabled"
+        :disabled="disabled || item.disabled"
         :aria-label="item.ariaLabel"
         :aria-pressed="select === 'none' ? undefined : isSelected(item.value) ? 'true' : 'false'"
         :class="{ 'wk-button--selected': select !== 'none' && isSelected(item.value) }"
-        @click="onClick(item, $event)"
+        @click="toggle(item.value, $event)"
       >
         <template v-if="item.icon" #leading><span class="wk-button-group__svg" aria-hidden="true" v-html="item.icon" /></template>
         <template v-if="item.label" #default>{{ item.label }}</template>

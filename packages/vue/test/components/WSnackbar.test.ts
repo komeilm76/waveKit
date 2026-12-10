@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { createToastQueue, type ToastOptions } from '@wavekit/core'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
+import WSnackbar from '../../src/components/WSnackbar/WSnackbar.vue'
 import WSnackbarHost from '../../src/components/WSnackbar/WSnackbarHost.vue'
 import WSnackbarQueue from '../../src/components/WSnackbar/WSnackbarQueue.vue'
 import { getGlobalSnackbarQueue, useSnackbar } from '../../src/composables/useSnackbar.ts'
@@ -217,7 +220,7 @@ describe('WSnackbarQueue', () => {
   }
 
   it('the v-model array is an inbox: items are taken out and shown one at a time, in order', async () => {
-    const { messages, text, events } = mountQueue()
+    const { messages, text, events } = mountQueue({ totalVisible: 1 })
     messages.value.push('Saved', { message: 'Deleted', action: 'Undo' })
     await nextTick()
     await nextTick()
@@ -246,7 +249,7 @@ describe('WSnackbarQueue', () => {
     const messages = ref<Array<string | ToastOptions>>(['Hello', { message: 'Retry?', action: 'Retry', onAction }])
     mount(
       defineComponent({
-        setup: () => () => h(WSnackbarQueue, { modelValue: messages.value, 'onUpdate:modelValue': (v: unknown) => (messages.value = v as Array<string | ToastOptions>), closable: true, duration: 1000 }),
+        setup: () => () => h(WSnackbarQueue, { modelValue: messages.value, 'onUpdate:modelValue': (v: unknown) => (messages.value = v as Array<string | ToastOptions>), closable: true, duration: 1000, totalVisible: 1 }),
       }),
       { attachTo: document.body, global: { stubs: { transition: false } } },
     )
@@ -262,7 +265,7 @@ describe('WSnackbarQueue', () => {
 
   it('scoped to itself (not the global useSnackbar queue); slot; expose; unmount drops the rest silently', async () => {
     getGlobalSnackbarQueue().clear()
-    const { w, messages, events } = mountQueue({}, { default: ({ toast }: { toast: { message: string } }) => h('b', { class: 'mine' }, toast.message.toUpperCase()) })
+    const { w, messages, events } = mountQueue({ totalVisible: 1 }, { default: ({ toast }: { toast: { message: string } }) => h('b', { class: 'mine' }, toast.message.toUpperCase()) })
     messages.value.push('a', 'b')
     await nextTick()
     await nextTick()
@@ -276,5 +279,229 @@ describe('WSnackbarQueue', () => {
     const before = events.length
     w.unmount()
     expect(events.length).toBe(before) // no emits from an unmounted component
+  })
+})
+
+describe('WSnackbarQueue: the multi-instance stack (always queued)', () => {
+  function mountStack(props: Record<string, unknown> = {}) {
+    const messages = ref<Array<string | ToastOptions>>([])
+    const events: string[] = []
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(WSnackbarQueue, {
+            modelValue: messages.value,
+            'onUpdate:modelValue': (v: unknown) => (messages.value = v as Array<string | ToastOptions>),
+            onDismiss: (t: { message: string }, r: string) => events.push(`${t.message}:${r}`),
+            ...props,
+          }),
+      }),
+      { attachTo: document.body, global: { stubs: { transition: false } } },
+    )
+    const shown = () => [...document.querySelectorAll<HTMLElement>('.wk-snackbar:not(.wk-snackbar-leave-active)')].sort((a, b) => Number(a.style.order) - Number(b.style.order)).map((e) => e.querySelector('.wk-snackbar__message')!.textContent)
+    return { w, messages, events, shown }
+  }
+
+  it('shows up to totalVisible (3) at once, oldest first; the rest wait — nothing is replaced', async () => {
+    const { messages, shown, events } = mountStack()
+    messages.value.push('a', 'b', 'c', 'd')
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual(['a', 'b', 'c'])
+    vi.advanceTimersByTime(4000) // a, b, c were shown together: their clocks end together
+    await nextTick()
+    expect(shown()).toEqual(['d'])
+    expect(events).toEqual(['a:timeout', 'b:timeout', 'c:timeout'])
+  })
+
+  it('closing one lets the next in; each keeps its own clock', async () => {
+    const { messages, shown } = mountStack({ totalVisible: 2, duration: 1000 })
+    messages.value.push('a')
+    await nextTick()
+    vi.advanceTimersByTime(600)
+    messages.value.push('b', 'c')
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual(['a', 'b'])
+    vi.advanceTimersByTime(400) // a's time is up, b has 600 ms left
+    await nextTick()
+    expect(shown()).toEqual(['b', 'c'])
+  })
+
+  it('a hover on any message holds every clock (the stack does not shift under the pointer)', async () => {
+    const { messages, shown } = mountStack({ duration: 1000 })
+    messages.value.push('a', 'b')
+    await nextTick()
+    await nextTick()
+    const second = document.querySelectorAll<HTMLElement>('.wk-snackbar')[1]!
+    second.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    vi.advanceTimersByTime(5000)
+    await nextTick()
+    expect(shown()).toEqual(['a', 'b'])
+    second.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }))
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(shown()).toEqual([])
+  })
+
+  it('a hovered message that goes away releases its hold; the regions announce each new one alone', async () => {
+    const { w, messages, shown } = mountStack({ duration: 1000 })
+    messages.value.push('a', 'b')
+    await nextTick()
+    await nextTick()
+    expect(document.querySelector('[role="status"]')!.getAttribute('aria-atomic')).toBe('false')
+    const first = document.querySelector<HTMLElement>('.wk-snackbar')!
+    first.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }))
+    const api = w.findComponent(WSnackbarQueue).vm as unknown as { dismiss: () => void; queue: { paused: boolean } }
+    expect(api.queue.paused).toBe(true)
+    api.dismiss() // the hovered one goes (no pointerleave will ever come)
+    await nextTick()
+    expect(api.queue.paused).toBe(false)
+    vi.advanceTimersByTime(1000)
+    await nextTick()
+    expect(shown()).toEqual([])
+  })
+
+  it('newest nearest the edge: a flex column (reversed at the top), `gap` between', async () => {
+    const { messages } = mountStack({ gap: 12, position: 'top' })
+    messages.value.push('a', 'b')
+    await nextTick()
+    await nextTick()
+    const host = document.querySelector<HTMLElement>('.wk-snackbar-host')!
+    expect(host.classList).toContain('wk-snackbar-host--top')
+    expect(host.style.getPropertyValue('--_gap')).toBe('12px')
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/snackbar-host.css'), 'utf8')
+    expect(css).toMatch(/\.wk-snackbar-host \{[^}]*display: flex;[^}]*flex-direction: column;[^}]*gap: var\(--_gap, 8px\);/)
+    expect(css).toMatch(/\.wk-snackbar-host--top \{[^}]*flex-direction: column-reverse;/)
+  })
+})
+
+describe('WSnackbar: the simple snackbar (instant or queued)', () => {
+  function mountBars(bars: Array<Record<string, unknown>>) {
+    getGlobalSnackbarQueue().clear()
+    const open = bars.map(() => ref(false))
+    const events: string[] = []
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            'div',
+            bars.map((p, i) =>
+              h(WSnackbar, {
+                ...p,
+                modelValue: open[i]!.value,
+                'onUpdate:modelValue': (v: boolean) => (open[i]!.value = v),
+                onDismiss: (r: string) => events.push(`${p.text}:${r}`),
+                onAction: () => events.push(`${p.text}:clicked`),
+              }),
+            ),
+          ),
+      }),
+      { attachTo: document.body, global: { stubs: { transition: false } } },
+    )
+    const shown = () => [...document.querySelectorAll('.wk-snackbar:not(.wk-snackbar-leave-active) .wk-snackbar__message')].map((e) => e.textContent)
+    return { w, open, events, shown }
+  }
+
+  it('v-model opens it; it closes itself on timeout (v-model back to false) and says why', async () => {
+    const { open, events, shown } = mountBars([{ text: 'Saved' }])
+    open[0]!.value = true
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual(['Saved'])
+    vi.advanceTimersByTime(4000)
+    await nextTick()
+    expect(shown()).toEqual([])
+    expect(open[0]!.value).toBe(false)
+    expect(events).toEqual(['Saved:timeout'])
+  })
+
+  it("instant (default): opening one replaces the one on screen ('replaced')", async () => {
+    const { open, events, shown } = mountBars([{ text: 'One' }, { text: 'Two' }])
+    open[0]!.value = true
+    await nextTick()
+    open[1]!.value = true
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual(['Two'])
+    expect(open[0]!.value).toBe(false)
+    expect(events).toEqual(['One:replaced'])
+  })
+
+  it('queue: waits for the one on screen to go, then shows (both stay open meanwhile)', async () => {
+    const { open, shown } = mountBars([{ text: 'One', mode: 'queue' }, { text: 'Two', mode: 'queue' }])
+    open[0]!.value = true
+    await nextTick()
+    open[1]!.value = true
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual(['One'])
+    expect(open[1]!.value).toBe(true) // waiting its turn
+    vi.advanceTimersByTime(4000)
+    await nextTick()
+    expect(shown()).toEqual(['Two'])
+  })
+
+  it('setting v-model to false closes it, or takes it out of the line, without a dismiss event', async () => {
+    const { open, events, shown } = mountBars([{ text: 'One', mode: 'queue' }, { text: 'Two', mode: 'queue' }])
+    open[0]!.value = true
+    open[1]!.value = true
+    await nextTick()
+    open[1]!.value = false // still waiting: leaves the line
+    await nextTick()
+    open[0]!.value = false
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual([])
+    expect(getGlobalSnackbarQueue().pending).toHaveLength(0)
+    expect(events).toEqual([])
+  })
+
+  it('shares the slot with useSnackbar messages: a host never renders it, and it waits / replaces like one', async () => {
+    const { open, shown } = mountBars([{ text: 'Mine', mode: 'queue' }])
+    mount(WSnackbarHost, { attachTo: document.body, global: { stubs: { transition: false } } })
+    getGlobalSnackbarQueue().show('From the app')
+    open[0]!.value = true
+    await nextTick()
+    await nextTick()
+    expect(shown()).toEqual(['From the app'])
+    vi.advanceTimersByTime(4000)
+    await nextTick()
+    expect(shown()).toEqual(['Mine']) // once — the host skipped it
+  })
+
+  it('action, live text, two identical snackbars are never merged, unmount lets go silently', async () => {
+    const { w, open, events, shown } = mountBars([{ text: 'Same', action: 'Undo', mode: 'queue' }, { text: 'Same', mode: 'queue' }])
+    open[0]!.value = true
+    open[1]!.value = true
+    await nextTick()
+    await nextTick()
+    ;(document.querySelector('.wk-snackbar__action') as HTMLElement).click()
+    await nextTick()
+    await nextTick()
+    expect(events).toEqual(['Same:clicked', 'Same:action'])
+    expect(open[0]!.value).toBe(false)
+    expect(shown()).toEqual(['Same']) // the second one, not merged into the first
+    w.unmount()
+    expect(getGlobalSnackbarQueue().current).toBeNull()
+    expect(events).toHaveLength(2)
+  })
+})
+
+
+describe('WSnackbarHost: writing direction', () => {
+  it('teleported to <body>, it keeps the direction of where it is declared', async () => {
+    const queue = createToastQueue()
+    const w = mount(
+      defineComponent({ setup: () => () => h('div', { dir: 'rtl' }, [h(WSnackbarHost, { queue })]) }),
+      { attachTo: document.body, global: { stubs: { transition: false } } },
+    )
+    await nextTick()
+    queue.show('سلام')
+    await nextTick()
+    const host = document.querySelector<HTMLElement>('.wk-snackbar-host')!
+    expect(host.parentElement).toBe(document.body)
+    expect(host.getAttribute('dir')).toBe('rtl')
+    w.unmount()
   })
 })

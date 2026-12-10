@@ -1,0 +1,12 @@
+/* WConfirmEdit — framework-neutral styles (BEM `.wk-confirm-edit`); used by every adapter.
+ * The component renders no wrapper: only its default actions row is styled. */
+@layer wavekit.components {
+  .wk-confirm-edit__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 8px;
+    padding-block-start: 8px;
+  }
+}

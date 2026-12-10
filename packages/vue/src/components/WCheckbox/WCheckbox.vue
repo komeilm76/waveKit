@@ -5,8 +5,13 @@
  * its check mark with an animated SVG stroke and pops with a spatial spring.
  *
  * v-model accepts a boolean, or an array when `value` is set (checkbox groups).
+ *
+ * `indeterminate` (also `v-model:indeterminate`) shows the mixed dash and is announced as
+ * "mixed". Using the checkbox ends it: `update:indeterminate` emits `false` with the change. A
+ * parent that handles `update:indeterminate` and keeps it `true` keeps the dash (and the native
+ * flag the click cleared); a plain `:indeterminate` follows its next change (e.g. a select-all).
  */
-import { computed, ref, useId, watchEffect } from 'vue'
+import { computed, nextTick, ref, useId, watchEffect } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { joinIds } from '../../utils/ids.ts'
 
@@ -16,7 +21,6 @@ const props = withDefaults(
   defineProps<{
     label?: string
     value?: string | number
-    indeterminate?: boolean
     disabled?: boolean
     /** Error state; a string is also shown as the message under the label (e.g. from `useForm`). */
     error?: string | boolean
@@ -27,6 +31,8 @@ const props = withDefaults(
   { label: undefined, value: undefined, name: undefined, id: undefined },
 )
 const model = defineModel<boolean | Array<string | number>>({ default: false })
+/** Mixed state (the dash); cleared by the user's next change. */
+const indeterminate = defineModel<boolean>('indeterminate', { default: false })
 const emit = defineEmits<{ change: [value: boolean | Array<string | number>] }>()
 defineSlots<{ default?: () => unknown }>()
 
@@ -42,7 +48,7 @@ const checked = computed(() =>
 )
 watchEffect(
   () => {
-    if (input.value) input.value.indeterminate = Boolean(props.indeterminate)
+    if (input.value) input.value.indeterminate = indeterminate.value
   },
   { flush: 'post' },
 )
@@ -58,6 +64,14 @@ function onChange(e: Event) {
   }
   model.value = next
   emit('change', next)
+  if (indeterminate.value) {
+    indeterminate.value = false
+    // The click cleared the native flag; a parent that keeps the mixed state gets it back (the
+    // watchEffect above doesn't re-run when the prop never changed).
+    void nextTick(() => {
+      if (input.value) input.value.indeterminate = indeterminate.value
+    })
+  }
 }
 
 defineExpose({ focus: () => input.value?.focus() })
@@ -92,7 +106,7 @@ defineExpose({ focus: () => input.value?.focus() })
       <span class="wk-checkbox__box" aria-hidden="true">
         <svg viewBox="0 0 24 24" focusable="false">
           <path v-if="indeterminate" class="wk-checkbox__mark" d="M6 12h12" pathLength="1" />
-          <path v-else class="wk-checkbox__mark" d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+          <path v-else class="wk-checkbox__mark" d="M5 12.25l4.5 4.5L19 7.25" pathLength="1" />
         </svg>
       </span>
     </span>

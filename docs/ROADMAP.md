@@ -172,8 +172,17 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **Motion:** headless-Chrome sweeps (styles and pop-in) over all 295 stories, each flag confirmed by per-frame sampling. Added colour blends (tree, chips, list, data-table sort, breadcrumbs, timeline, FAB, nav items, number-input), enter motion for revealed tree rows, the calendar year grid, the switch glyph and nav-bar labels, all with reduced-motion fallbacks. Guard: `test/motion-coverage.test.ts`.
 - Total tests: 2635 in 113 files.
 
+**Vuetify parity batch delivered** (see [Vuetify parity: inputs and feedback](./Knowledge/vuetify-parity-inputs-and-feedback.md)):
+- **WSwitch:** `shape="square"` and `v-model:indeterminate` (mid-track dash; announced as a mixed checkbox, since ARIA has no mixed switch). This replaces the earlier "no indeterminate" decision.
+- **WCheckbox:** the check mark sat 2 px off-centre (svg in the content box) — fixed in both adapters; `indeterminate` is a model and survives clicks while the parent keeps it.
+- **Toggle groups:** WButtons with a `value` inside a selectable WButtonGroup join it (`aria-pressed`), with `mandatory` / `'force'`, `max`, `disabled` and the array in document order.
+- **Snackbars:** the core queue shows several at once (`maxVisible`, `mode: instant | queue`, `owner`); WSnackbarHost stacks with a FLIP glide and keeps the declaring page's direction when teleported; WSnackbarQueue gets `totalVisible` (3) and `gap`; new **WSnackbar** (`v-model`, no host needed).
+- **New WConfirmEdit** (edit a deep copy, OK / Cancel, `isPristine`) and **WTimeInput** (masked typing via core `time-mask.ts`, ↑/↓ per segment, min/max, 12-hour periods, Persian/Arabic digits, commit on blur/Enter).
+- Total tests: 2735 in 117 files; 83 Vue components.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
+- WTimeInput: an optional picker menu (WTimePicker in a popover) and the grey format hint; the React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput and the toggle group.
 - Roving tab focus for WButtonGroup, WChipGroup, WStepper and WSplitButton (Tab currently visits every item); `useRovingFocus` (now used by WToolbar and WGlassToolbar) is the building block. WNavigationBar/Rail are lists of links and keep plain Tab order, like other navigation landmarks.
 - Decide whether WNavItem is public.
 - Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
@@ -182,7 +191,7 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 58 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical, tab icons, segmented list, rich tooltip):
+1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical, tab icons, segmented list, rich tooltip):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

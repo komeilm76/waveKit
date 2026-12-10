@@ -92,7 +92,7 @@ export function WCheckbox({
             {indeterminate ? (
               <path className="wk-checkbox__mark" d="M6 12h12" pathLength={1} />
             ) : (
-              <path className="wk-checkbox__mark" d="M5 12.5l4.5 4.5L19 7.5" pathLength={1} />
+              <path className="wk-checkbox__mark" d="M5 12.25l4.5 4.5L19 7.25" pathLength={1} />
             )}
           </svg>
         </span>

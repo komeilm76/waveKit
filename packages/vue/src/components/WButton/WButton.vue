@@ -13,11 +13,15 @@
  *   (filled: surface container → primary; tonal: secondary container → secondary; outlined:
  *   outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the
  *   shape morphs on selection (round → square, square → round).
+ * - **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns
+ *   its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).
  * - Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.
  */
-import { computed, ref, useAttrs } from 'vue'
+import { computed, inject, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
+import { BUTTON_GROUP_KEY } from '../WButtonGroup/context.ts'
+import type { ButtonGroupValue } from '../WButtonGroup/types.ts'
 import type { ButtonColor, ButtonSize, ButtonVariant } from './types.ts'
 
 defineOptions({ name: 'WButton', inheritAttrs: false })
@@ -42,6 +46,8 @@ const props = withDefaults(
     as?: string
     /** Icon buttons only: M3 widths (0.8×, 1×, 1.3× the height). */
     width?: 'narrow' | 'default' | 'wide'
+    /** Inside a selectable WButtonGroup: this button's value in the group's selection. */
+    value?: ButtonGroupValue
   }>(),
   {
     variant: 'filled',
@@ -54,13 +60,18 @@ const props = withDefaults(
     href: undefined,
     as: undefined,
     width: 'default',
+    value: undefined,
   },
 )
 /** Toggle state. `undefined` (the default) = a plain button; a boolean makes it a toggle button. */
 // `undefined` (unbound) = a plain button, not a toggle. The cast keeps the emitted type `boolean`
 // (`update:selected` never emits undefined) while the runtime default stays undefined.
 const selected = defineModel<boolean>('selected', { default: undefined as unknown as boolean })
-const isToggle = computed(() => selected.value !== undefined)
+/** The toggle group this button belongs to (a selectable WButtonGroup, and a `value`). */
+const group = inject(BUTTON_GROUP_KEY, null)
+const grouped = computed(() => !!group?.selectable && props.value !== undefined)
+const isToggle = computed(() => grouped.value || selected.value !== undefined)
+const isSelected = computed(() => (grouped.value ? group!.isSelected(props.value!) : selected.value === true))
 
 const emit = defineEmits<{ click: [event: MouseEvent] }>()
 defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () => unknown }>()
@@ -68,7 +79,11 @@ defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () =>
 const attrs = useAttrs()
 const el = ref<HTMLElement | null>(null)
 const pressed = ref(false)
-const inactive = computed(() => props.disabled || props.loading)
+const inactive = computed(() => props.disabled || props.loading || (grouped.value && group!.disabled))
+if (group) {
+  const leave = group.register(() => props.value, () => el.value, () => inactive.value)
+  onBeforeUnmount(leave)
+}
 const tag = computed(() => props.as ?? (props.href ? 'a' : 'button'))
 const a11y = computed(() => {
   if (tag.value === 'button') return { type: props.type }
@@ -92,7 +107,8 @@ function onClick(e: MouseEvent) {
     e.stopImmediatePropagation()
     return
   }
-  if (isToggle.value) selected.value = !selected.value
+  if (grouped.value) group!.toggle(props.value!, e)
+  else if (isToggle.value) selected.value = !selected.value
   emit('click', e)
 }
 function press(on: boolean) {
@@ -128,10 +144,11 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
         'wk-button--block': block,
         'wk-button--loading': loading,
         'wk-button--toggle': isToggle,
-        'wk-button--selected': selected === true,
+        'wk-button--selected': isSelected,
       },
     ]"
-    :aria-pressed="isToggle ? String(selected) : (attrs['aria-pressed'] as string | undefined)"
+    :value="value"
+    :aria-pressed="isToggle ? String(isSelected) : (attrs['aria-pressed'] as string | undefined)"
     :aria-disabled="inactive ? 'true' : undefined"
     :aria-busy="loading ? 'true' : undefined"
     :data-pressed="pressed ? '' : undefined"

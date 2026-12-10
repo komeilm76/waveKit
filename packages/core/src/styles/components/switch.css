@@ -159,6 +159,26 @@
   .wk-switch__track[data-pressed] .wk-switch__handle,
   .wk-switch__track[data-dragging] .wk-switch__handle { inline-size: var(--_dot-pressed); block-size: var(--_dot-pressed); }
 
+  /* ── Square (Vuetify `inset="square"`): rounded-square track and thumb. Corners scale with the
+     track — md is Vuetify's 6 px track / 4 px thumb. ── */
+  .wk-switch--square { --_track-r: calc(var(--_h) * 0.1875); --_handle-r: calc(var(--_h) * 0.125); }
+  .wk-switch--square .wk-switch__track { border-radius: var(--_track-r); }
+  .wk-switch--square .wk-switch__handle { border-radius: var(--_handle-r); }
+  .wk-switch--square .wk-switch__thumb::before { border-radius: calc(var(--_handle-r) * 2.5); }
+
+  /* ── Indeterminate (mixed): the thumb rests mid-track, smaller and flat, holding a dash. The track
+     keeps its off look (`--on` is not set while mixed), so error / read-only / disabled still apply. ── */
+  .wk-switch--indeterminate .wk-switch__thumb { transform: translateX(calc(var(--_travel) / 2 * var(--_dir, 1))); }
+  .wk-switch--vertical.wk-switch--indeterminate .wk-switch__thumb { transform: translateY(calc(var(--_travel) / -2)); }
+  .wk-switch--indeterminate .wk-switch__track .wk-switch__handle {
+    inline-size: calc(var(--_dot-on) * 0.75);
+    block-size: calc(var(--_dot-on) * 0.75);
+    background-color: var(--wk-color-on-surface-variant);
+    color: var(--wk-color-surface-container-highest);
+    box-shadow: none;
+  }
+  .wk-switch--indeterminate .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__handle { inline-size: var(--_dot-pressed); block-size: var(--_dot-pressed); }
+
   /* ── Vertical: the track stands upright; off at the bottom, on at the top (like a wall switch) ── */
   .wk-switch--vertical .wk-switch__track {
     inline-size: var(--_h);
@@ -200,6 +220,16 @@
   .wk-switch.wk-switch--outset.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); }
   .wk-switch--outset.wk-switch--error:not(.wk-switch--on):not(.wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-error) 50%, transparent); }
   .wk-switch--outset.wk-switch--readonly .wk-switch__track { outline: 1px dashed var(--wk-color-outline); outline-offset: 2px; }
+  /* square outset: the thin track and the overhanging knob get corners of their own scale */
+  .wk-switch--outset.wk-switch--square { --_track-r: calc(var(--_h) * 0.3); --_handle-r: calc(var(--_knob) * 0.2); }
+  /* mixed outset: smaller, flat (not raised), neutral */
+  .wk-switch.wk-switch--outset.wk-switch--indeterminate .wk-switch__track .wk-switch__handle {
+    inline-size: calc(var(--_knob) * 0.75);
+    block-size: calc(var(--_knob) * 0.75);
+    background-color: var(--wk-color-on-surface-variant);
+    color: var(--wk-color-surface-container-lowest);
+    box-shadow: none;
+  }
 
   /* Disabled */
   .wk-switch--disabled { cursor: not-allowed; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
@@ -213,6 +243,7 @@
   .wk-switch--disabled.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-surface); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
   .wk-switch--outset.wk-switch--disabled .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-on-surface) 12%, transparent); }
   .wk-switch.wk-switch--outset.wk-switch--disabled .wk-switch__handle { background-color: var(--wk-color-surface-container-high); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); box-shadow: none; }
+  .wk-switch.wk-switch--disabled.wk-switch--indeterminate .wk-switch__track .wk-switch__handle { background-color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); color: var(--wk-color-surface); }
 
   /* Hint under a start-labelled switch lines up with the label, not past the track */
   .wk-switch--start > .wk-support-text { padding-inline: 0 calc(var(--_w) + 12px); }

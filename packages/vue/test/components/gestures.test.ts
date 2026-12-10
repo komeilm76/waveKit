@@ -88,7 +88,8 @@ describe('cancelled gestures never commit', () => {
       await nextTick()
       expect(onDismiss).not.toHaveBeenCalled()
       expect(queue.current?.message).toBe('Hi')
-      expect(el.style.getPropertyValue('--_x')).toBe('0px')
+      expect(el.style.getPropertyValue('--_x') || '0px').toBe('0px') // back at rest (unset = 0)
+      expect(el.classList.contains('wk-snackbar--dragging')).toBe(false)
     } finally {
       vi.useRealTimers()
     }

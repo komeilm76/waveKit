@@ -149,7 +149,7 @@ describe('WSwitch', () => {
   })
 
   const drag = async (w: ReturnType<typeof mount>, axis: 'x' | 'y', to: number) => {
-    const sw = w.get('[role="switch"]')
+    const sw = w.get('.wk-switch__track')
     const at = (v: number) => ({ [axis === 'x' ? 'clientX' : 'clientY']: v, pointerId: 1, pointerType: 'mouse' })
     await sw.trigger('pointerdown', at(100))
     await sw.trigger('pointermove', at(100 + to / 2))
@@ -194,4 +194,67 @@ describe('WSwitch', () => {
     expect(css).toMatch(/@starting-style \{ \.wk-switch__icon > path/)
     expect(css).toMatch(/\.wk-switch__thumb, \.wk-switch__handle, \.wk-switch__icon > path \{ transition-duration: 0ms/)
   })
+
+  it('shape="square": a class only when set (default DOM unchanged); corners scale with the track', () => {
+    expect(mount(WSwitch).get('.wk-switch').classes()).toEqual(['wk-switch', 'wk-switch--md'])
+    const w = mount(WSwitch, { props: { shape: 'square', variant: 'outset' } })
+    expect(w.get('.wk-switch').classes()).toEqual(expect.arrayContaining(['wk-switch--square', 'wk-switch--outset']))
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/switch.css'), 'utf8')
+    // md: Vuetify's 6 px track / 4 px thumb (32 px track × 0.1875 / 0.125)
+    expect(css).toMatch(/\.wk-switch--square \{ --_track-r: calc\(var\(--_h\) \* 0\.1875\); --_handle-r: calc\(var\(--_h\) \* 0\.125\); \}/)
+    expect(css).toMatch(/\.wk-switch--square \.wk-switch__track \{ border-radius: var\(--_track-r\); \}/)
+    expect(css).toMatch(/\.wk-switch--square \.wk-switch__handle \{ border-radius: var\(--_handle-r\); \}/)
+    expect(css).toMatch(/\.wk-switch--outset\.wk-switch--square \{ --_track-r: [^}]+--_handle-r: calc\(var\(--_knob\) \* 0\.2\); \}/)
+  })
+
+  describe('indeterminate', () => {
+    it('is announced as a mixed checkbox (ARIA has no mixed switch), with the dash, and never as "on"', () => {
+      const w = mount(WSwitch, { props: { modelValue: true, indeterminate: true } })
+      const sw = w.get('.wk-switch__track')
+      expect(sw.attributes('role')).toBe('checkbox')
+      expect(sw.attributes('aria-checked')).toBe('mixed')
+      expect(w.get('.wk-switch').classes()).toContain('wk-switch--indeterminate')
+      expect(w.get('.wk-switch').classes()).not.toContain('wk-switch--on')
+      expect(w.find('.wk-switch__icon--mixed').exists()).toBe(true)
+    })
+
+    it('a click picks a side (like a native mixed checkbox) and ends the mixed state', async () => {
+      const w: ReturnType<typeof mount> = mount(WSwitch, {
+        props: { modelValue: false, indeterminate: true, 'onUpdate:indeterminate': (v: unknown) => w.setProps({ indeterminate: v }) },
+      })
+      await w.get('.wk-switch__track').trigger('click')
+      expect(w.emitted('update:modelValue')![0]).toEqual([true])
+      expect(w.emitted('update:indeterminate')![0]).toEqual([false])
+      expect(w.get('.wk-switch__track').attributes('role')).toBe('switch')
+      expect(w.find('.wk-switch__icon--mixed').exists()).toBe(false)
+    })
+
+    it('dragging from the middle: landing on the side the model already holds still ends it (no change event)', async () => {
+      const w = mount(WSwitch, { props: { modelValue: false, indeterminate: true } })
+      // the thumb starts mid-track (travel 20 / 2) and is dragged off to the off end
+      expect(await drag(w, 'x', -30)).toBe('translateX(calc(0px * var(--_dir, 1)))')
+      expect(w.emitted('update:indeterminate')![0]).toEqual([false])
+      expect(w.emitted('update:modelValue')).toBeUndefined()
+      expect(w.emitted('change')).toBeUndefined()
+      const w2 = mount(WSwitch, { props: { modelValue: false, indeterminate: true } })
+      expect(await drag(w2, 'x', 4)).toBe('translateX(calc(14px * var(--_dir, 1)))')
+      expect(w2.emitted('update:modelValue')![0]).toEqual([true])
+    })
+
+    it('disabled / read-only / loading keep it mixed', async () => {
+      for (const lock of ['disabled', 'readonly', 'loading']) {
+        const w = mount(WSwitch, { props: { indeterminate: true, [lock]: true } })
+        await w.get('.wk-switch__track').trigger('click')
+        expect(w.emitted('update:indeterminate')).toBeUndefined()
+      }
+    })
+
+    it('stylesheet: thumb mid-track (also vertical), smaller and flat', () => {
+      const css = readFileSync(join(__dirname, '../../../core/src/styles/components/switch.css'), 'utf8')
+      expect(css).toMatch(/\.wk-switch--indeterminate \.wk-switch__thumb \{ transform: translateX\(calc\(var\(--_travel\) \/ 2 \* var\(--_dir, 1\)\)\); \}/)
+      expect(css).toMatch(/\.wk-switch--vertical\.wk-switch--indeterminate \.wk-switch__thumb \{ transform: translateY\(calc\(var\(--_travel\) \/ -2\)\); \}/)
+      expect(css).toMatch(/\.wk-switch--indeterminate \.wk-switch__track \.wk-switch__handle \{[^}]*inline-size: calc\(var\(--_dot-on\) \* 0\.75\);[^}]*box-shadow: none;/)
+    })
+  })
 })
+

@@ -17,8 +17,13 @@
  *   `aria-describedby`.
  * - `size` (`xs`–`xl`), `orientation="vertical"` (upright track, "on" is up — like a wall
  *   switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or
- *   `outset` (thin track, larger raised thumb that overhangs it).
- * - No indeterminate state: `role="switch"` has no "mixed" value in ARIA; use WCheckbox.
+ *   `outset` (thin track, larger raised thumb that overhangs it). `shape="square"`: rounded-square
+ *   track and thumb (Vuetify's `inset="square"`), for both variants and every size.
+ * - `indeterminate` (also `v-model:indeterminate`): neither on nor off — the thumb rests in the
+ *   middle of the track, smaller and flat, with a dash. ARIA has no "mixed" switch, so while
+ *   mixed the control is announced as a checkbox with `aria-checked="mixed"` (like Vuetify's native
+ *   checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits
+ *   `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.
  */
 import { dragSlop } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
@@ -37,6 +42,8 @@ const props = withDefaults(
     orientation?: 'horizontal' | 'vertical'
     /** `inset` (thumb inside the track, M3) or `outset` (thin track, thumb overhangs it). */
     variant?: 'inset' | 'outset'
+    /** `square`: rounded-square track and thumb instead of pills and circles. */
+    shape?: 'round' | 'square'
     /** Show check / close icons inside the thumb. */
     icons?: boolean
     labelPosition?: 'start' | 'end'
@@ -61,6 +68,7 @@ const props = withDefaults(
     size: 'md',
     orientation: 'horizontal',
     variant: 'inset',
+    shape: 'round',
     labelPosition: 'end',
     haptics: true,
     label: undefined,
@@ -75,6 +83,8 @@ const props = withDefaults(
 )
 // `as never`: vue-tsc can't resolve DefineModelDefault<T> for an unbound generic
 const model = defineModel<T>({ default: false as never })
+/** Mixed state: neither on nor off. Cleared by the next user toggle. */
+const indeterminate = defineModel<boolean>('indeterminate', { default: false })
 const emit = defineEmits<{ change: [value: boolean] }>()
 defineSlots<{ default?: () => unknown }>()
 
@@ -98,9 +108,15 @@ let suppressClick = false
 let lastPointer = 'mouse'
 
 function setValue(next: boolean, pointerType?: string) {
-  if (locked.value || next === on.value) return
-  model.value = (next ? (props.trueValue ?? true) : (props.falseValue ?? false)) as never
-  emit('change', next)
+  if (locked.value) return
+  // From the middle, either side is a decision — even the side the model already holds.
+  const mixed = indeterminate.value
+  if (!mixed && next === on.value) return
+  if (mixed) indeterminate.value = false
+  if (next !== on.value) {
+    model.value = (next ? (props.trueValue ?? true) : (props.falseValue ?? false)) as never
+    emit('change', next)
+  }
   if (props.haptics && pointerType === 'touch' && typeof navigator !== 'undefined' && 'vibrate' in navigator) {
     navigator.vibrate?.(8)
   }
@@ -128,7 +144,7 @@ function onPointerDown(e: PointerEvent) {
   const travel = travelPx(el)
   // vertical: up is "on" (screen y grows downwards); horizontal: toward the inline end (RTL-aware)
   const dir = vertical.value ? -1 : getComputedStyle(el).direction === 'rtl' ? -1 : 1
-  start = { pos: vertical.value ? e.clientY : e.clientX, offset: on.value ? travel : 0, travel, dir, pointerType: e.pointerType, id: e.pointerId, slop: dragSlop(e.pointerType) }
+  start = { pos: vertical.value ? e.clientY : e.clientX, offset: indeterminate.value ? travel / 2 : on.value ? travel : 0, travel, dir, pointerType: e.pointerType, id: e.pointerId, slop: dragSlop(e.pointerType) }
   el.setPointerCapture?.(e.pointerId)
 }
 
@@ -208,7 +224,8 @@ onBeforeUnmount(() => form?.removeEventListener('reset', onReset))
       'wk-switch',
       `wk-switch--${size}`,
       {
-        'wk-switch--on': on,
+        // mixed wins: the on-styles (track colour, thumb at the end) don't apply in the middle
+        'wk-switch--on': on && !indeterminate,
         'wk-switch--disabled': disabled,
         'wk-switch--start': labelPosition === 'start',
         'wk-switch--error': !!error,
@@ -216,6 +233,8 @@ onBeforeUnmount(() => form?.removeEventListener('reset', onReset))
         'wk-switch--loading': loading,
         'wk-switch--vertical': orientation === 'vertical',
         'wk-switch--outset': variant === 'outset',
+        'wk-switch--square': shape === 'square',
+        'wk-switch--indeterminate': indeterminate,
       },
       $attrs.class,
     ]"
@@ -226,9 +245,9 @@ onBeforeUnmount(() => form?.removeEventListener('reset', onReset))
       :id="switchId"
       ref="track"
       type="button"
-      role="switch"
+      :role="indeterminate ? 'checkbox' : 'switch'"
       class="wk-switch__track"
-      :aria-checked="on ? 'true' : 'false'"
+      :aria-checked="indeterminate ? 'mixed' : on ? 'true' : 'false'"
       :disabled="disabled"
       :data-pressed="pressed ? '' : undefined"
       :data-dragging="dragX !== null ? '' : undefined"
@@ -248,6 +267,9 @@ onBeforeUnmount(() => form?.removeEventListener('reset', onReset))
         <span class="wk-switch__handle">
           <svg v-if="loading" class="wk-switch__spinner" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <circle cx="12" cy="12" r="8" />
+          </svg>
+          <svg v-else-if="indeterminate" class="wk-switch__icon wk-switch__icon--mixed" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path d="M6 11h12v2H6Z" />
           </svg>
           <svg v-else-if="icons" class="wk-switch__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
             <path v-if="on" d="M9.55 18 3.85 12.3l1.43-1.43 4.27 4.28 9.17-9.18 1.43 1.43Z" />

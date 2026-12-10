@@ -64,7 +64,9 @@
       transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
   .wk-checkbox--error .wk-checkbox__box { border-color: var(--wk-color-error); }
-  .wk-checkbox__box svg { inline-size: 18px; block-size: 18px; overflow: visible; }
+  /* The mark is drawn over the whole 18 px box, border included: an in-flow 18 px svg inside the
+     14 px content box (border-box sizing) would sit 2 px off-centre towards the bottom end. */
+  .wk-checkbox__box svg { position: absolute; inset: -2px; inline-size: 18px; block-size: 18px; overflow: visible; }
   .wk-checkbox__mark {
     fill: none;
     stroke: var(--_on);

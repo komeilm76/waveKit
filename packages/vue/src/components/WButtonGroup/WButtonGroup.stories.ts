@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
 import type { ButtonGroupValue } from './types.ts'
+import WButton from '../WButton/WButton.vue'
 import WButtonGroup from './WButtonGroup.vue'
 
 const meta = {
@@ -84,3 +85,35 @@ export const Colours: Story = {
   }),
 }
 
+export const ToggleGroup: Story = {
+  parameters: {
+    docs: {
+      description: {
+        story:
+          'Toggle-group mode with your own buttons (Vuetify `v-btn-toggle`): WButtons with a `value` in the slot of a selectable group become its toggle buttons — `aria-pressed`, each variant’s M3 toggle colours. Single (`mandatory`: one always selected) and multiple (`max`, document order). `mandatory="force"` selects the first enabled button while none is.',
+      },
+    },
+  },
+  render: () => ({
+    components: { WButtonGroup, WButton },
+    setup: () => ({ align: ref<ButtonGroupValue | null>('left'), style: ref<ButtonGroupValue[]>(['bold']), view: ref<ButtonGroupValue | null>(null) }),
+    template: `<div style="display: grid; gap: 16px; justify-items: start">
+      <WButtonGroup v-model="align" select="single" mandatory variant="connected" label="Alignment">
+        <WButton value="left" variant="outlined">Left</WButton>
+        <WButton value="center" variant="outlined">Center</WButton>
+        <WButton value="right" variant="outlined">Right</WButton>
+      </WButtonGroup>
+      <WButtonGroup v-model="style" select="multiple" :max="2" label="Text style (two at most)">
+        <WButton value="bold" variant="tonal">Bold</WButton>
+        <WButton value="italic" variant="tonal">Italic</WButton>
+        <WButton value="underline" variant="tonal">Underline</WButton>
+      </WButtonGroup>
+      <WButtonGroup v-model="view" select="single" mandatory="force" label="View">
+        <WButton value="list" variant="filled" disabled>List</WButton>
+        <WButton value="grid" variant="filled">Grid</WButton>
+        <WButton value="board" variant="filled">Board</WButton>
+      </WButtonGroup>
+      <code>align = {{ align }} · style = {{ style }} · view = {{ view }}</code>
+    </div>`,
+  }),
+}

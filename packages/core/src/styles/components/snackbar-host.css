@@ -1,21 +1,25 @@
-/* WSnackbarHost — framework-neutral styles (BEM `.wk-snackbar-host`); used by every adapter. */
+/* WSnackbarHost — framework-neutral styles (BEM `.wk-snackbar-host`); used by every adapter.
+ * The host is a flex column of the visible messages (one by default, a stack when the queue allows
+ * several). Both live regions are `display: contents`, so their messages are flex items of the host
+ * and `order` (the place in the stack, set inline) interleaves them: newest nearest the edge. */
 @layer wavekit.components {
   .wk-snackbar-host {
     position: fixed;
     z-index: var(--wk-z-toast);
     inset-inline: 0;
     bottom: calc(16px + var(--wk-snackbar-offset, 0px) + env(safe-area-inset-bottom, 0px));
-    display: grid;
-    justify-items: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--_gap, 8px);
     padding-inline: 16px;
     pointer-events: none;
   }
-  .wk-snackbar-host--top { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; }
-  .wk-snackbar-host--bottom-start { justify-items: start; }
-  .wk-snackbar-host--bottom-end { justify-items: end; }
-  .wk-snackbar-host__region { grid-area: 1 / 1; display: contents; }
+  .wk-snackbar-host--top { top: calc(16px + env(safe-area-inset-top, 0px)); bottom: auto; flex-direction: column-reverse; }
+  .wk-snackbar-host--bottom-start { align-items: flex-start; }
+  .wk-snackbar-host--bottom-end { align-items: flex-end; }
+  .wk-snackbar-host__region { display: contents; }
   .wk-snackbar {
-    grid-area: 1 / 1;
     box-sizing: border-box;
     display: flex;
     align-items: center;

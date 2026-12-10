@@ -267,7 +267,7 @@
     {
       "name": "WButton",
       "file": "src/components/WButton/WButton.vue",
-      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.",
+      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns\n  its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.",
       "props": [
         {
           "name": "variant",
@@ -364,6 +364,13 @@
           "description": "Icon buttons only: M3 widths (0.8×, 1×, 1.3× the height)."
         },
         {
+          "name": "value",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "Inside a selectable WButtonGroup: this button's value in the group's selection."
+        },
+        {
           "name": "selected",
           "type": "boolean",
           "required": false,
@@ -405,7 +412,7 @@
     {
       "name": "WButtonGroup",
       "file": "src/components/WButtonGroup/WButtonGroup.vue",
-      "description": "WButtonGroup — M3 Expressive button groups.\n\n - `standard`: separate buttons that **shape-shift on press**: the pressed button widens\n   and its neighbours yield the space (one spring, so the row feels physically connected),\n   and its corners tighten.\n - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;\n   the **selected button morphs to fully round**.\n\nSelection (`select=\"single\" | \"multiple\"`): toggle buttons with `aria-pressed`, `v-model`\nis the value (single) or an array (multiple). `mandatory` keeps one selected in single\nmode. Works with `items` or with WButtons in the default slot (shape behaviour only).",
+      "description": "WButtonGroup — M3 Expressive button groups.\n\n - `standard`: separate buttons that **shape-shift on press**: the pressed button widens\n   and its neighbours yield the space (one spring, so the row feels physically connected),\n   and its corners tighten.\n - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;\n   the **selected button morphs to fully round**.\n\n**Toggle group** (`select=\"single\" | \"multiple\"`, Vuetify's `v-btn-toggle`): toggle buttons with\n`aria-pressed`; `v-model` is the value (single) or an array in document order (multiple).\nEither pass `items`, or put WButtons with a `value` in the default slot — they become toggle\nbuttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`\nnever lets the last selection go (`'force'` also selects the first enabled button while\nnothing is selected); `max` caps a multiple selection; `disabled` disables every button.",
       "props": [
         {
           "name": "items",
@@ -451,9 +458,23 @@
         },
         {
           "name": "mandatory",
+          "type": "\"force\" | boolean",
+          "required": false,
+          "default": "false",
+          "description": "Keep at least one selected; `'force'` also selects the first enabled button while none is."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Most buttons selected at once (`select=\"multiple\"`)."
+        },
+        {
+          "name": "disabled",
           "type": "boolean",
           "required": false,
-          "description": ""
+          "description": "Disables every button of the group."
         },
         {
           "name": "label",
@@ -520,6 +541,82 @@
         }
       ],
       "exposed": []
+    },
+    {
+      "name": "WConfirmEdit",
+      "file": "src/components/WConfirmEdit/WConfirmEdit.vue",
+      "description": "WConfirmEdit — edit a copy, then save or cancel (Vuetify's `v-confirm-edit`).\n\n```vue\n<WConfirmEdit v-model=\"settings\" v-slot=\"{ model: draft }\">\n  <WTextField v-model=\"draft.value.name\" label=\"Name\" />\n</WConfirmEdit>\n```\n\n - The slot edits `model` — a ref holding a deep copy of `v-model` (Dates, Maps, Files survive;\n   Vue proxies are unwrapped first). The bound value is untouched until **OK** (`save`), which\n   writes the copy back and emits `save`; **Cancel** throws the edits away and emits `cancel`.\n - A new value from outside replaces the copy (and any unsaved edits) — the outside wins.\n - `isPristine`: the copy still equals the value (deep). While pristine both actions are\n   disabled, unless `disabled` decides: `true` / `false` for both, or a list\n   (`['save']`) of the ones to disable.\n - The default actions (Cancel, OK) follow the slot. Place them yourself by rendering the slot's\n   `actions`, or drop them with `hideActions` and call `save` / `cancel` (also exposed).\n - It renders no wrapper element of its own.",
+      "props": [
+        {
+          "name": "color",
+          "type": "\"neutral\" | \"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
+          "required": false,
+          "default": "\"primary\"",
+          "description": "Colour of the action buttons."
+        },
+        {
+          "name": "cancelText",
+          "type": "string",
+          "required": false,
+          "default": "\"Cancel\"",
+          "description": ""
+        },
+        {
+          "name": "okText",
+          "type": "string",
+          "required": false,
+          "default": "\"OK\"",
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "(\"save\" | \"cancel\")[] | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "`true` / `false`: both actions; a list: those. Default: disabled while nothing changed."
+        },
+        {
+          "name": "hideActions",
+          "type": "boolean",
+          "required": false,
+          "description": "Don't render the default actions (use `save` / `cancel` from the slot)."
+        },
+        {
+          "name": "modelValue",
+          "type": "T",
+          "required": true,
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "save",
+          "type": "[value: T]",
+          "description": ""
+        },
+        {
+          "name": "cancel",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "update:modelValue",
+          "type": "[value: T]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ model: Ref<T, T>; save: () => void; cancel: () => void; isPristine: boolean; readonly actions: VNode<RendererNode, RendererElement, { [key: string]: any; }>; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "save",
+        "cancel",
+        "isPristine"
+      ]
     },
     {
       "name": "WCalendar",
@@ -1007,7 +1104,7 @@
     {
       "name": "WCheckbox",
       "file": "src/components/WCheckbox/WCheckbox.vue",
-      "description": "WCheckbox — uses a real (visually hidden) `<input type=\"checkbox\">`, so forms, labels,\nscreen readers, autofill and browser validation all work natively. The visual box draws\nits check mark with an animated SVG stroke and pops with a spatial spring.\n\nv-model accepts a boolean, or an array when `value` is set (checkbox groups).",
+      "description": "WCheckbox — uses a real (visually hidden) `<input type=\"checkbox\">`, so forms, labels,\nscreen readers, autofill and browser validation all work natively. The visual box draws\nits check mark with an animated SVG stroke and pops with a spatial spring.\n\nv-model accepts a boolean, or an array when `value` is set (checkbox groups).\n\n`indeterminate` (also `v-model:indeterminate`) shows the mixed dash and is announced as\n\"mixed\". Using the checkbox ends it: `update:indeterminate` emits `false` with the change. A\nparent that handles `update:indeterminate` and keeps it `true` keeps the dash (and the native\nflag the click cleared); a plain `:indeterminate` follows its next change (e.g. a select-all).",
       "props": [
         {
           "name": "label",
@@ -1021,12 +1118,6 @@
           "type": "string | number",
           "required": false,
           "default": "undefined",
-          "description": ""
-        },
-        {
-          "name": "indeterminate",
-          "type": "boolean",
-          "required": false,
           "description": ""
         },
         {
@@ -1067,6 +1158,13 @@
           "required": false,
           "default": "false",
           "description": ""
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Mixed state (the dash); cleared by the user's next change."
         }
       ],
       "events": [
@@ -1078,6 +1176,11 @@
         {
           "name": "change",
           "type": "[value: boolean | (string | number)[]]",
+          "description": ""
+        },
+        {
+          "name": "update:indeterminate",
+          "type": "[value: boolean]",
           "description": ""
         }
       ],
@@ -6251,9 +6354,120 @@
       "exposed": []
     },
     {
+      "name": "WSnackbar",
+      "file": "src/components/WSnackbar/WSnackbar.vue",
+      "description": "WSnackbar — the simple snackbar: `v-model` opens it, it closes itself.\n\n```vue\n<WSnackbar v-model=\"saved\" text=\"Draft saved\" action=\"Undo\" @action=\"undo\" />\n```\n\nTwo modes for when another snackbar is already on screen:\n - `instant` (default): it shows the moment it opens, and the snackbar on screen makes way\n   (that one closes with reason `replaced`).\n - `queue`: it waits until the snackbar on screen has gone (first come, first served).\n\nIt takes its turn in the app's snackbar queue — the one `useSnackbar()` and `WSnackbarHost` use\n(or `queue`) — so it never overlaps their messages or another WSnackbar, and it renders itself:\nno host is needed (a host on the same queue leaves it alone). Timing, pausing (hover, focus,\ntouch, hidden tab), swipe to dismiss and the persistent live regions are the host's.\n\nIt closes (v-model → `false`) on timeout, action, close button, swipe or replacement, and\n`dismiss` says which. Setting v-model to `false` closes it, or takes it out of the line while it\nwaits (no `dismiss` then: that was your decision). `text` / `action` update live while shown;\n`duration`, `closable`, `politeness` and `mode` are read when it opens.",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": "The message (or use the default slot)."
+        },
+        {
+          "name": "action",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Label of the single action button."
+        },
+        {
+          "name": "duration",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Auto-dismiss delay in ms; 0 = until dismissed. Default 4 s, 7 s with an action."
+        },
+        {
+          "name": "closable",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Show a close (×) button. Default: only when it stays (`duration` 0)."
+        },
+        {
+          "name": "politeness",
+          "type": "\"polite\" | \"assertive\"",
+          "required": false,
+          "default": "\"polite\"",
+          "description": "`assertive` (errors) interrupts the screen reader; `polite` (default) waits."
+        },
+        {
+          "name": "mode",
+          "type": "\"instant\" | \"queue\"",
+          "required": false,
+          "default": "\"instant\"",
+          "description": "`instant`: show now, replacing the snackbar on screen. `queue`: wait for it to go."
+        },
+        {
+          "name": "position",
+          "type": "\"bottom-start\" | \"top\" | \"bottom\" | \"bottom-end\"",
+          "required": false,
+          "default": "\"bottom\"",
+          "description": ""
+        },
+        {
+          "name": "closeLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Dismiss\"",
+          "description": ""
+        },
+        {
+          "name": "teleport",
+          "type": "string | false",
+          "required": false,
+          "default": "\"body\"",
+          "description": ""
+        },
+        {
+          "name": "queue",
+          "type": "ToastQueue",
+          "required": false,
+          "default": "undefined",
+          "description": "The queue to take turns in (default: the app's, as `useSnackbar()`)."
+        },
+        {
+          "name": "modelValue",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Open (shown, or waiting for its turn in `queue` mode)."
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "action",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "dismiss",
+          "type": "[reason: ToastDismissReason]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ dismiss: () => void; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "dismiss"
+      ]
+    },
+    {
       "name": "WSnackbarHost",
       "file": "src/components/WSnackbar/WSnackbarHost.vue",
-      "description": "WSnackbarHost — renders the snackbar queue (place once, near the app root).\n\n - Persistent live regions: one `role=\"status\"` (polite) and one `role=\"alert\"`\n   (assertive) are always in the DOM, and messages are inserted *into* them. Screen\n   readers ignore live regions that are created together with their content.\n - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden (named queue\n   holds: a message promoted while the tab is hidden waits; replacing the message releases the\n   hover / focus holds of the element that went away; unmounting releases all of them).\n - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,\n   and the exit continues in the swipe direction. Without a swipe it leaves downward.\n - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`\n   lifts it above a bottom navigation bar or FAB.\n - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable\n   by Tab, and the message stays while focused.",
+      "description": "WSnackbarHost — renders the snackbar queue (place once, near the app root).\n\n - Persistent live regions: one `role=\"status\"` (polite) and one `role=\"alert\"`\n   (assertive) are always in the DOM, and messages are inserted *into* them. Screen\n   readers ignore live regions that are created together with their content.\n - Renders every visible message of its queue: one by default (M3), a stack when the queue\n   allows several (`createToastQueue({ maxVisible })`, WSnackbarQueue's `totalVisible`). Newest\n   nearest the screen edge, `gap` px apart; the others glide to their new place when one goes.\n - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden (named queue\n   holds: a message promoted while the tab is hidden waits; a message that goes away releases the\n   hover / focus / drag holds it had — no pointerleave / focusout fires for removed nodes;\n   unmounting releases all of them).\n - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,\n   and the exit continues in the swipe direction. Without a swipe it leaves downward.\n - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`\n   lifts it above a bottom navigation bar or FAB.\n - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable\n   by Tab, and the message stays while focused.\n - `include` picks the messages it renders; by default all but the ones a `WSnackbar` renders\n   itself (they share the slot, so the two never overlap).",
       "props": [
         {
           "name": "queue",
@@ -6282,6 +6496,20 @@
           "required": false,
           "default": "\"body\"",
           "description": ""
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "default": "8",
+          "description": "Space between stacked messages, px."
+        },
+        {
+          "name": "include",
+          "type": "(toast: Toast): boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Which messages this host renders (default: every one not owned by a `WSnackbar`)."
         }
       ],
       "events": [],
@@ -6297,7 +6525,7 @@
     {
       "name": "WSnackbarQueue",
       "file": "src/components/WSnackbar/WSnackbarQueue.vue",
-      "description": "WSnackbarQueue — declarative snackbars: push messages into a `v-model` array and they are\nshown one at a time.\n\n```vue\n<WSnackbarQueue v-model=\"messages\" />\nmessages.value.push('Saved')\nmessages.value.push({ message: 'Deleted 3 items', action: 'Undo', onAction: restore })\n```\n\n - The array is an inbox: items are taken out as soon as they arrive (the model goes back to\n   `[]`) and wait in this component's own queue, so the same text can be pushed again later.\n - Same behaviour as `useSnackbar()` + `WSnackbarHost` (one at a time, FIFO, de-duplication,\n   `urgent`, timers that pause on hover / focus / touch / hidden tab, swipe to dismiss,\n   persistent live regions) — but scoped to this component instead of the app-wide queue.\n - `duration`, `actionDuration` and `maxQueue` are read once, when the component is created.\n - `dismiss` / `action` events report every message's outcome; the default slot replaces the\n   message content (`{ toast, dismiss }`). Unmounting drops whatever is still waiting.",
+      "description": "WSnackbarQueue — the multi-instance snackbar (Vuetify's `v-snackbar-queue`): push messages into\na `v-model` array and up to `totalVisible` (3) are on screen at once, stacked `gap` px apart; the\nrest always wait their turn — nothing is replaced or cut short to make room. When one goes, the\nstack closes the gap and the next one comes in.\n\n```vue\n<WSnackbarQueue v-model=\"messages\" />\nmessages.value.push('Saved')\nmessages.value.push({ message: 'Deleted 3 items', action: 'Undo', onAction: restore })\n```\n\n - The array is an inbox: items are taken out as soon as they arrive (the model goes back to\n   `[]`) and wait in this component's own queue, so the same text can be pushed again later.\n - Same behaviour as `useSnackbar()` + `WSnackbarHost` (FIFO, de-duplication, timers that pause on\n   hover / focus / touch / hidden tab, swipe to dismiss, persistent live regions) — but scoped to\n   this component instead of the app-wide queue. Each visible message has its own clock; a hover\n   or focus on any of them holds them all, so the stack doesn't shift under the pointer.\n - `totalVisible: 1` gives one at a time (the M3 default for app-wide messages).\n - `duration`, `actionDuration`, `maxQueue` and `totalVisible` are read once, when the component\n   is created.\n - `dismiss` / `action` events report every message's outcome; the default slot replaces the\n   message content (`{ toast, dismiss }`). Unmounting drops whatever is still waiting.",
       "props": [
         {
           "name": "duration",
@@ -6319,6 +6547,20 @@
           "required": false,
           "default": "10",
           "description": "Most messages kept waiting; the oldest are dropped beyond it. Read once."
+        },
+        {
+          "name": "totalVisible",
+          "type": "number",
+          "required": false,
+          "default": "3",
+          "description": "Messages on screen at once; the rest wait. Read once."
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "default": "8",
+          "description": "Space between stacked messages, px."
         },
         {
           "name": "closable",
@@ -6658,7 +6900,7 @@
     {
       "name": "WSwitch",
       "file": "src/components/WSwitch/WSwitch.vue",
-      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it).\n- No indeterminate state: `role=\"switch\"` has no \"mixed\" value in ARIA; use WCheckbox.",
+      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it). `shape=\"square\"`: rounded-square\n  track and thumb (Vuetify's `inset=\"square\"`), for both variants and every size.\n- `indeterminate` (also `v-model:indeterminate`): neither on nor off — the thumb rests in the\n  middle of the track, smaller and flat, with a dash. ARIA has no \"mixed\" switch, so while\n  mixed the control is announced as a checkbox with `aria-checked=\"mixed\"` (like Vuetify's native\n  checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits\n  `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.",
       "props": [
         {
           "name": "label",
@@ -6693,6 +6935,13 @@
           "required": false,
           "default": "\"inset\"",
           "description": "`inset` (thumb inside the track, M3) or `outset` (thin track, thumb overhangs it)."
+        },
+        {
+          "name": "shape",
+          "type": "\"square\" | \"round\"",
+          "required": false,
+          "default": "\"round\"",
+          "description": "`square`: rounded-square track and thumb instead of pills and circles."
         },
         {
           "name": "icons",
@@ -6781,6 +7030,13 @@
           "required": false,
           "default": "false as never",
           "description": ""
+        },
+        {
+          "name": "indeterminate",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Mixed state: neither on nor off. Cleared by the next user toggle."
         }
       ],
       "events": [
@@ -6792,6 +7048,11 @@
         {
           "name": "update:modelValue",
           "type": "[value: T]",
+          "description": ""
+        },
+        {
+          "name": "update:indeterminate",
+          "type": "[value: boolean]",
           "description": ""
         }
       ],
@@ -7411,6 +7672,156 @@
         "focus",
         "open",
         "close"
+      ]
+    },
+    {
+      "name": "WTimeInput",
+      "file": "src/components/WTimeInput/WTimeInput.vue",
+      "description": "WTimeInput — a typed time field with a segmented mask (Vuetify's `v-time-input`, the keyboard\nside of `<input type=\"time\">`). For a field with a clock dial, use WTimePicker.\n\n - Type digits: `930` → `09:30`, `1330` → `13:30`; separators appear on their own, a digit that\n   can't start a segment is padded (`7` → `07:`), a separator closes a one-digit segment.\n   12-hour locales: `a` / `p` set AM / PM (the locale's labels are shown). Persian and\n   Arabic-Indic digits work too.\n - ↑ / ↓ change the segment under the caret — hours wrap through the day, minutes move by `step`,\n   seconds by one, the period flips — and apply at once (kept within `min` / `max`).\n - The typed text is applied on blur and Enter (`updateOn`); `09` alone means 09:00. Text that\n   isn't a time, or is outside `min` / `max`, shows an error and leaves the value as it was.\n   Without `blur` in `updateOn`, leaving the field puts the value back in it.\n - Model: `HH:mm`, or `HH:mm:ss` with `seconds` (like `<input type=\"time\">`); `null` when empty.\n - The digits always read left to right (also in RTL pages, aligned to the start there).",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": ""
+        },
+        {
+          "name": "locale",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "hour12",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "12-hour clock with AM / PM (default: the locale's)."
+        },
+        {
+          "name": "seconds",
+          "type": "boolean",
+          "required": false,
+          "description": "A seconds segment (model `HH:mm:ss`)."
+        },
+        {
+          "name": "step",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "Minutes per ↑ / ↓ step (1, 5, 15…)."
+        },
+        {
+          "name": "min",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Earliest allowed time, `HH:mm[:ss]` (inclusive)."
+        },
+        {
+          "name": "max",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Latest allowed time, `HH:mm[:ss]` (inclusive)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": "Focusable and submitted, but not editable."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Shown while empty (default `--:--`, the shape of the value)."
+        },
+        {
+          "name": "updateOn",
+          "type": "(\"blur\" | \"enter\")[]",
+          "required": false,
+          "default": "[\"blur\", \"enter\"]",
+          "description": "When typed text becomes the value. Empty: only ↑ / ↓ change it."
+        },
+        {
+          "name": "labels",
+          "type": "{ invalid?: string | undefined; outOfRange?: string | undefined; }",
+          "required": false,
+          "default": "{}",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "null | string",
+          "required": false,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: string | null]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: string | null]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        }
+      ],
+      "slots": [],
+      "exposed": [
+        "focus"
       ]
     },
     {
