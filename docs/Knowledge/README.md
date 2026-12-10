@@ -20,7 +20,7 @@ _Last updated: 2026-12-06_
 | Build overlays, menus, selects, snackbars; positioning, focus models, live regions, gestures | [Positioning & composite widgets](./positioning-and-composite-widgets.md) |
 | Build submenus, virtual lists, search/combobox, adaptive navigation (router links, drawer sections, why WNavItem stays internal), swipe lists, button groups and FABs | [Navigation, lists, search & actions](./navigation-lists-and-actions.md) |
 | Animate from JS: poses, interruptible springs, gestures, exits/stagger, FLIP and shared elements, scroll-driven effects, number flow, text reveal, glass controls | [Motion engine & effects](./motion-engine-and-effects.md) |
-| Build date/time pickers, data tables, pagination, forms with good error timing, file upload, steppers, skeletons | [Data and forms](./data-and-forms.md) |
+| Build date/time pickers, data tables (and their keyboard grid mode), pagination, forms with good error timing, file upload, steppers, skeletons | [Data and forms](./data-and-forms.md) |
 | Build themes, presets and the theme editor; export DTCG/Figma tokens; the CLI, MCP server, `llms.txt`, component metadata and the Nuxt module | [Ecosystem and tooling](./ecosystem-and-tooling.md) |
 | Port components to React (or any framework) with identical DOM; reimplement Vue's `<Transition>`; prove parity; test React 19 | [React adapter & parity](./react-adapter-and-parity.md) |
 | Keep components stable: story audit (axe, ID refs, leaks, SSR/hydration), DOM-less SSR, attribute routing, overlay hydration, forced colours; the 19 bugs found and the patterns that prevent them | [Stability audit](./stability-audit.md) |

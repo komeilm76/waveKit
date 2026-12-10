@@ -40,6 +40,15 @@
     .wk-data-table__sort:hover { color: var(--wk-color-on-surface); }
     .wk-data-table__sort:hover .wk-data-table__arrow { opacity: 0.5; }
   }
+  /* grid mode: the focused cell gets the ring (inset, so the scroll box never clips it); its row a
+     faint focus layer, so the row being acted on is obvious */
+  .wk-data-table__table[role='grid'] :is(td, th):focus-visible {
+    outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
+    outline-offset: calc(-1 * var(--wk-focus-ring-width));
+  }
+  .wk-data-table__table[role='grid'] .wk-data-table__row:has(:focus-visible) {
+    background-color: color-mix(in oklch, var(--wk-color-on-surface) calc(var(--wk-state-focus) * 100%), transparent);
+  }
   .wk-data-table__row--selected { background-color: color-mix(in oklch, var(--wk-color-primary) 10%, transparent); }
   .wk-data-table__spacer td { padding: 0; border: 0; }
   .wk-data-table__sort {

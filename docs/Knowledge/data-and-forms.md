@@ -198,6 +198,40 @@ back-swipe gesture. Cards repeat the column labels, so every value explains itse
 - **Server mode** (`manual` + `total`): the table does no local processing. It only emits
   `update:sort`, `update:search` and `update:page`.
 
+### 3.5a Keyboard grid (`grid`, opt-in, December 2026)
+Without `grid` the table is a plain `<table>`: its controls (sort buttons, checkboxes, cell links)
+are in the Tab order and `row-click` is a pointer shortcut. `grid` applies the WAI-ARIA **data
+grid** pattern instead (internal `useDataGrid.ts`):
+
+| Key | Effect |
+| --- | --- |
+| Tab | Enters at the remembered cell and leaves the grid. The table has one tab stop, and the scroll region drops its own `tabindex`. |
+| ← → (mirrored in RTL), ↑ ↓ | Move to the next cell, without wrapping. The header row is row −1. |
+| Home / End | First / last cell of the row. With Ctrl or ⌘: the first header cell / the last cell of the last row. |
+| PageUp / PageDown | A screenful of rows minus one (10 without layout). |
+| Enter on a plain cell | `row-activate` (a click fires it too, after `row-click`). |
+| Space on a plain cell | Toggles the row's selection; Shift+Space selects a range. |
+| Enter / F2 on a cell with several controls or an editable one | Focus moves into its first control, which keeps its own keys. Esc / F2 bring focus back to the cell. |
+
+- **What is focused.** A cell with exactly one non-editable control (the sort button, a
+  checkbox, a link) is focused *as that control*, so its native Enter/Space work. Every other
+  cell takes `tabindex` itself. Editable controls (text inputs, selects, sliders, comboboxes,
+  radios) never take the cell's place, because arrows must keep moving the caret or value.
+- **Why cells and not rows.** ARIA allows focusing a row only in a treegrid. A flat table posing
+  as a tree would announce levels that don't exist.
+- **State by position.** The active cell is stored as (row, column), not as an element. Sorting,
+  searching, paging and virtual scrolling re-render the rows. A MutationObserver re-applies the
+  tab stops, clamped when rows disappear and falling back to the header when the active row has
+  scrolled out of a virtual window. Moving to an unrendered row calls `useVirtualList.reveal()`
+  first. Checked in Chrome on 5,000 rows: Ctrl+End lands on `aria-rowindex` 5001 and stays visible
+  below the sticky header.
+- **Clean exit.** Each control's own `tabindex` is remembered (`data-wk-grid-tab`) and put back
+  when `grid` turns off or the table switches to cards (`grid` applies to the table layout only).
+- **Styles.** The focused cell gets an inset focus ring, so the scroll box can't clip it. Its row
+  gets the focus state layer (`:has(:focus-visible)`), so the row being acted on is obvious.
+- **ARIA.** `role="grid"`, `aria-multiselectable` when selectable, and `aria-selected` on rows
+  (now valid, since the rows are grid rows).
+
 ### 3.6 Pagination
 - **The number of items is constant.** `paginationItems(page, count, siblings, boundaries)`
   always returns `2·boundaries + 2·siblings + 3` slots. An ellipsis fills the place of hidden

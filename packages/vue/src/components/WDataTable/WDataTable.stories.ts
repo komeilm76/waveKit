@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref, type DefineComponent } from 'vue'
 import type { DataTableColumn } from './types.ts'
+import WButton from '../WButton/WButton.vue'
 import Table from './WDataTable.vue'
 
 /** Generic SFCs don't fit Storybook's component typing; the stories use it untyped. */
@@ -38,7 +39,7 @@ const columns: DataTableColumn<Person>[] = [
 const meta = {
   title: 'Data/Data Table',
   component: WDataTable,
-  args: { columns, rows: people, caption: 'Team members', selectable: true, searchable: true, pageSize: 10, density: 'comfortable', cardMode: 'auto', loading: false },
+  args: { columns, rows: people, caption: 'Team members', selectable: true, searchable: true, pageSize: 10, density: 'comfortable', cardMode: 'auto', loading: false, grid: false },
   argTypes: {
     density: { control: 'inline-radio', options: ['comfortable', 'compact'] },
     cardMode: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
@@ -47,7 +48,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Semantic `<table>` with `aria-sort`, natural locale-aware sorting (**Shift+click** for multi-sort), accent-insensitive search ("zurich" → Zürich), tri-state page selection with Shift-range, pagination or **virtual scrolling**, skeleton loading, and server mode. On phones each row becomes a **card** with a "Sort by" control — no sideways scrolling on touch.',
+          'Semantic `<table>` with `aria-sort`, natural locale-aware sorting (**Shift+click** for multi-sort), accent-insensitive search ("zurich" → Zürich), tri-state page selection with Shift-range, pagination or **virtual scrolling**, skeleton loading, and server mode. On phones each row becomes a **card** with a "Sort by" control — no sideways scrolling on touch. `grid` turns the table into a WAI-ARIA **data grid**: one tab stop, arrow keys between cells, Enter activates the row (`row-activate`), Space selects it.',
       },
     },
   },
@@ -86,5 +87,38 @@ export const CustomCell: Story = {
           <span style="padding: 2px 10px; border-radius: 999px; background: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container)">{{ value }}</span>
         </template>
       </WDataTable>`,
+  }),
+}
+
+/**
+ * `grid`: one tab stop for the table. Arrow keys move between cells (← / → mirrored in RTL), Home / End
+ * to the row's ends, Ctrl+Home / End to the corners, PageUp / PageDown by a screenful. Enter on a cell
+ * activates its row (`row-activate`, also fired by a click) and Space selects it (Shift: a range). The
+ * sort buttons, checkboxes and the name links are focused directly; the "Actions" cell has two
+ * buttons, so the cell takes focus — Enter or F2 go in, Esc comes back.
+ */
+export const KeyboardGrid: Story = {
+  name: 'Keyboard grid',
+  render: () => ({
+    components: { WDataTable, WButton },
+    setup: () => {
+      const activated = ref('nothing yet')
+      const selected = ref<number[]>([])
+      const gridColumns: DataTableColumn<Person>[] = [...columns.slice(0, 3), { key: 'actions', title: 'Actions', hideInCard: true }]
+      return { gridColumns, rows: people.slice(0, 8), activated, selected }
+    },
+    template: `<div style="display: grid; gap: 12px; max-inline-size: var(--sb-avail)">
+      <WDataTable :columns="gridColumns" :rows="rows" caption="Team members (keyboard grid)" grid selectable :page-size="0" card-mode="never"
+        v-model:selected="selected" @row-activate="(row, e) => (activated = row.name + ' (' + e.type + ')')">
+        <template #cell-name="{ row }"><a :href="'#person-' + row.id">{{ row.name }}</a></template>
+        <template #cell-actions="{ row }">
+          <span style="display: inline-flex; gap: 4px">
+            <WButton variant="text" size="xs" @click.stop="activated = 'edit ' + row.name">Edit</WButton>
+            <WButton variant="text" size="xs" @click.stop="activated = 'archive ' + row.name">Archive</WButton>
+          </span>
+        </template>
+      </WDataTable>
+      <p>Activated: <strong>{{ activated }}</strong> · Selected ids: {{ selected.join(', ') || 'none' }}</p>
+    </div>`,
   }),
 }

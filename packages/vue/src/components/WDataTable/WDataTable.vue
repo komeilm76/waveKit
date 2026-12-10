@@ -17,11 +17,15 @@
  *  - Server mode (`manual`): the table only emits sort/search/page changes; you pass the
  *    current page of rows and `total`.
  *  - A polite live region announces sort changes and result counts.
+ *  - `grid`: the WAI-ARIA data grid keyboard model (one tab stop, arrow keys between cells,
+ *    Enter activates the row — `row-activate` — and Space selects it). Without it the table
+ *    stays a plain table in the Tab order of its controls, and a row click is pointer-only.
  */
 import { filterRows, nextSort, paginate, sortRows, defaultAccessor, type SortRule } from '@wavekit/core'
 import { computed, ref, useId, watch } from 'vue'
 import { useVirtualList } from '../../composables/useVirtualList.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import { useDataGrid } from './useDataGrid.ts'
 import WCheckbox from '../WCheckbox/WCheckbox.vue'
 import WPagination from '../WPagination/WPagination.vue'
 import WSkeleton from '../WSkeleton/WSkeleton.vue'
@@ -56,6 +60,13 @@ const props = withDefaults(
     manual?: boolean
     total?: number
     locale?: string
+    /**
+     * Interactive grid (WAI-ARIA data grid): one tab stop for the table, arrow keys move between
+     * cells, Enter on a cell activates its row (`row-activate`), Space toggles its selection. A
+     * cell with a single control (sort button, checkbox, link) focuses that control; a cell with
+     * several takes focus itself — Enter / F2 go in, Esc comes back. Table layout only (not cards).
+     */
+    grid?: boolean
     labels?: {
       search?: string
       noResults?: string
@@ -72,7 +83,7 @@ const props = withDefaults(
   }>(),
   {
     rowKey: 'id', showCaption: false, selectable: false, searchable: false, pageSize: 10, virtual: false, height: undefined, rowHeight: 52,
-    loading: false, density: 'comfortable', cardMode: 'auto', manual: false, total: undefined, locale: undefined, labels: () => ({}),
+    loading: false, density: 'comfortable', cardMode: 'auto', manual: false, total: undefined, locale: undefined, grid: false, labels: () => ({}),
   },
 )
 const sort = defineModel<SortRule[]>('sort', { default: () => [] })
@@ -81,12 +92,13 @@ const page = defineModel<number>('page', { default: 1 })
 const selected = defineModel<Key[]>('selected', { default: () => [] })
 const emit = defineEmits<{
   /**
-   * A pointer shortcut only: rows are not focusable (that would turn the table into an
-   * interactive grid), so keyboard and screen-reader users cannot trigger it. Always also
-   * put the row's primary action in a focusable cell control, such as a link or button in a
-   * `#cell-*` slot.
+   * A pointer shortcut only: without `grid`, rows are not focusable, so keyboard and
+   * screen-reader users cannot trigger it. Use `grid` and `row-activate`, or also put the row's
+   * primary action in a focusable cell control (a link or button in a `#cell-*` slot).
    */
   'row-click': [row: T, event: MouseEvent]
+  /** The row was activated: clicked, or Enter on one of its cells in `grid` mode. */
+  'row-activate': [row: T, event: MouseEvent | KeyboardEvent]
 }>()
 defineSlots<
   Record<`cell-${string}`, (p: { row: T; value: unknown; column: DataTableColumn<T> }) => unknown> & {
@@ -141,7 +153,7 @@ const pageRows = computed(() => (props.manual || !paged.value ? processed.value 
 /* virtual */
 const body = ref<HTMLElement | null>(null)
 const virtualOn = computed(() => props.virtual && !asCards.value)
-const { range } = useVirtualList({
+const { range, reveal } = useVirtualList({
   enabled: virtualOn,
   count: () => pageRows.value.length,
   list: body,
@@ -214,6 +226,28 @@ function toggleAll() {
   if (allState.value === 'all') pageKeys.value.forEach((k) => set.delete(k))
   else pageKeys.value.forEach((k) => set.add(k))
   selected.value = [...set]
+}
+/* grid mode */
+const tableEl = ref<HTMLTableElement | null>(null)
+const gridOn = computed(() => props.grid && !asCards.value)
+const grid = useDataGrid({
+  table: tableEl,
+  enabled: () => gridOn.value,
+  // The "no results" row is navigable too (row 0), so the message can be read; skeletons are not.
+  rowCount: () => (props.loading ? 0 : Math.max(1, pageRows.value.length)),
+  isDataRow: (r) => !props.loading && r < pageRows.value.length,
+  reveal: (r) => reveal(r),
+  pageStep: () => {
+    // A screenful of rows minus one (context is kept); 10 when there is no layout to measure.
+    const height = tableEl.value?.parentElement?.clientHeight ?? 0
+    return height > 0 ? Math.max(1, Math.floor(height / props.rowHeight) - 1) : 10
+  },
+  onActivate: (r, e) => emit('row-activate', pageRows.value[r]!, e),
+  onToggle: (r, e) => props.selectable && toggleRow(r, e.shiftKey),
+})
+function onRowClick(row: T, e: MouseEvent) {
+  emit('row-click', row, e)
+  emit('row-activate', row, e)
 }
 const colCount = computed(() => props.columns.length + (props.selectable ? 1 : 0))
 const skeletonRows = computed(() => Math.min(paged.value ? props.pageSize : 6, 8))
@@ -293,16 +327,25 @@ const skeletonRows = computed(() => Math.min(paged.value ? props.pageSize : 6, 8
       :style="{ maxBlockSize: height }"
       role="region"
       :aria-labelledby="`${uid}-caption`"
-      tabindex="0"
+      :tabindex="gridOn ? undefined : 0"
     >
-      <table class="wk-data-table__table" :aria-rowcount="virtualOn ? pageRows.length + 1 : undefined" :aria-busy="loading || undefined">
+      <table
+        ref="tableEl"
+        class="wk-data-table__table"
+        :role="gridOn ? 'grid' : undefined"
+        :aria-multiselectable="gridOn && selectable ? 'true' : undefined"
+        :aria-rowcount="virtualOn ? pageRows.length + 1 : undefined"
+        :aria-busy="loading || undefined"
+        @keydown="grid.onKeydown"
+        @focusin="grid.onFocusIn"
+      >
         <caption :id="`${uid}-caption`" :class="showCaption ? 'wk-data-table__caption' : 'wk-visually-hidden'">{{ caption }}</caption>
         <colgroup>
           <col v-if="selectable" style="inline-size: 56px" />
           <col v-for="col in columns" :key="col.key" :style="{ inlineSize: col.width }" />
         </colgroup>
         <thead>
-          <tr :aria-rowindex="virtualOn ? 1 : undefined">
+          <tr :aria-rowindex="virtualOn ? 1 : undefined" :data-row="gridOn ? -1 : undefined">
             <th v-if="selectable" scope="col" class="wk-data-table__select">
               <WCheckbox
                 :model-value="allState === 'all'"
@@ -340,7 +383,7 @@ const skeletonRows = computed(() => Math.min(paged.value ? props.pageSize : 6, 8
               <td v-for="c in colCount" :key="c"><WSkeleton /></td>
             </tr>
           </template>
-          <tr v-else-if="!pageRows.length">
+          <tr v-else-if="!pageRows.length" :data-row="gridOn ? 0 : undefined">
             <td :colspan="colCount" class="wk-data-table__empty"><slot name="empty">{{ t.noResults }}</slot></td>
           </tr>
           <template v-else>
@@ -351,7 +394,8 @@ const skeletonRows = computed(() => Math.min(paged.value ? props.pageSize : 6, 8
               :class="['wk-data-table__row', { 'wk-data-table__row--selected': selectedSet.has(key) }]"
               :aria-rowindex="virtualOn ? index + 2 : undefined"
               :aria-selected="selectable ? selectedSet.has(key) : undefined"
-              @click="emit('row-click', row, $event)"
+              :data-row="gridOn ? index : undefined"
+              @click="onRowClick(row, $event)"
             >
               <td v-if="selectable" class="wk-data-table__select" @click.stop @pointerdown="shift = $event.shiftKey" @keydown="shift = $event.shiftKey">
                 <WCheckbox :model-value="selectedSet.has(key)" :aria-label="t.selectRow(info.start + index + 1)" @update:model-value="toggleRow(index, shift)" />

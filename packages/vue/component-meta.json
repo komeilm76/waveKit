@@ -1608,7 +1608,7 @@
     {
       "name": "WDataTable",
       "file": "src/components/WDataTable/WDataTable.vue",
-      "description": "WDataTable — sortable, searchable, selectable data table that becomes a **card list on\nphones**, with pagination or virtual scrolling for large data.\n\n - Semantic `<table>` with a caption, `scope=\"col\"` headers and `aria-sort`; sort buttons\n   live inside the headers. Click sorts asc → desc → off; **Shift+click** adds a column\n   (multi-sort, with priority numbers).\n - Locale-aware natural sorting (\"Item 2\" before \"Item 10\"), empty values always last.\n - Accent-insensitive search across columns (\"zurich\" finds \"Zürich\").\n - Selection with a tri-state \"select all (on this page)\" checkbox; Shift+click selects a range.\n - Phones (`cardMode=\"auto\"`): each row is a card of label/value pairs and a \"Sort by\"\n   control replaces the (now hidden) headers. Horizontal-scrolling tables are hostile on\n   touch; cards are not.\n - Large data: `virtual` renders only the visible rows (sticky header, honest scrollbar,\n   `aria-rowcount`/`aria-rowindex` so screen readers know the real size).\n - Server mode (`manual`): the table only emits sort/search/page changes; you pass the\n   current page of rows and `total`.\n - A polite live region announces sort changes and result counts.",
+      "description": "WDataTable — sortable, searchable, selectable data table that becomes a **card list on\nphones**, with pagination or virtual scrolling for large data.\n\n - Semantic `<table>` with a caption, `scope=\"col\"` headers and `aria-sort`; sort buttons\n   live inside the headers. Click sorts asc → desc → off; **Shift+click** adds a column\n   (multi-sort, with priority numbers).\n - Locale-aware natural sorting (\"Item 2\" before \"Item 10\"), empty values always last.\n - Accent-insensitive search across columns (\"zurich\" finds \"Zürich\").\n - Selection with a tri-state \"select all (on this page)\" checkbox; Shift+click selects a range.\n - Phones (`cardMode=\"auto\"`): each row is a card of label/value pairs and a \"Sort by\"\n   control replaces the (now hidden) headers. Horizontal-scrolling tables are hostile on\n   touch; cards are not.\n - Large data: `virtual` renders only the visible rows (sticky header, honest scrollbar,\n   `aria-rowcount`/`aria-rowindex` so screen readers know the real size).\n - Server mode (`manual`): the table only emits sort/search/page changes; you pass the\n   current page of rows and `total`.\n - A polite live region announces sort changes and result counts.\n - `grid`: the WAI-ARIA data grid keyboard model (one tab stop, arrow keys between cells,\n   Enter activates the row — `row-activate` — and Space selects it). Without it the table\n   stays a plain table in the Tab order of its controls, and a row click is pointer-only.",
       "props": [
         {
           "name": "columns",
@@ -1727,6 +1727,13 @@
           "description": ""
         },
         {
+          "name": "grid",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Interactive grid (WAI-ARIA data grid): one tab stop for the table, arrow keys move between\ncells, Enter on a cell activates its row (`row-activate`), Space toggles its selection. A\ncell with a single control (sort button, checkbox, link) focuses that control; a cell with\nseveral takes focus itself — Enter / F2 go in, Esc comes back. Table layout only (not cards)."
+        },
+        {
           "name": "labels",
           "type": "{ search?: string | undefined; noResults?: string | undefined; selectAll?: string | undefined; selectRow?: ((index: number) => string) | undefined; sortBy?: string | undefined; none?: string | undefined; ascending?: string | undefined; descending?: string | undefined; range?: ((from: number, to: number, total: number) => string) | undefined; sorted?: ((column: string, dir: \"asc\" | \"desc\") => string) | undefined; results?: ((n: number) => string) | undefined; }",
           "required": false,
@@ -1766,6 +1773,11 @@
         {
           "name": "row-click",
           "type": "[row: T, event: MouseEvent]",
+          "description": ""
+        },
+        {
+          "name": "row-activate",
+          "type": "[row: T, event: MouseEvent | KeyboardEvent]",
           "description": ""
         },
         {

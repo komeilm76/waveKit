@@ -183,7 +183,8 @@ Checked and kept as designed: menus and listboxes move focus/the active option o
 instead of styling `:hover`; the M3 Expressive slider handle narrows on press and has no hover
 layer; FAB glyphs (the "add" path fills 14 of 24 units) are correctly sized; the search bar has a
 hover layer but no pressed layer (pressing it focuses the input); WDataTable rows have hover only,
-because `row-click` is a documented pointer shortcut and rows are not focusable.
+because `row-click` is a documented pointer shortcut and rows are not focusable (in `grid` mode the
+focused row gets the focus layer).
 
 ## 3. Patterns to apply to every component (Vue now, React/Angular when porting)
 

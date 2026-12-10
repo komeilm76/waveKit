@@ -213,16 +213,20 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **WNavigationDrawer `sections`:** labelled groups after a divider, one `v-model` across all of them.
 - Total tests: 2901 in 121 files.
 
+**WDataTable keyboard grid delivered** (see [Data and forms §3.5a](./Knowledge/data-and-forms.md)):
+- **`grid`** (opt-in) makes the table a WAI-ARIA data grid: one tab stop, arrow keys between cells (mirrored in RTL), Home/End, Ctrl+Home/End, PageUp/PageDown. A cell with one control focuses that control; other cells take focus themselves (Enter / F2 in, Esc out). Works with virtual scrolling (5,000 rows checked in Chrome), sorting, search and pagination. Cells were chosen over focusable rows, because row focus is only valid in a treegrid.
+- **`row-activate`**: Enter on a cell, or a click (in every mode), so keyboard and pointer share one event. Space toggles the row's selection (Shift: a range).
+- Total tests: 2916 in 122 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - WTimePicker: hour arrows in 12-hour mode wrap across noon/midnight and are not clamped to `min`/`max` (OK stays disabled and the range message shows instead); clamping like Vuetify's VTimeInput is undecided.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.
 - Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
-- WDataTable `row-click` is a pointer shortcut only (documented); an opt-in focusable-row or grid mode is undecided.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical/marks/inset icon, WRangeSlider vertical and marks, tab icons, vertical tabs and tab sizes, WTimePicker landscape layout, WTimeInput picker and format hint, roving tab stops in button/chip groups, steppers and split buttons, segmented list, rich tooltip):
+1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical/marks/inset icon, WRangeSlider vertical and marks, tab icons, vertical tabs and tab sizes, WTimePicker landscape layout, WTimeInput picker and format hint, roving tab stops in button/chip groups, steppers and split buttons, navigation `to` and drawer sections, data-table grid mode, segmented list, rich tooltip):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

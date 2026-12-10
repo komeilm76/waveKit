@@ -218,7 +218,8 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **`vue-component-meta` drops exposed names that are also props** (`open`, `anchor`). It cannot be
   recovered from its output, so merge the SFC's `defineExpose` keys yourself.
 - **Mouse-only conveniences need an accessible twin.** `row-click` on non-focusable rows is fine
-  only if each row also has a real link or button.
+  only if each row also has a real link or button — or the table is a keyboard grid (`grid`,
+  where Enter on a cell fires `row-activate`).
 
 ## Button shape, expansion panels and gesture precision (v1.0)
 - **Never animate a radius from 9999 px.** Springs with overshoot push the value past the
