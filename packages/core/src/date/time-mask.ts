@@ -172,6 +172,24 @@ export function maskTime(input: string, caret: number, options: TimeMaskOptions,
   return { text, caret: at, complete, period: p }
 }
 
+/**
+ * The rest of the field's shape after what has been typed, for a grey format hint behind the text:
+ * `09:3` → `-`, `9` is never left (the mask pads it), `09:` → `--`; 12-hour fields add the period —
+ * its label once known (`a` typed → ` AM`), `--` until then. Empty when nothing is typed (the
+ * placeholder shows the whole shape) or the text is complete.
+ */
+export function timeMaskHint(text: string, options: TimeMaskOptions, period: DayPeriod | null = null): string {
+  const periods = options.periods ?? ['AM', 'PM']
+  const shape = (options.seconds ? ['--', '--', '--'] : ['--', '--']).join(':')
+  const ascii = toAsciiDigits(text)
+  const digits = /^[\d:]*/.exec(ascii)![0]
+  if (!digits) return ''
+  const rest = ascii.slice(digits.length).trim() // the period label, once the digits are complete
+  const hint = shape.slice(Math.min(digits.length, shape.length))
+  if (!options.hour12 || rest) return hint
+  return `${hint} ${period ? periods[period === 'am' ? 0 : 1] : '--'}`
+}
+
 /** The segment the caret is in: 0 hour, 1 minute, 2 second, 3 period. */
 export function segmentAt(caret: number, options: TimeMaskOptions): number {
   const count = options.seconds ? 3 : 2

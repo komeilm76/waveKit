@@ -40,7 +40,7 @@ import {
   suppressNextClick,
   type FocusTrap,
 } from '@wavekit/core'
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useWaveKit } from '../../context.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
@@ -136,15 +136,19 @@ function onKeydown(e: KeyboardEvent) {
   close('esc')
 }
 
-// Teleported to <body>: keep the writing direction of where the dialog was opened from.
+// Teleported to <body>: keep the writing direction of where the dialog is declared. The fragment's
+// start anchor stays in that container. Focus is only the fallback (before mount): it is
+// unreliable — Safari does not focus a clicked button (activeElement is <body>), and a field
+// opening its own sheet may be a dir="ltr" input (digits, e-mail) inside an RTL page.
+const instance = getCurrentInstance()
 const dir = ref<'ltr' | 'rtl'>('ltr')
-watch(
-  open,
-  (isOpen) => {
-    if (isOpen && typeof document !== 'undefined') dir.value = getDirection(document.activeElement)
-  },
-  { immediate: true },
-)
+function readDirection() {
+  if (typeof document === 'undefined') return
+  const host = (instance?.subTree?.el as Node | null | undefined)?.parentElement
+  dir.value = getDirection(host?.isConnected ? host : document.activeElement)
+}
+watch(open, (isOpen) => isOpen && readDirection(), { immediate: true })
+onMounted(() => open.value && readDirection())
 
 // Source = "open AND rendered": when hydrating an initially-open dialog, the teleported panel only
 // renders after mount (useClientTeleport), and the focus trap must wait for it.

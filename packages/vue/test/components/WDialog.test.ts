@@ -150,6 +150,42 @@ describe('WDialog', () => {
     expect(w.findComponent(WDialog).emitted('close')?.[0]).toEqual(['drag'])
   })
 
+  it('teleported, it keeps the direction of where it is declared — not of whatever has focus', async () => {
+    const page = document.createElement('div')
+    page.setAttribute('dir', 'rtl')
+    document.body.append(page)
+    const open = ref(false)
+    const Host = defineComponent({
+      setup: () => () =>
+        h('div', [
+          h('input', { id: 'digits', dir: 'ltr' }), // a field whose text reads left to right
+          h(WDialog, { open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v), title: 'Pick' }, { default: () => h('input') }),
+        ]),
+    })
+    const w = mount(Host, { attachTo: page })
+    mounted.push(w)
+    const dialog = () => document.querySelector<HTMLElement>('.wk-dialog')
+    // Opened with focus on <body> (Safari does not focus a clicked button).
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    open.value = true
+    await flush()
+    expect(dialog()?.getAttribute('dir')).toBe('rtl')
+    open.value = false
+    await flush()
+    // Opened from a dir="ltr" input inside the RTL page (a time field's Alt+↓).
+    document.getElementById('digits')!.focus()
+    open.value = true
+    await flush()
+    expect(dialog()?.getAttribute('dir')).toBe('rtl')
+    open.value = false
+    await flush()
+    // An LTR page stays LTR.
+    page.setAttribute('dir', 'ltr')
+    open.value = true
+    await flush()
+    expect(dialog()?.getAttribute('dir')).toBe('ltr')
+  })
+
   it('only the top-most dialog reacts to Escape', async () => {
     const outer = mountDialog({ title: 'Outer' })
     const inner = mountDialog({ title: 'Inner' })

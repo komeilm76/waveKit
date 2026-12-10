@@ -412,7 +412,7 @@
     {
       "name": "WButtonGroup",
       "file": "src/components/WButtonGroup/WButtonGroup.vue",
-      "description": "WButtonGroup — M3 Expressive button groups.\n\n - `standard`: separate buttons that **shape-shift on press**: the pressed button widens\n   and its neighbours yield the space (one spring, so the row feels physically connected),\n   and its corners tighten.\n - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;\n   the **selected button morphs to fully round**.\n\n**Toggle group** (`select=\"single\" | \"multiple\"`, Vuetify's `v-btn-toggle`): toggle buttons with\n`aria-pressed`; `v-model` is the value (single) or an array in document order (multiple).\nEither pass `items`, or put WButtons with a `value` in the default slot — they become toggle\nbuttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`\nnever lets the last selection go (`'force'` also selects the first enabled button while\nnothing is selected); `max` caps a multiple selection; `disabled` disables every button.",
+      "description": "WButtonGroup — M3 Expressive button groups.\n\n - `standard`: separate buttons that **shape-shift on press**: the pressed button widens\n   and its neighbours yield the space (one spring, so the row feels physically connected),\n   and its corners tighten.\n - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;\n   the **selected button morphs to fully round**.\n\n**Toggle group** (`select=\"single\" | \"multiple\"`, Vuetify's `v-btn-toggle`): toggle buttons with\n`aria-pressed`; `v-model` is the value (single) or an array in document order (multiple).\nEither pass `items`, or put WButtons with a `value` in the default slot — they become toggle\nbuttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`\nnever lets the last selection go (`'force'` also selects the first enabled button while\nnothing is selected); `max` caps a multiple selection; `disabled` disables every button.\n\n**Keyboard:** a toggle group is one widget with one tab stop (roving tabindex): ←/→ (mirrored in\nRTL), Home and End move focus, Space/Enter toggles. Tab enters on the selected button (single),\nor on the first selected one until you have moved inside the group (multiple). A group of plain\nactions (`select=\"none\"`) keeps every button in the Tab order; `roving` opts it in (or a toggle\ngroup out).",
       "props": [
         {
           "name": "items",
@@ -502,6 +502,13 @@
           "required": false,
           "default": "undefined",
           "description": "Error state (`aria-invalid`), e.g. from `useForm`. A string message is not rendered: show it next to the group."
+        },
+        {
+          "name": "roving",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "One tab stop, arrow keys between the buttons. Default: on for toggle groups (`select` single /\nmultiple), off for a group of actions."
         },
         {
           "name": "modelValue",
@@ -1198,7 +1205,7 @@
     {
       "name": "WChip",
       "file": "src/components/WChip/WChip.vue",
-      "description": "WChip — M3 chip in four flavours:\n - `assist`     (default) a button for a contextual action (\"Add to calendar\")\n - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,\n                width change animated so neighbours slide instead of jumping\n - `input`      a piece of user input (\"john@doe.com\") with a remove button; Backspace /\n                Delete on the focused chip removes it (like editing text)\n - `suggestion` a quick reply / suggested query\n\nInside WChipGroup, filter chips are driven by the group's v-model via `value`.",
+      "description": "WChip — M3 chip in four flavours:\n - `assist`     (default) a button for a contextual action (\"Add to calendar\")\n - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,\n                width change animated so neighbours slide instead of jumping\n - `input`      a piece of user input (\"john@doe.com\") with a remove button; Backspace /\n                Delete on the focused chip removes it (like editing text); focus then moves to\n                the previous chip (Backspace) or the next one (Delete / the remove button)\n - `suggestion` a quick reply / suggested query\n\nInside WChipGroup, filter chips are driven by the group's v-model via `value`.",
       "props": [
         {
           "name": "variant",
@@ -1294,7 +1301,7 @@
     {
       "name": "WChipGroup",
       "file": "src/components/WChipGroup/WChipGroup.vue",
-      "description": "WChipGroup — groups filter chips under one v-model (single value or array).\n\nLayout adapts to the device: `scroll` (default on compact windows) keeps chips on a single\nline that scrolls horizontally with scroll-snap and edge fades — the pattern people know\nfrom every mobile app — while `wrap` (default elsewhere) lets them flow onto new lines.",
+      "description": "WChipGroup — groups filter chips under one v-model (single value or array).\n\nLayout adapts to the device: `scroll` (default on compact windows) keeps chips on a single\nline that scrolls horizontally with scroll-snap and edge fades — the pattern people know\nfrom every mobile app — while `wrap` (default elsewhere) lets them flow onto new lines.\n\nKeyboard: one tab stop for the whole group (roving tabindex). ←/→ (mirrored in RTL), Home and\nEnd move between chips, Space/Enter toggles. Tab enters on the selected chip (single), or on the\nfirst selected one until focus has been inside (multiple). `:roving=\"false\"` puts every chip in\nthe Tab order again.",
       "props": [
         {
           "name": "multiple",
@@ -1341,6 +1348,13 @@
           "required": false,
           "default": "undefined",
           "description": "Error state (`aria-invalid`, error-coloured chips), e.g. from `useForm`. Chip groups have no\nsupporting-text slot in M3, so a string message is not rendered: show it next to the group."
+        },
+        {
+          "name": "roving",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "One tab stop with arrow keys between the chips (default). `false`: every chip is a tab stop."
         },
         {
           "name": "modelValue",
@@ -6749,7 +6763,7 @@
     {
       "name": "WSplitButton",
       "file": "src/components/WSplitButton/WSplitButton.vue",
-      "description": "WSplitButton — a primary action plus a menu of related actions (M3 Expressive).\n\n - Two real buttons joined by a 2 px gap: inner corners small, outer corners round.\n - Opening the menu **morphs the trailing button into a circle** and spins the chevron —\n   the control visibly \"becomes\" the thing that is open.\n - Trailing button: `aria-haspopup=\"menu\"`, `aria-expanded`, accessible name `menuLabel`.\n   ↓ / ↑ on it open the menu at the first / last item (via WMenu).",
+      "description": "WSplitButton — a primary action plus a menu of related actions (M3 Expressive).\n\n - Two real buttons joined by a 2 px gap: inner corners small, outer corners round.\n - Opening the menu **morphs the trailing button into a circle** and spins the chevron —\n   the control visibly \"becomes\" the thing that is open.\n - Trailing button: `aria-haspopup=\"menu\"`, `aria-expanded`, accessible name `menuLabel`.\n   ↓ / ↑ on it open the menu at the first / last item (via WMenu).\n - Keyboard: both halves stay in the Tab order — they are two different actions, and a single\n   tab stop would hide the menu from people who move with Tab or a screen reader's virtual\n   cursor. → / ← (mirrored in RTL) also hop between the halves, as in a segmented control.",
       "props": [
         {
           "name": "label",
@@ -6875,7 +6889,7 @@
     {
       "name": "WStepper",
       "file": "src/components/WStepper/WStepper.vue",
-      "description": "WStepper — multi-step flows (checkout, onboarding, setup wizards).\n\n - Horizontal on wide screens, **vertical on phones** (`orientation=\"auto\"`), where a row of\n   step labels would not fit; vertical steps expand their content in place.\n - `linear`: users may jump back to any visited step, but not skip ahead.\n - Each step shows its state (done ✓, current, error !, optional) visually **and** as text\n   for screen readers; the current header has `aria-current=\"step\"`.\n - Changing step moves focus to the new panel so screen-reader and keyboard users land on\n   the new content instead of a stale \"Next\" button; the panel slides in the direction of\n   travel (fades only under reduced motion).",
+      "description": "WStepper — multi-step flows (checkout, onboarding, setup wizards).\n\n - Horizontal on wide screens, **vertical on phones** (`orientation=\"auto\"`), where a row of\n   step labels would not fit; vertical steps expand their content in place.\n - `linear`: users may jump back to any visited step, but not skip ahead.\n - Each step shows its state (done ✓, current, error !, optional) visually **and** as text\n   for screen readers; the current header has `aria-current=\"step\"`.\n - Changing step moves focus to the new panel so screen-reader and keyboard users land on\n   the new content instead of a stale \"Next\" button; the panel slides in the direction of\n   travel (fades only under reduced motion).\n - The step headers you can go to share one tab stop (roving tabindex): Tab reaches the one\n   nearest the current step (the previous one first), ←/→ (↑/↓ when vertical; mirrored in RTL),\n   Home and End move between them, Enter or Space goes there. Tab then continues into the panel.",
       "props": [
         {
           "name": "steps",
@@ -7733,7 +7747,7 @@
     {
       "name": "WTimeInput",
       "file": "src/components/WTimeInput/WTimeInput.vue",
-      "description": "WTimeInput — a typed time field with a segmented mask (Vuetify's `v-time-input`, the keyboard\nside of `<input type=\"time\">`). For a field with a clock dial, use WTimePicker.\n\n - Type digits: `930` → `09:30`, `1330` → `13:30`; separators appear on their own, a digit that\n   can't start a segment is padded (`7` → `07:`), a separator closes a one-digit segment.\n   12-hour locales: `a` / `p` set AM / PM (the locale's labels are shown). Persian and\n   Arabic-Indic digits work too.\n - ↑ / ↓ change the segment under the caret — hours wrap through the day, minutes move by `step`,\n   seconds by one, the period flips — and apply at once (kept within `min` / `max`).\n - The typed text is applied on blur and Enter (`updateOn`); `09` alone means 09:00. Text that\n   isn't a time, or is outside `min` / `max`, shows an error and leaves the value as it was.\n   Without `blur` in `updateOn`, leaving the field puts the value back in it.\n - Model: `HH:mm`, or `HH:mm:ss` with `seconds` (like `<input type=\"time\">`); `null` when empty.\n - The digits always read left to right (also in RTL pages, aligned to the start there).",
+      "description": "WTimeInput — a typed time field with a segmented mask (Vuetify's `v-time-input`, the keyboard\nside of `<input type=\"time\">`). For a field with a clock dial, use WTimePicker.\n\n - Type digits: `930` → `09:30`, `1330` → `13:30`; separators appear on their own, a digit that\n   can't start a segment is padded (`7` → `07:`), a separator closes a one-digit segment.\n   12-hour locales: `a` / `p` set AM / PM (the locale's labels are shown). Persian and\n   Arabic-Indic digits work too.\n - ↑ / ↓ change the segment under the caret — hours wrap through the day, minutes move by `step`,\n   seconds by one, the period flips — and apply at once (kept within `min` / `max`).\n - The typed text is applied on blur and Enter (`updateOn`); `09` alone means 09:00. Text that\n   isn't a time, or is outside `min` / `max`, shows an error and leaves the value as it was.\n   Without `blur` in `updateOn`, leaving the field puts the value back in it.\n - Model: `HH:mm`, or `HH:mm:ss` with `seconds` (like `<input type=\"time\">`); `null` when empty.\n - The digits always read left to right (also in RTL pages, aligned to the start there).\n - Format hint (`formatHint`, on by default): while you type, the rest of the shape shows in grey\n   after the text (`09:3` + `-`, then ` --` or the period's label in 12-hour fields), so the\n   field always says what it still needs.\n - `picker`: a clock button (and Alt+↓) opens the WTimePicker panel — dial, hour / minute inputs,\n   AM / PM — in a popover, or a bottom sheet on phones (`sheet`). OK applies the hours and\n   minutes (seconds are kept), within `min` / `max`; Cancel / Esc leave the value alone.",
       "props": [
         {
           "name": "label",
@@ -7844,8 +7858,29 @@
           "description": "When typed text becomes the value. Empty: only ↑ / ↓ change it."
         },
         {
+          "name": "formatHint",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Grey rest-of-shape hint after the typed text while focused."
+        },
+        {
+          "name": "picker",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A clock button that opens the time picker panel (dial) in a popover / sheet."
+        },
+        {
+          "name": "sheet",
+          "type": "\"auto\" | \"always\" | \"never\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": "With `picker`: a bottom sheet instead of the popover — on compact windows (`auto`), always or never."
+        },
+        {
           "name": "labels",
-          "type": "{ invalid?: string | undefined; outOfRange?: string | undefined; }",
+          "type": "{ invalid?: string | undefined; outOfRange?: string | undefined; open?: string | undefined; hour?: string | undefined; minute?: string | undefined; cancel?: string | undefined; ok?: string | undefined; }",
           "required": false,
           "default": "{}",
           "description": ""
@@ -7877,7 +7912,9 @@
       ],
       "slots": [],
       "exposed": [
-        "focus"
+        "focus",
+        "open",
+        "close"
       ]
     },
     {
@@ -8082,7 +8119,7 @@
     },
     {
       "name": "useRovingFocus",
-      "description": "The WAI-ARIA toolbar keyboard pattern (also used for other one-tab-stop groups): a single tab\nstop, arrow keys move between items (RTL-aware; flipped only on the horizontal axis), Home/End\njump to the ends, disabled items are skipped, and text fields keep their caret keys. The tab stop\nfollows focus however it arrives (click, programmatic), and a MutationObserver keeps it valid as\nitems appear, disappear or become disabled.\n\nBind `onKeydown` and `onFocusIn` on the container; `sync()` re-computes the tab stop.\n/"
+      "description": "The WAI-ARIA toolbar keyboard pattern (also used for other one-tab-stop groups): a single tab\nstop, arrow keys move between items (RTL-aware; flipped only on the horizontal axis), Home/End\njump to the ends, disabled items are skipped, and text fields keep their caret keys (arrows,\nHome, End). Only keys pressed on an item are handled, so content elsewhere in the container\n(a stepper panel) keeps its own keys. The tab stop follows focus however it arrives (click,\nprogrammatic); when focus leaves the items, it returns to `preferred` if given; a MutationObserver keeps\nit valid as items appear, disappear, become disabled or change their pressed/selected state.\n\nBind `onKeydown` and `onFocusIn` on the container; `sync()` re-computes the tab stop.\n/"
     },
     {
       "name": "useScrollBehavior",

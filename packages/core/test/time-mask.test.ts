@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { type TimeMaskOptions, formatMaskedTime, fromWallTimeString, maskTime, readMaskedTime, readPeriod, segmentAt, stepWallTime, toWallTimeString } from '../src/date/time-mask.ts'
+import { type TimeMaskOptions, formatMaskedTime, fromWallTimeString, maskTime, readMaskedTime, readPeriod, segmentAt, stepWallTime, timeMaskHint, toWallTimeString } from '../src/date/time-mask.ts'
 
 const h24 = { hour12: false }
 const h12 = { hour12: true, periods: ['AM', 'PM'] as [string, string] }
@@ -101,5 +101,27 @@ describe('reading and formatting', () => {
     expect(segmentAt(4, h12)).toBe(1)
     expect(segmentAt(7, h12)).toBe(3)
     expect(segmentAt(7, h24)).toBe(1)
+  })
+})
+
+describe('timeMaskHint', () => {
+  const h24 = { hour12: false }
+  const h12 = { hour12: true, periods: ['AM', 'PM'] as [string, string] }
+  it('the rest of the hh:mm[:ss] shape after the typed digits', () => {
+    expect(timeMaskHint('', h24)).toBe('')
+    expect(timeMaskHint('0', h24)).toBe('-:--')
+    expect(timeMaskHint('09', h24)).toBe(':--')
+    expect(timeMaskHint('09:', h24)).toBe('--')
+    expect(timeMaskHint('09:3', h24)).toBe('-')
+    expect(timeMaskHint('09:30', h24)).toBe('')
+    expect(timeMaskHint('09:30', { hour12: false, seconds: true })).toBe(':--')
+    expect(timeMaskHint('۰۹:', h24)).toBe('--') // Persian digits count as digits
+  })
+  it('12-hour: the period follows — its label once known, -- until then; nothing once it is in the text', () => {
+    expect(timeMaskHint('09:3', h12)).toBe('- --')
+    expect(timeMaskHint('09:3', h12, 'pm')).toBe('- PM')
+    expect(timeMaskHint('09:30', h12)).toBe(' --')
+    expect(timeMaskHint('09:30 PM', h12, 'pm')).toBe('')
+    expect(timeMaskHint('09:30 ق.ظ', { hour12: true, periods: ['ق.ظ', 'ب.ظ'] }, 'am')).toBe('')
   })
 })

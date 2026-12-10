@@ -5,17 +5,18 @@ import WTimeInput from './WTimeInput.vue'
 const meta = {
   title: 'Data/Time Input',
   component: WTimeInput,
-  args: { label: 'Start time', variant: 'filled', seconds: false, step: 1, hour12: undefined, locale: undefined, disabled: false, readonly: false },
+  args: { label: 'Start time', variant: 'filled', seconds: false, step: 1, hour12: undefined, locale: undefined, disabled: false, readonly: false, picker: false, formatHint: true },
   argTypes: {
     variant: { control: 'inline-radio', options: ['filled', 'outlined'] },
     hour12: { control: 'inline-radio', options: [undefined, true, false] },
     locale: { control: 'select', options: [undefined, 'en-US', 'en-GB', 'de-DE', 'fa-IR', 'ar-EG'] },
+    sheet: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
   },
   parameters: {
     docs: {
       description: {
         component:
-          'A typed time field (Vuetify `v-time-input`, without the picker menu — use **Time Picker** for a dial). Type digits and the separators fill in (`9` → `09:`, `0930`); `a` / `p` set the period in 12-hour locales; Persian and Arabic digits work. **↑ / ↓** step the segment under the caret (minutes by `step`, staying within `min` / `max`). The value is applied on blur and Enter (`updateOn`): half-typed or out-of-range times show an error and keep the previous value. Model: `HH:mm` / `HH:mm:ss` (24-hour) or `null`. The digits always read left to right, also in RTL pages.',
+          'A typed time field (Vuetify `v-time-input`). Type digits and the separators fill in (`9` → `09:`, `0930`); `a` / `p` set the period in 12-hour locales; Persian and Arabic digits work. **↑ / ↓** step the segment under the caret (minutes by `step`, staying within `min` / `max`). The value is applied on blur and Enter (`updateOn`): half-typed or out-of-range times show an error and keep the previous value. Model: `HH:mm` / `HH:mm:ss` (24-hour) or `null`. The digits always read left to right, also in RTL pages. While you type, a grey **format hint** shows the rest of the shape after the text (`formatHint`). `picker` adds a clock button (and Alt+↓) that opens the Time Picker panel — dial, hour / minute inputs, AM / PM — in a popover, or a bottom sheet on phones.',
       },
     },
   },
@@ -30,6 +31,20 @@ export const Playground: Story = {
     template: `<div style="display: grid; gap: 12px; max-width: 280px">
       <WTimeInput v-bind="args" v-model="time" />
       <code>value = {{ JSON.stringify(time) }}</code>
+    </div>`,
+  }),
+}
+
+export const WithPicker: Story = {
+  name: 'With picker',
+  parameters: { docs: { description: { story: '`picker`: type, or open the dial with the clock button / Alt+↓. OK applies hours and minutes within `min` / `max` (seconds are kept); Cancel and Esc change nothing.' } } },
+  render: () => ({
+    components: { WTimeInput },
+    setup: () => ({ start: ref<string | null>('09:30'), alarm: ref<string | null>(null) }),
+    template: `<div style="display: grid; gap: 16px; max-width: 280px">
+      <WTimeInput v-model="start" picker label="Meeting" locale="en-US" min="08:00" max="18:00" :step="5" helper="Between 8 AM and 6 PM" />
+      <WTimeInput v-model="alarm" picker label="Alarm (24-hour)" :hour12="false" />
+      <code>meeting = {{ JSON.stringify(start) }}, alarm = {{ JSON.stringify(alarm) }}</code>
     </div>`,
   }),
 }

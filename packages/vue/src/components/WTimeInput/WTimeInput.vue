@@ -14,10 +14,20 @@
  *    Without `blur` in `updateOn`, leaving the field puts the value back in it.
  *  - Model: `HH:mm`, or `HH:mm:ss` with `seconds` (like `<input type="time">`); `null` when empty.
  *  - The digits always read left to right (also in RTL pages, aligned to the start there).
+ *  - Format hint (`formatHint`, on by default): while you type, the rest of the shape shows in grey
+ *    after the text (`09:3` + `-`, then ` --` or the period's label in 12-hour fields), so the
+ *    field always says what it still needs.
+ *  - `picker`: a clock button (and Alt+↓) opens the WTimePicker panel — dial, hour / minute inputs,
+ *    AM / PM — in a popover, or a bottom sheet on phones (`sheet`). OK applies the hours and
+ *    minutes (seconds are kept), within `min` / `max`; Cancel / Esc leave the value alone.
  */
-import { dayPeriodNames, fromWallTimeString, formatMaskedTime, maskTime, parseTime, readMaskedTime, segmentAt, segmentRange, stepWallTime, toWallTimeString, uses12Hour, wallSeconds, type DayPeriod, type TimeMaskResult, type WallTime } from '@wavekit/core'
-import { computed, mergeProps, nextTick, ref, useAttrs, watch } from 'vue'
+import { dayPeriodNames, fromWallTimeString, formatMaskedTime, maskTime, parseTime, readMaskedTime, segmentAt, segmentRange, snapTime, stepWallTime, timeMaskHint, toWallTimeString, uses12Hour, wallSeconds, type DayPeriod, type PlainTime, type TimeMaskResult, type WallTime } from '@wavekit/core'
+import { computed, mergeProps, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import WDialog from '../WDialog/WDialog.vue'
+import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
+import WTimePanel from '../WTimePicker/WTimePanel.vue'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
 defineOptions({ name: 'WTimeInput', inheritAttrs: false })
@@ -49,9 +59,15 @@ const props = withDefaults(
     placeholder?: string
     /** When typed text becomes the value. Empty: only ↑ / ↓ change it. */
     updateOn?: Array<'blur' | 'enter'>
-    labels?: { invalid?: string; outOfRange?: string }
+    /** Grey rest-of-shape hint after the typed text while focused. */
+    formatHint?: boolean
+    /** A clock button that opens the time picker panel (dial) in a popover / sheet. */
+    picker?: boolean
+    /** With `picker`: a bottom sheet instead of the popover — on compact windows (`auto`), always or never. */
+    sheet?: 'auto' | 'always' | 'never'
+    labels?: { invalid?: string; outOfRange?: string; open?: string; hour?: string; minute?: string; cancel?: string; ok?: string }
   }>(),
-  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, name: undefined, placeholder: undefined, updateOn: () => ['blur', 'enter'], labels: () => ({}) },
+  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, name: undefined, placeholder: undefined, updateOn: () => ['blur', 'enter'], formatHint: true, picker: false, sheet: 'auto', labels: () => ({}) },
 )
 const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
@@ -76,6 +92,11 @@ const t = computed(() => {
   return {
     invalid: props.labels.invalid ?? `Enter a time like ${is12.value ? `09:30 ${opts.value.periods[0]}` : '21:30'}`,
     outOfRange: props.labels.outOfRange ?? (a && b ? `Choose a time between ${a} and ${b}` : a ? `Choose ${a} or later` : b ? `Choose ${b} or earlier` : ''),
+    open: props.labels.open ?? 'Choose time',
+    hour: props.labels.hour ?? 'Hour',
+    minute: props.labels.minute ?? 'Minute',
+    cancel: props.labels.cancel ?? 'Cancel',
+    ok: props.labels.ok ?? 'OK',
   }
 })
 
@@ -137,6 +158,11 @@ function onKeydown(e: KeyboardEvent) {
     if (props.updateOn.includes('enter') && !props.readonly) commit()
     return
   }
+  if (props.picker && e.altKey && e.key === 'ArrowDown') {
+    e.preventDefault()
+    openPicker()
+    return
+  }
   if (props.disabled || props.readonly || e.altKey || e.ctrlKey || e.metaKey) return
   const caret = el.selectionStart ?? 0
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -174,9 +200,110 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 function onBlur(e: FocusEvent) {
+  focused.value = false
   if (props.updateOn.includes('blur') && !props.readonly) commit()
   else reset()
   emit('blur', e)
+}
+
+/* Format hint: an overlay over the input — the typed text (invisible) followed by the rest of the
+   shape, in the input's own font, so the hint starts exactly where the text ends. */
+const focused = ref(false)
+const hintText = computed(() => (props.formatHint ? timeMaskHint(text.value, opts.value, period.value) : ''))
+const hintShown = computed(() => focused.value && !props.readonly && !props.disabled && !!text.value && !!hintText.value)
+const hintBox = ref<Record<string, string>>({})
+const hintEl = ref<HTMLElement | null>(null)
+/**
+ * Room reserved after the text in an end-aligned field (an RTL page: the dir="ltr" input hugs the
+ * right edge, so the hint needs space there). It is padding on the right plus an equal negative
+ * margin on the (empty) left, so the input's outer size — and the field's — never changes.
+ */
+let reserved = 0
+function reserve(el: HTMLInputElement, px: number) {
+  reserved = px
+  el.style.paddingRight = px ? `calc(${basePad} + ${px}px)` : ''
+  el.style.marginLeft = px ? `${-px}px` : ''
+}
+let basePad = '0px'
+function placeHint() {
+  const el = input()
+  const box = wrap.value
+  if (!el || !box) return
+  if (!hintShown.value) {
+    if (reserved) reserve(el, 0)
+    return
+  }
+  const cs = getComputedStyle(el)
+  if (!reserved) basePad = cs.paddingRight || '0px'
+  // The input's box without the reserved room.
+  const ir = el.getBoundingClientRect()
+  const wr = box.getBoundingClientRect()
+  const endAligned = cs.textAlign === 'end' || cs.textAlign === 'right'
+  hintBox.value = {
+    left: `${ir.left - wr.left + reserved}px`,
+    top: `${ir.top - wr.top}px`,
+    width: `${ir.width - reserved}px`,
+    height: `${ir.height}px`,
+    // Longhands: the `font` shorthand reads back empty in Chrome when it can't express every part.
+    fontFamily: cs.fontFamily,
+    fontSize: cs.fontSize,
+    fontWeight: cs.fontWeight,
+    fontStyle: cs.fontStyle,
+    letterSpacing: cs.letterSpacing,
+    paddingLeft: cs.paddingLeft,
+    paddingRight: basePad,
+    justifyContent: endAligned ? 'flex-end' : 'flex-start',
+  }
+  reserve(el, endAligned ? (hintEl.value?.offsetWidth ?? 0) : 0)
+}
+watch([hintShown, hintText, text], () => nextTick(placeHint), { flush: 'post' })
+/* The field can change size while the hint shows (rotation, a resized window, a web font
+   arriving): place it again. Reserving room never changes the outer size, so this cannot loop. */
+let hintRo: ResizeObserver | null = null
+watch(hintShown, (on) => {
+  hintRo?.disconnect()
+  hintRo = null
+  if (on && wrap.value && typeof ResizeObserver !== 'undefined') {
+    hintRo = new ResizeObserver(() => placeHint())
+    hintRo.observe(wrap.value)
+  }
+})
+onBeforeUnmount(() => hintRo?.disconnect())
+function onFocus() {
+  focused.value = true
+}
+
+/* Picker: the WTimePicker panel in a popover (or a sheet on phones). */
+const sizeClass = useWindowSizeClass()
+const asSheet = computed(() => props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact'))
+const open = ref(false)
+const draft = ref<PlainTime>({ hour: 9, minute: 0 })
+/** The seconds of the value: the panel has no seconds segment, so OK keeps them. */
+let keptSecond = 0
+const withSecond = (v: PlainTime): WallTime => ({ hour: v.hour, minute: v.minute, second: props.seconds ? keptSecond : 0 })
+function openPicker() {
+  if (props.disabled || props.readonly || !props.picker) return
+  if (text.value !== (model.value ? formatMaskedTime(fromWallTimeString(model.value)!, opts.value) : '')) commit()
+  const v = fromWallTimeString(model.value)
+  const now = new Date()
+  keptSecond = v?.second ?? 0
+  let start: WallTime = v ?? { ...snapTime({ hour: now.getHours(), minute: now.getMinutes() }, Math.max(1, props.step)), second: 0 }
+  // Start inside the range so OK is usable straight away.
+  start = clampTime(start)
+  draft.value = { hour: start.hour, minute: start.minute }
+  open.value = true
+}
+async function closePicker(returnFocus = true) {
+  open.value = false
+  if (returnFocus) {
+    await nextTick()
+    input()?.focus()
+  }
+}
+const allowed = (v: PlainTime) => inRange(withSecond(v))
+function confirmPicked(v: PlainTime) {
+  set(toWallTimeString(withSecond(v), props.seconds))
+  void closePicker()
 }
 
 const attrs = useAttrs()
@@ -184,13 +311,13 @@ const attrs = useAttrs()
 const inputAttrs = computed(() =>
   mergeProps(
     { ...attrs, class: undefined, style: undefined },
-    { dir: 'ltr', inputmode: is12.value ? 'text' : 'numeric', spellcheck: 'false', onInput, onCompositionend: onCompositionEnd, onKeydown },
+    { dir: 'ltr', inputmode: is12.value ? 'text' : 'numeric', spellcheck: 'false', onInput, onCompositionend: onCompositionEnd, onKeydown, onFocus },
   ),
 )
 const shownError = computed(() => props.error || parseError.value || undefined)
 const shape = computed(() => props.placeholder ?? `--:--${props.seconds ? ':--' : ''}${is12.value ? ' --' : ''}`)
 
-defineExpose({ focus: () => input()?.focus() })
+defineExpose({ focus: () => input()?.focus(), open: openPicker, close: () => closePicker() })
 </script>
 
 <template>
@@ -208,7 +335,37 @@ defineExpose({ focus: () => input()?.focus() })
       :required="required"
       autocomplete="off"
       @blur="onBlur"
-    />
+    >
+      <template v-if="picker" #trailing>
+        <button type="button" class="wk-date-picker__toggle" :aria-label="t.open" aria-haspopup="dialog" :aria-expanded="open" :disabled="disabled || readonly" @click="open ? closePicker() : openPicker()">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m15.3 16.7 1.4-1.4-3.7-3.7V7h-2v5.4ZM12 22q-2.08 0-3.9-.79t-3.18-2.14q-1.35-1.35-2.14-3.17Q2 14.08 2 12t.79-3.9q.78-1.82 2.14-3.18Q6.27 3.58 8.1 2.8 9.92 2 12 2t3.9.79q1.82.79 3.18 2.14 1.35 1.35 2.14 3.17Q22 9.92 22 12t-.79 3.9q-.79 1.82-2.14 3.18-1.35 1.35-3.17 2.14Q14.08 22 12 22Zm0-2q3.33 0 5.66-2.34Q20 15.33 20 12t-2.34-5.66Q15.33 4 12 4T6.34 6.34Q4 8.67 4 12t2.34 5.66Q8.67 20 12 20Z" fill="currentColor" />
+          </svg>
+        </button>
+      </template>
+    </WTextField>
+    <div v-if="hintShown" class="wk-time-input__hint" aria-hidden="true" :style="hintBox">
+      <span class="wk-time-input__typed">{{ text }}</span><span ref="hintEl">{{ hintText }}</span>
+    </div>
     <input v-if="name" type="hidden" :name="name" :value="model ?? ''" />
+
+    <component
+      :is="asSheet ? WDialog : WPopover"
+      v-if="picker"
+      v-bind="asSheet ? { sheet: 'always', title: label ?? t.open, hideClose: true } : { anchor: wrap, label: label ?? t.open, autoFocus: false, surfaceClass: 'wk-date-picker__popover' }"
+      :open="open"
+      @update:open="(v: boolean) => !v && closePicker(asSheet)"
+    >
+      <WTimePanel
+        v-model="draft"
+        :hour12="is12"
+        :periods="opts.periods"
+        :step="step"
+        :allowed="allowed"
+        :labels="t"
+        @confirm="confirmPicked"
+        @cancel="closePicker()"
+      />
+    </component>
   </div>
 </template>

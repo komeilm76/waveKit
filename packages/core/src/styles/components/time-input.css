@@ -2,7 +2,23 @@
  * The input is `dir="ltr"` (hh:mm always reads left to right); in an RTL page its text sits at the
  * start of the field, like any other value there (`end` of the LTR input = the page's start). */
 @layer wavekit.components {
-  .wk-time-input { display: block; }
+  .wk-time-input { display: block; position: relative; }
+  /* Format hint: placed over the input by the component (box and font measured from the input);
+     the typed text is invisible here and only holds the room, the rest of the shape shows dimmed. */
+  .wk-time-input__hint {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    direction: ltr;
+    overflow: hidden;
+    white-space: pre;
+    pointer-events: none;
+    user-select: none;
+    color: var(--wk-color-on-surface-variant);
+    opacity: 0.6;
+    font-variant-numeric: tabular-nums;
+  }
+  .wk-time-input__typed { visibility: hidden; }
   .wk-time-input:dir(rtl) .wk-field__input { text-align: end; }
   .wk-time-input .wk-field__input { font-variant-numeric: tabular-nums; }
 }
