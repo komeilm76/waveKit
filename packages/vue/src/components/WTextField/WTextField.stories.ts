@@ -72,3 +72,16 @@ export const WithIcons: Story = {
 }
 
 export const Disabled: Story = { ...Playground, args: { disabled: true } }
+
+/** Native date / time / colour inputs always show their own mask, so the label stays floated above it. */
+export const NativeDateAndTime: Story = {
+  render: (args) => ({
+    components: { WTextField },
+    setup: () => ({ args, d: ref(''), t: ref(''), c: ref('#6750a4') }),
+    template: `<div style="display:grid;gap:16px;inline-size:min(360px,100%)">
+      <WTextField v-bind="args" v-model="d" type="date" label="Birthday" helper="" />
+      <WTextField v-bind="args" v-model="t" type="time" label="Alarm" variant="outlined" helper="" />
+      <WTextField v-bind="args" v-model="c" type="color" label="Accent" helper="" :clearable="false" />
+    </div>`,
+  }),
+}

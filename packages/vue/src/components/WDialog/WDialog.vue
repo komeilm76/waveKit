@@ -129,7 +129,8 @@ function onBackdrop() {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || stack[stack.length - 1] !== token) return
+  // Esc while an input method composes in a field cancels the composition, not the dialog.
+  if (e.key !== 'Escape' || e.isComposing || stack[stack.length - 1] !== token) return
   e.stopPropagation()
   if (props.persistent || !props.closeOnEsc) return rejectClose()
   close('esc')

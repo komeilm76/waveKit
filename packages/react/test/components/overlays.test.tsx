@@ -94,6 +94,35 @@ describe('WTooltip', () => {
     await advanceInSteps(400)
     expect(tip.style.display).toBe('none')
   })
+
+  it('inside a dialog, the first Escape dismisses only the tooltip', async () => {
+    const onOpenChange = vi.fn()
+    render(
+      <WDialog open onOpenChange={onOpenChange} title="Share">
+        <WTooltip text="Copy link">
+          <button type="button">Copy</button>
+        </WTooltip>
+      </WDialog>,
+    )
+    await advanceInSteps(50)
+    const trigger = screen.getByRole('button', { name: 'Copy' }).parentElement!
+    const tip = screen.getByRole('tooltip', { hidden: true })
+    act(() => {
+      trigger.dispatchEvent(pointer('pointerdown', { pointerType: 'touch' }))
+    })
+    await advanceInSteps(520)
+    expect(tip.style.display).not.toBe('none')
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    await advanceInSteps(400)
+    expect(tip.style.display).toBe('none')
+    expect(onOpenChange).not.toHaveBeenCalled()
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    })
+    expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
 })
 
 describe('WDialog', () => {
@@ -204,6 +233,18 @@ describe('WDialog', () => {
     act(doClose)
     expect(onClose).toHaveBeenCalledWith(reason)
     expect(screen.getByRole('button', { name: 'Delete', hidden: true }).getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('Escape that cancels an input-method composition leaves the dialog open', async () => {
+    const onClose = vi.fn()
+    render(<Harness onClose={onClose} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }))
+    })
+    expect(onClose).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeTruthy()
   })
 
   it('persistent dialogs ignore Escape and the backdrop', async () => {

@@ -88,6 +88,16 @@ describe('WDialog', () => {
     expect(w.findComponent(WDialog).emitted('close')?.[0]).toEqual(['esc'])
   })
 
+  it('Escape that cancels an input-method composition in a field leaves the dialog open', async () => {
+    const { w, open } = mountDialog()
+    open.value = true
+    await flush()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }))
+    await flush()
+    expect(open.value).toBe(true)
+    expect(w.findComponent(WDialog).emitted('close')).toBeUndefined()
+  })
+
   it('backdrop click closes; persistent dialogs refuse with a bounce', async () => {
     const a = mountDialog()
     a.open.value = true

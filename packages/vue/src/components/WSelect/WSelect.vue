@@ -42,8 +42,10 @@ const props = withDefaults(
     separator?: string
     /** Render only visible rows. `auto` = when there are more than 100 options. */
     virtual?: boolean | 'auto'
+    /** UI strings (localise them): `done` closes the phone sheet in `multiple` mode. */
+    labels?: { done?: string }
   }>(),
-  { variant: 'filled', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined },
+  { variant: 'filled', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined, labels: () => ({}) },
 )
 const model = defineModel<SelectValue | SelectValue[] | null>({ default: null })
 const emit = defineEmits<{ change: [value: SelectValue | SelectValue[] | null] }>()
@@ -371,17 +373,20 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
           :aria-disabled="o.disabled ? 'true' : undefined"
           @click="choose(i)"
         >
-          <span class="wk-select__check" aria-hidden="true">
-            <svg v-if="isSelected(o)" viewBox="0 0 24 24"><path d="M9.55 18 3.85 12.3l1.43-1.43 4.27 4.28 9.17-9.18 1.43 1.43Z" fill="currentColor" /></svg>
-          </span>
-          <span class="wk-select__text">
-            <span class="wk-select__option-label">{{ o.label }}</span>
-            <span v-if="o.description" class="wk-select__option-desc">{{ o.description }}</span>
-          </span>
+          <!-- Same custom content as the popover list: the sheet is the phone layout of the same field. -->
+          <slot name="option" :option="o" :selected="isSelected(o)">
+            <span class="wk-select__check" aria-hidden="true">
+              <svg v-if="isSelected(o)" viewBox="0 0 24 24"><path d="M9.55 18 3.85 12.3l1.43-1.43 4.27 4.28 9.17-9.18 1.43 1.43Z" fill="currentColor" /></svg>
+            </span>
+            <span class="wk-select__text">
+              <span class="wk-select__option-label">{{ o.label }}</span>
+              <span v-if="o.description" class="wk-select__option-desc">{{ o.description }}</span>
+            </span>
+          </slot>
         </li>
         <li v-if="virt.range.value.after" class="wk-select__spacer" role="presentation" :style="{ blockSize: `${virt.range.value.after}px` }" />
       </ul>
-      <template v-if="multiple" #actions><button type="button" class="wk-select__done" @click="closeList()">Done</button></template>
+      <template v-if="multiple" #actions><button type="button" class="wk-select__done" @click="closeList()">{{ labels.done ?? 'Done' }}</button></template>
     </WDialog>
   </div>
 </template>

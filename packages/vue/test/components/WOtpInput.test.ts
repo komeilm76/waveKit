@@ -57,5 +57,15 @@ describe('WOtpInput', () => {
     expect(w.emitted('update:modelValue')!.at(-1)).toEqual(['123456'])
     expect(w.emitted('complete')).toEqual([['123456']])
   })
-})
 
+  it('full-width digits from an input method count, read once the composition ends', async () => {
+    const w = mount(WOtpInput, { props: { length: 4, modelValue: '' } })
+    const el = w.find('input').element as HTMLInputElement
+    el.value = '１２'
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    el.value = '１２３４'
+    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual(['1234'])
+  })
+})

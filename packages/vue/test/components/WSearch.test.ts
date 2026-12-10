@@ -123,6 +123,15 @@ describe('WSearch — docked view', () => {
     expect(open.value).toBe(false)
   })
 
+  it('Enter that confirms an input-method composition does not submit half a query', async () => {
+    const { events } = setup()
+    await type('ber')
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true }))
+    await flush()
+    expect(events.submit).toEqual([])
+    expect(events.select).toEqual([])
+  })
+
   it('close-on-submit=false keeps the suggestions open', async () => {
     const { events, open } = setup({ closeOnSubmit: false })
     await type('ber')

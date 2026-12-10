@@ -122,6 +122,7 @@ export const contracts: Contract[] = [
       { name: 'reveal toggles', model: 'secret', props: { label: 'Password', type: 'password' }, act: click('[aria-pressed]') },
       { name: 'clearable with affixes', model: '42', props: { label: 'Price', clearable: true, prefix: '$', suffix: 'USD' } },
       { name: 'multiline', model: 'Hello', props: { label: 'Bio', multiline: true, rows: 4 } },
+      { name: 'date type keeps the label floated over the native mask', props: { label: 'Birthday', type: 'date' } },
       { name: 'leading and trailing', props: { label: 'Search', placeholder: 'Type…', id: 'q', name: 'q' }, vue: { autocomplete: 'off' }, react: { autoComplete: 'off' }, slots: { leading: icon, trailing: icon } },
       { name: 'disabled readonly', model: 'locked', props: { label: 'ID', disabled: true }, vue: { readonly: true }, react: { readOnly: true } },
     ],

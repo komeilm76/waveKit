@@ -16,23 +16,31 @@ export function hashString(input: string): number {
   return h >>> 0
 }
 
-const NATIVE_DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g
-/** Arabic-Indic (٠–٩) and Persian (۰–۹) digits → ASCII, so typed numbers parse in every locale. */
+const NATIVE_DIGITS = /[\u0660-\u0669\u06f0-\u06f9\uff10-\uff19]/g
+/**
+ * Arabic-Indic (٠–٩), Persian (۰–۹) and full-width (０–９, what Chinese / Japanese / Korean input
+ * methods type) digits → ASCII, so typed numbers parse in every locale.
+ */
 export const toAsciiDigits = (s: string): string => s.replace(NATIVE_DIGITS, (c) => String((c.charCodeAt(0) & 0xf) % 10))
 
 
 /**
  * Reads a number the way people type it, in any locale. Returns `null` for empty or partial
  * input (`''`, `'-'`, `'.'`) and for text that is not a number.
- *  - Arabic-Indic / Persian digits, the Arabic decimal `٫` and group `٬` separators, the Unicode
- *    minus `−`, and spaces (including no-break spaces) as group separators.
+ *  - Arabic-Indic / Persian / full-width digits, the Arabic decimal `٫` and group `٬` separators,
+ *    full-width `．` `，` `－`, the Unicode minus `−`, and spaces (including no-break spaces) as
+ *    group separators.
  *  - With both `,` and `.`, the last one is the decimal mark (`1,234.5`, `1.234,5`). A mark that
  *    appears more than once groups thousands (`1.000.000`, `1,000,000`).
  *  - A lone mark is decimal (`1,5`, `1.5`) — except with `integer`, where one followed by exactly
  *    three digits groups thousands (`1,000` → 1000), since a whole-number field has no decimals.
  */
 export function parseNumberText(text: string, integer = false): number | null {
-  let t = toAsciiDigits(text).replace(/[\s\u066c']/g, '').replace(/\u066b/g, '.').replace(/\u2212/g, '-')
+  let t = toAsciiDigits(text)
+    .replace(/[\s\u066c']/g, '')
+    .replace(/[\u066b\uff0e]/g, '.')
+    .replace(/\uff0c/g, ',')
+    .replace(/[\u2212\uff0d]/g, '-')
   if (t === '' || t === '-' || t === '.' || t === ',' || t === '-.' || t === '-,') return null
   const commas = t.split(',').length - 1
   const dots = t.split('.').length - 1

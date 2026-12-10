@@ -100,7 +100,9 @@ export const vTooltip: Directive<HTMLElement, TooltipValue> = {
       const method = on ? 'addEventListener' : 'removeEventListener'
       window[method]('scroll', place, { passive: true, capture: true })
       window[method]('resize', place, { passive: true })
-      document[method]('keydown', onKey as EventListener)
+      // Window capture: runs before the Esc handling of a dialog / menu around the trigger, so one
+      // Esc dismisses only the tooltip (the top-most layer).
+      window[method]('keydown', onKey as EventListener, true)
     }
     const open = () => {
       const o = optionsOf(state.value)
@@ -175,7 +177,7 @@ export const vTooltip: Directive<HTMLElement, TooltipValue> = {
     }
     const onFocusOut = () => hide()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || !state.open) return
+      if (e.key !== 'Escape' || !state.open || e.isComposing) return
       e.stopPropagation()
       close()
     }

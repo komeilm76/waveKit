@@ -32,6 +32,14 @@ describe('onDismiss', () => {
     stopA()
   })
 
+  it('Escape that cancels an input-method composition dismisses nothing', () => {
+    const spy = vi.fn()
+    const stop = onDismiss({ inside: () => [], onDismiss: spy })
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, isComposing: true }))
+    expect(spy).not.toHaveBeenCalled()
+    stop()
+  })
+
   it('optional focus-out dismissal', () => {
     const inside = document.createElement('button')
     const outside = document.createElement('button')

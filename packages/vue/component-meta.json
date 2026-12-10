@@ -6154,6 +6154,13 @@
           "description": "Render only visible rows. `auto` = when there are more than 100 options."
         },
         {
+          "name": "labels",
+          "type": "{ done?: string | undefined; }",
+          "required": false,
+          "default": "{}",
+          "description": "UI strings (localise them): `done` closes the phone sheet in `multiple` mode."
+        },
+        {
           "name": "modelValue",
           "type": "null | string | number | SelectValue[]",
           "required": false,

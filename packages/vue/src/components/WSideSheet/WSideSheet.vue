@@ -110,7 +110,7 @@ function close(reason: SideSheetCloseReason = 'action') {
   emit('close', reason)
 }
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !e.defaultPrevented && isModal.value) {
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && isModal.value) {
     e.preventDefault()
     e.stopPropagation()
     close('esc')

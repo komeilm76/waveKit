@@ -148,8 +148,12 @@ function onFocusIn(e: FocusEvent) {
   const t = e.target as HTMLElement
   if (!t.matches || t.matches(':focus-visible')) show(0)
 }
+/**
+ * Window, capture phase: the first listener on the event path. An open tooltip takes this Esc, so
+ * the dialog / menu / sheet it sits in (listening on `document`) stays open — the next Esc closes it.
+ */
 function onKey(e: KeyboardEvent) {
-  if (e.key === 'Escape' && open.value) {
+  if (e.key === 'Escape' && open.value && !e.isComposing) {
     e.stopPropagation()
     if (tip.value?.contains(document.activeElement)) triggerEl()?.focus()
     hide()
@@ -203,14 +207,14 @@ onMounted(() => {
   t?.setAttribute('aria-describedby', [t.getAttribute('aria-describedby'), describedBy].filter(Boolean).join(' '))
   window.addEventListener('scroll', reposition, { passive: true, capture: true })
   window.addEventListener('resize', reposition, { passive: true })
-  document.addEventListener('keydown', onKey)
+  window.addEventListener('keydown', onKey, true)
   document.addEventListener('pointerdown', onDocPointerDown, true)
 })
 onBeforeUnmount(() => {
   clearTimers()
   window.removeEventListener('scroll', reposition, { capture: true })
   window.removeEventListener('resize', reposition)
-  document.removeEventListener('keydown', onKey)
+  window.removeEventListener('keydown', onKey, true)
   document.removeEventListener('pointerdown', onDocPointerDown, true)
 })
 

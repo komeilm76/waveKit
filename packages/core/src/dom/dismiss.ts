@@ -45,7 +45,8 @@ function onPointer(e: PointerEvent) {
 }
 
 function onKey(e: KeyboardEvent) {
-  if (e.key !== 'Escape' || e.defaultPrevented) return
+  // Esc while an input method composes (Chinese, Japanese, Korean…) cancels the composition only.
+  if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing) return
   const top = layers[layers.length - 1]
   if (!top) return
   e.stopPropagation()

@@ -131,6 +131,7 @@ function onCompositionEnd(e: CompositionEvent) {
 }
 
 function onKeydown(e: KeyboardEvent) {
+  if (e.isComposing) return // Enter confirms the input method's text, not the time
   const el = e.target as HTMLInputElement
   if (e.key === 'Enter') {
     if (props.updateOn.includes('enter') && !props.readonly) commit()

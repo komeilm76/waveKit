@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick, ref, withDirectives } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { vTooltip, WThemeProvider, type TooltipValue } from '../../src/index.ts'
+import { vTooltip, WDialog, WThemeProvider, type TooltipValue } from '../../src/index.ts'
 import { pointer } from '../helpers.ts'
 
 const tips = () => [...document.querySelectorAll<HTMLElement>('[role="tooltip"]')]
@@ -39,6 +39,33 @@ describe('v-tooltip', () => {
     w.element.dispatchEvent(pointer('pointerleave'))
     vi.advanceTimersByTime(300)
     expect(visible(tips()[0])).toBe(false)
+    w.unmount()
+  })
+
+  it('in a dialog, Escape first dismisses the tooltip only', async () => {
+    const open = ref(true)
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(WDialog, { open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v), title: 'Save' }, () =>
+            withDirectives(h('button', { class: 'trigger' }, 'Save'), [[vTooltip, 'Save the file']]),
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    await vi.advanceTimersByTimeAsync(50)
+    const el = document.querySelector<HTMLElement>('.trigger')!
+    vi.spyOn(el, 'matches').mockReturnValue(true) // :focus-visible
+    el.dispatchEvent(new FocusEvent('focusin', { bubbles: true }))
+    vi.advanceTimersByTime(0)
+    expect(visible(tips()[0])).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.advanceTimersByTimeAsync(200)
+    expect(visible(tips()[0])).toBe(false)
+    expect(open.value).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(open.value).toBe(false)
     w.unmount()
   })
 

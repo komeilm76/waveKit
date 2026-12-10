@@ -78,6 +78,29 @@ describe('WCombobox', () => {
     expect(options()[0]!.textContent).toContain('São Paulo')
   })
 
+  it('keys that confirm an input-method composition (Enter, Esc) neither pick nor close', async () => {
+    const { input, type, value } = setup()
+    await type('ber')
+    key(input(), 'Enter', { isComposing: true })
+    key(input(), 'Escape', { isComposing: true })
+    await flush()
+    expect(value.value).toBeNull()
+    expect(input().getAttribute('aria-expanded')).toBe('true')
+  })
+
+  it('picking the option that is already selected emits no change', async () => {
+    const changes: unknown[] = []
+    const { input, value } = setup({ onChange: (v: unknown) => changes.push(v) }, 'Bern')
+    input().focus()
+    key(input(), 'ArrowDown')
+    await flush()
+    key(input(), 'Enter')
+    await flush()
+    expect(value.value).toBe('Bern')
+    expect(changes).toEqual([])
+    expect(input().getAttribute('aria-expanded')).toBe('false')
+  })
+
   it('Enter accepts the highlighted option and does not submit the form', async () => {
     const { input, type, value } = setup()
     const submit = vi.fn((e: Event) => e.preventDefault())

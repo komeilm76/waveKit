@@ -1,6 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { h, nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
+import WDialog from '../../src/components/WDialog/WDialog.vue'
 import WTooltip from '../../src/components/WTooltip/WTooltip.vue'
 
 const tip = () => document.querySelector<HTMLElement>('[role="tooltip"]')!
@@ -61,6 +62,30 @@ describe('WTooltip', () => {
     vi.advanceTimersByTime(0)
     await nextTick()
     expect(visible()).toBe(false)
+  })
+
+  it('inside a dialog, the first Escape dismisses only the tooltip and the next one the dialog', async () => {
+    const dialogOpen = ref(true)
+    const tipOpen = ref(false)
+    mount(
+      defineComponent({
+        setup: () => () =>
+          h(WDialog, { open: dialogOpen.value, 'onUpdate:open': (v: boolean) => (dialogOpen.value = v), title: 'Share' }, () =>
+            h(WTooltip, { text: 'Copy link', open: tipOpen.value, 'onUpdate:open': (v: boolean) => (tipOpen.value = v) }, () => h('button', 'Copy')),
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    await vi.advanceTimersByTimeAsync(50)
+    tipOpen.value = true
+    await nextTick()
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(tipOpen.value).toBe(false)
+    expect(dialogOpen.value).toBe(true)
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(dialogOpen.value).toBe(false)
   })
 
   it('disabled never shows', async () => {

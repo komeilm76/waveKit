@@ -89,7 +89,7 @@ function onSelect(item: NavItem) {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !e.defaultPrevented) {
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
     e.preventDefault()
     close('esc')
   }

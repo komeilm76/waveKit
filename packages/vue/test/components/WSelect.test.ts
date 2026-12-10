@@ -171,6 +171,29 @@ describe('WSelect', () => {
     expect(value.value).toBe('blueberry')
   })
 
+  it('the phone sheet renders the same custom option slot and a localisable Done', async () => {
+    setViewport(400)
+    const value = ref<Model>([])
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            WSelect,
+            { options, label: 'Fruit', multiple: true, labels: { done: 'Fertig' }, modelValue: value.value, 'onUpdate:modelValue': (v: Model) => (value.value = v) },
+            { option: ({ option, selected }: { option: { label: string }; selected: boolean }) => h('b', { class: 'custom' }, `${option.label}${selected ? ' ✓' : ''}`) },
+          ),
+      }),
+      { attachTo: document.body },
+    )
+    mounted.push(w)
+    document.querySelector<HTMLElement>('[role="combobox"]')!.click()
+    await flush()
+    await flush()
+    const sheet = document.querySelector('.wk-dialog--sheet')!
+    expect(sheet.querySelectorAll('[role="option"] b.custom').length).toBe(options.length)
+    expect(sheet.querySelector('.wk-select__done')!.textContent).toBe('Fertig')
+  })
+
   it('shows an error message and aria-invalid', () => {
     const { combo } = mountSelect({ error: 'Required' })
     expect(combo().getAttribute('aria-invalid')).toBe('true')

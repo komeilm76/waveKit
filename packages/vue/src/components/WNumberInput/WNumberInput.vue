@@ -121,9 +121,12 @@ function stepBy(k: number) {
   text.value = format(v)
 }
 function onInput(e: Event) {
+  // An input method is composing (e.g. Japanese romaji → full-width digits): rewriting the value
+  // now would break the composition. `compositionend` runs this again with the final text.
+  if ((e as InputEvent).isComposing) return
   const raw = (e.target as HTMLInputElement).value
   // Allow only characters that can be part of a number (any script's digits and separators).
-  const allowed = raw.replace(/[^\d\u0660-\u0669\u06f0-\u06f9.,\u066b\u066c'\-\u2212\s]/g, '')
+  const allowed = raw.replace(/[^\d\u0660-\u0669\u06f0-\u06f9\uff10-\uff19.,\u066b\u066c\uff0c\uff0e'\-\u2212\uff0d\s]/g, '')
   if (allowed !== raw) (e.target as HTMLInputElement).value = allowed
   text.value = allowed
   const n = parse(allowed)
@@ -132,6 +135,7 @@ function onInput(e: Event) {
   else if (n == null && allowed.trim() === '') model.value = null
 }
 function onKeydown(e: KeyboardEvent) {
+  if (e.isComposing) return // Enter / arrows belong to the input method while it composes
   const keys: Record<string, () => void> = {
     ArrowUp: () => stepBy(1),
     ArrowDown: () => stepBy(-1),
@@ -266,6 +270,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
             :aria-invalid="hasError ? 'true' : undefined"
             :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? supportId : undefined)"
             @input="onInput"
+            @compositionend="onInput"
             @keydown="onKeydown"
             @focus="onFocus"
             @blur="onBlur"

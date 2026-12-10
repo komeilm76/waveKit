@@ -180,6 +180,16 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **New WConfirmEdit** (edit a deep copy, OK / Cancel, `isPristine`) and **WTimeInput** (masked typing via core `time-mask.ts`, ↑/↓ per segment, min/max, 12-hour periods, Persian/Arabic digits, commit on blur/Enter).
 - Total tests: 2735 in 117 files; 83 Vue components.
 
+**Component review delivered** (see [Component review: focus and input](./Knowledge/component-review-focus-and-input.md)):
+- **Focus never falls to `<body>`:** WPopover falls back to the pre-open focus (fixes Escape in the time, date and date-range pickers); WCalendar keeps focus across a month swap; WNumberInput hands focus to the input when − / + disable at a limit; WAlert, the standard WSideSheet and WExpansionPanel move focus on when they close (`rescueFocus`).
+- **Leaving transition surfaces take no clicks** (no double "Delete" on a closing dialog).
+- **Typed input:** WNumberInput / WOtpInput read Persian, Arabic and full-width digits, grouping in either convention, and keep the value on invalid text; WNumberInput Home/End, held repeat and `aria-valuetext` fixes.
+- **Input methods:** Enter / Esc during an IME composition no longer pick, submit or close (WCombobox, WSearch, WNumberInput, WTimeInput, popovers, WDialog, WSideSheet, WNavigationDrawer).
+- **Escape order:** an open tooltip takes the first Esc, so the dialog around it stays open.
+- **WTextField** floats the label for native date/time/colour inputs and autofill, and slot controls keep their clicks; **WSelect / WCombobox** do not re-emit when re-picking the selection; the WSelect phone sheet uses the `option` slot and a localisable Done.
+- React: WDialog, WTooltip and WTextField got the same fixes.
+- Total tests: 2776 in 118 files (core 310).
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - WTimeInput: an optional picker menu (WTimePicker in a popover) and the grey format hint; the React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput and the toggle group.

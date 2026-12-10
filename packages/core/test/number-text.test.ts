@@ -34,4 +34,9 @@ describe('parseNumberText', () => {
     expect(parseNumberText('١٬٢٣٤')).toBe(1234)
     expect(parseNumberText('-۳')).toBe(-3)
   })
+  it('full-width digits and marks from CJK input methods', () => {
+    expect(toAsciiDigits('１２３')).toBe('123')
+    expect(parseNumberText('１，２３４．５')).toBe(1234.5)
+    expect(parseNumberText('－４２')).toBe(-42)
+  })
 })

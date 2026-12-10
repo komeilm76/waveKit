@@ -127,19 +127,20 @@ export function WTooltip({ text, content, placement = 'top', delay = 400, disabl
     }
     const reposition = () => openRef.current && placeRef.current()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && openRef.current) {
+      if (e.key === 'Escape' && openRef.current && !e.isComposing) {
         e.stopPropagation()
         hide()
       }
     }
     window.addEventListener('scroll', reposition, { passive: true, capture: true })
     window.addEventListener('resize', reposition, { passive: true })
-    document.addEventListener('keydown', onKey)
+    // Window, capture phase: runs before a surrounding dialog / menu, so one Esc dismisses only the tooltip.
+    window.addEventListener('keydown', onKey, true)
     return () => {
       clearTimers()
       window.removeEventListener('scroll', reposition, { capture: true })
       window.removeEventListener('resize', reposition)
-      document.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])

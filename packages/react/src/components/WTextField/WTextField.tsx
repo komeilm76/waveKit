@@ -47,6 +47,9 @@ const ICON_CLEAR = 'M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.
 const ICON_SHOW = 'M12 16q1.88 0 3.19-1.31Q16.5 13.38 16.5 11.5t-1.31-3.19Q13.88 7 12 7T8.81 8.31Q7.5 9.63 7.5 11.5t1.31 3.19Q10.13 16 12 16Zm0-1.8q-1.13 0-1.91-.79-.79-.78-.79-1.91t.79-1.91q.78-.79 1.91-.79t1.91.79q.79.78.79 1.91t-.79 1.91q-.78.79-1.91.79Zm0 4.8q-3.65 0-6.65-2.04T1 11.5q1.35-3.42 4.35-5.46T12 4q3.65 0 6.65 2.04T23 11.5q-1.35 3.42-4.35 5.46T12 19Z'
 const ICON_HIDE = 'm19.8 22.6-4.2-4.15q-.88.28-1.76.41-.89.14-1.84.14-3.78 0-6.73-2.09Q2.33 14.83 1 11.5q.53-1.33 1.33-2.47.8-1.15 1.82-2.08L1.4 4.2l1.4-1.4 18.4 18.4ZM12 16q.28 0 .53-.03.25-.02.52-.07l-5.4-5.4q-.05.27-.07.52-.03.25-.03.48 0 1.88 1.31 3.19Q10.13 16 12 16Zm7.3.45-3.18-3.15q.18-.42.28-.86.1-.44.1-.94 0-1.88-1.31-3.19Q13.88 7 12 7q-.5 0-.94.1-.44.1-.86.3L7.65 4.85q1.03-.43 2.1-.64Q10.83 4 12 4q3.78 0 6.73 2.09Q21.68 8.18 23 11.5q-.58 1.48-1.51 2.75-.94 1.28-2.19 2.2Z'
 
+/** Types whose native input always shows its own text (a date mask, a colour swatch…): the label stays floated. */
+const SELF_FILLED = new Set(['date', 'time', 'datetime-local', 'month', 'week', 'color', 'file'])
+
 export function WTextField({
   value,
   defaultValue = '',
@@ -101,7 +104,7 @@ export function WTextField({
   const errorText = typeof error === 'string' ? error : ''
   const supportText = errorText || helper || ''
   const filled = model !== '' && model != null
-  const floated = focused || filled || Boolean(placeholder) || Boolean(prefix)
+  const floated = focused || filled || Boolean(placeholder) || Boolean(prefix) || SELF_FILLED.has(type)
   const isPassword = type === 'password'
   const inputType = isPassword && revealed ? 'text' : type
 
@@ -166,7 +169,15 @@ export function WTextField({
       style={style}
       onAnimationEnd={() => setShaking(false)}
     >
-      <div className="wk-field__container" onClick={() => control.current?.focus()}>
+      <div
+        className="wk-field__container"
+        onClick={(e) => {
+          // A control in a slot (a picker toggle, a link) keeps its own click instead of losing focus to the input.
+          const hit = (e.target as Element | null)?.closest('button, a[href], input, select, textarea, [tabindex]')
+          if (hit && hit !== control.current) return
+          control.current?.focus()
+        }}
+      >
         {leading != null && <span className="wk-field__icon wk-field__icon--leading">{leading}</span>}
         <div className="wk-field__body">
           {label && (

@@ -179,7 +179,8 @@ function move(step: 1 | -1) {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (props.disabled) return
+  // While an input method composes, Enter confirms the text — it must not submit half a query.
+  if (props.disabled || e.isComposing) return
   switch (e.key) {
     case 'ArrowDown':
     case 'ArrowUp':

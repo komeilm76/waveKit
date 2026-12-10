@@ -191,7 +191,8 @@ function choose(i: number) {
   const r = results.value[i]
   if (!r || r.item.disabled) return
   if (props.multiple) return toggle(r.item)
-  setModel(r.item.value)
+  // Picking the option that is already selected is not a change (as in WSelect / a native select).
+  if (r.item.value !== model.value) setModel(r.item.value)
   query.value = r.item.label
   dirty.value = false
   closeList()
@@ -298,7 +299,9 @@ function move(step: 1 | -1) {
 }
 
 function onKeydown(e: KeyboardEvent) {
-  if (props.disabled) return
+  // While an input method composes (Chinese, Japanese, Korean…), Enter confirms the text and Esc
+  // cancels it — they must not pick an option or close the list.
+  if (props.disabled || e.isComposing) return
   if (props.multiple && chips.value.length) {
     const el = e.target as HTMLInputElement
     const atStart = el.selectionStart === 0 && el.selectionEnd === 0

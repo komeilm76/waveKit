@@ -151,5 +151,19 @@ describe('WNumberInput', () => {
     expect(document.activeElement).toBe(w.find('input').element)
     w.unmount()
   })
-})
 
+  it('an input method composing (full-width digits) is left alone until compositionend, then read', async () => {
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: null } })
+    const el = w.find('input').element as HTMLInputElement
+    el.value = 'いち' // mid-composition: kana that will become a digit
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }))
+    expect(el.value).toBe('いち') // not stripped (that would break the composition)
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, isComposing: true })
+    el.dispatchEvent(enter)
+    expect(enter.defaultPrevented).toBe(false)
+    el.value = '１２３'
+    el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '１２３' }))
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([123])
+  })
+})

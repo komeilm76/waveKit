@@ -60,7 +60,7 @@ const inputAttrs = computed(() => {
 })
 
 function clean(v: string): string {
-  // Codes are ASCII: Persian / Arabic-Indic digits typed on a phone keyboard count as digits.
+  // Codes are ASCII: Persian / Arabic-Indic / full-width digits typed on a phone keyboard count as digits.
   const ascii = toAsciiDigits(v)
   let s = props.type === 'number' ? ascii.replace(/\D/g, '') : ascii.replace(/[^\p{L}\p{N}]/gu, '')
   if (props.uppercase) s = s.toUpperCase()
@@ -82,6 +82,8 @@ function pinCaret() {
   if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end)
 }
 function onInput(e: Event) {
+  // Composing (full-width digits from a CJK input method): wait for `compositionend`.
+  if ((e as InputEvent).isComposing) return
   const el = e.target as HTMLInputElement
   const v = clean(el.value)
   if (el.value !== v) el.value = v
@@ -140,6 +142,7 @@ defineExpose({ focus: () => input.value?.focus(), blur: () => input.value?.blur(
         :aria-invalid="hasError ? 'true' : undefined"
         :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? supportId : undefined)"
         @input="onInput"
+        @compositionend="onInput"
         @focus="onFocus"
         @blur="onBlur"
         @select="pinCaret"
