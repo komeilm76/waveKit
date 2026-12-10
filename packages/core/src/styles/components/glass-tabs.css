@@ -29,9 +29,16 @@
   }
   /* The bar flexes while held (UIKit: 1.0488). */
   .wk-glass-tabs--pressed .wk-glass-tabs__bar { transform: scale(1.04); transition-duration: 314ms; }
+  /* Equal columns: as wide as the widest tab when there is room (a shrink-to-fit grid sizes 1fr
+     tracks from the largest max-content), sharing the width when there is not (labels ellipsize,
+     the bar never overflows a narrow phone). */
+  .wk-glass-tabs__list, .wk-glass-tabs__copy-track {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
   .wk-glass-tabs__list {
     position: relative;
-    display: flex;
     padding: 4px;
     touch-action: pan-y pinch-zoom;
     user-select: none;
@@ -41,9 +48,8 @@
   .wk-glass-tabs__tab, .wk-glass-tabs__copy-tab {
     position: relative;
     display: flex;
-    flex: 1 1 0;
     box-sizing: border-box;
-    min-inline-size: 64px;
+    min-inline-size: 0;
     block-size: 40px;
     margin: 0;
     padding: 0;
@@ -53,10 +59,16 @@
     color: inherit;
     font: inherit;
   }
-  .wk-glass-tabs--stacked .wk-glass-tabs__tab, .wk-glass-tabs--stacked .wk-glass-tabs__copy-tab { min-inline-size: 76px; block-size: 54px; }
+  .wk-glass-tabs--stacked .wk-glass-tabs__tab, .wk-glass-tabs--stacked .wk-glass-tabs__copy-tab { block-size: 54px; }
   .wk-glass-tabs__tab { z-index: 1; cursor: pointer; }
   .wk-glass-tabs__tab:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }
   .wk-glass-tabs__tab[aria-disabled='true'] { cursor: default; opacity: 0.38; }
+  @media (hover: hover) {
+    .wk-glass-tabs__tab:not([aria-disabled='true'], [aria-selected='true']):hover .wk-glass-tabs__face { opacity: 0.72; }
+  }
+  /* Pressing an idle tab dims it a step further (the lens lifting is the touch press feedback). */
+  .wk-glass-tabs__tab:not([aria-disabled='true'], [aria-selected='true']):active .wk-glass-tabs__face { opacity: 0.56; }
+  .wk-glass-tabs__face { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard); }
   .wk-glass-tabs--dragging .wk-glass-tabs__tab { cursor: grabbing; }
   .wk-glass-tabs__face {
     display: flex;
@@ -65,22 +77,37 @@
     justify-content: center;
     gap: 6px;
     min-inline-size: 0;
-    padding-inline: 14px;
+    padding-inline: 4px;
     font-size: var(--wk-type-label-lg-size);
     font-weight: 600;
     line-height: 1.25rem;
     white-space: nowrap;
   }
+  /* 14 px of side padding (4 px + 10 px strut + the 6 px gap it cancels) that gives way before the
+     label does: the struts shrink away first (a huge shrink factor) down to 4 px, so a narrow bar keeps
+     whole words instead of ellipsizing early. */
+  .wk-glass-tabs:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::before,
+  .wk-glass-tabs:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::after {
+    content: '';
+    flex: 0 10000 auto;
+    inline-size: 10px;
+    min-inline-size: 0;
+  }
+  .wk-glass-tabs:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::before { margin-inline-end: -6px; }
+  .wk-glass-tabs:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::after { margin-inline-start: -6px; }
   .wk-glass-tabs--stacked .wk-glass-tabs__face {
     flex-direction: column;
     gap: 2px;
-    padding-inline: 8px;
+    padding-inline: 4px;
     font-size: var(--wk-type-label-md-size);
     line-height: var(--wk-type-label-md-line-height);
   }
   .wk-glass-tabs__icon { display: inline-flex; inline-size: 24px; block-size: 24px; }
   .wk-glass-tabs__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
-  .wk-glass-tabs__label { position: relative; overflow: hidden; text-overflow: ellipsis; }
+  .wk-glass-tabs__label { position: relative; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* The iOS item width (76 px with the 4 px face padding) as a preference, not a minimum: the
+     zero-height strut sets the column's max-content width and gives way when the bar must shrink. */
+  .wk-glass-tabs--stacked .wk-glass-tabs__face::before { content: ''; flex: none; inline-size: 68px; max-inline-size: 100%; block-size: 0; margin-block-end: -2px; }
   .wk-glass-tabs__badge {
     display: inline-block;
     min-inline-size: 16px;
@@ -124,15 +151,25 @@
     color: var(--wk-color-primary);
     pointer-events: none;
   }
+  /* Light glass always carries dark text, whatever the theme (as dark glass carries white): in a dark
+     theme the labels and the (light) primary would otherwise be pale on a pale material. Light
+     themes keep their tokens unchanged; engines without light-dark() keep the theme's colours. */
+  .wk-glass-tabs__bar.wk-glass--light { color: light-dark(var(--wk-color-on-surface), #1d1b20); }
+  .wk-glass--light .wk-glass-tabs__copy, .wk-glass-tabs:not([data-ready]) .wk-glass--light .wk-glass-tabs__tab[aria-selected='true'] { color: light-dark(var(--wk-color-primary), color-mix(in srgb, var(--wk-color-primary) 50%, #000)); }
   /* Dark glass always carries white text: a light primary keeps the selection readable on it. */
   .wk-glass--dark .wk-glass-tabs__copy, .wk-glass-tabs:not([data-ready]) .wk-glass--dark .wk-glass-tabs__tab[aria-selected='true'] { color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); }
   .wk-glass-tabs__copy-track {
-    display: flex;
     block-size: 100%;
     box-sizing: border-box;
     padding: 4px;
     transform-origin: calc(var(--_lx) + var(--_lw) / 2) calc(var(--_lt) + var(--_lh) / 2);
     transform: scale(var(--_mag));
+  }
+  /* Without SVG refraction (Safari, Firefox) the lens must stay clear: the generic frosted fallback
+     would blur away the magnified tab under it. */
+  .wk-glass-tabs__lens.wk-glass:not(.wk-glass--refraction) {
+    backdrop-filter: saturate(140%) brightness(1.06);
+    -webkit-backdrop-filter: saturate(140%) brightness(1.06);
   }
   .wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
   .wk-glass-tabs__panel { align-self: stretch; outline: none; }

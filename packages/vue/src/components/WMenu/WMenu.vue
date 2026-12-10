@@ -14,8 +14,12 @@
  * diagonal mouse path toward the submenu doesn't snap it shut; entering the submenu cancels
  * the pending close. On touch, tapping the item toggles its submenu.
  *
- * `glass` (Liquid Glass): the surface is a thick glass panel that grows out of its button and
- * folds back into it, and a highlight slides between the rows. It also gets the continuous swipe:
+ * `glass` (Liquid Glass), as on iOS 26: the button's glass *becomes* the menu. The panel opens over
+ * the button's position (its top-start corner on the button's, for `bottom-start`; it flips up near
+ * the bottom of the screen), morphing from the button's own rect and corner radius into the full
+ * menu, while the button is hidden; on dismissal it folds back into the button, which reappears.
+ * Submenus cascade beside their item as usual. A highlight slides between the rows, and the menu
+ * gets the continuous swipe:
  * press the button, slide onto an item without lifting, let go to choose it. Release only selects
  * once the pointer has moved past the drag slop, so a still press or a tap just opens the menu.
  */
@@ -24,6 +28,8 @@ import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch, type 
 import { vRipple } from '../../directives/ripple.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import WPopover, { type PopoverCloseReason } from '../WPopover/WPopover.vue'
+import { useReducedMotion } from '../../composables/useReducedMotion.ts'
+import { createGlassMorph } from './morph.ts'
 import type { MenuItem } from './types.ts'
 
 defineOptions({ name: 'WMenu' })
@@ -87,6 +93,17 @@ const glassProps = computed<Record<string, unknown>>(() =>
     ? { class: 'wk-menu__glass', radius: 24, bezel: 22, thickness: 40, refraction: 1, blur: 8, specular: 0.6, tint: glassTint.value }
     : {},
 )
+/** Root glass menus morph out of (and over) their button; submenus cascade beside their item. */
+const morphs = computed(() => Boolean(glassTint.value) && !props.submenu)
+const reduced = useReducedMotion()
+const morph = createGlassMorph({
+  anchor: () => popover.value?.anchor as HTMLElement | null | undefined,
+  // Only the menu's own button turns into it; an external anchor (a context-menu target) stays.
+  hideSource: () => !props.anchor,
+  reduced: () => reduced.value,
+  radius: 24,
+})
+onBeforeUnmount(morph.dispose)
 
 function setItemEl(i: number, el: unknown) {
   // Only write real changes: inline function refs are re-run (null, el) on every render.
@@ -239,14 +256,14 @@ let press: { id: number; x: number; y: number; slop: number; armed: boolean } | 
 /** A press-and-slide is choosing: the highlight alone marks the item (no keyboard focus ring). */
 const sliding = ref(false)
 /** The click that ends a press which opened the menu must not toggle it shut again. */
-let swallowClickUntil = 0
+let swallowClickUntil = -Infinity
 
 function itemIndexAt(x: number, y: number): number {
   const el = document.elementFromPoint(x, y)?.closest('.wk-menu__item')
   return el ? itemEls.indexOf(el as HTMLElement) : -1
 }
 function onActivatorPointerDown(e: PointerEvent) {
-  swallowClickUntil = 0
+  swallowClickUntil = -Infinity
   if (!glassTint.value || open.value || props.disabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
   press = { id: e.pointerId, x: e.clientX, y: e.clientY, slop: dragSlop(e.pointerType), armed: false }
   swallowClickUntil = Infinity
@@ -287,7 +304,7 @@ function onPressEnd(e: PointerEvent) {
 }
 function onActivatorClick() {
   if (performance.now() <= swallowClickUntil) {
-    swallowClickUntil = 0
+    swallowClickUntil = -Infinity
     focusIntoMenu()
     return
   }
@@ -317,6 +334,8 @@ defineExpose({
     :label="label"
     :placement="placement"
     :offset="submenu ? 2 : 4"
+    :cover="morphs"
+    :motion="morphs ? morph : undefined"
     :auto-focus="false"
     :disabled="disabled"
     :anchor="anchor"
@@ -383,5 +402,7 @@ defineExpose({
       </template>
     </div>
     </component>
+    <!-- The glass's rim and drop shadow, on their own element so the morph can shape them (a clip would cut them off). -->
+    <span v-if="glassTint" class="wk-menu__rim" aria-hidden="true" />
   </WPopover>
 </template>

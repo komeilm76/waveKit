@@ -3077,7 +3077,7 @@
     {
       "name": "WGlassTabs",
       "file": "src/components/WGlassTabs/WGlassTabs.vue",
-      "description": "WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on\nthe iOS 26 tab bar.\n\n- Tap or click a tab to select it: the lens springs over and stretches with its speed.\n- **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,\n  magnifies the tab under it and follows the pointer. Drop it on another tab to select that one\n  (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads\n  for the finger when another tab is pressed); under a mouse a click stays a plain click and the\n  lens lifts once the drag passes the slop. Past the first and last tab it rubber-bands. A\n  vertical swipe still scrolls the page, and a cancelled gesture puts the lens back.\n- The selected look lives inside the lens: every tab is drawn twice and the tinted copy is clipped\n  to the lens, so a tab half under a moving lens is half tinted.\n- Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle\n  0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or\n  stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.\n- WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL), Home/End; `activation=\"manual\"` needs\n  Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7): a tap does the same.\n- Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.",
+      "description": "WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on\nthe iOS 26 tab bar.\n\n- Tap or click a tab to select it: the lens lifts into glass, springs over (stretching with its\n  speed) and drops onto the new tab.\n- Tabs share the width equally: 76 px each (the iOS item) when there is room, narrower on a small\n  phone (labels ellipsize only when a word no longer fits); the bar never overflows.\n- **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,\n  magnifies the tab under it and follows the pointer. Drop it on another tab to select that one\n  (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads\n  for the finger when another tab is pressed); under a mouse a click stays a plain click and the\n  lens lifts once the drag passes the slop. Past the first and last tab it rubber-bands. A\n  vertical swipe still scrolls the page, and a cancelled gesture puts the lens back.\n- The selected look lives inside the lens: every tab is drawn twice and the tinted copy is clipped\n  to the lens, so a tab half under a moving lens is half tinted.\n- Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle\n  0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or\n  stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.\n- WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL), Home/End; `activation=\"manual\"` needs\n  Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7): a tap does the same.\n- Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.",
       "props": [
         {
           "name": "items",
@@ -3397,7 +3397,7 @@
     {
       "name": "WMenu",
       "file": "src/components/WMenu/WMenu.vue",
-      "description": "WMenu — WAI-ARIA menu button pattern on top of WPopover, with cascading submenus.\n\nKeyboard (from the activator): Enter / Space / ↓ open and focus the first item, ↑ opens\nand focuses the last. Inside: ↑ ↓ Home End move (skipping disabled), type-to-select,\nEnter / Space activate, Esc closes one level and returns focus, Tab closes everything.\nSubmenus: → (← in RTL) or Enter opens and focuses the first child; ← (→ in RTL) closes back\nto the parent item.\n\nPointer: items are 48 px tall on touch screens, 40 px with a precise pointer. Hovering an\nitem focuses it so mouse and keyboard never show two \"current\" items. Submenus open on\nhover after a short intent delay (120 ms) and close with a grace period (300 ms), so a\ndiagonal mouse path toward the submenu doesn't snap it shut; entering the submenu cancels\nthe pending close. On touch, tapping the item toggles its submenu.\n\n`glass` (Liquid Glass): the surface is a thick glass panel that grows out of its button and\nfolds back into it, and a highlight slides between the rows. It also gets the continuous swipe:\npress the button, slide onto an item without lifting, let go to choose it. Release only selects\nonce the pointer has moved past the drag slop, so a still press or a tap just opens the menu.",
+      "description": "WMenu — WAI-ARIA menu button pattern on top of WPopover, with cascading submenus.\n\nKeyboard (from the activator): Enter / Space / ↓ open and focus the first item, ↑ opens\nand focuses the last. Inside: ↑ ↓ Home End move (skipping disabled), type-to-select,\nEnter / Space activate, Esc closes one level and returns focus, Tab closes everything.\nSubmenus: → (← in RTL) or Enter opens and focuses the first child; ← (→ in RTL) closes back\nto the parent item.\n\nPointer: items are 48 px tall on touch screens, 40 px with a precise pointer. Hovering an\nitem focuses it so mouse and keyboard never show two \"current\" items. Submenus open on\nhover after a short intent delay (120 ms) and close with a grace period (300 ms), so a\ndiagonal mouse path toward the submenu doesn't snap it shut; entering the submenu cancels\nthe pending close. On touch, tapping the item toggles its submenu.\n\n`glass` (Liquid Glass), as on iOS 26: the button's glass *becomes* the menu. The panel opens over\nthe button's position (its top-start corner on the button's, for `bottom-start`; it flips up near\nthe bottom of the screen), morphing from the button's own rect and corner radius into the full\nmenu, while the button is hidden; on dismissal it folds back into the button, which reappears.\nSubmenus cascade beside their item as usual. A highlight slides between the rows, and the menu\ngets the continuous swipe:\npress the button, slide onto an item without lifting, let go to choose it. Release only selects\nonce the pointer has moved past the drag slop, so a still press or a tap just opens the menu.",
       "props": [
         {
           "name": "items",
@@ -4276,7 +4276,7 @@
     {
       "name": "WPopover",
       "file": "src/components/WPopover/WPopover.vue",
-      "description": "WPopover — non-modal floating surface anchored to its activator.\n\nThe foundation for WMenu and WSelect (and anything custom: filters, pickers, rich\ntooltips). Responsibilities:\n - positioning via core `computePosition` (flip / shift / max-height / transform-origin),\n   kept up to date on scroll, resize and mobile-keyboard viewport changes\n - light dismiss: pointer-down outside, Escape (top-most layer only), optional focus-out\n - focus: optionally moves focus into the surface on open, and restores it to the activator\n   when closed with the keyboard or Escape (not when the user clicked elsewhere)\n - motion: grows out of the anchor with a fast spatial spring; exits quickly",
+      "description": "WPopover — non-modal floating surface anchored to its activator.\n\nThe foundation for WMenu and WSelect (and anything custom: filters, pickers, rich\ntooltips). Responsibilities:\n - positioning via core `computePosition` (flip / shift / max-height / transform-origin),\n   kept up to date on scroll, resize and mobile-keyboard viewport changes\n - light dismiss: pointer-down outside, Escape (top-most layer only), optional focus-out\n - focus: optionally moves focus into the surface on open, and restores it to the activator\n   when closed with the keyboard or Escape (not when the user clicked elsewhere)\n - motion: grows out of the anchor with a fast spatial spring; exits quickly. `motion` swaps in\n   script-driven hooks (WMenu's glass morph), and `cover` lays the surface over its anchor",
       "props": [
         {
           "name": "placement",
@@ -4358,6 +4358,19 @@
           "required": false,
           "default": "undefined",
           "description": "External anchor element (instead of the activator slot) — used by submenus, context\nmenus and anything whose trigger is rendered elsewhere."
+        },
+        {
+          "name": "cover",
+          "type": "boolean",
+          "required": false,
+          "description": "Lay the surface over the anchor instead of beside it (`offset` is ignored)."
+        },
+        {
+          "name": "motion",
+          "type": "PopoverMotion",
+          "required": false,
+          "default": "undefined",
+          "description": "Script-driven enter / leave motion instead of the CSS transition."
         },
         {
           "name": "open",
@@ -8377,7 +8390,7 @@
     },
     {
       "name": "useFloating",
-      "description": "Positions `floating` next to `anchor` while `open` is true, and keeps it there on scroll,\nresize, mobile-keyboard (visual viewport) changes and size changes.\n\nReturns reactive `styles` (fixed position, max sizes, transform-origin) and the resolved\nplacement, so surfaces can animate out of the side they are attached to.\n\nAlignment is logical: `bottom-start` lines the surface up with the anchor's inline-start edge,\nwhich is its right edge in RTL (the side is physical; only top/bottom alignments mirror)."
+      "description": "Lay the surface over the anchor (see `PositionOptions.cover`)."
     },
     {
       "name": "useForm",

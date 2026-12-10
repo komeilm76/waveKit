@@ -4,7 +4,7 @@
 
 - 🎢 **Real spring physics**: Material 3 Expressive spring tokens, solved analytically and compiled to CSS `linear()`. Zero JS per frame.
 - 👆 **Every input is first-class**: drag-to-toggle switches, swipeable tabs, long-press tooltips, flick-to-dismiss bottom sheets, 48 px targets, hover only where hover exists.
-- 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback, plus glass tabs (drag the lens between tabs), glass menus (press and slide), toolbar, switch, slider and magnifier.
+- 🫧 **Liquid Glass**: physically-based refraction (Snell's law → SVG displacement maps) with an automatic frosted fallback, plus glass tabs (drag the lens between tabs), glass menus (morph out of their button, as on iOS 26; press and slide), toolbar, switch, slider and magnifier.
 - ✨ **Motion engine**: declarative `WMotion` / `v-motion` poses, interruptible springs that keep their velocity, exits and grid staggers, card → dialog shared elements, scroll-scrubbed reveals, number flow and screen-reader-safe text reveal. All of it in a few kB with no dependency.
 - 📋 **Data and forms that respect people**: dates you can type *or* pick (locale order, popover on desktop, sheet on phones), tables that turn into cards on phones, natural multi-sort, error messages that wait for blur but clear on the fixing keystroke, uploads with drop, paste and camera.
 - 🎨 **Zero-runtime theming**: OKLCH palettes from brand seeds, WCAG AA verified, CSS variables and cascade layers. Seven presets that set colour, corner roundness and motion together, plus a theme editor component with a live contrast audit and shareable links.

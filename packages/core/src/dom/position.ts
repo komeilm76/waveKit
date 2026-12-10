@@ -34,6 +34,14 @@ export interface PositionOptions {
   shift?: boolean
   /** Make the surface at least as wide as the anchor (selects, comboboxes). */
   matchWidth?: boolean
+  /**
+   * Lay the surface **over** the anchor instead of beside it (`offset` is ignored): its edge on the
+   * placement side lines up with the anchor's far edge, so `bottom-start` puts the surface's top-start
+   * corner on the anchor's top-start corner and it extends downwards; flipped to `top`, its bottom
+   * lines up with the anchor's bottom. iOS 26 menus open like this, morphing out of their button.
+   * `origin` then points at the anchor's centre.
+   */
+  cover?: boolean
 }
 
 export interface PositionResult {
@@ -76,10 +84,12 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 export function computePosition(anchor: Rect, floating: { width: number; height: number }, viewport: Rect, options: PositionOptions = {}): PositionResult {
-  const { placement = 'bottom', offset = 8, padding = 8, flip = true, shift = true, matchWidth = false } = options
+  const { placement = 'bottom', padding = 8, flip = true, shift = true, matchWidth = false, cover = false } = options
   const parsed = parsePlacement(placement)
   let { side } = parsed
   const { align } = parsed
+  // Covering = a negative gap of the anchor's whole depth along the main axis.
+  const offset = cover ? -(side === 'top' || side === 'bottom' ? anchor.height : anchor.width) : (options.offset ?? 8)
   const width = matchWidth ? Math.max(floating.width, anchor.width) : floating.width
   const height = floating.height
   const vertical = (s: Side) => s === 'top' || s === 'bottom'
@@ -117,7 +127,9 @@ export function computePosition(anchor: Rect, floating: { width: number; height:
   // transform-origin: the anchor's centre projected onto the surface edge that faces it.
   const ax = clamp(anchor.x + anchor.width / 2 - x, 0, width)
   const ay = clamp(anchor.y + anchor.height / 2 - y, 0, height)
-  const origin = vertical(side) ? `${round(ax)}px ${side === 'bottom' ? 0 : round(Math.min(height, maxHeight))}px` : `${side === 'right' ? 0 : round(width)}px ${round(ay)}px`
+  const origin = cover
+    ? `${round(ax)}px ${round(Math.min(ay, maxHeight))}px`
+    : vertical(side) ? `${round(ax)}px ${side === 'bottom' ? 0 : round(Math.min(height, maxHeight))}px` : `${side === 'right' ? 0 : round(width)}px ${round(ay)}px`
 
   const finalPlacement = (align === 'center' ? side : `${side}-${align}`) as Placement
   return { x: round(x), y: round(y), placement: finalPlacement, side, align, maxHeight: round(maxHeight), maxWidth: round(maxWidth), width: round(width), origin }

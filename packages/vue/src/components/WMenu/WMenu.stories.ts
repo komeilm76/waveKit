@@ -126,9 +126,11 @@ const glassItems = [
 ]
 
 /**
- * Liquid Glass menu (`glass`): a thick glass panel grows out of its button and folds back into it, and a highlight slides
- * between the rows. **Press and slide:** press a button, slide onto an item without lifting, and let go to choose it.
- * A tap or a still press just opens the menu.
+ * Liquid Glass menu (\`glass\`), as on iOS 26: the button's glass becomes the menu. The panel opens **over** the button,
+ * morphing out of its shape (the button hides meanwhile), and folds back into it when dismissed. \`bottom-start\` pins the
+ * panel's top-start corner to the button's, \`bottom-end\` its top-end corner; near the bottom of the screen it grows
+ * upwards instead. A highlight slides between the rows. **Press and slide:** press a button, slide onto an item without
+ * lifting, and let go to choose it. A tap or a still press just opens the menu.
  */
 export const Glass: Story = {
   args: { items: glassItems, glass: true },
@@ -136,16 +138,21 @@ export const Glass: Story = {
   render: (args) => ({
     components: { WMenu, WButton },
     setup: () => ({ args, last: ref('—'), ic: iconSvg(icons.more) }),
-    template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; align-content: start; justify-items: start; gap: 24px; padding: 24px">
-      <div style="display: flex; gap: 16px">
+    template: `<div class="sb-backdrop" style="border-radius: 0; box-sizing: border-box; min-block-size: 100vh; display: flex; flex-direction: column; align-items: stretch; gap: 24px; padding: 24px">
+      <div style="display: flex; gap: 16px; justify-content: space-between">
         <WMenu v-bind="args" label="Actions" @select="(v) => (last = v)">
           <template #activator="{ props }"><WButton v-bind="props" variant="glass">Actions</WButton></template>
         </WMenu>
-        <WMenu v-bind="args" glass="dark" label="More" @select="(v) => (last = v)">
+        <WMenu v-bind="args" glass="dark" placement="bottom-end" label="More" @select="(v) => (last = v)">
           <template #activator="{ props }"><WButton v-bind="props" variant="glass" icon aria-label="More"><span v-html="ic" /></WButton></template>
         </WMenu>
       </div>
       <p style="color: white; margin: 0">Last action: <strong>{{ last }}</strong></p>
+      <div style="margin-block-start: auto; align-self: start">
+        <WMenu v-bind="args" label="Sort" @select="(v) => (last = v)">
+          <template #activator="{ props }"><WButton v-bind="props" variant="glass">Sort</WButton></template>
+        </WMenu>
+      </div>
     </div>`,
   }),
 }

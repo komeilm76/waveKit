@@ -9,7 +9,8 @@
  *  - light dismiss: pointer-down outside, Escape (top-most layer only), optional focus-out
  *  - focus: optionally moves focus into the surface on open, and restores it to the activator
  *    when closed with the keyboard or Escape (not when the user clicked elsewhere)
- *  - motion: grows out of the anchor with a fast spatial spring; exits quickly
+ *  - motion: grows out of the anchor with a fast spatial spring; exits quickly. `motion` swaps in
+ *    script-driven hooks (WMenu's glass morph), and `cover` lays the surface over its anchor
  */
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { getDirection, getTabbable, onDismiss, type Placement } from '@wavekit/core'
@@ -24,6 +25,18 @@ const teleportReady = useClientTeleport()
 
 /** Same vocabulary as WDialog / WSideSheet / WNavigationDrawer: Escape is `'esc'` everywhere. */
 export type PopoverCloseReason = 'outside' | 'esc' | 'focus-out' | 'toggle' | 'select' | 'programmatic'
+
+/**
+ * Script-driven enter / leave motion that replaces the CSS transition (WMenu's Liquid Glass morph).
+ * `enter` runs once the surface is in the document and positioned; each hook must call `done` when
+ * its motion ends. `cancel` stops a motion that is interrupted (closed while still opening, reopened
+ * while closing).
+ */
+export interface PopoverMotion {
+  enter: (el: HTMLElement, done: () => void) => void
+  leave: (el: HTMLElement, done: () => void) => void
+  cancel?: (el: HTMLElement) => void
+}
 
 const props = withDefaults(
   defineProps<{
@@ -48,6 +61,10 @@ const props = withDefaults(
      * menus and anything whose trigger is rendered elsewhere.
      */
     anchor?: HTMLElement | null
+    /** Lay the surface over the anchor instead of beside it (`offset` is ignored). */
+    cover?: boolean
+    /** Script-driven enter / leave motion instead of the CSS transition. */
+    motion?: PopoverMotion
   }>(),
   {
     placement: 'bottom-start',
@@ -59,6 +76,7 @@ const props = withDefaults(
     surfaceClass: undefined,
     teleport: 'body',
     anchor: undefined,
+    motion: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -75,8 +93,9 @@ const surface = ref<HTMLElement | null>(null)
 const anchorEl = computed(
   () => props.anchor ?? (anchorWrap.value?.firstElementChild as HTMLElement | null) ?? anchorWrap.value,
 )
-const { styles, result } = useFloating(anchorEl, surface, open, {
+const { styles, result, update } = useFloating(anchorEl, surface, open, {
   placement: () => props.placement,
+  cover: () => props.cover,
   offset: props.offset,
   matchWidth: props.matchWidth,
 })
@@ -156,6 +175,29 @@ const mergedActivatorProps = computed(() => ({
   ...props.activatorProps,
 }))
 
+/** With a script motion the Transition only sequences: no CSS classes, the hooks own the timing. */
+const transitionHooks = computed<Record<string, unknown>>(() => {
+  const motion = props.motion
+  if (!motion) return {}
+  return {
+    css: false,
+    // An initially open surface runs its motion too (a morph that hides its anchor must, or the
+    // anchor would stay visible under it).
+    appear: true,
+    onEnter: (el: Element, done: () => void) => {
+      // Position first, and apply it now (the re-render would only land after this hook): the
+      // motion measures the surface against its anchor.
+      if (!surface.value) surface.value = el as HTMLElement
+      update()
+      Object.assign((el as HTMLElement).style, styles.value)
+      motion.enter(el as HTMLElement, done)
+    },
+    onLeave: (el: Element, done: () => void) => motion.leave(el as HTMLElement, done),
+    onEnterCancelled: (el: Element) => motion.cancel?.(el as HTMLElement),
+    onLeaveCancelled: (el: Element) => motion.cancel?.(el as HTMLElement),
+  }
+})
+
 defineExpose({ close, surface, anchor: anchorEl, surfaceId })
 </script>
 
@@ -164,7 +206,7 @@ defineExpose({ close, surface, anchor: anchorEl, surfaceId })
     <slot name="activator" :props="mergedActivatorProps" :open="open" />
   </span>
   <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
-    <Transition name="wk-popover" @after-leave="emit('closed')">
+    <Transition name="wk-popover" v-bind="transitionHooks" @after-leave="emit('closed')">
       <div
         v-if="open"
         :id="surfaceId"

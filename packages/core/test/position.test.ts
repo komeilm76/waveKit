@@ -21,6 +21,43 @@ describe('computePosition', () => {
     expect(computePosition(anchor, menu, viewport, { placement: 'bottom-end' }).x).toBe(40)
   })
 
+  describe('cover (iOS 26 menus open over their button)', () => {
+    it('lays the surface over the anchor: bottom-start shares its top-start corner, offset ignored', () => {
+      const r = computePosition(anchor, menu, viewport, { placement: 'bottom-start', cover: true, offset: 8 })
+      expect(r).toMatchObject({ side: 'bottom', x: 100, y: 100 })
+      // The space counts from the anchor's top edge, not its bottom.
+      expect(r.maxHeight).toBe(800 - 100 - 8)
+    })
+    it('bottom-end shares the top-end corner; centred covers the middle', () => {
+      expect(computePosition(anchor, menu, viewport, { placement: 'bottom-end', cover: true })).toMatchObject({ x: 40, y: 100 })
+      expect(computePosition(anchor, menu, viewport, { placement: 'bottom', cover: true })).toMatchObject({ x: 70, y: 100 })
+    })
+    it('near the bottom it flips: the surface ends on the anchor\'s bottom edge and grows upwards', () => {
+      const low = { ...anchor, y: 700 }
+      const r = computePosition(low, menu, viewport, { placement: 'bottom-start', cover: true })
+      expect(r).toMatchObject({ side: 'top', x: 100, y: 740 - 200 })
+      expect(r.maxHeight).toBe(740 - 8)
+    })
+    it('stays below when the menu fits from the anchor\'s top (more room than beside it)', () => {
+      // 210 px from the anchor's top to the padding: a beside-placement (8 px gap under the
+      // 40 px anchor) would have flipped; covering, the 200 px menu fits.
+      const a = { ...anchor, y: 582 }
+      expect(computePosition(a, menu, viewport, { placement: 'bottom-start', cover: true }).side).toBe('bottom')
+      expect(computePosition(a, menu, viewport, { placement: 'bottom-start' }).side).toBe('top')
+    })
+    it('a side placement covers along x (right-start: the surface starts at the anchor\'s left edge)', () => {
+      expect(computePosition(anchor, menu, viewport, { placement: 'right-start', cover: true })).toMatchObject({ side: 'right', x: 100, y: 100 })
+    })
+    it('origin points at the anchor centre (the morph grows out of the button)', () => {
+      expect(computePosition(anchor, menu, viewport, { placement: 'bottom-start', cover: true }).origin).toBe('50px 20px')
+      expect(computePosition({ ...anchor, y: 700 }, menu, viewport, { placement: 'bottom-start', cover: true }).origin).toBe('50px 180px')
+    })
+    it('is still shifted inside the viewport', () => {
+      const edge = { ...anchor, x: 350, width: 40 }
+      expect(computePosition(edge, menu, viewport, { placement: 'bottom-start', cover: true }).x).toBe(400 - 8 - 160)
+    })
+  })
+
   it('flips to the top when there is no room below', () => {
     const low = { ...anchor, y: 700 }
     const r = computePosition(low, menu, viewport, { placement: 'bottom' })

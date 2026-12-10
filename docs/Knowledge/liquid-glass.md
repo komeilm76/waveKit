@@ -80,8 +80,8 @@ Sources: measurements of the iOS 26.2 `UITabBar` (facebook/astryx PR #8141), iss
 ### WGlassTabs: the tab bar lens
 | Aspect | iOS 26 | WaveKit |
 | --- | --- | --- |
-| Geometry | Capsule 62 pt; items 76 × 54, 4 pt inset | The same (`stacked`); `inline` is 48 px for text-only tabs |
-| Press | Begins at once (no hold). The lens heads for the finger (spring response 0.4 s, ζ 0.85) | Touch or pen: lifts on `pointerdown`. Mouse: a click stays a click, and the drag starts past the slop |
+| Geometry | Capsule 62 pt; items 76 × 54, 4 pt inset | The same (`stacked`); `inline` is 48 px for text-only tabs. Tabs are equal grid columns (`minmax(0, 1fr)`): 76 px is a preferred width (a zero-height strut), not a minimum, so a bar with many tabs shrinks with a narrow phone instead of overflowing it |
+| Press | Begins at once (no hold). The lens heads for the finger (spring response 0.4 s, ζ 0.85) | Touch or pen: lifts on `pointerdown`. Mouse: a click stays a click (the lens lifts for its trip to the new tab and drops on arrival, like a tap), and the drag starts past the slop |
 | Lift | The lens grows 8 pt per side into clear glass and magnifies the item under it 1.16× (0.25 s, critical). The bar flexes to 1.0488 | `GROW = 8`, `MAGNIFY = 0.16`, the bar scales to 1.04 |
 | Drag | Starts past 10 pt. The lens chases the finger (0.15 s, critical) and rubber-bands past the ends | `createDragSession` (slop: mouse 4, pen 6, touch 8), `rubberBand()` |
 | Release | The nearest tab wins, ties go to the leading tab, and leaving the bar does not cancel. The lens settles at 0.5 s critical; the lift drops at 0.36 s, ζ 0.6 | The same. The decision uses the pointer's target, not the spring, which can lag a frame behind a flick |
@@ -92,12 +92,26 @@ Sources: measurements of the iOS 26.2 `UITabBar` (facebook/astryx PR #8141), iss
 Implementation notes:
 - Springs are `SpringSimulation`s painted straight to CSS custom properties (`--_lx`, `--_sx`, `--_lift`, `--_mag`, `--_clip`) in one rAF loop, with no re-render per frame. UIKit's "response r, damping ζ" maps to `stiffness = (2π / r)²` and `damping = 2ζ · 2π / r`.
 - Step springs with `performance.now()`, not the rAF timestamp. The timestamp is the frame's start and can precede the moment the loop was kicked, and a negative `dt` makes the spring diverge.
-- Geometry is physical (`offsetLeft`), which is correct in both directions: an RTL flex row is simply laid out mirrored. The copy track uses the same flex layout, so its tabs line up with the real ones.
+- Geometry is physical (`offsetLeft`), which is correct in both directions: an RTL grid row is simply laid out mirrored. The copy track uses the same grid, so its tabs line up with the real ones.
+- Text-only tabs keep 14 px of side padding as long as there is room. Two shrinkable struts carry 10 px of it (they shrink with a factor of 10000, so they give way before the label), so a 360 px phone shows "Month" whole instead of "Mo…". Labels ellipsize only when the column is narrower than the word.
+- The tint decides the text, not the theme: dark glass carries white labels, light glass dark ones (`light-dark()`, so light themes keep their tokens and old engines keep the theme colours). Otherwise a dark theme puts pale labels on pale glass.
+- Without SVG refraction (Safari, Firefox) the lens drops the generic frosted fallback: blur would smear the magnified tab under it. It keeps a light saturate and brighten.
 - The tabs are real `<button role="tab">`s. The copy, the pill and the lens are `aria-hidden`. Dragging is an extra and never the only way to select (WCAG 2.5.7).
 
 ### WMenu `glass`
 - **Material**: larger glass is a thicker material (Apple). The menu uses radius 24, bezel 22, thickness 40, blur 8 and a deeper shadow. The light tint carries the theme's surface-container at 62 % so text stays legible over anything. A menu adapts to the theme but does not flip with the content behind it (small controls such as tab bars do).
-- **Morph**: the surface grows out of its button (`useFloating`'s transform-origin points at the anchor) with the default spatial spring, from `scale(0.3, 0.2)`. The rows fade in 60 ms later. It folds back with emphasized-accelerate.
+- **Presentation (iOS 26)**: "when a menu originates from a glass button, the button morphs into the overlay" (WWDC25, *Build a UIKit app with the new design*). UIKit hides the source view while the menu is up, presents the menu over the source's position, and folds it back into the source on dismissal. WaveKit follows that, as in this table:
+
+| Aspect | iOS 26 | WaveKit |
+| --- | --- | --- |
+| Where | Over the button, not beside it | `computePosition({ cover: true })`: `bottom-start` puts the panel's top-start corner on the button's, `bottom-end` its top-end corner. Near the bottom of the screen it flips and its bottom edge lines up with the button's. `offset` is ignored; flip, shift and the scroll height still apply |
+| Open | The button's glass grows into the panel (a liquid shape morph, not a scale) | The panel starts as the button: its rect and corner radius. Width and height ride two springs (0.36 s, ζ 0.72 and 0.44 s, ζ 0.76), so the glass flows open, wider first. An overshoot becomes a stretch of at most a few percent about the button's centre, never a gap |
+| Source | Hidden while the menu is up | The activator fades to `opacity: 0` (still focusable, so focus can return to it). An external `anchor` (a context-menu target) is not hidden |
+| Content | Rows appear as the glass opens | The rows fade in from 40 % to 85 % of the morph, and out before it folds away |
+| Close | Folds back into the button, which reappears | A critically damped spring (0.3 s). The button fades back in once the glass is under 30 % open, so the two cross over at the button's place. The closing panel takes no pointer input |
+| Reduced motion | No morph | The panel and the button cross-fade in place (150 ms) |
+
+  How it is drawn: the glass is never resized, so its refraction map stays valid. The visible shape is a rounded `clip-path: inset(… round r)` on `.wk-menu__glass`. A clip would cut off a box-shadow, so the rim and the drop shadow live on a separate `.wk-menu__rim` layer, given the same inset and radius each frame. The motion is a `PopoverMotion` (WPopover's script-driven `enter` / `leave` / `cancel` hooks, `css: false`, `appear` so an initially open menu morphs too). Closing while it is still opening keeps the springs, so the fold starts from where the panel got to. Submenus keep the CSS cascade beside their item.
 - **Press and slide**: `pointerdown` on the button opens the menu. Window-level `pointermove` hit-tests with `elementFromPoint`, because a touch pointer stays captured by the button. Release on an item activates it, but only once the pointer has moved past the slop, so a still press or a tap leaves the menu open. The click that ends the press is swallowed, so it cannot toggle the menu shut. The swallow is time-boxed, so a later keyboard or AT click still works. While sliding, `.wk-menu--sliding` hides the keyboard focus ring and the sliding highlight alone marks the item.
 - Focus: the press's own mouse or tap focus lands on the button after the menu has opened, so focus is moved back into the menu on release.
 

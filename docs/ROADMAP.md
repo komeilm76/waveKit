@@ -229,11 +229,24 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **WDialog `fullscreen`** (M3 full-screen dialog): `true`, or `'compact'` for phones only (a basic dialog elsewhere, swapping as the window resizes). Edge to edge, surface colour, no corners or elevation, safe-area padding. A 56 px header holds the close icon, a Title Large title and the new `confirm` slot. The header turns surface-container at elevation 2 once the content scrolls under it. It slides up and is never a bottom sheet. Without full screen, `confirm` goes last in the actions row.
 - **WDialog `beforeClose(reason)`**: return `false`, or a promise of it, to keep the dialog open (e.g. "Discard changes?"). Only one decision runs at a time, a vetoed sheet drag springs back, and the slot's `close()` resolves to whether the dialog closed.
 - **WGlassTabs** (new): the iOS 26 tab bar. A glass capsule with a selection lens; tabs are drawn twice and the tinted copy is clipped to the lens. Tap or click to select, or **drag the active tab (the lens) onto another tab** and let go. While held, the lens lifts into clear glass, magnifies the tab under it 1.16× and rubber-bands past the ends; release picks the nearest tab. Uses UIKit's spring constants, `touch-action: pan-y pinch-zoom`, the click after a drag is suppressed, and `pointercancel` is handled. WAI-ARIA tabs (automatic or manual activation), RTL, reduced motion and panels.
-- **WMenu `glass`** (`true` / `'dark'`): a thick glass panel grows out of its button and folds back into it, a highlight slides between the rows, and **press and slide** works: press the button, slide onto an item, release to choose. Release only selects once the pointer has moved past the slop.
+- **WMenu `glass`** (`true` / `'dark'`): a thick glass panel morphs out of its button and folds back into it (reworked in the review below to match iOS 26), a highlight slides between the rows, and **press and slide** works: press the button, slide onto an item, release to choose. Release only selects once the pointer has moved past the slop.
 - **Bugs fixed:**
   - Menus, selects, pickers and popovers inside a modal dialog or side sheet lost keyboard focus: the focus trap pulled it out of their teleported surfaces. The trap now accepts focus in light-dismiss layers opened from inside it, submenus included.
   - WGlass measured its size with `getBoundingClientRect()`, so glass that mounts mid-transform (a scaling popover, a lifted lens) built its refraction map at the shrunken size. A resize never fixed it, because the layout size had not changed. It now uses the layout size.
 - Total tests: 3062 in 126 files.
+
+**Glass tabs and glass menu review completed** (see [Liquid Glass](./Knowledge/liquid-glass.md), section 9):
+- **WMenu `glass` now opens like iOS 26:** the button's glass becomes the menu. The panel opens **over** the button (top-start corners meet for `bottom-start`, top-end for `bottom-end`, flipped upwards near the bottom of the screen), morphs out of the button's own rect and corner radius on two springs, and the button is hidden while the menu is up. On dismissal the panel folds back into the button, which reappears. Reduced motion cross-fades. Before, the menu scaled in below the button with a gap, and the button stayed visible.
+- New building blocks: `computePosition({ cover })` / `useFloating({ cover })`, and WPopover's `cover` and `motion` (`PopoverMotion`: script-driven enter / leave / cancel).
+- **WGlassTabs fixes:**
+  - The bar overflowed narrow phones: tabs had a hard 76 px (64 px inline) minimum, so a four-tab bar stayed 312 px wide on a 300 px screen. Tabs are now equal grid columns whose 76 px width is a preference, so the bar shrinks with the screen.
+  - Text-only tabs ellipsized whole words ("Mo…" at 360 px) because of a fixed 14 px padding. The padding now gives way before the label does.
+  - A mouse click on another tab now lifts the lens for the trip, like a tap.
+  - Idle tabs gave no pointer feedback; they now dim on hover (precise pointers) and a step more while pressed.
+  - Without SVG refraction (Safari, Firefox) the lens used the frosted fallback and blurred the magnified tab; it now stays clear.
+  - Light glass in a dark theme had pale labels and a pale selection on a pale material (illegible over a light scene). Light glass now always carries dark text, as dark glass carries white; light themes are unchanged.
+- **WMenu fix:** a glass menu's activator swallowed its first click when `performance.now()` was still 0 (seen under fake timers).
+- Total tests: 3090 in 127 files.
 
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.

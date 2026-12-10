@@ -3,7 +3,10 @@
  * WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on
  * the iOS 26 tab bar.
  *
- * - Tap or click a tab to select it: the lens springs over and stretches with its speed.
+ * - Tap or click a tab to select it: the lens lifts into glass, springs over (stretching with its
+ *   speed) and drops onto the new tab.
+ * - Tabs share the width equally: 76 px each (the iOS item) when there is room, narrower on a small
+ *   phone (labels ellipsize only when a word no longer fits); the bar never overflows.
  * - **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,
  *   magnifies the tab under it and follows the pointer. Drop it on another tab to select that one
  *   (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads
@@ -251,6 +254,17 @@ function onKeydown(e: KeyboardEvent, index: number) {
   else tabEls.value[target]?.focus()
 }
 
+/** A mouse click travels like a tap on iOS: the lens lifts into glass on the way and drops on arrival
+ * (a touch press already lifted it on pointerdown). */
+let dropTimer: ReturnType<typeof setTimeout> | undefined
+function onTabClick(e: MouseEvent, index: number) {
+  if (lastPointer === 'mouse' && e.detail > 0 && index !== selectedIndex.value && !props.items[index]?.disabled && !reduced.value) {
+    setLift(true)
+    clearTimeout(dropTimer)
+    dropTimer = setTimeout(() => !press && !dragging.value && setLift(false), 200)
+  }
+  select(index)
+}
 watch(selectedIndex, (i) => {
   focusIndex.value = i
   const spring = nextSpring ?? MOVE
@@ -295,7 +309,9 @@ function nearestTab(): number {
   return best
 }
 
+let lastPointer = ''
 function onPointerDown(e: PointerEvent) {
+  lastPointer = e.pointerType
   if (!props.draggable || !ready.value || (e.pointerType === 'mouse' && e.button !== 0)) return
   const tab = (e.target as Element).closest<HTMLElement>('.wk-glass-tabs__tab')
   const index = tab ? tabEls.value.indexOf(tab) : -1
@@ -399,6 +415,7 @@ watch(
 )
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
+  clearTimeout(dropTimer)
   if (raf) cancelAnimationFrame(raf)
 })
 </script>
@@ -438,7 +455,7 @@ onBeforeUnmount(() => {
           :aria-controls="hasPanel ? panelId : undefined"
           :aria-disabled="item.disabled ? 'true' : undefined"
           :tabindex="i === focusIndex ? 0 : -1"
-          @click="select(i)"
+          @click="onTabClick($event, i)"
           @keydown="onKeydown($event, i)"
         >
           <span :ref="(el) => setFaceEl(i, el)" class="wk-glass-tabs__face">

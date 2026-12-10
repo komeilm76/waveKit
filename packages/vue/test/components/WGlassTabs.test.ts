@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -236,6 +238,75 @@ describe('WGlassTabs', () => {
       expect(mid).toBeLessThan(PAD + W * 3)
       await new Promise((r) => setTimeout(r, 1200))
       expect(lensX()).toBeCloseTo(PAD + W * 3, 0)
+    })
+
+    it('a mouse click travels like a tap: the lens lifts into glass on the way, then drops', async () => {
+      const { tabs, root } = mountTabs()
+      await flush()
+      const lift = () => parseFloat(root().style.getPropertyValue('--_lift'))
+      tabs()[2]!.dispatchEvent(pointer('pointerdown', { clientX: cx(2), clientY: 30 }))
+      tabs()[2]!.dispatchEvent(pointer('pointerup', { clientX: cx(2), clientY: 30 }))
+      tabs()[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 120))
+      expect(lift()).toBeGreaterThan(0.3)
+      await new Promise((r) => setTimeout(r, 900))
+      expect(lift()).toBeLessThan(0.02)
+    })
+
+    it('no lift for a keyboard "click" (detail 0), the selected tab, or under reduced motion', async () => {
+      const { tabs, root } = mountTabs()
+      await flush()
+      const lift = () => parseFloat(root().style.getPropertyValue('--_lift') || '0')
+      tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: cx(0), clientY: 30 }))
+      tabs()[0]!.dispatchEvent(pointer('pointerup', { clientX: cx(0), clientY: 30 }))
+      tabs()[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      tabs()[1]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 80))
+      expect(lift()).toBe(0)
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      await flush()
+      tabs()[3]!.dispatchEvent(pointer('pointerdown', { clientX: cx(3), clientY: 30 }))
+      tabs()[3]!.dispatchEvent(pointer('pointerup', { clientX: cx(3), clientY: 30 }))
+      tabs()[3]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 80))
+      expect(lift()).toBe(0)
+    })
+  })
+
+  describe('sizing (glass-tabs.css)', () => {
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+    const rule = (sel: string) => {
+      const i = css.indexOf(`${sel} {`)
+      expect(i, sel).toBeGreaterThan(-1)
+      return css.slice(i, css.indexOf('}', i))
+    }
+    it('tabs and their tinted copies share equal grid columns that may shrink below their content', () => {
+      const r = rule('.wk-glass-tabs__list, .wk-glass-tabs__copy-track')
+      expect(r).toMatch(/display:\s*grid/)
+      expect(r).toMatch(/grid-auto-columns:\s*minmax\(0,\s*1fr\)/)
+      expect(r).toMatch(/grid-auto-flow:\s*column/)
+    })
+    it('no hard minimum tab width: the bar never overflows a narrow phone', () => {
+      const tab = rule('.wk-glass-tabs__tab, .wk-glass-tabs__copy-tab')
+      expect(tab).toMatch(/min-inline-size:\s*0/)
+      expect(css).not.toMatch(/__tab[^{]*\{[^}]*min-inline-size:\s*(6[4-9]|7\d)px/)
+    })
+    it('the 76 px iOS item width and the 14 px label padding are preferences that give way', () => {
+      expect(rule('.wk-glass-tabs--stacked .wk-glass-tabs__face::before')).toMatch(/inline-size:\s*68px;\s*max-inline-size:\s*100%/)
+      const strut = rule(`.wk-glass-tabs:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::before,
+  .wk-glass-tabs:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::after`)
+      expect(strut).toMatch(/flex:\s*0 10000 auto/)
+      expect(strut).toMatch(/min-inline-size:\s*0/)
+    })
+    it('light glass carries dark labels in a dark theme too (light themes keep their tokens)', () => {
+      expect(rule('.wk-glass-tabs__bar.wk-glass--light')).toMatch(/color:\s*light-dark\(var\(--wk-color-on-surface\),\s*#1d1b20\)/)
+      expect(css).toMatch(/\.wk-glass--light \.wk-glass-tabs__copy[^{]*\{\s*color:\s*light-dark\(var\(--wk-color-primary\),\s*color-mix\(in srgb, var\(--wk-color-primary\) 50%, #000\)\)/)
+    })
+    it('without SVG refraction the lens stays clear (no frosted blur over the magnified tab)', () => {
+      expect(rule('.wk-glass-tabs__lens.wk-glass:not(.wk-glass--refraction)')).not.toMatch(/blur/)
     })
   })
 

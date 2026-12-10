@@ -37,8 +37,9 @@
   .wk-menu__chevron { inline-size: 20px; block-size: 20px; margin-inline-end: -8px; color: var(--wk-color-on-surface-variant); }
   .wk-menu__chevron:dir(rtl) { scale: -1 1; }
   .wk-menu__item--expanded::before { opacity: var(--wk-state-hover); }
-  /* ── Liquid Glass menu ── a thick glass panel (the surface itself is only a positioned frame) that
-     grows out of its button (transform-origin points at it) and folds back into it. */
+  /* ── Liquid Glass menu ── a thick glass panel (the surface itself is only a positioned frame). A root
+     menu morphs out of its button over it (script-driven: a clip on the glass, the rim following);
+     submenus grow out of their item (transform-origin points at it). */
   .wk-popover.wk-menu--glass {
     display: flex;
     flex-direction: column;
@@ -53,11 +54,18 @@
     flex: 1 1 auto;
     flex-direction: column;
     min-block-size: 0;
-    /* Larger glass casts a deeper shadow. */
+  }
+  /* The rim and the (deeper, for larger glass) drop shadow sit on their own layer above the glass:
+     the morph gives it the clip's geometry, so both follow the shape as it grows. */
+  .wk-menu__rim {
+    position: absolute;
+    inset: 0;
+    border-radius: 24px;
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.5),
       inset 0 0 0 1px rgb(255 255 255 / 0.18),
       0 20px 48px -12px rgb(0 0 0 / 0.45);
+    pointer-events: none;
   }
   /* Menus stay legible over anything: the light glass carries the theme's surface tint (so it adapts
      to the theme, and never flips with the content behind it). */

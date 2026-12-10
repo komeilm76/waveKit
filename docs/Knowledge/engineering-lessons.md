@@ -330,3 +330,16 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **Test the click that follows a gesture.** Browsers send a `click` after a drag (to the pressed
   element, or always to the capturing element for touch). Every drag or press-to-open needs a
   suppression path, and a test that fires that click.
+- **Vue Test Utils stubs `<Transition>` by default.** Script-driven enter/leave hooks never run in a
+  test until the mount passes `global: { stubs: { transition: false } }`.
+- **A Transition `enter` hook runs before the re-render of state it changed.** WPopover positions
+  the surface inside the hook, so it writes the new `left`/`top` straight onto the element before the
+  motion measures it. Otherwise the first frame is computed against the old position.
+- **Don't use 0 as "never" for a time stamp.** Fake timers start `performance.now()` at 0, so
+  `now <= swallowUntil` with `swallowUntil = 0` swallowed a real click. Use `-Infinity`.
+- **A morph that clips must draw its shadow separately.** `clip-path` cuts off `box-shadow`, and a
+  `filter: drop-shadow()` on an ancestor would make it a backdrop root and break the glass. Give a
+  sibling layer the clip's geometry and let it draw the rim and the shadow.
+- **A hard `min-width` on equal tabs is an overflow bug waiting for a narrow phone.** Express the
+  design width as a preference (a strut with `max-inline-size: 100%` inside `minmax(0, 1fr)`
+  columns) and check the bar at 300 px.

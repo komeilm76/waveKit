@@ -1,8 +1,10 @@
 import { autoUpdate, computePosition, getDirection, getViewportRect, type Placement, type PositionOptions, type PositionResult } from '@wavekit/core'
 import { onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 
-export interface UseFloatingOptions extends Omit<PositionOptions, 'placement'> {
+export interface UseFloatingOptions extends Omit<PositionOptions, 'placement' | 'cover'> {
   placement?: MaybeRefOrGetter<Placement>
+  /** Lay the surface over the anchor (see `PositionOptions.cover`). */
+  cover?: MaybeRefOrGetter<boolean | undefined>
 }
 
 /**
@@ -44,6 +46,7 @@ export function useFloating(
     f.style.maxHeight = prevMax
     const res = computePosition({ x: r.left, y: r.top, width: r.width, height: r.height }, size, getViewportRect(), {
       ...options,
+      cover: toValue(options.cover) ?? false,
       placement: logicalPlacement(toValue(options.placement) ?? 'bottom', getDirection(a) === 'rtl'),
     })
     result.value = res
