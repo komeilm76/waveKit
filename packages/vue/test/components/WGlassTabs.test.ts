@@ -380,6 +380,44 @@ describe('WGlassTabs', () => {
       expect(model.value).toBe('explore')
     })
 
+    it('idle tabs dim on hover (pointer devices) and further on press, but not once the press is a drag', () => {
+      const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css).toMatch(/@media \(hover: hover\)\s*\{\s*\.wk-glass-tabs__tab:not\(\[aria-disabled='true'\], \[aria-selected='true'\]\):hover \.wk-glass-tabs__face \{ opacity: 0\.72; \}/)
+      expect(css).toMatch(/\.wk-glass-tabs:not\(\.wk-glass-tabs--dragging\) \.wk-glass-tabs__tab:not\(\[aria-disabled='true'\], \[aria-selected='true'\]\):active \.wk-glass-tabs__face \{ opacity: 0\.56; \}/)
+      expect(css).not.toMatch(/\}\s*\.wk-glass-tabs__tab:not\([^)]*\):active/)
+    })
+
+    it('the glass lens is laid out at its lifted size and drawn 1:1 when lifted (no upscaled backdrop filter)', async () => {
+      const { root, tabs } = mountTabs()
+      await flush()
+      const v = (k: string) => root().style.getPropertyValue(k)
+      expect(v('--_grow')).toBe('8px')
+      expect(parseFloat(v('--_gx'))).toBeCloseTo(W / (W + 16), 4) // at rest: scaled down to the tab
+      expect(parseFloat(v('--_gy'))).toBeCloseTo(54 / (54 + 16), 4)
+      tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: cx(0), clientY: 30, pointerType: 'touch' }))
+      await new Promise((r) => setTimeout(r, 700))
+      expect(parseFloat(v('--_lift'))).toBeCloseTo(1, 2)
+      expect(parseFloat(v('--_gx'))).toBeCloseTo(1, 2)
+      expect(parseFloat(v('--_gy'))).toBeCloseTo(1, 2)
+      // The pill and the clip keep the old geometry: the tab grown by 8 px a side.
+      expect(parseFloat(v('--_sx'))).toBeCloseTo((W + 16) / W, 2)
+      const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      const lens = css.match(/\}\s*\.wk-glass-tabs__lens\s*\{([^}]*)\}/)![1]!
+      expect(lens).toMatch(/inline-size:\s*calc\(var\(--_lw\) \+ 2 \* var\(--_grow\)\)/)
+      expect(lens).toMatch(/block-size:\s*calc\(var\(--_lh\) \+ 2 \* var\(--_grow\)\)/)
+      expect(lens).toMatch(/top:\s*calc\(var\(--_lt\) - var\(--_grow\)\)/)
+      expect(lens).toMatch(/transform:\s*translateX\(calc\(var\(--_lx\) - var\(--_grow\)\)\) scale\(var\(--_gx\), var\(--_gy\)\)/)
+    })
+
+    it('under reduced motion the lens never grows, so it is laid out at the tab size (scale 1)', async () => {
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      const { root } = mountTabs()
+      await flush()
+      expect(root().style.getPropertyValue('--_grow')).toBe('0px')
+      expect(parseFloat(root().style.getPropertyValue('--_gx'))).toBe(1)
+      expect(parseFloat(root().style.getPropertyValue('--_gy'))).toBe(1)
+    })
+
     it('touch: the press lifts the lens at once (no hold), and the drag selects', async () => {
       setMedia('(prefers-reduced-motion: reduce)', true)
       const { list, model, root, tabs } = mountTabs()

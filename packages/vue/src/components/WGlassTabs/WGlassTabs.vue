@@ -157,6 +157,13 @@ function paint() {
   s.setProperty('--_lt', `${padTop}px`)
   s.setProperty('--_sx', String(sx))
   s.setProperty('--_sy', String(sy))
+  // The glass lens is laid out at its lifted size and scaled down from it, so when lifted (the only
+  // time it shows) it is drawn 1:1. Upscaling a backdrop-filtered element blurs its rim into a halo
+  // over the neighbouring tabs and stretches its refraction map out of shape.
+  const grow = reduced.value ? 0 : GROW
+  s.setProperty('--_grow', `${grow}px`)
+  s.setProperty('--_gx', String((lensW * sx) / (lensW + grow * 2)))
+  s.setProperty('--_gy', String((lensH * sy) / (lensH + grow * 2)))
   s.setProperty('--_lift', String(Math.min(1, Math.max(0, lift))))
   s.setProperty('--_mag', String(1 + g * MAGNIFY))
   // The lens as drawn (scaled about its centre), in list coordinates.

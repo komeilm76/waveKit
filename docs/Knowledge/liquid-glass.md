@@ -11,7 +11,7 @@ A glass slab is flat in the middle. Near its edges, the **bezel** of width `b` c
 |---|---|---|
 | Convex circle | √(1 − (1 − x)²) | Strong, quick bend |
 | **Convex squircle** (default) | ⁴√(1 − (1 − x)⁴) | Soft, Apple-like |
-| Concave | 1 − convex | Inverts the image; avoid |
+| Concave | 1 − convex | Samples outward, past the edge, where a backdrop filter has nothing to show; avoid |
 | Lip | mix(convex, concave, smootherstep(x)) | Raised rim, used for switch-like controls |
 
 ## 2. Refraction with Snell's law (vector form)
@@ -23,7 +23,8 @@ For each of 127 radial samples x (`refractionProfile`):
 3. `k = 1 − η²(1 − cos²θᵢ)`. If k < 0 (total internal reflection) or there is no glass, the displacement is 0.
 4. Refracted ray `r = η·i + (η·cos θᵢ − √k)·n`.
 5. The ray travels through the glass height down to the backdrop plane: `travel = height / −r_y`, and the lateral displacement is `r_x · travel`.
-6. The result is a **radial profile** of signed displacements plus `maxDisplacement`, computed once and then rotated around the shape.
+6. **No fold-over** (`minScale`, default 0.25). The local scale the bezel gives the backdrop is `1 + dd/ds` (s in px from the edge inward). Steep glass bends rays so hard that this drops below 0 near the rim: the backdrop folds over into a mirrored band, as in a crystal ball, with knots in the corners. It reads as a hollow, concave edge, even on convex glass. Every glass the library shipped did this before 2026-12: the tab bar folded over 5 px, the default glass 6 px, and the switch's lip was at −4.9. Walking outward from the flat top, the profile may therefore grow by at most `1 − minScale` px per px. Where the physical curve does not fold it is kept unchanged, so the rim becomes a smooth band that magnifies up to 4×. The bend stays clearly visible (the tab bar peaks at 7.4 px instead of 12). `minScale: -Infinity` gives the raw ray-traced profile.
+7. The result is a **radial profile** of signed displacements plus `maxDisplacement`, computed once and then rotated around the shape.
 
 ## 3. Encoding the displacement map
 For every pixel, find the distance to the rounded-rectangle edge and the direction toward the inside, then look up the profile:
@@ -95,7 +96,9 @@ Implementation notes:
 - Geometry is physical (`offsetLeft`), which is correct in both directions: an RTL grid row is simply laid out mirrored. The copy track uses the same grid, so its tabs line up with the real ones.
 - Text-only tabs keep 14 px of side padding as long as there is room. Two shrinkable struts carry 10 px of it (they shrink with a factor of 10000, so they give way before the label), so a 360 px phone shows "Month" whole instead of "Mo…". Labels ellipsize only when the column is narrower than the word.
 - Tint and text follow the glass-wide convention (see the toolbar's Tints story): `light` and `none` keep the theme's text colour and belong on content that follows the colour mode; `dark` always carries white, for dark content such as photos in either mode. Light glass over a fixed light scene in a dark theme is therefore pale on pale: pick `dark`, or let the scene follow the theme.
-- **The lens must not live inside the bar.** \`backdrop-filter\` makes the bar a backdrop root, so glass inside it refracts only the bar's own content. A lifted lens grows 8 px past the bar's edges, and outside them it had nothing to sample: a jagged rim, with the bar's edge line running through it. The lens is a sibling of the bar inside \`.wk-glass-tabs__frame\` (the bar fills the frame, so list coordinates are frame coordinates, and the press flex scales the frame).
+- **The lens is laid out at its lifted size** (`--_grow` = 8 px a side) and scaled *down* to the tab at rest. When fully lifted, which is the only time it shows, it is drawn 1:1. Scaling it *up* from the tab size (1.21 × 1.30) stretched its 76 × 54 refraction map into an oval and resampled the filtered backdrop. Under reduced motion it never grows, so `--_grow` is 0.
+- **Calibration (2026-12).** Bar: bezel 16, thickness 24, which with the fold clamp peaks at 7.4 px. Lens: bezel 12, thickness 16, peaking at 5.2 px. Bezels of 16 and 20 on the lens were tried and rejected: the rim then warps the magnified label, which is the lens's whole point, into curls whenever the lens sits between two tabs.
+- **The lens must not live inside the bar.** `backdrop-filter` makes the bar a backdrop root, so glass inside it refracts only the bar's own content. A lifted lens grows 8 px past the bar's edges, and outside them it had nothing to sample: a jagged rim, with the bar's edge line running through it. The lens is a sibling of the bar inside `.wk-glass-tabs__frame` (the bar fills the frame, so list coordinates are frame coordinates, and the press flex scales the frame).
 - Without SVG refraction (Safari, Firefox) the lens drops the generic frosted fallback: blur would smear the magnified tab under it. It keeps a light saturate and brighten.
 - The tabs are real `<button role="tab">`s. The copy, the pill and the lens are `aria-hidden`. Dragging is an extra and never the only way to select (WCAG 2.5.7).
 

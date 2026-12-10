@@ -244,21 +244,27 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
   - A mouse click on another tab now lifts the lens for the trip, like a tap.
   - Idle tabs gave no pointer feedback; they now dim on hover (precise pointers) and a step more while pressed.
   - Without SVG refraction (Safari, Firefox) the lens used the frosted fallback and blurred the magnified tab; it now stays clear.
-  - The right-to-left story put light glass on a fixed light scene, so in the dark theme its labels (which follow the theme, like every \`light\` glass control) were pale on pale. The story's scene now follows the theme, as the convention expects.
+  - The right-to-left story put light glass on a fixed light scene, so in the dark theme its labels (which follow the theme, like every `light` glass control) were pale on pale. The story's scene now follows the theme, as the convention expects.
 - **WMenu fix:** a glass menu's activator swallowed its first click when `performance.now()` was still 0 (seen under fake timers).
 - Total tests: 3090 in 127 files.
 
 **Glass tabs follow-up:**
-- **The lifted lens had a torn rim.** The lens lived inside the glass bar, and an element with \`backdrop-filter\` is a backdrop root: glass inside it only sees the bar. When the lens lifted and grew past the bar's top and bottom edges, the part outside showed nothing to refract, so its rim broke up into jagged noise and the bar's own edge line cut straight through it. The lens is now the bar's sibling inside a new \`__frame\` (which also carries the press flex), so it refracts the page beyond the bar as well.
+- **The lifted lens had a torn rim.** The lens lived inside the glass bar, and an element with `backdrop-filter` is a backdrop root: glass inside it only sees the bar. When the lens lifted and grew past the bar's top and bottom edges, the part outside showed nothing to refract, so its rim broke up into jagged noise and the bar's own edge line cut straight through it. The lens is now the bar's sibling inside a new `__frame` (which also carries the press flex), so it refracts the page beyond the bar as well.
 - **A touch drag left a keyboard focus ring** on the newly selected tab: the release focused it from script although the finger had never focused anything. Focus now follows a drag only when it was already in the tab list (a mouse press focuses the tab); the tab stop still moves to the new tab.
 - Total tests: 3091 in 127 files.
 
 **Time panel arrows stop at min / max** (the open WTimePicker question, decided as in WTimeInput and Vuetify's VTimeInput):
-- In the WTimePicker and WTimeInput panels, ↑/↓ used to wrap freely (12-hour too, across noon and midnight) into times that OK could not confirm. They now stop at \`min\` / \`max\`, on the \`step\` grid: 16:30 ↑ with a 17:10 limit and 15-minute steps gives 17:00, and a further ↑ does nothing. They still wrap around midnight on a side with no bound.
+- In the WTimePicker and WTimeInput panels, ↑/↓ used to wrap freely (12-hour too, across noon and midnight) into times that OK could not confirm. They now stop at `min` / `max`, on the `step` grid: 16:30 ↑ with a 17:10 limit and 15-minute steps gives 17:00, and a further ↑ does nothing. They still wrap around midnight on a side with no bound.
 - Typing and the dial are not clamped: the range message explains instead. A time that is already outside the range moves freely rather than jumping to a bound.
 - WTimeInput's bounds account for the kept seconds (max 17:00:30 with a :45 value stops at 16:59).
 - Glass toolbar in a dark theme: checked in Chrome, nothing to fix. Light glass keeps the theme's text colour by design (the Tints story), so the glass tabs now follow the same convention, and their right-to-left story's scene follows the theme.
 - Total tests: 3095 in 127 files.
+
+**Glass quality review (2026-12):**
+- **Every convex glass folded the backdrop over at its rim.** The ray-traced profile of a convex squircle bends rays so steeply near the edge that the local image scale went negative. The result was a mirrored band (text upside down in the top rim of the default glass) with knots in the corners, which read as a hollow, concave edge. The fold was 5 px on the tab bar, 6 px on the default glass, and up to −4.9 on the switch's lip. The core `refractionProfile` now clamps the profile from the flat top outward (`minScale`, default 0.25; `-Infinity` gives the raw profile). The rim becomes a smooth, convex, up-to-4× magnifying band, and the physical curve is kept wherever it does not fold. The magnifier's convex-circle glass never folded and is unchanged.
+- **The tab lens was an upscaled oval when lifted.** It was laid out at the tab size (76 × 54) and scaled up 1.21 × 1.30, which stretched its refraction map. It is now laid out at its lifted size and scaled down at rest, so it is drawn 1:1 when it shows.
+- **The press dim stayed on the tab a mouse drag started from**, because `:active` sticks to that tab. It no longer applies once the press becomes a drag.
+- Calibration checked in Chrome at 3×. Bar: bezel 16, thickness 24. Lens: bezel 12, thickness 16; a stronger rim warped the magnified labels.
 
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.

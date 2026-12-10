@@ -40,6 +40,36 @@ describe('refraction profile (Snell’s law)', () => {
     const p = refractionProfile({ bezel: 20, thickness: 20 })
     expect(Math.abs(p.magnitudes.at(-1)!)).toBeLessThan(p.maxDisplacement * 0.05)
   })
+  /** The local image scale across the bezel, 1 + dd/ds (s in px from the edge inward). Below 0 the backdrop folds over. */
+  const minScaleOf = (p: { magnitudes: number[] }, bezel: number) => {
+    const m = p.magnitudes
+    const ds = bezel / (m.length - 1)
+    let min = Infinity
+    for (let i = 1; i < m.length - 1; i++) min = Math.min(min, 1 + (m[i + 1]! - m[i - 1]!) / (2 * ds))
+    return min
+  }
+  // Every glass the library ships (bezel, thickness, surface): tab bar, tab lens, toolbar, slider, switch, default, story lens.
+  const shipped = [[16, 24, 'convex-squircle'], [12, 16, 'convex-squircle'], [14, 22, 'convex-squircle'], [12, 18, 'convex-squircle'], [10, 14, 'lip'], [18, 28, 'convex-squircle'], [40, 48, 'convex-squircle']] as const
+  it('raw ray tracing folds the backdrop over near the rim of steep glass (a mirrored band, like a crystal ball)', () => {
+    for (const [bezel, thickness, surface] of shipped) {
+      expect(minScaleOf(refractionProfile({ surface, bezel, thickness, minScale: -Infinity }), bezel)).toBeLessThan(0)
+    }
+  })
+  it('by default no glass folds: the local scale stays at or above 0.25 everywhere', () => {
+    for (const [bezel, thickness, surface] of shipped) {
+      expect(minScaleOf(refractionProfile({ surface, bezel, thickness }), bezel)).toBeGreaterThanOrEqual(0.25 - 1e-9)
+    }
+    expect(minScaleOf(refractionProfile({ bezel: 16, thickness: 24, minScale: 0.5 }), 16)).toBeGreaterThanOrEqual(0.5 - 1e-9)
+  })
+  it('the clamp keeps the physical curve where it does not fold, and stays convex (inward) for convex glass', () => {
+    const raw = refractionProfile({ bezel: 16, thickness: 24, minScale: -Infinity }).magnitudes
+    const p = refractionProfile({ bezel: 16, thickness: 24 })
+    expect(p.magnitudes.slice(80)).toEqual(raw.slice(80)) // the gentle inner half is untouched
+    expect(p.magnitudes.every((m, i) => m <= raw[i]! + 1e-12)).toBe(true) // only ever reduced
+    expect(p.magnitudes.slice(1).every((m) => m > 0)).toBe(true)
+    expect(p.maxDisplacement).toBeGreaterThan(5) // still a clearly visible bend (7.4 px)
+    expect(p.maxDisplacement).toBeLessThan(raw.reduce((a, b) => Math.max(a, b)))
+  })
 })
 
 describe('rounded-rect border query', () => {

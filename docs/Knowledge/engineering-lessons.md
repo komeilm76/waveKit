@@ -343,7 +343,13 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **A hard `min-width` on equal tabs is an overflow bug waiting for a narrow phone.** Express the
   design width as a preference (a strut with `max-inline-size: 100%` inside `minmax(0, 1fr)`
   columns) and check the bar at 300 px.
-- **Glass inside glass sees only its parent.** \`backdrop-filter\` (like filter, opacity < 1, mask and
+- **Ray-traced refraction can fold the image over.** Steep bezels make `1 + d′(s)` negative near the
+  rim, so the backdrop mirrors there and knots in the corners. A grid backdrop hides it on straight
+  edges; text shows it at once (upside-down letters in the rim). Check the local scale, not only the
+  displacement, and clamp it (`minScale`).
+- **Do not scale a backdrop-filtered element up.** Its filter map is built for its layout size. Lay it
+  out at its largest size and scale down from there.
+- **Glass inside glass sees only its parent.** `backdrop-filter` (like filter, opacity < 1, mask and
   clip-path) makes an element a backdrop root. A nested lens that extends past its parent shows a
   torn edge there. Make overlapping glass a sibling, not a child.
 - **Script focus after a touch gesture draws the keyboard ring.** Only move focus if it was already

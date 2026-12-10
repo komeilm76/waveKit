@@ -45,6 +45,15 @@ export interface RefractionOptions {
   ior?: number
   /** Samples along the radius. 127 matches the 8-bit precision of a displacement map. */
   samples?: number
+  /**
+   * The smallest local scale the bezel may give the backdrop (1 + dd/ds across the radius). Steep
+   * glass bends rays so hard that the image folds over near the rim (scale < 0): a mirrored band,
+   * as in a crystal ball, with knots in the corners, which reads as a hollow, concave edge. The
+   * profile is clamped from the flat top outward so the scale never drops below this, keeping the
+   * physical curve wherever it does not fold. Default 0.25 (a smooth, up to 4× magnifying rim);
+   * `-Infinity` gives the raw ray-traced profile.
+   */
+  minScale?: number
 }
 
 export interface RefractionProfile {
@@ -57,7 +66,7 @@ export interface RefractionProfile {
 
 /** Ray-trace one radius of the bezel. */
 export function refractionProfile(options: RefractionOptions): RefractionProfile {
-  const { surface = 'convex-squircle', bezel, thickness, ior = 1.5, samples = 127 } = options
+  const { surface = 'convex-squircle', bezel, thickness, ior = 1.5, samples = 127, minScale = 0.25 } = options
   const f = surfaceFunctions[surface]
   const eta = 1 / ior
   const delta = 0.001
@@ -90,6 +99,12 @@ export function refractionProfile(options: RefractionOptions): RefractionProfile
     }
     const travel = height / -ry
     magnitudes.push(rx * travel)
+  }
+  // No fold-over: walking outward from the flat top, the displacement may grow by at most
+  // (1 − minScale) px per px, so every point still samples further in than its outer neighbour.
+  if (samples > 1 && Number.isFinite(minScale)) {
+    const cap = ((1 - minScale) * bezel) / (samples - 1)
+    for (let i = samples - 2; i >= 0; i--) magnitudes[i] = Math.min(magnitudes[i]!, magnitudes[i + 1]! + cap)
   }
 
   const maxDisplacement = magnitudes.reduce((m, v) => Math.max(m, Math.abs(v)), 0)
