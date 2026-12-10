@@ -251,11 +251,17 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 **Glass tabs follow-up:**
 - **The lifted lens had a torn rim.** The lens lived inside the glass bar, and an element with \`backdrop-filter\` is a backdrop root: glass inside it only sees the bar. When the lens lifted and grew past the bar's top and bottom edges, the part outside showed nothing to refract, so its rim broke up into jagged noise and the bar's own edge line cut straight through it. The lens is now the bar's sibling inside a new \`__frame\` (which also carries the press flex), so it refracts the page beyond the bar as well.
 - **A touch drag left a keyboard focus ring** on the newly selected tab: the release focused it from script although the finger had never focused anything. Focus now follows a drag only when it was already in the tab list (a mouse press focuses the tab); the tab stop still moves to the new tab.
-- Total tests: 3092 in 127 files.
+- Total tests: 3091 in 127 files.
+
+**Time panel arrows stop at min / max** (the open WTimePicker question, decided as in WTimeInput and Vuetify's VTimeInput):
+- In the WTimePicker and WTimeInput panels, ↑/↓ used to wrap freely (12-hour too, across noon and midnight) into times that OK could not confirm. They now stop at \`min\` / \`max\`, on the \`step\` grid: 16:30 ↑ with a 17:10 limit and 15-minute steps gives 17:00, and a further ↑ does nothing. They still wrap around midnight on a side with no bound.
+- Typing and the dial are not clamped: the range message explains instead. A time that is already outside the range moves freely rather than jumping to a bound.
+- WTimeInput's bounds account for the kept seconds (max 17:00:30 with a :45 value stops at 16:59).
+- Glass toolbar in a dark theme: checked in Chrome, nothing to fix. Light glass keeps the theme's text colour by design (the Tints story), so the glass tabs now follow the same convention, and their right-to-left story's scene follows the theme.
+- Total tests: 3095 in 127 files.
 
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
-- WTimePicker: hour arrows in 12-hour mode wrap across noon/midnight and are not clamped to `min`/`max` (OK stays disabled and the range message shows instead); clamping like Vuetify's VTimeInput is undecided.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.
 - Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.

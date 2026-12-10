@@ -307,7 +307,11 @@ describe('readonly, min and max', () => {
     hour().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
     hour().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }))
     await nextTick()
-    expect(hour().value).toBe('11')
+    expect(hour().value).toBe('10') // the arrows stop at max
+    expect(ok().disabled).toBe(false)
+    hour().value = '11' // typing is not clamped: OK is disabled and the message says why
+    hour().dispatchEvent(new InputEvent('input', { bubbles: true, data: '11' }))
+    await nextTick()
     expect(ok().disabled).toBe(true)
     expect(document.querySelector('.wk-time-panel__range')?.textContent).toContain('between')
   })

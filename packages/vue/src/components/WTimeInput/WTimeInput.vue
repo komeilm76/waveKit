@@ -283,14 +283,14 @@ const asSheet = computed(() => props.sheet === 'always' || (props.sheet === 'aut
 const open = ref(false)
 const draft = ref<PlainTime>({ hour: 9, minute: 0 })
 /** The seconds of the value: the panel has no seconds segment, so OK keeps them. */
-let keptSecond = 0
-const withSecond = (v: PlainTime): WallTime => ({ hour: v.hour, minute: v.minute, second: props.seconds ? keptSecond : 0 })
+const keptSecond = ref(0)
+const withSecond = (v: PlainTime): WallTime => ({ hour: v.hour, minute: v.minute, second: props.seconds ? keptSecond.value : 0 })
 function openPicker() {
   if (props.disabled || props.readonly || !props.picker) return
   if (text.value !== (model.value ? formatMaskedTime(fromWallTimeString(model.value)!, opts.value) : '')) commit()
   const v = fromWallTimeString(model.value)
   const now = new Date()
-  keptSecond = v?.second ?? 0
+  keptSecond.value = v?.second ?? 0
   let start: WallTime = v ?? { ...snapTime({ hour: now.getHours(), minute: now.getMinutes() }, Math.max(1, props.step)), second: 0 }
   // Start inside the range so OK is usable straight away.
   start = clampTime(start)
@@ -305,6 +305,14 @@ async function closePicker(returnFocus = true) {
   }
 }
 const allowed = (v: PlainTime) => inRange(withSecond(v))
+/** Where the panel's ↑/↓ stop: the first / last minute whose time (with the kept second) is in range. */
+const bounds = computed(() => {
+  const s = props.seconds ? keptSecond.value : 0
+  return {
+    min: lo.value ? Math.ceil((wallSeconds(lo.value) - s) / 60) : undefined,
+    max: hi.value ? Math.floor((wallSeconds(hi.value) - s) / 60) : undefined,
+  }
+})
 function confirmPicked(v: PlainTime) {
   set(toWallTimeString(withSecond(v), props.seconds))
   void closePicker()
@@ -367,6 +375,7 @@ defineExpose({ focus: () => input()?.focus(), open: openPicker, close: () => clo
         :periods="opts.periods"
         :step="step"
         :allowed="allowed"
+        :bounds="bounds"
         :labels="t"
         @confirm="confirmPicked"
         @cancel="closePicker()"

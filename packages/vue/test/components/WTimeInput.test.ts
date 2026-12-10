@@ -403,6 +403,10 @@ describe('WTimeInput picker', () => {
       expect(segments().map((s) => s.value)).toEqual(['08', '00']) // 06:10 now, clamped to min
       keyOn(segments()[0]!, 'ArrowDown')
       await nextTick()
+      expect(segments().map((s) => s.value)).toEqual(['08', '00']) // ↓ stops at min
+      segments()[0]!.value = '07' // typing is not clamped: the message explains instead
+      segments()[0]!.dispatchEvent(new InputEvent('input', { bubbles: true, data: '07' }))
+      await nextTick()
       expect(action('OK').disabled).toBe(true)
       expect(document.querySelector('.wk-time-panel__range')!.textContent).toBeTruthy()
       keyOn(segments()[0]!, 'ArrowUp')
@@ -414,6 +418,19 @@ describe('WTimeInput picker', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('min / max with seconds: ↑ stops at the last minute whose time, with the kept second, is in range', async () => {
+    setViewport(1280)
+    const { value } = setup({ picker: true, seconds: true, max: '17:00:30' }, '16:20:45')
+    toggle()!.click()
+    await flush()
+    keyOn(segments()[0]!, 'ArrowUp')
+    await nextTick()
+    expect(segments().map((s) => s.value)).toEqual(['16', '59']) // 16:59:45 (17:00:45 is past max)
+    action('OK').click()
+    await flush()
+    expect(value.value).toBe('16:59:45')
   })
 
   it('a typed off-grid minute snaps to `step` on OK', async () => {

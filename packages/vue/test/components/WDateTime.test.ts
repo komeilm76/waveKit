@@ -433,6 +433,44 @@ describe('WTimePicker', () => {
     expect(value.value).toBe('08:45') // 52 → nearest 15-minute step
   })
 
+  it('min / max: ↑/↓ stop at the bounds (on the step grid) instead of wrapping into an unconfirmable time', async () => {
+    const { value } = host(WTimePicker, '16:30', { locale: 'en-US', min: '08:10', max: '17:10', step: 15 })
+    await openPanel()
+    const hm = () => segments().map((s) => s.value)
+    key(segments()[0]!, 'ArrowUp')
+    await nextTick()
+    expect(hm()).toEqual(['05', '00']) // 17:30 would be past max: stops at 17:00 (the last grid time before 17:10)
+    key(segments()[0]!, 'ArrowUp')
+    await nextTick()
+    key(segments()[1]!, 'ArrowUp')
+    await nextTick()
+    expect(hm()).toEqual(['05', '00']) // no further, and no wrap across midnight
+    expect(document.querySelector('.wk-time-panel__period button[aria-pressed="true"]')!.textContent).toBe('PM')
+    for (let i = 0; i < 12; i++) key(segments()[0]!, 'ArrowDown')
+    await nextTick()
+    expect(hm()).toEqual(['08', '15']) // the first step-grid time at or after 08:10
+    ;[...document.querySelectorAll<HTMLButtonElement>('.wk-time-panel .wk-date-picker__action')].find((b) => b.textContent === 'OK')!.click()
+    await flush()
+    expect(value.value).toBe('08:15')
+  })
+
+  it('outside the range already (typed), the arrows move freely instead of jumping to a bound', async () => {
+    host(WTimePicker, '09:30', { hour12: false, min: '08:00', max: '18:00' })
+    await openPanel()
+    await typeInto(segments()[0]!, '07')
+    key(segments()[1]!, 'ArrowDown')
+    await nextTick()
+    expect(segments().map((s) => s.value)).toEqual(['07', '29'])
+  })
+
+  it('without a bound on that side the arrows still wrap around midnight', async () => {
+    host(WTimePicker, '23:30', { hour12: false, min: '06:00' })
+    await openPanel()
+    key(segments()[0]!, 'ArrowUp')
+    await nextTick()
+    expect(segments()[0]!.value).toBe('00')
+  })
+
   it('layout: landscape on request; auto switches to landscape only when portrait would scroll and there is room', async () => {
     host(WTimePicker, '09:30', { locale: 'en-US', layout: 'landscape' })
     await openPanel()

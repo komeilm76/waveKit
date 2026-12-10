@@ -8,6 +8,9 @@
  *    `step` when it is allowed, Enter in a segment does the same, Cancel emits `cancel`.
  *  - Segments: ↑/↓ (minutes on the `step` grid), typing applies at once (focus selects, so typing
  *    replaces; a complete hour moves on to the minutes); blur shows the applied value again.
+ *  - ↑/↓ stop at `bounds` (minutes of the day, inclusive) instead of wrapping past them: 16:30 ↑
+ *    with a 17:00 limit gives 17:00, and a further ↑ does nothing. They wrap around midnight only
+ *    on a side without a bound. Typing and the dial are not clamped (the range message shows).
  *  - Mounted fresh on every open (the popover / sheet renders it only while open): it starts on
  *    the hour, focuses the hour segment and picks its layout (`auto`: landscape when the portrait
  *    panel would make its scroll container scroll and the window is at least 600 px wide).
@@ -40,12 +43,14 @@ const props = withDefaults(
     step?: number
     /** Whether a time may be confirmed (min / max); OK is disabled and the message shown otherwise. */
     allowed?: (t: PlainTime) => boolean
+    /** Where ↑/↓ stop: the earliest / latest minute of the day they may reach (inclusive). */
+    bounds?: { min?: number; max?: number }
     layout?: 'auto' | 'portrait' | 'landscape'
     labels: { hour: string; minute: string; cancel: string; ok: string; outOfRange: string }
     /** Focus the hour segment when mounted. */
     autofocus?: boolean
   }>(),
-  { step: 1, allowed: () => true, layout: 'auto', autofocus: true },
+  { step: 1, allowed: () => true, bounds: () => ({}), layout: 'auto', autofocus: true },
 )
 const emit = defineEmits<{ confirm: [value: PlainTime]; cancel: [] }>()
 
@@ -149,14 +154,22 @@ function onSegmentKey(e: KeyboardEvent, which: 'hour' | 'minute') {
   if (!dir) return
   e.preventDefault()
   editing.value = null
-  if (which === 'hour') draft.value = { ...draft.value, hour: (draft.value.hour + dir + 24) % 24 }
-  else {
-    // Move along the step grid: 09:07 +15 → 09:15, −15 → 09:00.
-    const now = draft.value.hour * 60 + draft.value.minute
-    const total = dir > 0 ? Math.floor(now / props.step) * props.step + props.step : Math.ceil(now / props.step) * props.step - props.step
-    const m = ((total % 1440) + 1440) % 1440
-    draft.value = { hour: Math.floor(m / 60), minute: m % 60 }
-  }
+  const now = draft.value.hour * 60 + draft.value.minute
+  // Hours move by an hour; minutes along the step grid: 09:07 +15 → 09:15, −15 → 09:00.
+  const total =
+    which === 'hour' ? now + dir * 60 : dir > 0 ? Math.floor(now / props.step) * props.step + props.step : Math.ceil(now / props.step) * props.step - props.step
+  // A clamped value lands on the step grid too (a bound off the grid would snap out of range on OK).
+  const m = clampStep(now, total, props.step)
+  draft.value = { hour: Math.floor(m / 60), minute: m % 60 }
+}
+/** `total` (unwrapped minutes) stopped at the bounds, kept on the grid; wraps only past an open side. */
+function clampStep(now: number, total: number, grid: number): number {
+  const { min, max } = props.bounds
+  // Already outside the range (typed, or a dial pick): move freely, the range message is showing.
+  const inside = (min === undefined || now >= min) && (max === undefined || now <= max)
+  if (inside && max !== undefined && total > max) return Math.max(now, Math.floor(max / grid) * grid)
+  if (inside && min !== undefined && total < min) return Math.min(now, Math.ceil(min / grid) * grid)
+  return ((total % 1440) + 1440) % 1440
 }
 function onSegmentInput(e: Event, which: 'hour' | 'minute') {
   if ((e as InputEvent).isComposing) return // applied once the IME commits

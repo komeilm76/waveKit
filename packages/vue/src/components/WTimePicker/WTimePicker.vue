@@ -5,6 +5,8 @@
  * clock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).
  *
  * Keyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).
+ * They stop at `min` / `max` (on the step grid) instead of wrapping past them, as in WTimeInput;
+ * with no bound on a side they wrap around midnight (in 12-hour mode the period flips at noon).
  * Typing digits applies them as you type (focus selects the segment, so typing replaces it); a
  * complete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what
  * was typed. The 12/24-hour cycle follows the locale unless `hour12` is given.
@@ -75,6 +77,9 @@ const norm = (v?: string) => {
 const lo = computed(() => norm(props.min))
 const hi = computed(() => norm(props.max))
 const inRange = (iso: string) => (!lo.value || iso >= lo.value) && (!hi.value || iso <= hi.value)
+const minuteOf = (iso?: string) => (iso ? Number(iso.slice(0, 2)) * 60 + Number(iso.slice(3, 5)) : undefined)
+/** Where the panel's ↑/↓ stop (minutes of the day). */
+const bounds = computed(() => ({ min: minuteOf(lo.value), max: minuteOf(hi.value) }))
 function rangeText() {
   const a = lo.value && display(lo.value)
   const b = hi.value && display(hi.value)
@@ -206,6 +211,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
         :periods="periods"
         :step="step"
         :allowed="allowed"
+        :bounds="bounds"
         :layout="layout"
         :labels="t"
         @confirm="confirm"
