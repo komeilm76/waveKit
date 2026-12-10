@@ -100,6 +100,28 @@ describe('WSelect', () => {
     expect(combo().getAttribute('aria-expanded')).toBe('false')
   })
 
+  it('Tab or Enter on the option that is already selected closes without a change event', async () => {
+    const changes: unknown[] = []
+    const { combo, value } = mountSelect({ onChange: (v: unknown) => changes.push(v) }, 'blueberry')
+    combo().focus()
+    key(combo(), 'ArrowDown')
+    await flush()
+    key(combo(), 'Tab')
+    await flush()
+    key(combo(), 'Enter')
+    await flush()
+    key(combo(), 'Enter')
+    await flush()
+    expect(value.value).toBe('blueberry')
+    expect(changes).toEqual([])
+    key(combo(), 'ArrowDown')
+    await flush()
+    key(combo(), 'ArrowDown')
+    key(combo(), 'Enter')
+    await flush()
+    expect(changes).toEqual(['cherry'])
+  })
+
   it('typing on the closed combobox selects like a native select', async () => {
     const { combo, value } = mountSelect()
     key(combo(), 'c')

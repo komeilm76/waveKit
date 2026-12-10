@@ -12,6 +12,7 @@
  *  - Persian / Arabic-Indic digits are read as ASCII digits.
  *  - The caret follows the digit it was after, through padding and inserted separators.
  */
+import { toAsciiDigits } from '../utils/text.ts'
 
 export type DayPeriod = 'am' | 'pm'
 
@@ -38,8 +39,6 @@ export interface WallTime {
   second: number
 }
 
-const nativeDigits = /[\u0660-\u0669\u06f0-\u06f9]/g
-export const toAsciiDigits = (s: string) => s.replace(nativeDigits, (c) => String((c.charCodeAt(0) & 0xf) % 10))
 
 const SEPARATOR = /[:.\s,،h-]/
 const pad = (n: number) => String(n).padStart(2, '0')

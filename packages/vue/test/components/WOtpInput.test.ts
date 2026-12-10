@@ -9,7 +9,8 @@ describe('WOtpInput', () => {
     expect(w.findAll('input')).toHaveLength(1)
     expect(input.attributes('autocomplete')).toBe('one-time-code')
     expect(input.attributes('inputmode')).toBe('numeric')
-    expect(input.attributes('maxlength')).toBe('6')
+    // no maxlength: the browser would cut a paste like "123 456" to 6 characters before cleaning
+    expect(input.attributes('maxlength')).toBeUndefined()
     expect(w.find('label').attributes('for')).toBe(input.attributes('id'))
     expect(w.find('.wk-otp__slots').attributes('aria-hidden')).toBe('true')
     expect(w.findAll('.wk-otp__slot')).toHaveLength(6)
@@ -49,4 +50,12 @@ describe('WOtpInput', () => {
     expect(w.findAll('.wk-otp__slot')[2]!.classes()).toContain('wk-otp__slot--active')
     w.unmount()
   })
+
+  it('Persian / Arabic-Indic digits typed on a phone keyboard become the ASCII code', async () => {
+    const w = mount(WOtpInput, { props: { length: 6, modelValue: '' } })
+    await w.find('input').setValue('۱۲۳-٤٥٦')
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual(['123456'])
+    expect(w.emitted('complete')).toEqual([['123456']])
+  })
 })
+

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import WTextField from '../../src/components/WTextField/WTextField.vue'
@@ -56,4 +58,18 @@ describe('WTextField', () => {
     const w = mount(WTextField, { attrs: { inputmode: 'numeric', 'data-test': 'x' } })
     expect(w.get('input').attributes('inputmode')).toBe('numeric')
   })
+
+  it('date / time / colour / file inputs keep the label floated (the browser draws their own text)', () => {
+    for (const type of ['date', 'time', 'datetime-local', 'month', 'week', 'color', 'file']) {
+      expect(mount(WTextField, { props: { label: 'When', type } }).classes()).toContain('wk-field--floated')
+    }
+    expect(mount(WTextField, { props: { label: 'Name', type: 'text' } }).classes()).not.toContain('wk-field--floated')
+  })
+
+  it('browser autofill floats the label in CSS (no input event fires before the user interacts)', () => {
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/field.css'), 'utf8')
+    expect(css).toContain('.wk-field--filled:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label')
+    expect(css).toContain('.wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__notch')
+  })
 })
+

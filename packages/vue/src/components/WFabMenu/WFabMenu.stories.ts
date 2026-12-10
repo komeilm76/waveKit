@@ -44,7 +44,7 @@ export const Colours: Story = {
   render: (args) => ({
     components: { WFabMenu },
     setup: () => ({ args, colors: ['primary-container', 'secondary-container', 'tertiary-container'] as const }),
-    template: `<div style="display:flex;gap:24px;align-items:flex-end;justify-content:center;min-block-size:120px;padding:16px">
+    template: `<div style="display:flex;gap:16px;align-items:flex-end;justify-content:center;min-block-size:120px;padding-block:16px;padding-inline:56px 16px">
       <WFabMenu v-for="c in colors" :key="c" v-bind="args" :color="c" :label="'Create (' + c + ')'" />
     </div>`,
   }),

@@ -206,6 +206,23 @@ describe('WSideSheet (standard)', () => {
     expect(a.open.value).toBe(true)
   })
 
+  it('closing from inside gives focus back to the control that opened it (the sheet hides in place)', async () => {
+    const opener = document.createElement('button')
+    document.body.append(opener)
+    opener.focus()
+    const a = mountSheet({ modal: false }, false)
+    a.open.value = true
+    await nextTick()
+    await nextTick()
+    const close = document.querySelector<HTMLButtonElement>('aside .wk-side-sheet__close')!
+    close.focus()
+    close.click()
+    await nextTick()
+    expect(a.open.value).toBe(false)
+    expect(document.activeElement).toBe(opener)
+    opener.remove()
+  })
+
   it('modal="auto" is modal in compact windows and standard from expanded up', async () => {
     setViewport(390)
     mountSheet({ modal: 'auto' })

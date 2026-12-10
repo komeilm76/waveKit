@@ -74,4 +74,82 @@ describe('WNumberInput', () => {
     await ro.find('input').trigger('keydown', { key: 'ArrowUp' })
     expect(ro.emitted('update:modelValue')).toBeUndefined()
   })
+
+  it('reads Persian / Arabic digits and grouping marks; whole-number fields read 1,000 as a thousand', async () => {
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: null } })
+    const input = w.find('input')
+    await input.setValue('۱۲۳')
+    expect((input.element as HTMLInputElement).value).toBe('۱۲۳') // not stripped while typing
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([123])
+    await input.setValue('1,000')
+    await input.trigger('blur')
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([1000])
+    expect((input.element as HTMLInputElement).value).toBe('1000')
+    const dec = mount(WNumberInput, { props: { label: 'P', modelValue: null, step: 0.1 } })
+    await dec.find('input').setValue('۱۲٫۵')
+    expect(dec.emitted('update:modelValue')!.at(-1)).toEqual([12.5])
+  })
+
+  it('text that is not a number puts the value back instead of clearing it; an empty field clears', async () => {
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: 7 } })
+    const input = w.find('input')
+    await input.setValue('1-2')
+    await input.trigger('blur')
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    expect((input.element as HTMLInputElement).value).toBe('7')
+    await input.setValue('')
+    await input.trigger('blur')
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([null])
+  })
+
+  it('Home / End without a bound leave the caret keys alone', async () => {
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: 5, max: 9 } })
+    const input = w.find('input')
+    const home = new KeyboardEvent('keydown', { key: 'Home', cancelable: true })
+    input.element.dispatchEvent(home)
+    expect(home.defaultPrevented).toBe(false)
+    expect(w.emitted('update:modelValue')).toBeUndefined()
+    const end = new KeyboardEvent('keydown', { key: 'End', cancelable: true })
+    input.element.dispatchEvent(end)
+    expect(end.defaultPrevented).toBe(true)
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([9])
+  })
+
+  it('held button: the repeat stops at the limit, and on a release anywhere (the button is disabled by then)', async () => {
+    vi.useFakeTimers()
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: 7, max: 9, 'onUpdate:modelValue': (v: number | null) => w.setProps({ modelValue: v }) } })
+    const plus = w.findAll('button').at(-1)!
+    plus.element.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, cancelable: true }))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.props('modelValue')).toBe(9)
+    expect(plus.attributes('disabled')).toBeDefined()
+    // typed lower while still "holding": no stray interval pushes it back up
+    await w.setProps({ modelValue: 3 })
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(w.props('modelValue')).toBe(3)
+    window.dispatchEvent(new PointerEvent('pointerup'))
+    vi.useRealTimers()
+  })
+
+  it('a prefix / suffix is part of the spoken value (aria-valuetext)', () => {
+    const w = mount(WNumberInput, { props: { label: 'Weight', modelValue: 72.5, step: 0.5, suffix: 'kg' } })
+    expect(w.find('input').attributes('aria-valuetext')).toBe('72.5 kg')
+    const p = mount(WNumberInput, { props: { label: 'Price', modelValue: 12, prefix: '€' } })
+    expect(p.find('input').attributes('aria-valuetext')).toBe('€12')
+    expect(mount(WNumberInput, { props: { label: 'Qty', modelValue: 1 } }).find('input').attributes('aria-valuetext')).toBeUndefined()
+  })
+
+  it('a keyboard press on − / + that reaches the limit hands focus to the input (the button turns disabled)', async () => {
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: 1, min: 0, 'onUpdate:modelValue': (v: number | null) => w.setProps({ modelValue: v }) }, attachTo: document.body })
+    const minus = w.findAll('button')[0]!
+    ;(minus.element as HTMLButtonElement).focus()
+    minus.element.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 0 }))
+    await w.vm.$nextTick()
+    await w.vm.$nextTick()
+    expect(w.props('modelValue')).toBe(0)
+    expect(minus.attributes('disabled')).toBeDefined()
+    expect(document.activeElement).toBe(w.find('input').element)
+    w.unmount()
+  })
 })
+

@@ -236,3 +236,36 @@ describe('WExpansionPanel — standalone and layout', () => {
     app.unmount()
   })
 })
+
+describe('WExpansionPanel — focus when the content collapses', () => {
+  it('a Cancel button inside the content that closes the panel hands focus to its header', async () => {
+    const open = ref(true)
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h(WExpansionPanel, { title: 'Settings', open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v) }, {
+            default: () => 'Body',
+            actions: () => h('button', { class: 'cancel', onClick: () => (open.value = false) }, 'Cancel'),
+          }),
+      }),
+      { attachTo: document.body },
+    )
+    const cancel = w.get('.cancel')
+    ;(cancel.element as HTMLElement).focus()
+    await cancel.trigger('click')
+    expect(w.get('.wk-expansion-panel__header').attributes('aria-expanded')).toBe('false')
+    expect(document.activeElement).toBe(w.get('.wk-expansion-panel__header').element)
+    w.unmount()
+  })
+
+  it('opening another panel (single mode) moves focus out of the one closing, to its header', async () => {
+    const { w, model } = group({}, 'a', [{ value: 'a' }, { value: 'b' }])
+    const body = w.findAll('.wk-expansion-panel__body')[0]!.element as HTMLElement
+    body.tabIndex = 0
+    body.focus()
+    model.value = 'b'
+    await nextTick()
+    expect(document.activeElement).toBe(w.findAll('.wk-expansion-panel__header')[0]!.element)
+    w.unmount()
+  })
+})

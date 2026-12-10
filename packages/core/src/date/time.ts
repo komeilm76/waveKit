@@ -1,6 +1,7 @@
 /**
  * Wall-clock times (`HH:mm`, like `<input type="time">`) and the maths behind a touch clock dial.
  */
+import { toAsciiDigits } from '../utils/text.ts'
 export interface PlainTime {
   /** 0 … 23 */
   hour: number
@@ -45,7 +46,7 @@ export function formatTime(t: PlainTime, locale?: string, hour12?: boolean): str
  * Returns null if it is not a real time.
  */
 export function parseTime(input: string): PlainTime | null {
-  const s = input.trim().toLowerCase().replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String((c.charCodeAt(0) & 0xf) % 10))
+  const s = toAsciiDigits(input.trim().toLowerCase())
   const m = /^(\d{1,2})(?:[:.h ]?(\d{2}))?\s*([ap])?\.?\s*m?\.?$/.exec(s)
   if (!m) return null
   let hour = Number(m[1])

@@ -125,9 +125,13 @@ function choose(i: number) {
   } else {
     next = o.value
   }
-  model.value = next
-  emit('change', next)
   active.value = i
+  // Like a native select: picking the option that is already selected changes nothing (this is
+  // also what Tab does on an open list whose active option is the current value).
+  if (props.multiple || next !== model.value) {
+    model.value = next
+    emit('change', next)
+  }
   if (!props.multiple) closeList()
 }
 

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import { WAlert } from '../../src/index.ts'
 
 describe('WAlert', () => {
@@ -34,4 +34,34 @@ describe('WAlert', () => {
     expect(w.find('.wk-alert__actions button').text()).toBe('Undo')
     expect(mount(WAlert, { props: { text: 'x', icon: false } }).find('.wk-alert__icon').exists()).toBe(false)
   })
+
+  it('closing while it holds the focus moves focus to the next control (not <body>), also when closed from outside', async () => {
+    const open = ref(true)
+    const w = mount(
+      defineComponent({
+        setup: () => () =>
+          h('div', [
+            h('button', { id: 'before' }, 'Before'),
+            h(WAlert, { text: 'Saved', closable: true, open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v) }),
+            h('button', { id: 'after' }, 'After'),
+          ]),
+      }),
+      { attachTo: document.body },
+    )
+    const close = w.get('.wk-alert__close')
+    ;(close.element as HTMLElement).focus()
+    await close.trigger('click')
+    expect(open.value).toBe(false)
+    expect(document.activeElement?.id).toBe('after')
+    // closed from outside, the last control on the page: the one before it
+    open.value = true
+    await nextTick()
+    w.get('#after').element.remove()
+    ;(w.get('.wk-alert__close').element as HTMLElement).focus()
+    open.value = false
+    await nextTick()
+    expect(document.activeElement?.id).toBe('before')
+    w.unmount()
+  })
 })
+

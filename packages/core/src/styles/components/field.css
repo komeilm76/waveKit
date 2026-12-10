@@ -111,9 +111,11 @@
     .wk-field--outlined:not(.wk-field--disabled):not(.wk-field--focused) .wk-field__container:hover .wk-field__outline { border-color: var(--wk-color-on-surface); }
   }
   .wk-field--filled.wk-field--has-label .wk-field__row { padding-block-start: 16px; }
-  .wk-field--filled.wk-field--floated .wk-field__label { transform: translateY(-118%) scale(0.75); }
+  /* Floated: focused, filled, with a placeholder / prefix (`--floated`), or filled in by the browser's
+     autofill — Chrome writes the value before any `input` event, so only `:autofill` can tell. */
+  .wk-field--filled:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-118%) scale(0.75); }
   .wk-field--filled.wk-field--multiline .wk-field__row { padding-block-start: 0; }
-  .wk-field--filled.wk-field--multiline.wk-field--floated .wk-field__label { transform: translateY(-6px) scale(0.75); }
+  .wk-field--filled.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-6px) scale(0.75); }
 
   /* Outlined (notched) */
   .wk-field__outline {
@@ -142,13 +144,13 @@
     transition: max-inline-size var(--wk-duration-short2) var(--wk-ease-standard);
   }
   .wk-field__notch > span { display: inline-block; padding-inline: 4px; }
-  .wk-field--outlined.wk-field--floated .wk-field__notch { max-inline-size: 100%; transition-duration: var(--wk-duration-short4); }
-  .wk-field--outlined.wk-field--floated .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(-50% - var(--_h) / 2)) scale(0.75); }
+  .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__notch { max-inline-size: 100%; transition-duration: var(--wk-duration-short4); }
+  .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(-50% - var(--_h) / 2)) scale(0.75); }
   /* With a leading icon the floated label moves into the notch at the start edge (12 + 4 px), like
      M3/MDC; otherwise the outline would strike through it. Shift = 12 (pad) + 24 (icon) + 16 (gap) − 16. */
   .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: -36px; }
   .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: 36px; }
-  .wk-field--outlined.wk-field--multiline.wk-field--floated .wk-field__label { transform: translateY(-32px) scale(0.75); }
+  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-32px) scale(0.75); }
   .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: 16px; }
   .wk-field--outlined.wk-field--multiline .wk-field__label { inset-block-start: 4px; }
 

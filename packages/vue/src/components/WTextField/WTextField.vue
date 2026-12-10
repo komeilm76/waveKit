@@ -72,7 +72,9 @@ const hasError = computed(() => Boolean(props.error))
 const errorText = computed(() => (typeof props.error === 'string' ? props.error : ''))
 const supportText = computed(() => errorText.value || props.helper || '')
 const filled = computed(() => model.value !== '' && model.value != null)
-const floated = computed(() => focused.value || filled.value || Boolean(props.placeholder) || Boolean(props.prefix))
+/** Native inputs that always draw their own text (`mm/dd/yyyy`, `--:--`, a colour swatch, "No file chosen"). */
+const SELF_FILLED = new Set(['date', 'time', 'datetime-local', 'month', 'week', 'color', 'file'])
+const floated = computed(() => focused.value || filled.value || Boolean(props.placeholder) || Boolean(props.prefix) || SELF_FILLED.has(props.type))
 const isPassword = computed(() => props.type === 'password')
 const inputType = computed(() => (isPassword.value && revealed.value ? 'text' : props.type))
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
@@ -94,6 +96,13 @@ function onInput(e: Event) {
 function clear() {
   model.value = ''
   emit('clear')
+  control.value?.focus()
+}
+/** A click on the field's padding focuses the input — but not a click on a control of its own in
+ * the `leading` / `trailing` slots (a picker toggle, an icon button), which keeps its focus. */
+function onContainerClick(e: MouseEvent) {
+  const hit = (e.target as Element | null)?.closest('button, a[href], input, select, textarea, [tabindex]')
+  if (hit && hit !== control.value) return
   control.value?.focus()
 }
 function onFocus(e: FocusEvent) {
@@ -125,7 +134,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     ]"
     @animationend="shaking = false"
   >
-    <div class="wk-field__container" @click="control?.focus()">
+    <div class="wk-field__container" @click="onContainerClick">
       <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
       <div class="wk-field__body">
         <label v-if="label" class="wk-field__label" :for="inputId">

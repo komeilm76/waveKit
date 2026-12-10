@@ -76,6 +76,30 @@ describe('WCalendar', () => {
     expect(value.value).toBe('2027-01-18')
   })
 
+  it('picking a day of the next / previous month keeps focus on it after the grid changes month', async () => {
+    const { value } = host(WCalendar, '2026-12-06', { locale: 'en-US' })
+    const outside = day('Monday, November 30, 2026')
+    expect(outside.classList).toContain('wk-calendar__day--outside')
+    outside.focus()
+    key(outside, 'Enter')
+    await flush()
+    expect(value.value).toBe('2026-11-30')
+    expect(document.querySelector('.wk-calendar__title')!.textContent).toContain('November 2026')
+    expect(active().getAttribute('aria-label')).toBe('Monday, November 30, 2026')
+    expect(active().isConnected).toBe(true)
+    expect(active().classList).not.toContain('wk-calendar__day--outside')
+  })
+
+  it('a value set from outside does not steal focus', async () => {
+    const { value } = host(WCalendar, '2026-12-06', { locale: 'en-US' })
+    const other = document.createElement('button')
+    document.body.append(other)
+    other.focus()
+    ;(value as { value: string }).value = '2027-02-01'
+    await flush()
+    expect(document.activeElement).toBe(other)
+  })
+
   it('respects min/max and isDateDisabled', async () => {
     const weekend = (iso: string) => [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay())
     const { value } = host(WCalendar, null, { locale: 'en-US', min: '2026-12-03', max: '2026-12-20', defaultMonth: '2026-12-10', isDateDisabled: weekend })
@@ -196,6 +220,19 @@ describe('WDatePicker', () => {
     expect(active()).toBe(input())
   })
 
+  it('Escape on the open calendar gives focus back to the field (as documented), not <body>', async () => {
+    host(WDatePicker, '2026-03-14', { label: 'Date', locale: 'en-US' })
+    const toggle = document.querySelector<HTMLButtonElement>('.wk-date-picker__toggle')!
+    toggle.focus()
+    toggle.click()
+    await flush()
+    document.querySelector<HTMLElement>('.wk-calendar [tabindex="0"]')!.focus()
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await flush()
+    expect(document.querySelector('.wk-calendar')).toBeNull()
+    expect(document.activeElement).toBe(document.querySelector('.wk-date-picker input.wk-field__input'))
+  })
+
   it('Alt+ArrowDown opens the calendar from the field', async () => {
     host(WDatePicker, null, { label: 'Date' })
     key(input(), 'ArrowDown', { altKey: true })
@@ -281,6 +318,20 @@ describe('WTimePicker', () => {
     expect(document.querySelector('.wk-time-panel__period')).not.toBeNull()
     const css = readFileSync(join(__dirname, '../../../core/src/styles/components/time-picker.css'), 'utf8')
     expect(css).toMatch(/\.wk-time-panel__hm\s*\{[^}]*direction:\s*ltr/)
+  })
+
+  it('Escape closes the panel and gives focus back to the toggle (the popover anchor is a wrapper)', async () => {
+    host(WTimePicker, '09:30', { label: 'Time', locale: 'en-US' })
+    const toggle = document.querySelector<HTMLButtonElement>('.wk-date-picker__toggle')!
+    toggle.focus()
+    toggle.click()
+    await flush()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(document.activeElement?.classList.contains('wk-time-panel__segment')).toBe(true)
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await flush()
+    expect(document.querySelector('.wk-time-panel')).toBeNull()
+    expect(document.activeElement).toBe(toggle)
   })
 
   it('typing into a segment and Enter confirms', async () => {

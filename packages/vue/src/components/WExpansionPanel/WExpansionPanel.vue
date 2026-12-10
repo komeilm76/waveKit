@@ -9,7 +9,8 @@
  *
  * Slots: `title`, `subtitle`, `icon` (leading), `default` (content), `actions` (footer buttons).
  */
-import { computed, inject, useId } from 'vue'
+import { computed, inject, ref, useId, watch } from 'vue'
+import { rescueFocus } from '../../utils/focus.ts'
 import { EXPANSION_PANELS_KEY, type ExpansionPanelValue, type ExpansionPanelVariant } from '../WExpansionPanels/context.ts'
 
 defineOptions({ name: 'WExpansionPanel' })
@@ -49,6 +50,12 @@ const variant = computed(() => group?.variant.value ?? props.variant ?? 'elevate
 const ownSurface = computed(() => !group || !group.connected.value)
 const heading = computed(() => `h${group?.headingLevel.value ?? props.headingLevel ?? 3}`)
 
+const headerEl = ref<HTMLButtonElement | null>(null)
+const regionEl = ref<HTMLElement | null>(null)
+// Collapsed (by its header, a Cancel button inside it, or another panel opening) while focus was in
+// the content: the content turns `visibility: hidden`, so hand the focus to this panel's header.
+watch(open, (isOpen) => !isOpen && rescueFocus(regionEl.value, headerEl.value))
+
 function toggle() {
   if (inactive.value || locked.value) return
   // Toggling always flips this panel. Computed before writing: a model ref reads stale right after a write.
@@ -70,6 +77,7 @@ function toggle() {
     <component :is="heading" class="wk-expansion-panel__heading">
       <button
         :id="headerId"
+        ref="headerEl"
         type="button"
         class="wk-expansion-panel__header"
         :aria-expanded="open"
@@ -86,7 +94,7 @@ function toggle() {
         <svg class="wk-expansion-panel__chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.4 6 9.4 7.4 8l4.6 4.6L16.6 8 18 9.4Z" /></svg>
       </button>
     </component>
-    <div :id="regionId" role="region" :aria-labelledby="headerId" class="wk-expansion-panel__region">
+    <div :id="regionId" ref="regionEl" role="region" :aria-labelledby="headerId" class="wk-expansion-panel__region">
       <div class="wk-expansion-panel__clip">
         <div v-if="$slots.default" class="wk-expansion-panel__body"><slot /></div>
         <div v-if="$slots.actions" class="wk-expansion-panel__actions"><slot name="actions" /></div>

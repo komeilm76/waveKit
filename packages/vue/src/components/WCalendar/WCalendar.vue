@@ -124,7 +124,9 @@ function setFocus(d: PlainDate, move = true) {
   if (move) void nextTick(() => focusActive())
 }
 function focusActive() {
-  root.value?.querySelector<HTMLElement>('.wk-calendar__day[tabindex="0"]')?.focus()
+  // While the months slide, the leaving grid is still in the DOM (and comes first): skip it, or
+  // focus lands on a button that is about to be removed.
+  root.value?.querySelector<HTMLElement>('.wk-calendar__grid:not([class*="leave-"]) .wk-calendar__day[tabindex="0"]')?.focus()
 }
 function shiftMonth(n: number) {
   const target = { year: view.value.year, month: view.value.month + n, day: 1 }
@@ -137,7 +139,10 @@ function shiftMonth(n: number) {
 
 function select(d: PlainDate) {
   if (isDisabled(d)) return
-  setFocus(d, false)
+  // Picking a day of the next / previous month re-renders the grid under the focused button:
+  // keep focus on the picked day when it was in the calendar (not for a programmatic select).
+  const hadFocus = typeof document !== 'undefined' && Boolean(root.value?.contains(document.activeElement))
+  setFocus(d, hadFocus)
   const iso = toISODate(d)
   if (!props.range) {
     model.value = iso

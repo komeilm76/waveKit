@@ -8,14 +8,18 @@
  *  - `role="spinbutton"` with `aria-valuenow/min/max`; ↑/↓ step, PageUp/PageDown step ×10,
  *    Home/End jump to `min`/`max`.
  *  - Typing is free (`-`, `1.` are allowed mid-edit). The value is parsed, clamped to `min`/`max`
- *    and rounded to `precision` (default: the decimals of `step`) on blur or Enter.
+ *    and rounded to `precision` (default: the decimals of `step`) on blur or Enter. Text that is
+ *    not a number (`1-2`) is put back to the current value instead of clearing it.
+ *  - Reads what people type in any locale (`parseNumberText`): `1,5`, `1.234,5`, `1,234.5`,
+ *    Persian / Arabic-Indic digits and separators (`۱۲٫۵`).
  *  - The buttons repeat while held (after 400 ms), are disabled at the limits, and are 48 px touch
  *    targets. They're skipped by Tab: the arrow keys do the same.
  *  - `controls`: `split` (− before, + after, default), `end` (both after) or `none`.
  *  - v-model is a number, or `null` when empty. Field conventions: `label`, `helper`, `error`,
  *    `disabled`, `readonly`, `required`, `name`, `prefix`/`suffix`.
  */
-import { computed, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
+import { parseNumberText } from '@wavekit/core'
+import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
 
 defineOptions({ name: 'WNumberInput', inheritAttrs: false })
@@ -87,12 +91,7 @@ watch(model, (v) => {
   if (parse(text.value) !== v) text.value = format(v)
 })
 
-function parse(s: string): number | null {
-  const t = s.trim().replace(/\s/g, '').replace(',', '.')
-  if (t === '' || t === '-' || t === '.' || t === '-.') return null
-  const n = Number(t)
-  return Number.isFinite(n) ? n : null
-}
+const parse = (s: string): number | null => parseNumberText(s, decimals.value === 0)
 function normalise(n: number): number {
   let v = n
   if (props.min !== undefined) v = Math.max(props.min, v)
@@ -105,6 +104,11 @@ const editable = computed(() => !props.disabled && !props.readonly)
 
 function commit() {
   const n = parse(text.value)
+  // Text that isn't a number keeps the value (only clearing the field empties it).
+  if (n == null && text.value.trim() !== '' && !/^[-\u2212.,\u066b]$/.test(text.value.trim())) {
+    text.value = format(model.value)
+    return
+  }
   const v = n == null ? null : normalise(n)
   if (v !== model.value) model.value = v
   text.value = format(v)
@@ -118,8 +122,8 @@ function stepBy(k: number) {
 }
 function onInput(e: Event) {
   const raw = (e.target as HTMLInputElement).value
-  // Allow only characters that can be part of a number.
-  const allowed = raw.replace(/[^\d.,\-\s]/g, '')
+  // Allow only characters that can be part of a number (any script's digits and separators).
+  const allowed = raw.replace(/[^\d\u0660-\u0669\u06f0-\u06f9.,\u066b\u066c'\-\u2212\s]/g, '')
   if (allowed !== raw) (e.target as HTMLInputElement).value = allowed
   text.value = allowed
   const n = parse(allowed)
@@ -133,34 +137,58 @@ function onKeydown(e: KeyboardEvent) {
     ArrowDown: () => stepBy(-1),
     PageUp: () => stepBy(10),
     PageDown: () => stepBy(-10),
-    Home: () => props.min !== undefined && editable.value && ((model.value = props.min), (text.value = format(props.min))),
-    End: () => props.max !== undefined && editable.value && ((model.value = props.max), (text.value = format(props.max))),
+    Home: () => jump(props.min),
+    End: () => jump(props.max),
     Enter: commit,
   }
   const run = keys[e.key]
-  if (!run) return
+  // Without a bound, Home / End keep moving the caret.
+  if (!run || (e.key === 'Home' && props.min === undefined) || (e.key === 'End' && props.max === undefined)) return
   if (e.key !== 'Enter' || text.value !== format(model.value)) e.preventDefault()
   run()
+}
+
+function jump(v: number | undefined) {
+  if (v === undefined || !editable.value) return
+  model.value = v
+  text.value = format(v)
 }
 
 /* Press-and-hold repeat on the buttons. */
 let delay: ReturnType<typeof setTimeout> | null = null
 let repeat: ReturnType<typeof setInterval> | null = null
+/** Anything that ends a press, wherever it happens (also leaving the window mid-press). */
+const RELEASE = ['pointerup', 'pointercancel', 'blur'] as const
 function stopRepeat() {
   if (delay) clearTimeout(delay)
   if (repeat) clearInterval(repeat)
   delay = repeat = null
+  if (typeof window !== 'undefined') for (const t of RELEASE) window.removeEventListener(t, stopRepeat)
 }
 function startRepeat(e: PointerEvent, k: number) {
   if (e.button > 0 || !editable.value) return
   e.preventDefault() // keep focus (and the keyboard) where it is
   stepBy(k)
   stopRepeat()
-  delay = setTimeout(() => (repeat = setInterval(() => stepBy(k), 60)), 400)
+  // The button turns `disabled` at the limit and may then get no pointerup: listen on the window,
+  // and stop as soon as the limit is reached (a stray interval would undo later edits).
+  for (const t of RELEASE) window.addEventListener(t, stopRepeat)
+  delay = setTimeout(
+    () =>
+      (repeat = setInterval(() => {
+        if (k > 0 ? atMax.value : atMin.value) return stopRepeat()
+        stepBy(k)
+      }, 60)),
+    400,
+  )
 }
 function onButtonClick(e: MouseEvent, k: number) {
   // Keyboard / assistive-tech activation (pointer presses were handled on pointerdown).
-  if (e.detail === 0) stepBy(k)
+  if (e.detail !== 0) return
+  const button = e.currentTarget as HTMLButtonElement
+  stepBy(k)
+  // At the limit the button turns disabled under the focus, which would drop it to <body>.
+  void nextTick(() => button.disabled && document.activeElement !== control.value && control.value?.focus())
 }
 onBeforeUnmount(stopRepeat)
 
@@ -232,6 +260,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
             :required="required"
             :name="name"
             :aria-valuenow="model ?? undefined"
+            :aria-valuetext="(prefix || suffix) && text !== '' ? `${prefix ?? ''}${text}${suffix ? ' ' + suffix : ''}` : undefined"
             :aria-valuemin="min"
             :aria-valuemax="max"
             :aria-invalid="hasError ? 'true' : undefined"

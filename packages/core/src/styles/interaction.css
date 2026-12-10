@@ -36,3 +36,13 @@
   [data-wk-dragging] { cursor: grabbing; user-select: none; -webkit-user-select: none; }
   [data-wk-dragging] [data-drag-handle] { cursor: grabbing; }
 }
+
+/* A surface on its way out (a Vue `<Transition>` leave: closing dialog, sheet, menu, snackbar, alert,
+   the outgoing stepper / calendar / tab panel) takes no more clicks. Otherwise a second click on a
+   closing dialog's "Delete" runs the action twice, and clicks land on a panel that is already gone.
+   Utilities layer: component rules that set `pointer-events: auto` must not win over it. */
+@layer wavekit.utilities {
+  [class*='wk-'][class*='-leave-active'] {
+    pointer-events: none !important;
+  }
+}

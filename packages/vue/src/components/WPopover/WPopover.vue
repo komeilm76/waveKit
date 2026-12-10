@@ -90,13 +90,28 @@ watch(open, (isOpen) => {
   if (isOpen) dir.value = getDirection(anchorEl.value)
 }, { immediate: true })
 
+/** What had focus when the popover opened — focus goes back there when the anchor can't take it
+ * (an `anchor` that is a wrapper, like the date and time pickers' field + toggle). */
+let returnTo: HTMLElement | null = null
+watch(open, (isOpen) => {
+  if (isOpen && typeof document !== 'undefined') returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
+})
+
+function restoreFocus() {
+  // A `close` listener may already have put focus somewhere on purpose (the date picker's field).
+  const now = document.activeElement
+  if (now && now !== document.body && !surface.value?.contains(now)) return
+  const a = anchorEl.value
+  a?.focus({ preventScroll: true })
+  if (a && document.activeElement === a) return
+  if (returnTo?.isConnected && !surface.value?.contains(returnTo)) returnTo.focus({ preventScroll: true })
+}
+
 function close(reason: PopoverCloseReason = 'programmatic') {
   if (!open.value) return
   open.value = false
   emit('close', reason)
-  if (reason === 'esc' || reason === 'select' || reason === 'toggle') {
-    void nextTick(() => anchorEl.value?.focus({ preventScroll: true }))
-  }
+  if (reason === 'esc' || reason === 'select' || reason === 'toggle') void nextTick(restoreFocus)
 }
 
 function toggle() {

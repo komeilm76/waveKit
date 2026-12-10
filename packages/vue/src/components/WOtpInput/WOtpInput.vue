@@ -16,6 +16,7 @@
  *  - `split` adds a visual gap (`split: 3` → 123 456). `mask` hides the characters.
  *  - Field conventions: `label`, `helper`, `error`, `disabled`, `readonly`, `name`, `autofocus`.
  */
+import { toAsciiDigits } from '@wavekit/core'
 import { computed, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
 
@@ -59,7 +60,9 @@ const inputAttrs = computed(() => {
 })
 
 function clean(v: string): string {
-  let s = props.type === 'number' ? v.replace(/\D/g, '') : v.replace(/[^\p{L}\p{N}]/gu, '')
+  // Codes are ASCII: Persian / Arabic-Indic digits typed on a phone keyboard count as digits.
+  const ascii = toAsciiDigits(v)
+  let s = props.type === 'number' ? ascii.replace(/\D/g, '') : ascii.replace(/[^\p{L}\p{N}]/gu, '')
   if (props.uppercase) s = s.toUpperCase()
   return s.slice(0, props.length)
 }
@@ -130,7 +133,6 @@ defineExpose({ focus: () => input.value?.focus(), blur: () => input.value?.blur(
         autocapitalize="off"
         autocorrect="off"
         spellcheck="false"
-        :maxlength="length"
         :value="chars.join('')"
         :name="name"
         :disabled="disabled"

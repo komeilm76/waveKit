@@ -25,6 +25,7 @@ import {
   type FocusTrap,
 } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { rescueFocus } from '../../utils/focus.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
@@ -94,6 +95,15 @@ const dragging = ref(false)
 let trap: FocusTrap | null = null
 let unlock: (() => void) | null = null
 
+/** Standard sheet: what had focus when it opened (a modal sheet's focus trap restores its own). */
+let opener: HTMLElement | null = null
+const aside = ref<HTMLElement | null>(null)
+watch(open, (isOpen) => {
+  if (typeof document === 'undefined') return
+  if (isOpen) opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+  // A standard sheet hides in place (`visibility: hidden`): focus inside it would drop to <body>.
+  else if (!isModal.value) rescueFocus(aside.value, opener)
+})
 function close(reason: SideSheetCloseReason = 'action') {
   if (!open.value) return
   open.value = false
@@ -173,6 +183,7 @@ function onPointerUp(e: PointerEvent) {
   <!-- Standard: in the layout -->
   <aside
     v-if="!isModal"
+    ref="aside"
     :class="['wk-side-sheet', 'wk-side-sheet--standard', `wk-side-sheet--${side}`, { 'wk-side-sheet--open': open }]"
     :style="{ '--_w': `${width}px` }"
     :aria-labelledby="title || $slots.title ? titleId : undefined"

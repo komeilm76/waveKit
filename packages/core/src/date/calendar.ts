@@ -3,6 +3,7 @@
  * typed-date parsing in the user's field order, and WAI-ARIA date-grid keyboard navigation.
  */
 import { addDays, addMonths, addYears, clampDate, dayOfWeek, formatDate, isValidDate, type PlainDate } from './plain-date.ts'
+import { toAsciiDigits } from '../utils/text.ts'
 
 /** 0 = Sunday … 6 = Saturday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
@@ -81,8 +82,6 @@ export function datePlaceholder(locale?: string): string {
   return parts.map((p) => (p.type === 'year' ? 'YYYY' : p.type === 'month' ? 'MM' : p.type === 'day' ? 'DD' : p.type === 'literal' ? p.value.replace(/[\u200e\u200f]/g, '') : '')).join('')
 }
 
-const DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g
-const toLatin = (s: string) => s.replace(DIGITS, (c) => String((c.charCodeAt(0) & 0xf) % 10))
 
 /**
  * Parses what a person types, in their locale's field order: `3/14/2026` (en-US),
@@ -90,7 +89,7 @@ const toLatin = (s: string) => s.replace(DIGITS, (c) => String((c.charCodeAt(0) 
  * two-digit years (→ 2000–2049 / 1950–1999). Returns null when it is not a real date.
  */
 export function parseDate(input: string, locale?: string): PlainDate | null {
-  const text = toLatin(input.trim())
+  const text = toAsciiDigits(input.trim())
   if (!text) return null
   const nums = text.split(/\D+/).filter(Boolean).map(Number)
   if (nums.length !== 3) return null
