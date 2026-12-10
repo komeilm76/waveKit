@@ -29,6 +29,8 @@ withDefaults(
     size?: ButtonSize
     disabled?: boolean
     menuLabel?: string
+    /** Full width (the main action grows): `true` always, `'compact'` only in compact windows. */
+    block?: boolean | 'compact'
   }>(),
   { label: undefined, variant: 'filled', color: 'primary', size: 'md', menuLabel: 'More options' },
 )
@@ -52,7 +54,15 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div ref="root" :class="['wk-split-button', `wk-split-button--${size}`, { 'wk-split-button--open': open }]" @keydown="onKeydown">
+  <div
+    ref="root"
+    :class="[
+      'wk-split-button',
+      `wk-split-button--${size}`,
+      { 'wk-split-button--open': open, 'wk-split-button--block': block === true, 'wk-split-button--block-compact': block === 'compact' },
+    ]"
+    @keydown="onKeydown"
+  >
     <WButton class="wk-split-button__main" :variant="variant" :color="color" :size="size" :disabled="disabled" @click="emit('click', $event)">
       <template v-if="$slots.leading" #leading><slot name="leading" /></template>
       <slot>{{ label }}</slot>

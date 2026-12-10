@@ -3,6 +3,10 @@
   .wk-button-group { display: inline-flex; align-items: center; gap: 8px; }
   .wk-button-group--block { display: flex; }
   .wk-button-group--block > .wk-button { flex: 1; }
+  @media (max-width: 599.98px) {
+    .wk-button-group--block-compact { display: flex; }
+    .wk-button-group--block-compact > .wk-button { flex: 1; }
+  }
   .wk-button-group--xs, .wk-button-group--sm { gap: 4px; }
   /* Narrow screens: never wider than the container. Side padding gives way first (down to
      ~14 px on a 390 px phone; unchanged on wide screens), then labels ellipsize as a last

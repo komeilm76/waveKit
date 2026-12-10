@@ -2,6 +2,13 @@
 @layer wavekit.components {
   .wk-split-button { display: inline-flex; align-items: stretch; gap: 2px; }
   .wk-split-button .wk-popover-anchor { display: inline-flex; }
+  /* Full width: the main action takes the free space, the menu toggle keeps its size. */
+  .wk-split-button--block { display: flex; inline-size: 100%; }
+  .wk-split-button--block > .wk-split-button__main { flex: 1; min-inline-size: 0; }
+  @media (max-width: 599.98px) {
+    .wk-split-button--block-compact { display: flex; inline-size: 100%; }
+    .wk-split-button--block-compact > .wk-split-button__main { flex: 1; min-inline-size: 0; }
+  }
   /* Mixed corners need a finite "full" radius (WButton's pill is already `calc(var(--_h) / 2)`): with
      9999px next to an 8px corner, CSS scales every radius of the box down proportionally. */
   .wk-split-button .wk-split-button__main { border-start-end-radius: var(--wk-radius-sm); border-end-end-radius: var(--wk-radius-sm); }

@@ -2,8 +2,8 @@
 @layer wavekit.components {
   .wk-number-input .wk-field__input { font-variant-numeric: tabular-nums; }
   .wk-number-input--split .wk-field__input { text-align: center; }
-  /* 48 px touch targets that sit inside the 56 px field. */
-  .wk-number-input__button { inline-size: var(--wk-target-min); block-size: var(--wk-target-min); margin-inline: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  /* 48 px touch targets inside the field (the full field height in the 40 px `xs` size). */
+  .wk-number-input__button { inline-size: min(var(--wk-target-min), var(--_h)); block-size: min(var(--wk-target-min), var(--_h)); margin-inline: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
   .wk-number-input--split .wk-field__container { padding-inline: 4px; }
   .wk-number-input--end .wk-field__container { padding-inline-end: 4px; }
   .wk-number-input__button:disabled { opacity: 0.38; cursor: default; }

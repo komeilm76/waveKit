@@ -1,4 +1,4 @@
-/* WAspectRatio — framework-neutral styles (BEM `.wk-aspect-ratio`); used by every adapter. */
+/* WAspectRatio — framework-neutral styles (BEM `.wk-aspect`); used by every adapter. */
 @layer wavekit.components {
   .wk-aspect {
     position: relative;

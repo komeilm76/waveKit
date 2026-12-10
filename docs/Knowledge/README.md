@@ -33,6 +33,7 @@ _Last updated: 2026-12-06_
 | Time-picker typed input and landscape layout, logical popover `start`/`end` in RTL, WConfirmEdit actions in nested slots, vertical tabs and tab sizes, slider marks / inset icon / vertical range, horizontal timeline subgrid | [Component review: pickers, tabs and sliders](./component-review-pickers-tabs-sliders.md) |
 | One tab stop per group (`useRovingFocus` `preferred` / `enabled`; button group, chip group, stepper, split button), input-chip focus after removal, popover focus restore while leaving, the shared time panel, WTimeInput picker and RTL-safe format hint, dialogs keep their declared direction | [Roving focus and the time-input picker](./roving-focus-and-time-input.md) |
 | Keep RTL right (what always reads LTR, Bidi_Mirrored glyphs, the `rtl-css` guard); the depth pass on tree view, breadcrumbs, snackbar queue holds, switch forms and list swipes | [RTL audit and component depth](./rtl-audit-and-component-depth.md) |
+| Size and variant scales for buttons (`block`, compact-only full width), chips (xs–xl, colours), fields (xs–xl via seven geometry variables, `underlined`, `loading`) and cards (header, horizontal, loading); why fill-the-container needs a sized parent | [Variants and sizes](./variants-and-sizes.md) |
 | Avoid pitfalls we already hit (Vue, React, TS, Vitest, Storybook 11) | [Engineering lessons](./engineering-lessons.md) |
 
 ## Source studies

@@ -7,7 +7,7 @@ const meta = {
   component: WDatePicker,
   args: { label: 'Departure', variant: 'filled', helper: '', locale: undefined, sheet: 'auto', disabled: false },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['filled', 'outlined'] },
+    variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] }, size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     sheet: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
     locale: { control: 'select', options: [undefined, 'en-US', 'en-GB', 'de-DE', 'fa-IR', 'ja-JP'] },
   },

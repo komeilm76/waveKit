@@ -267,7 +267,7 @@
     {
       "name": "WButton",
       "file": "src/components/WButton/WButton.vue",
-      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns\n  its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.",
+      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns\n  its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.\n- Full width: `block` always, `block=\"compact\"` only in compact windows (below 600 px), where\n  stacked full-width actions are easier to hit with a thumb.\n- Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink when the app registers\n  one, otherwise `<a href>` for a string `to`). A disabled link loses its target.",
       "props": [
         {
           "name": "variant",
@@ -324,9 +324,9 @@
         },
         {
           "name": "block",
-          "type": "boolean",
+          "type": "\"compact\" | boolean",
           "required": false,
-          "description": ""
+          "description": "Full width: `true` always, `'compact'` only in compact windows (below 600 px)."
         },
         {
           "name": "ripple",
@@ -341,6 +341,13 @@
           "required": false,
           "default": "undefined",
           "description": "Renders an `<a>` when set."
+        },
+        {
+          "name": "to",
+          "type": "string | Record<string, unknown>",
+          "required": false,
+          "default": "undefined",
+          "description": "Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>`."
         },
         {
           "name": "type",
@@ -485,9 +492,9 @@
         },
         {
           "name": "block",
-          "type": "boolean",
+          "type": "\"compact\" | boolean",
           "required": false,
-          "description": ""
+          "description": "Full width, buttons share it equally: `true` always, `'compact'` only in compact windows."
         },
         {
           "name": "name",
@@ -716,7 +723,7 @@
     {
       "name": "WCard",
       "file": "src/components/WCard/WCard.vue",
-      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).\n- `disabled`: the primary action (whole card, link or overlay) stops responding and is\n  announced as disabled; the content dims to the M3 38 %. Buttons in the `actions` slot belong\n  to the app: disable them yourself (they are left undimmed so they don't fade twice).",
+      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).\n- `disabled`: the primary action (whole card, link or overlay) stops responding and is\n  announced as disabled; the content dims to the M3 38 %. Buttons in the `actions` slot belong\n  to the app: disable them yourself (they are left undimmed so they don't fade twice).\n- Header: `title` / `subtitle` (a real heading, `headingLevel`), with `leading` (avatar, icon)\n  and `trailing` (a menu button) slots — the M3 card header. The `header` slot replaces it all.\n  A `trailing` control counts as a nested action, like `actions` (overlay primary action).\n- `orientation=\"horizontal\"`: the media beside the content (inline-start, RTL aware), as wide as\n  `--wk-card-media-size` (default 40 %), and at least as tall as `mediaRatio` asks for.\n- `loading`: an indeterminate bar along the top edge and `aria-busy`.\n- Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink, else `<a href>`).",
       "props": [
         {
           "name": "variant",
@@ -784,6 +791,54 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "to",
+          "type": "string | Record<string, unknown>",
+          "required": false,
+          "default": "undefined",
+          "description": "Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>`."
+        },
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Header headline (rendered as a heading, see `headingLevel`)."
+        },
+        {
+          "name": "subtitle",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Header supporting line under the title."
+        },
+        {
+          "name": "headingLevel",
+          "type": "2 | 3 | 4 | 5 | 6",
+          "required": false,
+          "default": "3",
+          "description": "Level of the title heading."
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"vertical\"",
+          "description": "`horizontal`: media beside the content (width from `--wk-card-media-size`)."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy: an indeterminate bar along the top edge, and `aria-busy`."
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading\"",
+          "description": "Accessible label of the loading bar."
         }
       ],
       "events": [
@@ -803,6 +858,16 @@
           "name": "header",
           "type": "any",
           "description": ""
+        },
+        {
+          "name": "leading",
+          "type": "any",
+          "description": "Header start: an avatar or icon (beside `title` / `subtitle`)."
+        },
+        {
+          "name": "trailing",
+          "type": "any",
+          "description": "Header end: e.g. an overflow-menu button."
         },
         {
           "name": "default",
@@ -1205,7 +1270,7 @@
     {
       "name": "WChip",
       "file": "src/components/WChip/WChip.vue",
-      "description": "WChip — M3 chip in four flavours:\n - `assist`     (default) a button for a contextual action (\"Add to calendar\")\n - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,\n                width change animated so neighbours slide instead of jumping\n - `input`      a piece of user input (\"john@doe.com\") with a remove button; Backspace /\n                Delete on the focused chip removes it (like editing text); focus then moves to\n                the previous chip (Backspace) or the next one (Delete / the remove button)\n - `suggestion` a quick reply / suggested query\n\nInside WChipGroup, filter chips are driven by the group's v-model via `value`.",
+      "description": "WChip — M3 chip in four flavours:\n - `assist`     (default) a button for a contextual action (\"Add to calendar\")\n - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,\n                width change animated so neighbours slide instead of jumping\n - `input`      a piece of user input (\"john@doe.com\") with a remove button; Backspace /\n                Delete on the focused chip removes it (like editing text); focus then moves to\n                the previous chip (Backspace) or the next one (Delete / the remove button)\n - `suggestion` a quick reply / suggested query\n\nInside WChipGroup, filter chips are driven by the group's v-model via `value`.\n\nSizes `xs`–`xl` (24 / 28 / 32 / 40 / 48 px; `md` is M3's 32 px chip) scale the icons, avatar,\npadding and type; the 48 px touch target stays. `color` tints the chip for tags and statuses\n(selected: the colour's container). Links: `href`, or `to` for client-side routing.",
       "props": [
         {
           "name": "variant",
@@ -1253,6 +1318,27 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "to",
+          "type": "string | Record<string, unknown>",
+          "required": false,
+          "default": "undefined",
+          "description": "Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>`."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "undefined",
+          "description": "24 / 28 / 32 / 40 / 48 px. Default: the chip group's size, else `md`."
+        },
+        {
+          "name": "color",
+          "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Tints the chip (tags, statuses); selected chips take the colour's container."
         },
         {
           "name": "selected",
@@ -1357,6 +1443,13 @@
           "description": "One tab stop with arrow keys between the chips (default). `false`: every chip is a tab stop."
         },
         {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Size of the chips that don't set their own (`xs`–`xl`)."
+        },
+        {
           "name": "modelValue",
           "type": "null | string | number | ChipValue[]",
           "required": false,
@@ -1417,10 +1510,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "helper",
@@ -1693,7 +1793,7 @@
         },
         {
           "name": "density",
-          "type": "\"comfortable\" | \"compact\"",
+          "type": "\"compact\" | \"comfortable\"",
           "required": false,
           "default": "\"comfortable\"",
           "description": ""
@@ -1848,10 +1948,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "min",
@@ -1990,10 +2097,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "min",
@@ -4004,7 +4118,7 @@
         },
         {
           "name": "variant",
-          "type": "\"auto\" | \"compact\" | \"full\"",
+          "type": "\"compact\" | \"auto\" | \"full\"",
           "required": false,
           "default": "\"auto\"",
           "description": "`auto`: compact on phones."
@@ -5380,10 +5494,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "min",
@@ -6129,10 +6250,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "multiple",
@@ -6830,6 +6958,12 @@
           "required": false,
           "default": "\"More options\"",
           "description": ""
+        },
+        {
+          "name": "block",
+          "type": "\"compact\" | boolean",
+          "required": false,
+          "description": "Full width (the main action grows): `true` always, `'compact'` only in compact windows."
         }
       ],
       "events": [
@@ -6925,7 +7059,7 @@
         },
         {
           "name": "orientation",
-          "type": "\"auto\" | \"vertical\" | \"horizontal\"",
+          "type": "\"vertical\" | \"horizontal\" | \"auto\"",
           "required": false,
           "default": "\"auto\"",
           "description": ""
@@ -7248,10 +7382,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "type",
@@ -7365,6 +7506,12 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy (async validation, a lookup): a spinner at the end, and `aria-busy` on the input."
         },
         {
           "name": "modelValue",
@@ -7642,10 +7789,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "locale",
@@ -7791,10 +7945,17 @@
         },
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\"",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
           "name": "locale",

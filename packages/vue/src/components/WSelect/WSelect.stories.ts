@@ -20,7 +20,7 @@ const meta = {
   component: WSelect,
   args: { options: fruits, label: 'Fruit', variant: 'filled', multiple: false, sheet: 'auto', disabled: false, required: false, helper: 'Type a letter to jump', error: '' },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['filled', 'outlined'] },
+    variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] }, size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     sheet: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
   },
   parameters: {

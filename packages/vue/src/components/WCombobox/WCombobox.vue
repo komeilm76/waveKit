@@ -28,6 +28,7 @@ import WPopover from '../WPopover/WPopover.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
 import { joinIds } from '../../utils/ids.ts'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 defineOptions({ name: 'WCombobox', inheritAttrs: false })
 
@@ -36,7 +37,10 @@ const props = withDefaults(
     options: Array<SelectOption | string>
     label?: string
     placeholder?: string
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     helper?: string
     error?: string | boolean
     disabled?: boolean
@@ -67,6 +71,7 @@ const props = withDefaults(
   }>(),
   {
     variant: 'filled',
+    size: 'md',
     filter: true,
     clearable: true,
     noResultsText: 'No results',
@@ -389,6 +394,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
       'wk-field',
       'wk-combobox',
       `wk-field--${variant}`,
+      { [`wk-field--${size}`]: size !== 'md' },
       {
         'wk-field--focused': focused,
         'wk-field--floated': floated,
@@ -427,6 +433,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
                   v-for="(chip, k) in chips"
                   :key="chip.value"
                   variant="input"
+                  :size="size"
                   :label="chip.label"
                   :disabled="disabled"
                   :remove-label="removeLabel(chip.label)"

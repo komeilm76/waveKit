@@ -134,10 +134,14 @@ describe('state styles — completeness', () => {
 describe('state styles — field actions', () => {
   it('trailing actions (clear, reveal) get the 12px M3 edge in outlined fields too', () => {
     // Outlined fields end with the <fieldset> outline, so a `:last-child` condition never matched.
-    const rule = rules('field.css').find((r) => r.selector.includes('.wk-field__container:has(') && r.body.includes('padding-inline-end: 12px'))
+    // The edge is the size variable `--_px-icon` (12 px at the default md size, M3).
+    const rule = rules('field.css').find((r) => r.selector.includes('.wk-field__container:has(') && r.body.includes('padding-inline-end: var(--_px-icon)'))
     expect(rule?.selector).toContain('> .wk-field__action')
     expect(rule?.selector).not.toContain(':last-child')
-    expect(rules('field.css').find((r) => r.selector === '.wk-field__action svg')?.body).toContain('inline-size: 24px')
+    const base = rules('field.css').find((r) => r.selector === '.wk-field')?.body ?? ''
+    expect(base).toMatch(/--_px-icon: 12px/)
+    expect(base).toMatch(/--_icon: 24px/)
+    expect(rules('field.css').find((r) => r.selector === '.wk-field__action svg')?.body).toContain('inline-size: var(--_icon)')
   })
 })
 
@@ -237,18 +241,21 @@ describe('fields', () => {
   it('a focused error field is thicker than an unfocused one (filled and outlined)', () => {
     const errorOutline = all.find((r) => r.file === 'field.css' && r.selector === '.wk-field--error .wk-field__outline')
     expect(errorOutline?.body).not.toContain('border-width')
-    const errorLine = all.find((r) => r.file === 'field.css' && r.selector === '.wk-field--filled.wk-field--error .wk-field__container::after')
+    const errorLine = all.find((r) => r.file === 'field.css' && r.selector === ':is(.wk-field--filled, .wk-field--underlined).wk-field--error .wk-field__container::after')
     expect(errorLine?.body).not.toContain('block-size')
     expect(field).toMatch(/\.wk-field--focused \.wk-field__outline \{[^}]*border-width: 2px/)
+    expect(errorLine?.body).toContain('background-color')
   })
 
   it('the filled indicator draws no accent line at rest', () => {
-    const rest = all.find((r) => r.file === 'field.css' && r.selector === '.wk-field--filled .wk-field__container::after')
+    const rest = all.find((r) => r.file === 'field.css' && r.selector === ':is(.wk-field--filled, .wk-field--underlined) .wk-field__container::after')
+    expect(rest).toBeDefined()
     expect(rest?.body).not.toContain('box-shadow')
   })
 
   it('icons sit 12 px from the container edge (M3) and the outlined label moves into the notch', () => {
-    expect(field).toMatch(/\.wk-field__container:has\(> \.wk-field__icon--leading\) \{[^}]*padding-inline-start: 12px/)
+    expect(field).toMatch(/\.wk-field__container:has\(> \.wk-field__icon--leading\) \{[^}]*padding-inline-start: var\(--_px-icon\)/)
+    expect(field).toMatch(/\.wk-field \{[^}]*--_px-icon: 12px/)
     expect(field).toContain('--_label-x')
   })
 
@@ -258,7 +265,8 @@ describe('fields', () => {
   })
 
   it('the multi-select label is pinned above the chips instead of floating from the vertical centre', () => {
-    expect(css('combobox')).toContain('.wk-combobox--has-chips .wk-field__label { inset-block-start: 28px; }')
+    // Half the field height (28 px at md), so it follows the size.
+    expect(css('combobox')).toContain('.wk-combobox--has-chips .wk-field__label { inset-block-start: calc(var(--_h) / 2); }')
   })
 })
 
@@ -274,10 +282,11 @@ describe('misc fixes', () => {
     expect(s).toContain('color-mix(in oklab, currentColor 38%, transparent)')
   })
 
-  it('the date/time picker toggle is a centred 40 px icon button with a 48 px target', () => {
+  it('the date/time picker toggle is a centred icon button (40 px at md, follows the field size) with a 48 px target', () => {
     const s = css('date-picker')
-    expect(s).toMatch(/\.wk-date-picker__toggle \{[^}]*margin: -8px/)
-    expect(s).toMatch(/\.wk-date-picker__toggle::after \{[^}]*inset: -4px/)
+    expect(s).toMatch(/\.wk-date-picker__toggle \{[^}]*inline-size: var\(--_action, 40px\)/)
+    expect(s).toMatch(/\.wk-date-picker__toggle \{[^}]*margin: calc\(\(var\(--_icon, 24px\) - var\(--_action, 40px\)\) \/ 2\)/)
+    expect(s).toMatch(/\.wk-date-picker__toggle::after \{[^}]*inset: min\(0px, calc\(\(var\(--_action, 40px\) - var\(--wk-target-min\)\) \/ 2\)\)/)
   })
 
   it('mixed-corner groups use a finite pill radius (9999px next to 8px scaled the small corners to ~0)', () => {

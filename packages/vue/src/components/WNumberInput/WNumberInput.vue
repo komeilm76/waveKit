@@ -21,13 +21,17 @@
 import { parseNumberText } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 defineOptions({ name: 'WNumberInput', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
     label?: string
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     min?: number
     max?: number
     step?: number
@@ -50,6 +54,7 @@ const props = withDefaults(
   {
     label: undefined,
     variant: 'filled',
+    size: 'md',
     min: undefined,
     max: undefined,
     step: 1,
@@ -214,6 +219,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     :class="[
       'wk-field',
       `wk-field--${variant}`,
+      { [`wk-field--${size}`]: size !== 'md' },
       'wk-number-input',
       `wk-number-input--${controls}`,
       {

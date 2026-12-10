@@ -14,7 +14,7 @@ const meta = {
   title: 'Components/Combobox',
   component: WCombobox,
   args: { options: cities, label: 'City', variant: 'filled', allowCustom: false, clearable: true, disabled: false, helper: 'Try “zur”, “sao”, “munch” or “ber”', placeholder: '' },
-  argTypes: { variant: { control: 'inline-radio', options: ['filled', 'outlined'] } },
+  argTypes: { variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] }, size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] } },
   parameters: {
     docs: {
       description: {

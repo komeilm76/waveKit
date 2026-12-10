@@ -19,6 +19,7 @@ import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import type { SelectOption, SelectValue } from './types.ts'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 // Attributes (aria-*, data-*, listeners) belong to the combobox trigger; class/style to the field root.
 defineOptions({ name: 'WSelect', inheritAttrs: false })
@@ -28,7 +29,10 @@ const props = withDefaults(
     options: Array<SelectOption | string>
     label?: string
     placeholder?: string
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     multiple?: boolean
     helper?: string
     error?: string | boolean
@@ -45,7 +49,7 @@ const props = withDefaults(
     /** UI strings (localise them): `done` closes the phone sheet in `multiple` mode. */
     labels?: { done?: string }
   }>(),
-  { variant: 'filled', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined, labels: () => ({}) },
+  { variant: 'filled', size: 'md', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined, labels: () => ({}) },
 )
 const model = defineModel<SelectValue | SelectValue[] | null>({ default: null })
 const emit = defineEmits<{ change: [value: SelectValue | SelectValue[] | null] }>()
@@ -247,6 +251,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
       'wk-field',
       'wk-select',
       `wk-field--${variant}`,
+      { [`wk-field--${size}`]: size !== 'md' },
       {
         'wk-field--focused': focused || open,
         'wk-field--floated': floated,

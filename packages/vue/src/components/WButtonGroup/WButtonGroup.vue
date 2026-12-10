@@ -47,7 +47,8 @@ const props = withDefaults(
     /** Disables every button of the group. */
     disabled?: boolean
     label?: string
-    block?: boolean
+    /** Full width, buttons share it equally: `true` always, `'compact'` only in compact windows. */
+    block?: boolean | 'compact'
     /** Form field name (selection modes): one hidden input per selected value. */
     name?: string
     /** Error state (`aria-invalid`), e.g. from `useForm`. A string message is not rendered: show it next to the group. */
@@ -168,7 +169,7 @@ function onFocusIn(e: FocusEvent) {
     role="group"
     :aria-label="label"
     :aria-invalid="error ? 'true' : undefined"
-    :class="['wk-button-group', `wk-button-group--${variant}`, `wk-button-group--${size}`, { 'wk-button-group--block': block, 'wk-button-group--error': !!error }]"
+    :class="['wk-button-group', `wk-button-group--${variant}`, `wk-button-group--${size}`, { 'wk-button-group--block': block === true, 'wk-button-group--block-compact': block === 'compact', 'wk-button-group--error': !!error }]"
     @focusin="onFocusIn"
     @keydown="roving.onKeydown"
     @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"

@@ -1,10 +1,17 @@
-/* Shared field chrome (filled / outlined, floating label, support text): used by
-   WTextField and WSelect. */
+/* Shared field chrome (filled / outlined / underlined, five sizes, floating label, support text):
+   used by WTextField, WSelect, WCombobox and WNumberInput (and the pickers built on them). */
 @layer wavekit.components {
   .wk-field {
     --_accent: var(--wk-color-primary);
     --_label-color: var(--wk-color-on-surface-variant);
+    /* Size outputs (md = M3's 56 dp field; see the size modifiers below) */
     --_h: 56px;
+    --_px: 16px; /* edge padding beside text */
+    --_px-icon: 12px; /* edge padding beside a leading / trailing icon */
+    --_icon: 24px;
+    --_action: 40px; /* clear / reveal buttons */
+    --_row-pt: 16px; /* room for the floated label above the value (filled, underlined) */
+    --_float-y: -118%; /* floated label offset (filled, underlined) */
     display: inline-flex;
     flex-direction: column;
     inline-size: 100%;
@@ -21,15 +28,15 @@
     display: flex;
     align-items: center;
     min-block-size: var(--_h);
-    padding-inline: 16px;
+    padding-inline: var(--_px);
     gap: 12px;
     cursor: text;
     transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   /* M3: 12 px edge padding beside a leading/trailing icon, 16 px between icon and text. */
-  .wk-field__container:has(> .wk-field__icon--leading) { padding-inline-start: 12px; }
+  .wk-field__container:has(> .wk-field__icon--leading) { padding-inline-start: var(--_px-icon); }
   /* Not `:last-child`: outlined fields end with the <fieldset> outline, so the action never is. */
-  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action) { padding-inline-end: 12px; }
+  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action) { padding-inline-end: var(--_px-icon); }
   .wk-field__icon--leading { margin-inline-end: 4px; }
   .wk-field__icon--trailing { margin-inline-start: 4px; }
   .wk-field__body { position: relative; flex: 1; min-inline-size: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
@@ -58,7 +65,7 @@
   .wk-field__input:where(:dir(ltr)) { text-align: left; }
   .wk-field__input:where(:dir(rtl)) { text-align: right; }
   textarea.wk-field__input { resize: vertical; field-sizing: content; min-block-size: calc(var(--wk-type-body-lg-line-height) * 2); max-block-size: 40vh; }
-  .wk-field--multiline .wk-field__container { align-items: flex-start; padding-block: 24px 8px; }
+  .wk-field--multiline .wk-field__container { align-items: flex-start; padding-block: calc(var(--_row-pt) + 8px) 8px; }
   .wk-field__affix { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-lg-size); }
 
   .wk-field__label {
@@ -82,7 +89,7 @@
       color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-field__label:dir(rtl) { transform-origin: right center; }
-  .wk-field--multiline .wk-field__label { inset-block-start: 12px; transform: none; }
+  .wk-field--multiline .wk-field__label { inset-block-start: calc(var(--_row-pt) - 4px); transform: none; }
   /* Zero-height copy of the label that gives value-only fields (WSelect) the label's natural width. */
   .wk-field__sizer { display: block; block-size: 0; overflow: hidden; visibility: hidden; white-space: nowrap; font-size: var(--wk-type-body-lg-size); line-height: 1; pointer-events: none; }
   .wk-field__required { color: var(--wk-color-error); margin-inline-start: 2px; }
@@ -92,7 +99,7 @@
     background-color: var(--wk-color-surface-container-highest);
     border-radius: var(--wk-radius-xs) var(--wk-radius-xs) 0 0;
   }
-  .wk-field--filled .wk-field__container::after {
+  :is(.wk-field--filled, .wk-field--underlined) .wk-field__container::after {
     content: '';
     position: absolute;
     inset-inline: 0;
@@ -104,25 +111,31 @@
   }
   /* Error at rest: 1 px in the error colour; focus (error or not) thickens to 2 px, so a focused
      error field is still distinguishable from an unfocused one (M3). */
-  .wk-field--filled.wk-field--error .wk-field__container::after { background-color: var(--_accent); }
-  .wk-field--filled.wk-field--focused .wk-field__container::after { block-size: 2px; background-color: var(--_accent); }
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--error .wk-field__container::after { background-color: var(--_accent); }
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--focused .wk-field__container::after { block-size: 2px; background-color: var(--_accent); }
   @media (hover: hover) {
     .wk-field--filled:not(.wk-field--disabled) .wk-field__container:hover { background-color: color-mix(in oklab, var(--wk-color-surface-container-highest), var(--wk-color-on-surface) 8%); }
     .wk-field--outlined:not(.wk-field--disabled):not(.wk-field--focused) .wk-field__container:hover .wk-field__outline { border-color: var(--wk-color-on-surface); }
+    .wk-field--underlined:not(.wk-field--disabled):not(.wk-field--focused):not(.wk-field--error) .wk-field__container:hover::after { background-color: var(--wk-color-on-surface); }
   }
-  .wk-field--filled.wk-field--has-label .wk-field__row { padding-block-start: 16px; }
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--has-label .wk-field__row { padding-block-start: var(--_row-pt); }
   /* Floated: focused, filled, with a placeholder / prefix (`--floated`), or filled in by the browser's
      autofill — Chrome writes the value before any `input` event, so only `:autofill` can tell. */
-  .wk-field--filled:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-118%) scale(0.75); }
-  .wk-field--filled.wk-field--multiline .wk-field__row { padding-block-start: 0; }
-  .wk-field--filled.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-6px) scale(0.75); }
+  :is(.wk-field--filled, .wk-field--underlined):is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(var(--_float-y)) scale(0.75); }
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline .wk-field__row { padding-block-start: 0; }
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-6px) scale(0.75); }
+
+  /* Underlined (MUI "standard", Vuetify / Ant "underlined"): the filled field's bottom line and
+     floating label without a container — for dense forms and inline editing. The text sits at the
+     edge, so the support text does too. */
+  .wk-field--underlined { --_px: 0px; --_px-icon: 0px; }
 
   /* Outlined (notched) */
   .wk-field__outline {
     position: absolute;
     inset: -5px 0 0;
     margin: 0;
-    padding: 0 12px;
+    padding: 0 calc(var(--_px) - 4px);
     border: 1px solid var(--wk-color-outline);
     border-radius: var(--wk-radius-xs);
     pointer-events: none;
@@ -130,7 +143,7 @@
     transition: border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), border-width var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-field--error .wk-field__outline { border-color: var(--_accent); }
-  .wk-field--focused .wk-field__outline { border-color: var(--_accent); border-width: 2px; padding-inline: 11px; }
+  .wk-field--focused .wk-field__outline { border-color: var(--_accent); border-width: 2px; padding-inline: calc(var(--_px) - 5px); }
   .wk-field__notch {
     float: unset;
     inline-size: auto;
@@ -146,29 +159,30 @@
   .wk-field__notch > span { display: inline-block; padding-inline: 4px; }
   .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__notch { max-inline-size: 100%; transition-duration: var(--wk-duration-short4); }
   .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(-50% - var(--_h) / 2)) scale(0.75); }
-  /* With a leading icon the floated label moves into the notch at the start edge (12 + 4 px), like
-     M3/MDC; otherwise the outline would strike through it. Shift = 12 (pad) + 24 (icon) + 16 (gap) − 16. */
-  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: -36px; }
-  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: 36px; }
-  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-32px) scale(0.75); }
-  .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: 16px; }
+  /* With a leading icon the floated label moves into the notch at the start edge, like M3/MDC;
+     otherwise the outline would strike through it. The label starts at the icon padding + icon + 16
+     (gap and margin); the notch text at the text padding (outline padding + 4). At md: 16 − 52 = −36. */
+  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: calc(var(--_px) - var(--_px-icon) - var(--_icon) - 16px); }
+  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: calc(var(--_px-icon) + var(--_icon) + 16px - var(--_px)); }
+  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(calc(-1 * (var(--_h) / 2 + 4px))) scale(0.75); }
+  .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: calc(var(--_h) / 2 - 12px); }
   .wk-field--outlined.wk-field--multiline .wk-field__label { inset-block-start: 4px; }
 
   .wk-field__icon, .wk-field__action {
     display: inline-grid;
     place-items: center;
     flex: none;
-    inline-size: 24px;
-    block-size: 24px;
+    inline-size: var(--_icon);
+    block-size: var(--_icon);
     color: var(--wk-color-on-surface-variant);
   }
-  .wk-field__icon { --wk-icon-size: 24px; }
-  .wk-field__icon > img { inline-size: 24px; block-size: 24px; }
+  .wk-field__icon { --wk-icon-size: var(--_icon); }
+  .wk-field__icon > img { inline-size: var(--_icon); block-size: var(--_icon); }
   .wk-field__action {
     position: relative;
-    inline-size: 40px;
-    block-size: 40px;
-    margin-inline: -8px;
+    inline-size: var(--_action);
+    block-size: var(--_action);
+    margin-inline: calc((var(--_icon) - var(--_action)) / 2);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -176,7 +190,7 @@
     cursor: pointer;
     outline: none;
   }
-  .wk-field__action svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  .wk-field__action svg { inline-size: var(--_icon); block-size: var(--_icon); fill: currentColor; }
   .wk-field__action::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
   @media (hover: hover) { .wk-field__action:hover::before { opacity: var(--wk-state-hover); } }
   .wk-field__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
@@ -187,13 +201,26 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    padding: 4px 16px 0;
+    padding: 4px var(--_px) 0;
     font-size: var(--wk-type-body-sm-size);
     line-height: var(--wk-type-body-sm-line-height);
     color: var(--wk-color-on-surface-variant);
   }
   .wk-field--error .wk-field__support-text { color: var(--wk-color-error); }
   .wk-field__counter { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
+
+  /* Sizes: xs 40 · sm 48 · md 56 (M3) · lg 64 · xl 72. The value stays at 16 px (no iOS zoom on
+     focus); height, padding, icons and the floated label's room scale. */
+  .wk-field--xs { --_h: 40px; --_px: 12px; --_px-icon: 8px; --_icon: 20px; --_action: 32px; --_row-pt: 12px; --_float-y: -18px; }
+  .wk-field--xs .wk-field__input { line-height: 20px; }
+  .wk-field--sm { --_h: 48px; --_px: 12px; --_px-icon: 10px; --_icon: 20px; --_action: 36px; --_row-pt: 14px; --_float-y: -19px; }
+  .wk-field--lg { --_h: 64px; --_row-pt: 18px; --_float-y: -20px; }
+  .wk-field--xl { --_h: 72px; --_px: 20px; --_px-icon: 16px; --_action: 48px; --_row-pt: 20px; --_float-y: -21px; }
+  /* Underlined fields keep their text at the edge in every size. */
+  .wk-field--underlined:is(.wk-field--xs, .wk-field--sm, .wk-field--xl) { --_px: 0px; --_px-icon: 0px; }
+
+  /* Loading (async validation, a lookup): a spinner at the end, the input is aria-busy. */
+  .wk-field__spinner { flex: none; color: var(--_accent); }
 
   .wk-field--disabled { opacity: 0.38; pointer-events: none; }
 }

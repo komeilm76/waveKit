@@ -4,16 +4,24 @@
     --_bg: transparent;
     --_fg: var(--wk-color-on-surface-variant);
     --_border: var(--wk-color-outline-variant);
+    /* Size outputs (md = M3's 32 dp chip; see the size modifiers below) */
+    --_h: 32px;
+    --_px: 16px;
+    --_px-icon: 8px;
+    --_gap: 8px;
+    --_icon: 18px;
+    --_avatar: 24px;
+    --_font-size: var(--wk-type-label-lg-size);
     position: relative;
     display: inline-flex;
     align-items: center;
-    block-size: 32px;
+    block-size: var(--_h);
     border-radius: var(--wk-radius-sm);
     background-color: var(--_bg);
     color: var(--_fg);
     box-shadow: inset 0 0 0 1px var(--_border);
     font-family: var(--wk-font-sans);
-    font-size: var(--wk-type-label-lg-size);
+    font-size: var(--_font-size);
     font-weight: var(--wk-type-label-lg-weight);
     letter-spacing: var(--wk-type-label-lg-tracking);
     vertical-align: middle;
@@ -22,8 +30,13 @@
       box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
       color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  /* 48 px touch target without changing the 32 px visual. */
-  .wk-chip::after { content: ''; position: absolute; inset: -8px 0; }
+  /* 48 px touch target without changing the visual height (none needed from 48 px up). */
+  .wk-chip::after { content: ''; position: absolute; inset: min(0px, calc((var(--_h) - var(--wk-target-min)) / 2)) 0; }
+  /* Sizes: xs 24 · sm 28 · md 32 (M3) · lg 40 · xl 48. Icons, avatar, padding and type scale along. */
+  .wk-chip--xs { --_h: 24px; --_px: 8px; --_px-icon: 4px; --_gap: 4px; --_icon: 14px; --_avatar: 18px; --_font-size: var(--wk-type-label-sm-size); }
+  .wk-chip--sm { --_h: 28px; --_px: 12px; --_px-icon: 6px; --_gap: 6px; --_icon: 16px; --_avatar: 20px; --_font-size: var(--wk-type-label-md-size); }
+  .wk-chip--lg { --_h: 40px; --_px: 16px; --_px-icon: 10px; --_gap: 8px; --_icon: 20px; --_avatar: 28px; --_font-size: var(--wk-type-title-md-size); border-radius: var(--wk-radius-md); }
+  .wk-chip--xl { --_h: 48px; --_px: 20px; --_px-icon: 12px; --_gap: 10px; --_icon: 24px; --_avatar: 36px; --_font-size: var(--wk-type-title-md-size); border-radius: var(--wk-radius-md); }
   .wk-chip--assist, .wk-chip--suggestion { --_fg: var(--wk-color-on-surface); }
   .wk-chip--elevated { --_border: transparent; --_bg: var(--wk-color-surface-container-low); box-shadow: var(--wk-elevation-1); }
   .wk-chip--selected { --_bg: var(--wk-color-secondary-container); --_fg: var(--wk-color-on-secondary-container); --_border: transparent; }
@@ -32,9 +45,9 @@
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--_gap);
     block-size: 100%;
-    padding-inline: 16px;
+    padding-inline: var(--_px);
     border: 0;
     border-radius: inherit;
     background: none;
@@ -53,29 +66,33 @@
   @media (hover: hover) { .wk-chip:not(.wk-chip--disabled) .wk-chip__action:hover::before { opacity: var(--wk-state-hover); } }
   .wk-chip:not(.wk-chip--disabled) .wk-chip__action:active::before { opacity: var(--wk-state-pressed); }
   .wk-chip__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
-  .wk-chip--has-leading .wk-chip__action { padding-inline-start: 8px; }
-  .wk-chip--input .wk-chip__action { padding-inline-end: 8px; }
-  .wk-chip__leading, .wk-chip__trailing { --wk-icon-size: 18px; display: inline-flex; align-items: center; justify-content: center; }
-  .wk-chip__leading > img, .wk-chip__trailing > img { inline-size: 18px; block-size: 18px; }
-  .wk-chip__leading > img { border-radius: 50%; inline-size: 24px; block-size: 24px; }
-  /* Filter check mark: the leading slot grows from 0 → 18 px so the label slides over. */
+  .wk-chip--has-leading .wk-chip__action { padding-inline-start: var(--_px-icon); }
+  /* An avatar sits as far from the edge as from the top and bottom (M3 input chip: 4 dp at 32). */
+  .wk-chip--has-leading:has(.wk-chip__leading > :is(img, .wk-avatar)) .wk-chip__action { padding-inline-start: calc((var(--_h) - var(--_avatar)) / 2); }
+  .wk-chip--input .wk-chip__action { padding-inline-end: var(--_px-icon); }
+  .wk-chip__leading, .wk-chip__trailing { --wk-icon-size: var(--_icon); display: inline-flex; flex: none; align-items: center; justify-content: center; }
+  .wk-chip__leading > img, .wk-chip__trailing > img { inline-size: var(--_icon); block-size: var(--_icon); }
+  .wk-chip__leading > img { border-radius: 50%; inline-size: var(--_avatar); block-size: var(--_avatar); object-fit: cover; }
+  .wk-chip__leading > .wk-avatar { --_size: var(--_avatar); }
+  /* Filter check mark: the leading box of a chip without an icon of its own grows from 0 → the icon size so the
+     label slides over. A filter chip with its own leading icon keeps it, and shows the check in its
+     place while selected (M3). */
   .wk-chip--filter .wk-chip__leading {
-    inline-size: 0;
-    margin-inline-end: -8px;
+    inline-size: var(--_icon);
     transition:
       inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       margin var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
-  .wk-chip--filter.wk-chip--selected .wk-chip__leading { inline-size: 18px; margin-inline-end: 0; }
+  .wk-chip--filter:not(.wk-chip--has-leading) .wk-chip__leading { inline-size: 0; margin-inline-end: calc(-1 * var(--_gap)); }
   .wk-chip__check { animation: wk-scale-in var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-chip__remove {
     position: relative;
     z-index: 1;
     display: grid;
     place-items: center;
-    inline-size: 24px;
-    block-size: 24px;
-    margin-inline: -4px 4px;
+    inline-size: calc(var(--_icon) + 6px);
+    block-size: calc(var(--_icon) + 6px);
+    margin-inline: -4px calc(var(--_px-icon) / 2);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -85,9 +102,23 @@
     transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-chip__remove::before { content: ''; position: absolute; inset: -12px -8px; }
-  .wk-chip__remove svg { inline-size: 18px; block-size: 18px; }
+  .wk-chip__remove svg { inline-size: var(--_icon); block-size: var(--_icon); }
   @media (hover: hover) { .wk-chip__remove:hover { background-color: color-mix(in oklab, currentColor 12%, transparent); } }
   .wk-chip__remove:not(:disabled):active { background-color: color-mix(in oklab, currentColor 20%, transparent); }
+  /* Colours (tags, statuses): a tint of the colour with its on-container text; selected, the solid
+     container. Elevated chips keep their surface and shadow and take the colour as text. */
+  .wk-chip--primary { --_c: var(--wk-color-primary); --_container: var(--wk-color-primary-container); --_on-container: var(--wk-color-on-primary-container); }
+  .wk-chip--secondary { --_c: var(--wk-color-secondary); --_container: var(--wk-color-secondary-container); --_on-container: var(--wk-color-on-secondary-container); }
+  .wk-chip--tertiary { --_c: var(--wk-color-tertiary); --_container: var(--wk-color-tertiary-container); --_on-container: var(--wk-color-on-tertiary-container); }
+  .wk-chip--error { --_c: var(--wk-color-error); --_container: var(--wk-color-error-container); --_on-container: var(--wk-color-on-error-container); }
+  .wk-chip--success { --_c: var(--wk-color-success); --_container: var(--wk-color-success-container); --_on-container: var(--wk-color-on-success-container); }
+  .wk-chip--warning { --_c: var(--wk-color-warning); --_container: var(--wk-color-warning-container); --_on-container: var(--wk-color-on-warning-container); }
+  .wk-chip--colored { --_bg: color-mix(in oklab, var(--_c) 12%, transparent); --_fg: var(--_on-container); --_border: transparent; }
+  .wk-chip--colored.wk-chip--elevated { --_bg: var(--wk-color-surface-container-low); --_fg: var(--_c); }
+  /* An unselected filter chip stays outlined (in the colour), so selected and unselected never look alike. */
+  .wk-chip--colored.wk-chip--filter:not(.wk-chip--selected) { --_bg: transparent; --_fg: var(--_c); --_border: color-mix(in oklab, var(--_c) 45%, transparent); }
+  .wk-chip--colored.wk-chip--selected { --_bg: var(--_container); --_fg: var(--_on-container); }
+
   .wk-chip--disabled { opacity: 0.38; }
   .wk-chip--disabled .wk-chip__action { cursor: not-allowed; }
 }

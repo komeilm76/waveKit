@@ -2,18 +2,23 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import WChipGroup from '../WChipGroup/WChipGroup.vue'
 import WTransition from '../WTransition/WTransition.vue'
+import { iconSvg, icons } from '../../stories/icons.ts'
 import WChip from './WChip.vue'
 
 const meta = {
   title: 'Components/Chip',
   component: WChip,
-  args: { label: 'Add to calendar', variant: 'assist', elevated: false, disabled: false },
-  argTypes: { variant: { control: 'inline-radio', options: ['assist', 'filter', 'input', 'suggestion'] } },
+  args: { label: 'Add to calendar', variant: 'assist', elevated: false, disabled: false, size: 'md' },
+  argTypes: {
+    variant: { control: 'inline-radio', options: ['assist', 'filter', 'input', 'suggestion'] },
+    size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
+    color: { control: 'select', options: [undefined, 'primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] },
+  },
   parameters: {
     docs: {
       description: {
         component:
-          'Assist, filter, input and suggestion chips. Filter chips are toggle buttons (`aria-pressed`); the check mark grows in and the label **slides** over instead of jumping. Input chips remove with their × or Backspace/Delete. 32 px visual, 48 px touch target. In a `WChipGroup` they share one v-model and, on phones, sit on one swipeable line with scroll-snap and edge fades.',
+          'Assist, filter, input and suggestion chips. Filter chips are toggle buttons (`aria-pressed`); the check mark grows in and the label **slides** over instead of jumping. Input chips remove with their × or Backspace/Delete. Five sizes (`xs`–`xl`: 24–48 px, `md` is M3\'s 32 px; a group can set the size for all its chips), always with a 48 px touch target, and an optional `color` for tags and statuses. In a `WChipGroup` they share one v-model and, on phones, sit on one swipeable line with scroll-snap and edge fades.',
       },
     },
   },
@@ -80,5 +85,54 @@ export const WrapAlways: Story = {
       </WChipGroup>
       <p>Selected: <code>{{ v }}</code></p>
     </div>`,
+  }),
+}
+
+const sizes = ['xs', 'sm', 'md', 'lg', 'xl'] as const
+const avatar = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#7c4dff"/><text x="20" y="26" font-family="sans-serif" font-size="16" fill="#fff" text-anchor="middle">AL</text></svg>')}`
+
+/** Every variant in every size. Icons, the avatar, padding and the label scale; the touch target stays 48 px. */
+export const Sizes: Story = {
+  render: () => ({
+    components: { WChip },
+    setup: () => ({ sizes, avatar, add: iconSvg(icons.add), on: ref(true) }),
+    template: `<div class="sb-col">
+      <div v-for="s in sizes" :key="s" class="sb-row" style="align-items: center">
+        <code style="inline-size: 2em">{{ s }}</code>
+        <WChip :size="s" label="Assist"><template #leading><span v-html="add" /></template></WChip>
+        <WChip :size="s" variant="filter" v-model:selected="on" label="Filter" />
+        <WChip :size="s" variant="filter" label="Filter" />
+        <WChip :size="s" variant="input" label="Ada Lovelace"><template #leading><img :src="avatar" alt="" /></template></WChip>
+        <WChip :size="s" variant="suggestion" elevated label="Suggestion" />
+      </div>
+    </div>`,
+  }),
+}
+
+/** \`color\` for tags and statuses: a tint with readable on-container text; unselected filter chips are outlined in the colour and selected ones take its solid container. */
+export const Colors: Story = {
+  render: () => ({
+    components: { WChip, WChipGroup },
+    setup: () => ({ colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'], picked: ref<string[]>(['success']) }),
+    template: `<div class="sb-col">
+      <div class="sb-row"><WChip v-for="c in colors" :key="c" :color="c" :label="c" /></div>
+      <WChipGroup v-model="picked" multiple label="Status filter">
+        <WChip v-for="c in colors" :key="c" variant="filter" :color="c" :value="c" :label="c" />
+      </WChipGroup>
+      <div class="sb-row"><WChip v-for="c in colors" :key="c" :color="c" elevated :label="c" /></div>
+    </div>`,
+  }),
+}
+
+/** A filter chip with its own leading icon keeps it while unselected and shows the check in its place when selected. */
+export const FilterWithIcon: Story = {
+  render: () => ({
+    components: { WChip, WChipGroup },
+    setup: () => ({ v: ref<string[]>(['mail']), mail: iconSvg(icons.mail), heart: iconSvg(icons.heart) }),
+    template: `<WChipGroup v-model="v" multiple label="Show" size="lg">
+      <WChip variant="filter" value="mail" label="Mail"><template #leading><span v-html="mail" /></template></WChip>
+      <WChip variant="filter" value="fav" label="Favourites"><template #leading><span v-html="heart" /></template></WChip>
+      <WChip variant="filter" value="plain" label="No icon" />
+    </WChipGroup>`,
   }),
 }

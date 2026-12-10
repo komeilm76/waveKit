@@ -15,7 +15,7 @@ import { computed, provide, ref, toRef } from 'vue'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { focusLeaves } from '../../utils/focus.ts'
-import { CHIP_GROUP_KEY, type ChipValue } from './context.ts'
+import { CHIP_GROUP_KEY, type ChipSize, type ChipValue } from './context.ts'
 
 defineOptions({ name: 'WChipGroup' })
 
@@ -36,8 +36,10 @@ const props = withDefaults(
     error?: string | boolean
     /** One tab stop with arrow keys between the chips (default). `false`: every chip is a tab stop. */
     roving?: boolean
+    /** Size of the chips that don't set their own (`xs`–`xl`). */
+    size?: ChipSize
   }>(),
-  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true },
+  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true, size: undefined },
 )
 const model = defineModel<ChipValue | ChipValue[] | null>({ default: null })
 /** `blur` fires once focus leaves the whole group (moving between chips is not a blur). */
@@ -51,6 +53,7 @@ const scroll = computed(() => props.layout === 'scroll' || (props.layout === 'au
 
 provide(CHIP_GROUP_KEY, {
   disabled: toRef(props, 'disabled'),
+  size: toRef(props, 'size'),
   isSelected: (v) => (Array.isArray(model.value) ? model.value.includes(v) : model.value === v),
   toggle(v) {
     let next: ChipValue | ChipValue[] | null

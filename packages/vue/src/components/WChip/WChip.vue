@@ -10,10 +10,15 @@
  *  - `suggestion` a quick reply / suggested query
  *
  * Inside WChipGroup, filter chips are driven by the group's v-model via `value`.
+ *
+ * Sizes `xs`–`xl` (24 / 28 / 32 / 40 / 48 px; `md` is M3's 32 px chip) scale the icons, avatar,
+ * padding and type; the 48 px touch target stays. `color` tints the chip for tags and statuses
+ * (selected: the colour's container). Links: `href`, or `to` for client-side routing.
  */
 import { computed, inject, nextTick, onUnmounted, ref } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
-import { CHIP_GROUP_KEY, type ChipValue } from '../WChipGroup/context.ts'
+import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
+import { CHIP_GROUP_KEY, type ChipSize, type ChipValue } from '../WChipGroup/context.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the action element.
 defineOptions({ name: 'WChip', inheritAttrs: false })
@@ -28,8 +33,14 @@ const props = withDefaults(
     /** Accessible label of the remove button (input chips). */
     removeLabel?: string
     href?: string
+    /** Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>`. */
+    to?: RouteTarget
+    /** 24 / 28 / 32 / 40 / 48 px. Default: the chip group's size, else `md`. */
+    size?: ChipSize
+    /** Tints the chip (tags, statuses); selected chips take the colour's container. */
+    color?: 'primary' | 'secondary' | 'tertiary' | 'error' | 'success' | 'warning'
   }>(),
-  { variant: 'assist', label: undefined, value: undefined, removeLabel: undefined, href: undefined },
+  { variant: 'assist', label: undefined, value: undefined, removeLabel: undefined, href: undefined, to: undefined, size: undefined, color: undefined },
 )
 const selected = defineModel<boolean>('selected', { default: false })
 const emit = defineEmits<{ click: [e: MouseEvent]; remove: [] }>()
@@ -37,12 +48,30 @@ defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () =>
 
 const group = inject(CHIP_GROUP_KEY, null)
 const root = ref<HTMLElement | null>(null)
+/** The action element, also when it is a component (a router link): its `$el`. */
+function setRoot(r: unknown) {
+  root.value = r && typeof r === 'object' && '$el' in r ? ((r as { $el: HTMLElement }).$el ?? null) : ((r as HTMLElement | null) ?? null)
+}
 /** The whole chip (action + remove button). */
 const chip = ref<HTMLElement | null>(null)
 const isDisabled = computed(() => props.disabled || Boolean(group?.disabled.value))
 useRipple(root, { disabled: () => isDisabled.value })
 
+const routerLink = resolveRouterLink()
+/** `<a>` for `href` / a string `to`; the router's link for `to` while enabled; otherwise a button. */
+const linkTarget = computed(() => props.href ?? (typeof props.to === 'string' ? props.to : undefined))
+const tag = computed(() => {
+  if (props.to !== undefined && routerLink && !isDisabled.value) return routerLink
+  return linkTarget.value ? 'a' : 'button'
+})
+const actionAttrs = computed(() => {
+  if (typeof tag.value !== 'string') return { to: props.to }
+  if (tag.value === 'a') return { href: isDisabled.value ? undefined : linkTarget.value, 'aria-disabled': isDisabled.value ? 'true' : undefined }
+  return { type: 'button', disabled: isDisabled.value ? true : undefined }
+})
+
 const isFilter = computed(() => props.variant === 'filter')
+const chipSize = computed<ChipSize>(() => props.size ?? group?.size?.value ?? 'md')
 const isOn = computed(() => (isFilter.value && group && props.value !== undefined ? group.isSelected(props.value) : selected.value))
 
 function onClick(e: MouseEvent) {
@@ -101,23 +130,21 @@ function onKeydown(e: KeyboardEvent) {
         'wk-chip--elevated': elevated,
         'wk-chip--disabled': isDisabled,
         'wk-chip--has-leading': $slots.leading || (isFilter && isOn),
+        [`wk-chip--${chipSize}`]: chipSize !== 'md',
+        [`wk-chip--${color} wk-chip--colored`]: !!color,
       },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
   >
     <component
-      :is="href ? 'a' : 'button'"
-      ref="root"
+      :is="tag"
+      :ref="setRoot"
       class="wk-chip__action"
-      :type="href ? undefined : 'button'"
-      :href="href && !isDisabled ? href : undefined"
-      :disabled="!href && isDisabled ? true : undefined"
-      :aria-disabled="href && isDisabled ? 'true' : undefined"
       :aria-pressed="isFilter ? (isOn ? 'true' : 'false') : undefined"
       @click="onClick"
       @keydown="onKeydown"
-      v-bind="{ ...$attrs, class: undefined, style: undefined }"
+      v-bind="{ ...actionAttrs, ...$attrs, class: undefined, style: undefined }"
     >
       <span v-if="$slots.leading || isFilter" class="wk-chip__leading" aria-hidden="true">
         <svg v-if="isFilter && isOn" class="wk-chip__check" viewBox="0 0 24 24"><path d="M9.55 18 3.85 12.3l1.43-1.43 4.27 4.28 9.17-9.18 1.43 1.43Z" fill="currentColor" /></svg>

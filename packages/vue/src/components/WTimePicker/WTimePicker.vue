@@ -21,6 +21,7 @@ import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WTimePanel from './WTimePanel.vue'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
 defineOptions({ name: 'WTimePicker', inheritAttrs: false })
@@ -31,7 +32,10 @@ const props = withDefaults(
     label?: string
     helper?: string
     error?: string | boolean
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     locale?: string
     hour12?: boolean
     /** Minute granularity (1, 5, 15…). */
@@ -50,7 +54,7 @@ const props = withDefaults(
     /** Panel layout: `auto` (landscape when portrait does not fit), or always `portrait` / `landscape`. */
     layout?: 'auto' | 'portrait' | 'landscape'
   }>(),
-  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}), layout: 'auto' },
+  { label: undefined, helper: undefined, error: undefined, variant: 'filled', size: 'md', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}), layout: 'auto' },
 )
 const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
@@ -172,6 +176,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       :helper="helper"
       :error="shownError"
       :variant="variant"
+      :size="size"
       :placeholder="is12 ? '9:30 AM' : '21:30'"
       :disabled="disabled"
       :readonly="readonly"

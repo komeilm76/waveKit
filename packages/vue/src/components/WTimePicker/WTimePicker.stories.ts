@@ -7,7 +7,7 @@ const meta = {
   component: WTimePicker,
   args: { label: 'Meeting time', variant: 'filled', step: 5, locale: undefined, hour12: undefined, sheet: 'auto' },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['filled', 'outlined'] },
+    variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] }, size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     sheet: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
     locale: { control: 'select', options: [undefined, 'en-US', 'en-GB', 'de-DE', 'fa-IR'] },
   },

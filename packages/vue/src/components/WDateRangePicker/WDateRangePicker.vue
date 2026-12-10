@@ -17,6 +17,7 @@ import WCalendar from '../WCalendar/WCalendar.vue'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 export type DateRange = [string | null, string | null]
 
@@ -30,7 +31,10 @@ const props = withDefaults(
     label?: string
     helper?: string
     error?: string | boolean
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     min?: string
     max?: string
     isDateDisabled?: (iso: string) => boolean
@@ -58,6 +62,7 @@ const props = withDefaults(
     helper: undefined,
     error: undefined,
     variant: 'filled',
+    size: 'md',
     min: undefined,
     max: undefined,
     isDateDisabled: undefined,
@@ -217,6 +222,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
       :label="t.start"
       :error="errors[0] || (error ? true : undefined)"
       :variant="variant"
+      :size="size"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"
@@ -230,6 +236,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
       :label="t.end"
       :error="errors[1] || (error ? true : undefined)"
       :variant="variant"
+      :size="size"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"

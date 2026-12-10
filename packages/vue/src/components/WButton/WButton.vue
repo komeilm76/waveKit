@@ -16,9 +16,14 @@
  * - **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns
  *   its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).
  * - Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.
+ * - Full width: `block` always, `block="compact"` only in compact windows (below 600 px), where
+ *   stacked full-width actions are easier to hit with a thumb.
+ * - Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink when the app registers
+ *   one, otherwise `<a href>` for a string `to`). A disabled link loses its target.
  */
 import { computed, inject, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
+import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import { BUTTON_GROUP_KEY } from '../WButtonGroup/context.ts'
 import type { ButtonGroupValue } from '../WButtonGroup/types.ts'
@@ -38,10 +43,13 @@ const props = withDefaults(
     loading?: boolean
     /** Accessible text announced while loading. */
     loadingLabel?: string
-    block?: boolean
+    /** Full width: `true` always, `'compact'` only in compact windows (below 600 px). */
+    block?: boolean | 'compact'
     ripple?: boolean
     /** Renders an `<a>` when set. */
     href?: string
+    /** Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>`. */
+    to?: RouteTarget
     type?: 'button' | 'submit' | 'reset'
     as?: string
     /** Icon buttons only: M3 widths (0.8×, 1×, 1.3× the height). */
@@ -58,6 +66,7 @@ const props = withDefaults(
     ripple: true,
     type: 'button',
     href: undefined,
+    to: undefined,
     as: undefined,
     width: 'default',
     value: undefined,
@@ -78,17 +87,30 @@ defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () =>
 
 const attrs = useAttrs()
 const el = ref<HTMLElement | null>(null)
+/** The root element, also when the root is a component (a router link): its `$el`. */
+function setEl(r: unknown) {
+  el.value = r && typeof r === 'object' && '$el' in r ? ((r as { $el: HTMLElement }).$el ?? null) : ((r as HTMLElement | null) ?? null)
+}
 const pressed = ref(false)
 const inactive = computed(() => props.disabled || props.loading || (grouped.value && group!.disabled))
 if (group) {
   const leave = group.register(() => props.value, () => el.value, () => inactive.value)
   onBeforeUnmount(leave)
 }
-const tag = computed(() => props.as ?? (props.href ? 'a' : 'button'))
+const routerLink = resolveRouterLink()
+/** A router link only while it can navigate; disabled, it falls back to a target-less `<a>`. */
+const tag = computed(() => {
+  if (props.as) return props.as
+  if (props.to !== undefined && routerLink && !inactive.value) return routerLink
+  // An object `to` needs a router to resolve it: without one there is no URL to link to.
+  return props.href || typeof props.to === 'string' ? 'a' : 'button'
+})
 const a11y = computed(() => {
   if (tag.value === 'button') return { type: props.type }
+  if (typeof tag.value !== 'string') return { to: props.to }
   if (tag.value === 'a') {
-    const href = inactive.value ? undefined : props.href
+    const target = props.href ?? (typeof props.to === 'string' ? props.to : undefined)
+    const href = inactive.value ? undefined : target
     // A disabled link has no href, so restore focusability and keep link semantics.
     return href ? { href } : { role: 'link', tabindex: 0 }
   }
@@ -130,7 +152,7 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
 <template>
   <component
     :is="tag"
-    ref="el"
+    :ref="setEl"
     v-bind="{ ...a11y, ...attrs }"
     :class="[
       'wk-button',
@@ -141,7 +163,8 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
       {
         'wk-button--icon': icon,
         [`wk-button--${width}`]: icon && width !== 'default',
-        'wk-button--block': block,
+        'wk-button--block': block === true,
+        'wk-button--block-compact': block === 'compact',
         'wk-button--loading': loading,
         'wk-button--toggle': isToggle,
         'wk-button--selected': isSelected,

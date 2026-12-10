@@ -9,10 +9,11 @@ const art = (hue: number) =>
 const meta = {
   title: 'Components/Card',
   component: WCard,
-  args: { variant: 'elevated', interactive: false, tilt: false, glare: true, tiltMax: 8, padding: 'md', mediaRatio: '16 / 9', disabled: false },
+  args: { variant: 'elevated', interactive: false, tilt: false, glare: true, tiltMax: 8, padding: 'md', mediaRatio: '16 / 9', disabled: false, loading: false, orientation: 'vertical' },
   argTypes: {
     variant: { control: 'inline-radio', options: ['elevated', 'filled', 'outlined', 'glass'] },
     padding: { control: 'inline-radio', options: ['none', 'sm', 'md', 'lg'] },
+    orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] },
   },
   parameters: {
     docs: {
@@ -24,6 +25,8 @@ const meta = {
           '`mediaRatio` reserves space for the image up front, so there is no layout shift.',
           '`disabled` turns off the primary action (announced as disabled, not focusable) and dims the content to 38 %;',
           'buttons in the `actions` slot are yours, so disable them too.',
+          'The built-in header takes `title` / `subtitle` (a real heading) with `leading` (avatar) and `trailing` (menu) slots;',
+          '`orientation="horizontal"` puts the media beside the content; `loading` shows a bar along the top edge.',
         ].join(' '),
       },
     },
@@ -85,5 +88,61 @@ export const GlassGallery: Story = {
         <template #header><strong style="color: white">Collection {{ it.i + 1 }}</strong></template>
         <span style="color: rgb(255 255 255 / .85)">Frosted surface with spring tilt.</span>
       </WCard></div></div>`,
+  }),
+}
+
+const avatarImg = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#00897b"/><text x="20" y="26" font-family="sans-serif" font-size="16" fill="#fff" text-anchor="middle">MK</text></svg>')}`
+
+/**
+ * The built-in M3 card header: \`title\` (a real heading, \`heading-level\`) and \`subtitle\`, an avatar in
+ * \`leading\` and an overflow button in \`trailing\`. On a clickable card the trailing button stays its own
+ * control (the card's primary action becomes a stretched overlay named by the title).
+ */
+export const Header: Story = {
+  render: () => ({
+    components: { WCard, WButton },
+    setup: () => ({ img: art(260), avatarImg, more: iconSvg(icons.more) }),
+    template: `<div class="sb-grid" style="inline-size: min(720px, var(--sb-avail))">
+      <WCard title="Dolomites trail" subtitle="12 km · 4 h · Moderate">
+        <template #leading><img :src="avatarImg" alt="" /></template>
+        <template #trailing><WButton icon variant="text" color="neutral" aria-label="More options"><template #leading><span v-html="more" /></template></WButton></template>
+        Ridge walk with views over three valleys. Best in early autumn.
+      </WCard>
+      <WCard variant="outlined" interactive title="Lago di Braies" subtitle="Clickable card · trailing menu">
+        <template #media><img :src="img" alt="" /></template>
+        <template #trailing><WButton icon variant="text" color="neutral" aria-label="More options"><template #leading><span v-html="more" /></template></WButton></template>
+        Easy loop around the lake.
+      </WCard>
+    </div>`,
+  }),
+}
+
+/** \`orientation="horizontal"\`: media at the inline start (mirrored in RTL), as wide as \`--wk-card-media-size\` (40 %). */
+export const Horizontal: Story = {
+  render: () => ({
+    components: { WCard, WButton },
+    setup: () => ({ img: art(140), img2: art(320) }),
+    template: `<div style="display: grid; gap: 16px; inline-size: min(560px, var(--sb-avail))">
+      <WCard orientation="horizontal" media-ratio="1" title="Seiser Alm" subtitle="Meadow walk · 6 km">
+        <template #media><img :src="img" alt="" /></template>
+        Europe's largest high-alpine meadow, gentle paths and huts.
+        <template #actions><WButton variant="text">Details</WButton><WButton variant="tonal">Save</WButton></template>
+      </WCard>
+      <WCard orientation="horizontal" variant="filled" href="#tre-cime" media-ratio="4 / 3" style="--wk-card-media-size: 120px" title="Tre Cime" subtitle="Link card · 120 px media">
+        <template #media><img :src="img2" alt="" /></template>
+      </WCard>
+    </div>`,
+  }),
+}
+
+/** \`loading\`: an indeterminate bar along the top edge, \`aria-busy\` on the card. */
+export const Loading: Story = {
+  render: () => ({
+    components: { WCard },
+    setup: () => ({ img: art(40) }),
+    template: `<WCard loading title="Fetching conditions…" subtitle="Updated every 10 minutes" style="inline-size: min(320px, var(--sb-avail))">
+      <template #media><img :src="img" alt="" /></template>
+      Snow, wind and hut opening times.
+    </WCard>`,
   }),
 }

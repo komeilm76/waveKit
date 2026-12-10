@@ -68,7 +68,7 @@ describe('WTextField', () => {
 
   it('browser autofill floats the label in CSS (no input event fires before the user interacts)', () => {
     const css = readFileSync(join(__dirname, '../../../core/src/styles/components/field.css'), 'utf8')
-    expect(css).toContain('.wk-field--filled:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label')
+    expect(css).toContain(':is(.wk-field--filled, .wk-field--underlined):is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label')
     expect(css).toContain('.wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__notch')
   })
 })

@@ -7,7 +7,7 @@ const meta = {
   component: WTimeInput,
   args: { label: 'Start time', variant: 'filled', seconds: false, step: 1, hour12: undefined, locale: undefined, disabled: false, readonly: false, picker: false, formatHint: true },
   argTypes: {
-    variant: { control: 'inline-radio', options: ['filled', 'outlined'] },
+    variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] }, size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     hour12: { control: 'inline-radio', options: [undefined, true, false] },
     locale: { control: 'select', options: [undefined, 'en-US', 'en-GB', 'de-DE', 'fa-IR', 'ar-EG'] },
     sheet: { control: 'inline-radio', options: ['auto', 'always', 'never'] },

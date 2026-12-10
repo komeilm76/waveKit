@@ -150,6 +150,10 @@
   .wk-button--icon.wk-button--xs { --_icon: 18px; }
   .wk-button--icon.wk-button--sm { --_icon: 20px; }
   .wk-button--block { display: flex; inline-size: 100%; }
+  /* Full width only in compact windows (M3 window classes: compact is below 600 px). */
+  @media (max-width: 599.98px) {
+    .wk-button--block-compact { display: flex; inline-size: 100%; }
+  }
 
   /* Colours */
   .wk-button--secondary { --_c: var(--wk-color-secondary); --_on: var(--wk-color-on-secondary); --_container: var(--wk-color-secondary-container); --_on-container: var(--wk-color-on-secondary-container); }

@@ -10,9 +10,9 @@
   .wk-combobox--has-chips .wk-field__row { padding-block: 6px; }
   /* The label floats relative to the body's vertical centre; chips make the field taller (and
      wrap to more rows), which dragged the label down into them. Pin it to where it sits in a
-     single-row 56 px field and start the chips below it. */
-  .wk-combobox--has-chips .wk-field__label { inset-block-start: 28px; }
-  .wk-combobox--has-chips.wk-field--filled.wk-field--has-label .wk-field__row { padding-block-start: 26px; }
+     single-row field and start the chips below it. */
+  .wk-combobox--has-chips .wk-field__label { inset-block-start: calc(var(--_h) / 2); }
+  .wk-combobox--has-chips:is(.wk-field--filled, .wk-field--underlined).wk-field--has-label .wk-field__row { padding-block-start: calc(var(--_row-pt) + 10px); }
   .wk-combobox__chips { display: contents; }
   .wk-combobox__chips .wk-chip { max-inline-size: 100%; }
   .wk-combobox--multiple .wk-field__input { flex: 1 0 8ch; min-inline-size: 8ch; }

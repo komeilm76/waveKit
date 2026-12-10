@@ -13,13 +13,18 @@
  */
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import WSpinner from '../WSpinner/WSpinner.vue'
 
 defineOptions({ name: 'WTextField', inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
     label?: string
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     type?: string
     placeholder?: string
     helper?: string
@@ -38,9 +43,12 @@ const props = withDefaults(
     id?: string
     name?: string
     autocomplete?: string
+    /** Busy (async validation, a lookup): a spinner at the end, and `aria-busy` on the input. */
+    loading?: boolean
   }>(),
   {
     variant: 'filled',
+    size: 'md',
     type: 'text',
     rows: 3,
     label: undefined,
@@ -122,6 +130,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     :class="[
       'wk-field',
       `wk-field--${variant}`,
+      { [`wk-field--${size}`]: size !== 'md' },
       {
         'wk-field--focused': focused,
         'wk-field--floated': floated,
@@ -158,6 +167,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
             :name="name"
             :autocomplete="autocomplete"
             :aria-invalid="hasError ? 'true' : undefined"
+            :aria-busy="loading ? 'true' : undefined"
             :aria-describedby="joinIds($attrs['aria-describedby'], supportText || counter ? supportId : undefined)"
             @input="onInput"
             @focus="onFocus"
@@ -179,6 +189,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
             :name="name"
             :autocomplete="autocomplete"
             :aria-invalid="hasError ? 'true' : undefined"
+            :aria-busy="loading ? 'true' : undefined"
             :aria-describedby="joinIds($attrs['aria-describedby'], supportText || counter ? supportId : undefined)"
             @input="onInput"
             @focus="onFocus"
@@ -187,6 +198,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
           <span v-if="suffix" class="wk-field__affix" aria-hidden="true">{{ suffix }}</span>
         </div>
       </div>
+      <WSpinner v-if="loading" class="wk-field__spinner" :size="20" />
       <button
         v-if="clearable && filled && !disabled && !readonly"
         type="button"

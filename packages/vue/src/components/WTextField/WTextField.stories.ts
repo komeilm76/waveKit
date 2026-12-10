@@ -6,13 +6,17 @@ import WTextField from './WTextField.vue'
 const meta = {
   title: 'Components/TextField',
   component: WTextField,
-  args: { label: 'Email', variant: 'filled', helper: 'We will never share it', clearable: true, disabled: false, required: false },
-  argTypes: { variant: { control: 'inline-radio', options: ['filled', 'outlined'] } },
+  args: { label: 'Email', variant: 'filled', size: 'md', helper: 'We will never share it', clearable: true, disabled: false, required: false, loading: false },
+  argTypes: {
+    variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] },
+    size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
+  },
   parameters: {
     docs: {
       description: {
         component: [
-          'Floating-label text field with filled and outlined (notched) styles. Input text is never smaller than 16 px,',
+          'Floating-label text field with filled, outlined (notched) and underlined styles in five sizes (`xs`–`xl`: 40–72 px;',
+          'WSelect, WCombobox, WNumberInput and the date and time pickers take the same `variant` and `size`). Input text is never smaller than 16 px,',
           'so iOS Safari does not zoom the page on focus. Errors are announced through a live region and the field',
           'gives a short shake (removed under reduced motion). Attributes such as `inputmode`, `autocomplete` and `enterkeyhint`',
           'are forwarded to the native input so the right mobile keyboard appears.',
@@ -82,6 +86,48 @@ export const NativeDateAndTime: Story = {
       <WTextField v-bind="args" v-model="d" type="date" label="Birthday" helper="" />
       <WTextField v-bind="args" v-model="t" type="time" label="Alarm" variant="outlined" helper="" />
       <WTextField v-bind="args" v-model="c" type="color" label="Accent" helper="" :clearable="false" />
+    </div>`,
+  }),
+}
+
+/** Five heights (40 / 48 / 56 / 64 / 72 px) in each style. The value stays 16 px; padding, icons and the label's room scale. */
+export const Sizes: Story = {
+  render: () => ({
+    components: { WTextField },
+    setup: () => ({ sizes: ['xs', 'sm', 'md', 'lg', 'xl'], variants: ['filled', 'outlined', 'underlined'], search: iconSvg(icons.search), v: ref('Ada Lovelace') }),
+    template: `<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 220px)); gap: 20px 16px; align-items: start; max-inline-size: var(--sb-avail)">
+      <template v-for="s in sizes" :key="s">
+        <WTextField v-for="vr in variants" :key="vr + s" :variant="vr" :size="s" :label="'Name · ' + s" v-model="v" clearable>
+          <template #leading><span v-html="search" /></template>
+        </WTextField>
+      </template>
+    </div>`,
+  }),
+}
+
+/** `underlined`: a bottom line and the floating label, no container — for dense forms and inline editing. */
+export const Underlined: Story = {
+  render: () => ({
+    components: { WTextField },
+    setup: () => ({ name: ref('Ada Lovelace'), mail: ref('ada@'), note: ref(''), search: iconSvg(icons.search) }),
+    template: `<div style="display: grid; gap: 12px; inline-size: min(360px, 100%)">
+      <WTextField v-model="name" variant="underlined" label="Name" clearable>
+        <template #leading><span v-html="search" /></template>
+      </WTextField>
+      <WTextField v-model="mail" variant="underlined" label="Email" error="Enter a complete address" clearable />
+      <WTextField v-model="note" variant="underlined" size="sm" label="Note" helper="Optional" multiline :rows="2" />
+    </div>`,
+  }),
+}
+
+/** `loading` (async validation, a lookup): a spinner at the end and `aria-busy` on the input. */
+export const Loading: Story = {
+  render: () => ({
+    components: { WTextField },
+    setup: () => ({ v: ref('ada'), busy: ref(true) }),
+    template: `<div style="display: grid; gap: 16px; inline-size: min(360px, 100%)">
+      <WTextField v-model="v" label="Username" helper="Checking availability…" :loading="busy" />
+      <WTextField v-model="v" label="Username" variant="outlined" :loading="busy" />
     </div>`,
   }),
 }

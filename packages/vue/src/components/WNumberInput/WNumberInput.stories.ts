@@ -6,7 +6,7 @@ const meta = {
   title: 'Components/Number Input',
   component: WNumberInput,
   args: { label: 'Quantity', variant: 'filled', min: 0, max: 99, step: 1, controls: 'split', disabled: false, readonly: false },
-  argTypes: { variant: { control: 'inline-radio', options: ['filled', 'outlined'] }, controls: { control: 'inline-radio', options: ['split', 'end', 'none'] } },
+  argTypes: { variant: { control: 'inline-radio', options: ['filled', 'outlined', 'underlined'] }, size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] }, controls: { control: 'inline-radio', options: ['split', 'end', 'none'] } },
   parameters: { docs: { description: { component: 'A spinbutton without the quirks of `type="number"`: the wheel never changes it, invalid characters are dropped and a decimal comma is accepted. Arrow, Page and Home/End keys work. The 48 px − / + buttons repeat while held. The value is clamped and rounded on blur.' } } },
 } satisfies Meta<typeof WNumberInput>
 export default meta

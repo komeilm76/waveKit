@@ -15,11 +15,20 @@
  * - `disabled`: the primary action (whole card, link or overlay) stops responding and is
  *   announced as disabled; the content dims to the M3 38 %. Buttons in the `actions` slot belong
  *   to the app: disable them yourself (they are left undimmed so they don't fade twice).
+ * - Header: `title` / `subtitle` (a real heading, `headingLevel`), with `leading` (avatar, icon)
+ *   and `trailing` (a menu button) slots — the M3 card header. The `header` slot replaces it all.
+ *   A `trailing` control counts as a nested action, like `actions` (overlay primary action).
+ * - `orientation="horizontal"`: the media beside the content (inline-start, RTL aware), as wide as
+ *   `--wk-card-media-size` (default 40 %), and at least as tall as `mediaRatio` asks for.
+ * - `loading`: an indeterminate bar along the top edge and `aria-busy`.
+ * - Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink, else `<a href>`).
  */
 import { computed, ref, useId, useSlots } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { useTilt } from '../../composables/useTilt.ts'
+import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 import WAspectRatio from '../WAspectRatio/WAspectRatio.vue'
+import WProgress from '../WProgress/WProgress.vue'
 
 defineOptions({ name: 'WCard' })
 
@@ -35,39 +44,99 @@ const props = withDefaults(
     padding?: 'none' | 'sm' | 'md' | 'lg'
     mediaRatio?: string | number
     disabled?: boolean
+    /** Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>`. */
+    to?: RouteTarget
+    /** Header headline (rendered as a heading, see `headingLevel`). */
+    title?: string
+    /** Header supporting line under the title. */
+    subtitle?: string
+    /** Level of the title heading. */
+    headingLevel?: 2 | 3 | 4 | 5 | 6
+    /** `horizontal`: media beside the content (width from `--wk-card-media-size`). */
+    orientation?: 'vertical' | 'horizontal'
+    /** Busy: an indeterminate bar along the top edge, and `aria-busy`. */
+    loading?: boolean
+    /** Accessible label of the loading bar. */
+    loadingLabel?: string
   }>(),
-  { variant: 'elevated', tiltMax: 8, glare: true, padding: 'md', href: undefined, as: undefined, mediaRatio: '16 / 9' },
+  {
+    variant: 'elevated',
+    tiltMax: 8,
+    glare: true,
+    padding: 'md',
+    href: undefined,
+    to: undefined,
+    as: undefined,
+    mediaRatio: '16 / 9',
+    title: undefined,
+    subtitle: undefined,
+    headingLevel: 3,
+    orientation: 'vertical',
+    loadingLabel: 'Loading',
+  },
 )
 const emit = defineEmits<{ click: [e: MouseEvent] }>()
-defineSlots<{ media?: () => unknown; header?: () => unknown; default?: () => unknown; actions?: () => unknown }>()
+defineSlots<{
+  media?: () => unknown
+  header?: () => unknown
+  /** Header start: an avatar or icon (beside `title` / `subtitle`). */
+  leading?: () => unknown
+  /** Header end: e.g. an overflow-menu button. */
+  trailing?: () => unknown
+  default?: () => unknown
+  actions?: () => unknown
+}>()
 
 const el = ref<HTMLElement | null>(null)
 const pressed = ref(false)
 const slots = useSlots()
 const uid = useId()
-const clickable = computed(() => props.interactive || Boolean(props.href))
+const routerLink = resolveRouterLink()
+/** The link target: `href`, or a string `to` (an object `to` needs the router to become a URL). */
+const linkHref = computed(() => props.href ?? (typeof props.to === 'string' ? props.to : undefined))
+const isLink = computed(() => Boolean(linkHref.value) || (props.to !== undefined && Boolean(routerLink)))
+/** Render the router's link (enabled, router present, `to` given) instead of a plain `<a>`. */
+const routed = computed(() => props.to !== undefined && Boolean(routerLink) && !props.disabled)
+const clickable = computed(() => props.interactive || isLink.value)
 /** Clickable and not disabled: the card responds to input. */
 const live = computed(() => clickable.value && !props.disabled)
-/** Clickable card with nested actions → overlay primary action instead of an interactive root. */
-const overlay = computed(() => clickable.value && Boolean(slots.actions))
-const tag = computed(() => props.as ?? (props.href && !overlay.value ? 'a' : 'div'))
+/** Built-in header (title / subtitle / leading / trailing), unless the `header` slot replaces it. */
+const ownHeader = computed(() => !slots.header && Boolean(props.title || props.subtitle || slots.leading || slots.trailing))
+/** Clickable card with nested controls → overlay primary action instead of an interactive root. */
+const overlay = computed(() => clickable.value && Boolean(slots.actions || (ownHeader.value && slots.trailing)))
+const tag = computed(() => {
+  if (props.as) return props.as
+  if (!isLink.value || overlay.value) return 'div'
+  return routed.value ? routerLink! : 'a'
+})
 const headerId = `wk-card-header-${uid}`
+const titleId = `wk-card-title-${uid}`
 const bodyId = `wk-card-body-${uid}`
-const overlayLabelledBy = computed(() => (slots.header ? headerId : slots.default ? bodyId : undefined))
+const overlayLabelledBy = computed(() => {
+  if (ownHeader.value && props.title) return titleId
+  if (slots.header || ownHeader.value) return headerId
+  return slots.default ? bodyId : undefined
+})
+const overlayTag = computed(() => (!isLink.value ? 'button' : routed.value ? routerLink! : 'a'))
+/** The root element, also when the root is a component (a router link): its `$el`. */
+function setEl(r: unknown) {
+  el.value = r && typeof r === 'object' && '$el' in r ? ((r as { $el: HTMLElement }).$el ?? null) : ((r as HTMLElement | null) ?? null)
+}
 
 /** Root attributes for the card itself being the action (no overlay). */
 const rootAction = computed(() => {
   if (!clickable.value || overlay.value) return {}
   const dis = props.disabled ? 'true' : undefined
   // A disabled link keeps link semantics but loses its href (the standard disabled-link pattern).
-  if (props.href) return { href: props.disabled ? undefined : props.href, role: props.disabled ? 'link' : undefined, 'aria-disabled': dis }
+  if (routed.value) return { to: props.to }
+  if (isLink.value) return { href: props.disabled ? undefined : linkHref.value, role: props.disabled ? 'link' : undefined, 'aria-disabled': dis }
   return { role: 'button', tabindex: props.disabled ? undefined : 0, 'aria-disabled': dis }
 })
-const overlayAttrs = computed(() =>
-  props.href
-    ? { href: props.disabled ? undefined : props.href, role: props.disabled ? 'link' : undefined, 'aria-disabled': props.disabled ? 'true' : undefined }
-    : { type: 'button', disabled: props.disabled || undefined },
-)
+const overlayAttrs = computed(() => {
+  if (!isLink.value) return { type: 'button', disabled: props.disabled || undefined }
+  if (routed.value) return { to: props.to }
+  return { href: props.disabled ? undefined : linkHref.value, role: props.disabled ? 'link' : undefined, 'aria-disabled': props.disabled ? 'true' : undefined }
+})
 
 useRipple(el, { disabled: () => !live.value })
 useTilt(el, () => props.tilt && !props.disabled, () => ({ max: props.tiltMax }))
@@ -77,7 +146,7 @@ function onClick(e: MouseEvent) {
 }
 function onKey(e: KeyboardEvent) {
   // In overlay mode the native <button>/<a> handles Enter/Space itself.
-  if (!live.value || props.href || overlay.value) return
+  if (!live.value || isLink.value || overlay.value) return
   if (e.key === 'Enter' || e.key === ' ') {
     e.preventDefault()
     ;(e.currentTarget as HTMLElement).click()
@@ -88,14 +157,20 @@ function onKey(e: KeyboardEvent) {
 <template>
   <component
     :is="tag"
-    ref="el"
+    :ref="setEl"
     v-bind="rootAction"
     :class="[
       'wk-card',
       `wk-card--${variant}`,
       `wk-card--pad-${padding}`,
-      { 'wk-card--interactive': live, 'wk-card--disabled': disabled, 'wk-card--tilt': tilt && !disabled },
+      {
+        'wk-card--interactive': live,
+        'wk-card--disabled': disabled,
+        'wk-card--tilt': tilt && !disabled,
+        'wk-card--horizontal': orientation === 'horizontal',
+      },
     ]"
+    :aria-busy="loading ? 'true' : undefined"
     :data-pressed="pressed ? '' : undefined"
     @click="onClick"
     @keydown="onKey"
@@ -105,16 +180,25 @@ function onKey(e: KeyboardEvent) {
     @pointercancel="pressed = false"
   >
     <component
-      :is="href ? 'a' : 'button'"
+      :is="overlayTag"
       v-if="overlay"
       class="wk-card__overlay"
       v-bind="overlayAttrs"
       :aria-labelledby="overlayLabelledBy"
     />
+    <div v-if="loading" class="wk-card__loader"><WProgress indeterminate :thickness="4" :label="loadingLabel" hide-stop /></div>
     <div v-if="$slots.media" class="wk-card__media">
       <WAspectRatio :ratio="mediaRatio"><slot name="media" /></WAspectRatio>
     </div>
     <div v-if="$slots.header" :id="overlay ? headerId : undefined" class="wk-card__header"><slot name="header" /></div>
+    <div v-else-if="ownHeader" :id="overlay ? headerId : undefined" class="wk-card__header wk-card__header--row">
+      <span v-if="$slots.leading" class="wk-card__leading"><slot name="leading" /></span>
+      <div class="wk-card__headings">
+        <component :is="`h${headingLevel}`" v-if="title" :id="overlay ? titleId : undefined" class="wk-card__title">{{ title }}</component>
+        <p v-if="subtitle" class="wk-card__subtitle">{{ subtitle }}</p>
+      </div>
+      <span v-if="$slots.trailing" class="wk-card__trailing" @click.stop @pointerdown.stop><slot name="trailing" /></span>
+    </div>
     <div v-if="$slots.default" :id="overlay ? bodyId : undefined" class="wk-card__body"><slot /></div>
     <div v-if="$slots.actions" class="wk-card__actions" @click.stop @pointerdown.stop><slot name="actions" /></div>
     <span v-if="tilt && glare && !disabled" class="wk-card__glare" aria-hidden="true" />

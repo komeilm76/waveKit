@@ -306,3 +306,13 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   stories; `as unknown as Component` is rejected by `Meta['component']`.
 - **The token guard counts a quoted `'--wk-x'` as defined.** A public CSS hook such as
   `--wk-rating-color` needs code that sets it (here the `color` prop), not just a `var()` fallback.
+- **Measure a full-width option against a parent with its own width.** Storybook's centred canvas
+  shrink-wraps its story, so `inline-size: 100%` resolves to the element's own width and looks like a
+  bug ("`block` does nothing"). Wrap such stories in a sized frame.
+- **Size scales belong in variables, not modifier rules.** WTextField's five sizes change seven
+  custom properties (`--_h`, `--_px`, `--_px-icon`, `--_icon`, `--_action`, `--_row-pt`, `--_float-y`),
+  and every dependent rule reads them. Derived offsets written for one size (the outlined
+  `--_label-x`, a 40 px toggle with `margin: -8px`) are the bugs to look for, and only geometry
+  measured at each size finds them.
+- **Guards that pin literals need updating with the change, but keep the intent.** When a value
+  moved into a variable, the assertion now checks both the `var()` and the variable's default value.

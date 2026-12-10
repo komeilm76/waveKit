@@ -19,6 +19,7 @@ import WCalendar from '../WCalendar/WCalendar.vue'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
 defineOptions({ name: 'WDatePicker', inheritAttrs: false })
@@ -29,7 +30,10 @@ const props = withDefaults(
     label?: string
     helper?: string
     error?: string | boolean
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     min?: string
     max?: string
     isDateDisabled?: (iso: string) => boolean
@@ -43,7 +47,7 @@ const props = withDefaults(
     labels?: { open?: string; invalid?: (example: string) => string; unavailable?: string; cancel?: string; ok?: string }
   }>(),
   {
-    label: undefined, helper: undefined, error: undefined, variant: 'filled', min: undefined, max: undefined, isDateDisabled: undefined,
+    label: undefined, helper: undefined, error: undefined, variant: 'filled', size: 'md', min: undefined, max: undefined, isDateDisabled: undefined,
     locale: undefined, firstDayOfWeek: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}),
   },
 )
@@ -156,6 +160,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       :helper="helper"
       :error="shownError"
       :variant="variant"
+      :size="size"
       :placeholder="placeholder"
       :disabled="disabled"
       :readonly="readonly"

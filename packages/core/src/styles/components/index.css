@@ -13,6 +13,7 @@
 @import './button.css';
 @import './confirm-edit.css';
 @import './button-group.css';
+@import './progress.css';
 @import './card.css';
 @import './carousel.css';
 @import './expansion-panel.css';
@@ -42,7 +43,6 @@
 @import './navigation-rail.css';
 @import './navigation-scaffold.css';
 @import './number-flow.css';
-@import './progress.css';
 @import './radio.css';
 @import './radio-group.css';
 @import './scroll-progress.css';

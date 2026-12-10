@@ -28,6 +28,7 @@ import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WTimePanel from '../WTimePicker/WTimePanel.vue'
+import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
 defineOptions({ name: 'WTimeInput', inheritAttrs: false })
@@ -38,7 +39,10 @@ const props = withDefaults(
     label?: string
     helper?: string
     error?: string | boolean
-    variant?: 'filled' | 'outlined'
+    /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
+    /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
+    size?: FieldSize
     locale?: string
     /** 12-hour clock with AM / PM (default: the locale's). */
     hour12?: boolean
@@ -67,7 +71,7 @@ const props = withDefaults(
     sheet?: 'auto' | 'always' | 'never'
     labels?: { invalid?: string; outOfRange?: string; open?: string; hour?: string; minute?: string; cancel?: string; ok?: string }
   }>(),
-  { label: undefined, helper: undefined, error: undefined, variant: 'filled', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, name: undefined, placeholder: undefined, updateOn: () => ['blur', 'enter'], formatHint: true, picker: false, sheet: 'auto', labels: () => ({}) },
+  { label: undefined, helper: undefined, error: undefined, variant: 'filled', size: 'md', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, name: undefined, placeholder: undefined, updateOn: () => ['blur', 'enter'], formatHint: true, picker: false, sheet: 'auto', labels: () => ({}) },
 )
 const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
@@ -329,6 +333,7 @@ defineExpose({ focus: () => input()?.focus(), open: openPicker, close: () => clo
       :helper="helper"
       :error="shownError"
       :variant="variant"
+      :size="size"
       :placeholder="shape"
       :disabled="disabled"
       :readonly="readonly"

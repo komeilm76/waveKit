@@ -2,16 +2,16 @@
 @layer wavekit.components {
   .wk-date-picker, .wk-time-picker { display: inline-block; min-inline-size: 220px; }
   :is(.wk-date-picker, .wk-time-picker) .wk-field { inline-size: 100%; }
-  /* Calendar / clock toggle in the field's trailing icon slot (24 px): a 40 px round action centred on
-     the slot (margin -8px on every side), with a 48 px touch target and the usual state layer. */
+  /* Calendar / clock toggle in the field's trailing icon slot: a round action (the field size's action
+     size, 40 px at md) centred on the icon slot, with a 48 px touch target and the usual state layer. */
   .wk-date-picker__toggle {
     position: relative;
     display: inline-grid;
     place-items: center;
     flex: none;
-    inline-size: 40px;
-    block-size: 40px;
-    margin: -8px;
+    inline-size: var(--_action, 40px);
+    block-size: var(--_action, 40px);
+    margin: calc((var(--_icon, 24px) - var(--_action, 40px)) / 2);
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -31,8 +31,8 @@
     pointer-events: none;
     transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-date-picker__toggle::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; }
-  .wk-date-picker__toggle svg { position: relative; inline-size: 24px; block-size: 24px; }
+  .wk-date-picker__toggle::after { content: ''; position: absolute; inset: min(0px, calc((var(--_action, 40px) - var(--wk-target-min)) / 2)); border-radius: 50%; }
+  .wk-date-picker__toggle svg { position: relative; inline-size: var(--_icon, 24px); block-size: var(--_icon, 24px); }
   @media (hover: hover) {
     .wk-date-picker__toggle:not(:disabled):hover::before { opacity: var(--wk-state-hover); }
   }

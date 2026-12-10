@@ -218,6 +218,13 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **`row-activate`**: Enter on a cell, or a click (in every mode), so keyboard and pointer share one event. Space toggles the row's selection (Shift: a range).
 - Total tests: 2916 in 122 files.
 
+**Variants and sizes completed** (see [Variants and sizes](./Knowledge/variants-and-sizes.md)):
+- **Buttons:** `block` now takes `'compact'` too (full width only below 600 px) on WButton, WButtonGroup and WSplitButton. WButton also gets `to` (router link). Sizes are unchanged on purpose.
+- **Chips:** `size` xs–xl (WChip, and WChipGroup for the whole group), `color` (six roles), and `to`. A filter chip keeps its own leading icon while unselected.
+- **Fields:** `size` xs–xl (40–72 px) and an `underlined` variant on every field and picker. WTextField gets `loading`. The outlined label with a leading icon now lands in the notch at every size, and the picker toggle and steppers scale with the field.
+- **Cards:** a built-in header (`title`, `subtitle`, `#leading`, `#trailing`), `orientation="horizontal"`, `loading` and `to`. Spacing fixes for actions right after the media or the header, and for header-only cards.
+- Total tests: 2985 in 123 files.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - WTimePicker: hour arrows in 12-hour mode wrap across noon/midnight and are not clamped to `min`/`max` (OK stays disabled and the range message shows instead); clamping like Vuetify's VTimeInput is undecided.
@@ -226,7 +233,7 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**
-1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical/marks/inset icon, WRangeSlider vertical and marks, tab icons, vertical tabs and tab sizes, WTimePicker landscape layout, WTimeInput picker and format hint, roving tab stops in button/chip groups, steppers and split buttons, navigation `to` and drawer sections, data-table grid mode, segmented list, rich tooltip):
+1. **Port the other 62 components to React**, plus the 9 new directives (including the 11 gap components from the directives review: WAlert, WBreadcrumbs, WRating, WOtpInput, WNumberInput, WTimeline, WEmptyState, WKbd, WAvatarGroup, WInfiniteScroll, WTreeView; and WRangeSlider, multi-select WCombobox, WSearch, WExpansionPanels and the six components from the gap review: WLoadingIndicator, WToolbar, WSideSheet, WCarousel, WScrollField and WDateRangePicker; and WSnackbar, WConfirmEdit and WTimeInput from the Vuetify parity batch), plus the new Vue-only variants (button toggle and widths, slider sizes/centred/vertical/marks/inset icon, WRangeSlider vertical and marks, tab icons, vertical tabs and tab sizes, WTimePicker landscape layout, WTimeInput picker and format hint, roving tab stops in button/chip groups, steppers and split buttons, navigation `to` and drawer sections, data-table grid mode, segmented list, rich tooltip, button `block="compact"` and `to`, chip sizes/colours/`to`, field sizes/`underlined`/`loading`, card header/horizontal/loading/`to`):
    - Navigation: AppBar, NavigationBar, NavigationRail, NavigationDrawer, NavigationScaffold.
    - Lists, menus and selection: List, Menu, Popover, Select, Combobox.
    - Actions: FAB, FAB menu, ButtonGroup, SplitButton, ChipGroup, Snackbar.

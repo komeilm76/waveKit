@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
+import WButtonGroup from '../WButtonGroup/WButtonGroup.vue'
+import WSplitButton from '../WSplitButton/WSplitButton.vue'
 import WButton from './WButton.vue'
 
 const meta = {
@@ -11,6 +13,7 @@ const meta = {
     color: { control: 'select', options: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning', 'neutral'] },
     size: { control: 'inline-radio', options: ['xs', 'sm', 'md', 'lg', 'xl'] },
     shape: { control: 'inline-radio', options: ['round', 'square'] },
+    block: { control: 'inline-radio', options: [false, true, 'compact'] },
   },
   args: { variant: 'filled', color: 'primary', size: 'md', shape: 'round', disabled: false, loading: false, block: false },
   parameters: {
@@ -34,7 +37,8 @@ export const Playground: Story = {
   render: (args) => ({
     components: { WButton },
     setup: () => ({ args }),
-    template: `<WButton v-bind="args">Get started</WButton>`,
+    // A fixed-width frame, so `block` has a width to fill (the canvas centres and shrink-wraps).
+    template: `<div style="display: flex; justify-content: center; inline-size: min(360px, var(--sb-avail, 100%))"><WButton v-bind="args">Get started</WButton></div>`,
   }),
 }
 
@@ -104,6 +108,33 @@ export const Glass: Story = {
       <WButton v-bind="args" size="lg"><template #leading><span v-html="play" /></template>Play</WButton>
       <WButton v-bind="args" size="lg" icon aria-label="Play"><template #leading><span v-html="play" /></template></WButton>
     </div></div>`,
+  }),
+}
+
+/**
+ * `block` makes a button fill its container: sign-in forms, sheet and dialog actions, mobile footers.
+ * `block="compact"` does so only in compact windows (below 600 px) — side by side on a desktop,
+ * stacked full-width thumb targets on a phone. WButtonGroup and WSplitButton take the same values.
+ */
+export const FullWidth: Story = {
+  name: 'Full width (block)',
+  render: () => ({
+    components: { WButton, WButtonGroup, WSplitButton },
+    setup: () => ({ items: [{ value: 'draft', label: 'Save as draft' }, { value: 'template', label: 'Save as template' }] }),
+    template: `<div style="display: grid; gap: 24px; inline-size: min(420px, var(--sb-avail, 100%))">
+      <section style="display: grid; gap: 8px">
+        <WButton block>Continue with e-mail</WButton>
+        <WButton block variant="outlined">Continue with a passkey</WButton>
+        <WButton block variant="text">Use another account</WButton>
+      </section>
+      <section aria-label="Compact only" style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end">
+        <WButton block="compact" variant="text">Cancel</WButton>
+        <WButton block="compact">Save</WButton>
+      </section>
+      <WButtonGroup block variant="connected" select="single" :model-value="'week'" label="Range"
+        :items="[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]" />
+      <WSplitButton block label="Save" :items="items" />
+    </div>`,
   }),
 }
 

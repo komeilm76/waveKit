@@ -42,7 +42,49 @@
   .wk-card__header { padding: var(--_pad) var(--_pad) 0; }
   .wk-card__body { padding: var(--_pad); flex: 1; }
   .wk-card__header + .wk-card__body { padding-block-start: 8px; }
+  /* A header with nothing below it (a title-only or link card) keeps the bottom padding. */
+  .wk-card__header:not(:has(~ :is(.wk-card__body, .wk-card__actions))) { padding-block-end: var(--_pad); }
   .wk-card__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 0 var(--_pad) var(--_pad); position: relative; z-index: 2; }
+  /* Actions right under the media or the header (no body) still need room above them. */
+  .wk-card__media + .wk-card__actions { padding-block-start: var(--_pad); }
+  .wk-card__header + .wk-card__actions { padding-block-start: 8px; }
+
+  /* Built-in header (M3 card header): leading avatar/icon, title + subtitle, trailing control. */
+  .wk-card__header--row { display: flex; align-items: center; gap: 16px; }
+  .wk-card__leading, .wk-card__trailing { display: inline-flex; flex: none; align-items: center; --wk-icon-size: 24px; }
+  .wk-card__leading > img { inline-size: 40px; block-size: 40px; border-radius: 50%; object-fit: cover; }
+  /* Above the overlay primary action, like the actions row. */
+  .wk-card__trailing { position: relative; z-index: 2; margin-inline-end: -8px; }
+  .wk-card__headings { flex: 1; min-inline-size: 0; }
+  .wk-card__title {
+    margin: 0;
+    font-size: var(--wk-type-title-md-size);
+    font-weight: var(--wk-type-title-md-weight);
+    line-height: var(--wk-type-title-md-line-height);
+    letter-spacing: var(--wk-type-title-md-tracking);
+    overflow-wrap: anywhere;
+  }
+  .wk-card__subtitle {
+    margin: 2px 0 0;
+    color: var(--wk-color-on-surface-variant);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+  }
+
+  /* Horizontal: media at the inline start, header / body / actions stacked beside it. */
+  .wk-card--horizontal {
+    display: grid;
+    grid-template-columns: var(--wk-card-media-size, 40%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+  }
+  .wk-card--horizontal > .wk-card__media { grid-column: 1; grid-row: 1 / -1; }
+  .wk-card--horizontal > .wk-card__media > .wk-aspect { min-block-size: 100%; }
+  .wk-card--horizontal > .wk-card__header { grid-column: 2; grid-row: 1; }
+  .wk-card--horizontal > .wk-card__body { grid-column: 2; grid-row: 2; }
+  .wk-card--horizontal > .wk-card__actions { grid-column: 2; grid-row: 3; }
+
+  /* Loading: an indeterminate bar along the top edge, above the media. */
+  .wk-card__loader { position: absolute; inset: 0 0 auto; z-index: 3; pointer-events: none; }
 
   .wk-card--interactive { cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .wk-card--interactive::before {
