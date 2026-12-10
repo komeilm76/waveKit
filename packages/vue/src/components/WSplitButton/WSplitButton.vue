@@ -7,7 +7,11 @@
  *    the control visibly "becomes" the thing that is open.
  *  - Trailing button: `aria-haspopup="menu"`, `aria-expanded`, accessible name `menuLabel`.
  *    ↓ / ↑ on it open the menu at the first / last item (via WMenu).
+ *  - Keyboard: both halves stay in the Tab order — they are two different actions, and a single
+ *    tab stop would hide the menu from people who move with Tab or a screen reader's virtual
+ *    cursor. → / ← (mirrored in RTL) also hop between the halves, as in a segmented control.
  */
+import { getDirection, navigationIntent } from '@wavekit/core'
 import { ref } from 'vue'
 import WButton from '../WButton/WButton.vue'
 import type { ButtonColor, ButtonSize } from '../WButton/types.ts'
@@ -31,10 +35,24 @@ withDefaults(
 const emit = defineEmits<{ click: [e: MouseEvent]; select: [value: string | number, item: MenuItem] }>()
 defineSlots<{ default?: () => unknown; leading?: () => unknown }>()
 const open = ref(false)
+const root = ref<HTMLElement | null>(null)
+
+/** ←/→ between the two halves (no wrap-around: there are only two). */
+function onKeydown(e: KeyboardEvent) {
+  if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return
+  const intent = navigationIntent(e.key, 'horizontal', getDirection(root.value) === 'rtl')
+  if (intent !== 'next' && intent !== 'prev') return
+  const main = root.value?.querySelector<HTMLElement>('.wk-split-button__main')
+  const toggle = root.value?.querySelector<HTMLElement>('.wk-split-button__toggle')
+  const target = intent === 'next' && e.target === main ? toggle : intent === 'prev' && e.target === toggle ? main : null
+  if (!target || target.matches(':disabled,[aria-disabled="true"]')) return
+  e.preventDefault()
+  target.focus()
+}
 </script>
 
 <template>
-  <div :class="['wk-split-button', `wk-split-button--${size}`, { 'wk-split-button--open': open }]">
+  <div ref="root" :class="['wk-split-button', `wk-split-button--${size}`, { 'wk-split-button--open': open }]" @keydown="onKeydown">
     <WButton class="wk-split-button__main" :variant="variant" :color="color" :size="size" :disabled="disabled" @click="emit('click', $event)">
       <template v-if="$slots.leading" #leading><slot name="leading" /></template>
       <slot>{{ label }}</slot>

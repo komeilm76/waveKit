@@ -170,4 +170,32 @@ describe('WPopover', () => {
     expect(open.value).toBe(false)
     expect(document.activeElement?.id).toBe('pop')
   })
+
+  it('restores focus after Escape while the surface is still leaving (real <Transition>)', async () => {
+    // In a browser the leaving surface stays in the document — still holding focus — after the
+    // `surface` ref is cleared; restoring focus must not mistake that for "focus moved on purpose".
+    const open = ref(false)
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          WPopover,
+          { open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v), label: 'Filters' },
+          {
+            activator: ({ props: p }: { props: Record<string, unknown> }) => h('button', { ...p, id: 'pop' }, 'Filters'),
+            default: () => h('input', { id: 'inside' }),
+          },
+        ),
+    })
+    const w = mount(Host, { attachTo: document.body, global: { stubs: { transition: false } } })
+    mounted.push(w)
+    document.getElementById('pop')!.click()
+    await flush()
+    expect(document.activeElement?.id).toBe('inside')
+    key(document.activeElement!, 'Escape')
+    await nextTick()
+    await nextTick()
+    // The leave transition is still running: the old surface (with the focused input) is attached.
+    expect(document.getElementById('inside')?.isConnected).toBe(true)
+    expect(document.activeElement?.id).toBe('pop')
+  })
 })

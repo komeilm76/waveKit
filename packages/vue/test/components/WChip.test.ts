@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
-import { h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, TransitionGroup } from 'vue'
 import WChip from '../../src/components/WChip/WChip.vue'
 import WChipGroup from '../../src/components/WChipGroup/WChipGroup.vue'
 import type { ChipValue } from '../../src/components/WChipGroup/context.ts'
@@ -33,6 +33,112 @@ describe('WChip', () => {
     await w.get('.wk-chip__action').trigger('keydown', { key: 'Backspace' })
     await w.get('.wk-chip__action').trigger('keydown', { key: 'Delete' })
     expect(w.emitted('remove')).toHaveLength(3)
+  })
+
+  it('removing a focused input chip hands focus to a neighbour (Backspace: previous; Delete / button: next)', async () => {
+    const people = ref(['ada', 'grace', 'linus', 'alan'])
+    let ignore = false
+    const Host = defineComponent({
+      setup: () => () =>
+        h('div', { class: 'wk-chip-group' }, people.value.map((p) =>
+          h(WChip, { key: p, variant: 'input', label: p, onRemove: () => { if (!ignore) people.value = people.value.filter((x) => x !== p) } }),
+        )),
+    })
+    const w = mount(Host, { attachTo: document.body })
+    const action = (label: string) => [...document.querySelectorAll<HTMLElement>('.wk-chip__action')].find((b) => b.textContent!.trim() === label)!
+    const press = async (k: string) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }))
+      await nextTick()
+      await nextTick()
+    }
+    action('grace').focus()
+    await press('Backspace')
+    expect(people.value).toEqual(['ada', 'linus', 'alan'])
+    expect(document.activeElement).toBe(action('ada'))
+    await press('Backspace') // no previous chip: the next one
+    expect(document.activeElement).toBe(action('linus'))
+    await press('Delete')
+    expect(document.activeElement).toBe(action('alan'))
+    // The remove button (pointer users, or a screen reader's virtual cursor): the next chip, else previous.
+    people.value = ['ada', 'grace', 'linus']
+    await nextTick()
+    const removeBtn = action('grace').parentElement!.querySelector<HTMLElement>('.wk-chip__remove')!
+    removeBtn.focus()
+    removeBtn.click()
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(action('linus'))
+    // The parent keeps the chip: focus stays where it was.
+    ignore = true
+    await press('Backspace')
+    expect(people.value).toEqual(['ada', 'linus'])
+    expect(document.activeElement).toBe(action('linus'))
+    // Focus elsewhere (a click on another chip's remove button while typing): nothing is moved.
+    ignore = false
+    const outside = document.createElement('input')
+    document.body.append(outside)
+    outside.focus()
+    action('ada').parentElement!.querySelector<HTMLElement>('.wk-chip__remove')!.click()
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(outside)
+    outside.remove()
+    w.unmount()
+  })
+
+  it('skips disabled neighbours, and leaves focus alone when the parent moved it on purpose', async () => {
+    const people = ref(['ada', 'grace', 'linus', 'alan'])
+    const field = document.createElement('input')
+    document.body.append(field)
+    let focusField = false
+    const Host = defineComponent({
+      setup: () => () =>
+        h('div', people.value.map((p) =>
+          h(WChip, { key: p, variant: 'input', label: p, disabled: p === 'ada', onRemove: () => {
+            people.value = people.value.filter((x) => x !== p)
+            if (focusField) void nextTick(() => field.focus()) // e.g. a combobox: back to its text field
+          } }),
+        )),
+    })
+    const w = mount(Host, { attachTo: document.body })
+    const action = (label: string) => [...document.querySelectorAll<HTMLElement>('.wk-chip__action')].find((b) => b.textContent!.trim() === label)!
+    const press = async (k: string) => {
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }))
+      await nextTick()
+      await nextTick()
+    }
+    action('grace').focus()
+    await press('Backspace') // ada is disabled: the next chip instead
+    expect(document.activeElement).toBe(action('linus'))
+    focusField = true
+    await press('Delete')
+    expect(document.activeElement).toBe(field)
+    field.remove()
+    w.unmount()
+  })
+
+  it('…also while the removed chip is still leaving (real <TransitionGroup>), skipping leaving chips', async () => {
+    const people = ref(['ada', 'grace', 'linus'])
+    const Host = defineComponent({
+      setup: () => () =>
+        h(TransitionGroup, { name: 'scale', tag: 'div' }, () => people.value.map((p) =>
+          h(WChip, { key: p, variant: 'input', label: p, onRemove: () => (people.value = people.value.filter((x) => x !== p)) }),
+        )),
+    })
+    const w = mount(Host, { attachTo: document.body, global: { stubs: { 'transition-group': false } } })
+    const action = (label: string) => [...document.querySelectorAll<HTMLElement>('.wk-chip__action')].find((b) => b.textContent!.trim() === label)!
+    action('grace').focus()
+    action('grace').dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }))
+    await nextTick()
+    await nextTick()
+    expect(action('grace')?.isConnected).toBe(true) // still leaving
+    expect(document.activeElement).toBe(action('linus'))
+    // Backspace on linus at once: its previous sibling (grace) is leaving — focus goes past it to ada.
+    action('linus').dispatchEvent(new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }))
+    await nextTick()
+    await nextTick()
+    expect(document.activeElement).toBe(action('ada'))
+    w.unmount()
   })
 
   it('disabled chip and link chips', () => {

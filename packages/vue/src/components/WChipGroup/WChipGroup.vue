@@ -5,8 +5,14 @@
  * Layout adapts to the device: `scroll` (default on compact windows) keeps chips on a single
  * line that scrolls horizontally with scroll-snap and edge fades — the pattern people know
  * from every mobile app — while `wrap` (default elsewhere) lets them flow onto new lines.
+ *
+ * Keyboard: one tab stop for the whole group (roving tabindex). ←/→ (mirrored in RTL), Home and
+ * End move between chips, Space/Enter toggles. Tab enters on the selected chip (single), or on the
+ * first selected one until focus has been inside (multiple). `:roving="false"` puts every chip in
+ * the Tab order again.
  */
 import { computed, provide, ref, toRef } from 'vue'
+import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { focusLeaves } from '../../utils/focus.ts'
 import { CHIP_GROUP_KEY, type ChipValue } from './context.ts'
@@ -28,8 +34,10 @@ const props = withDefaults(
      * supporting-text slot in M3, so a string message is not rendered: show it next to the group.
      */
     error?: string | boolean
+    /** One tab stop with arrow keys between the chips (default). `false`: every chip is a tab stop. */
+    roving?: boolean
   }>(),
-  { layout: 'auto', label: undefined, name: undefined, error: undefined },
+  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true },
 )
 const model = defineModel<ChipValue | ChipValue[] | null>({ default: null })
 /** `blur` fires once focus leaves the whole group (moving between chips is not a blur). */
@@ -57,6 +65,19 @@ provide(CHIP_GROUP_KEY, {
     emit('change', next)
   },
 })
+
+let entered = false
+const roving = useRovingFocus(root, {
+  orientation: 'horizontal',
+  // The chip's own button (not an input chip's remove button, which stays out of the Tab order).
+  items: '.wk-chip__action',
+  enabled: () => props.roving,
+  preferred: () => (props.multiple && entered ? null : root.value?.querySelector('.wk-chip__action[aria-pressed="true"]:not(:disabled)')),
+})
+function onFocusIn(e: FocusEvent) {
+  entered = true
+  roving.onFocusIn(e)
+}
 </script>
 
 <template>
@@ -66,6 +87,8 @@ provide(CHIP_GROUP_KEY, {
     :aria-label="label"
     :aria-invalid="error ? 'true' : undefined"
     :class="['wk-chip-group', scroll ? 'wk-chip-group--scroll' : 'wk-chip-group--wrap', { 'wk-chip-group--error': !!error }]"
+    @focusin="onFocusIn"
+    @keydown="roving.onKeydown"
     @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
   >
     <slot />

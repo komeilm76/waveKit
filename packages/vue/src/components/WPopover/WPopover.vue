@@ -97,21 +97,24 @@ watch(open, (isOpen) => {
   if (isOpen && typeof document !== 'undefined') returnTo = document.activeElement instanceof HTMLElement ? document.activeElement : null
 })
 
-function restoreFocus() {
+function restoreFocus(leaving: HTMLElement | null) {
   // A `close` listener may already have put focus somewhere on purpose (the date picker's field).
+  // `leaving` is the surface as it was before closing: during the leave transition it is still in
+  // the document (and may still hold focus) while the `surface` ref is already null.
   const now = document.activeElement
-  if (now && now !== document.body && !surface.value?.contains(now)) return
+  if (now && now !== document.body && !leaving?.contains(now)) return
   const a = anchorEl.value
   a?.focus({ preventScroll: true })
   if (a && document.activeElement === a) return
-  if (returnTo?.isConnected && !surface.value?.contains(returnTo)) returnTo.focus({ preventScroll: true })
+  if (returnTo?.isConnected && !leaving?.contains(returnTo)) returnTo.focus({ preventScroll: true })
 }
 
 function close(reason: PopoverCloseReason = 'programmatic') {
   if (!open.value) return
+  const leaving = surface.value
   open.value = false
   emit('close', reason)
-  if (reason === 'esc' || reason === 'select' || reason === 'toggle') void nextTick(restoreFocus)
+  if (reason === 'esc' || reason === 'select' || reason === 'toggle') void nextTick(() => restoreFocus(leaving))
 }
 
 function toggle() {

@@ -10,8 +10,12 @@
  *  - Changing step moves focus to the new panel so screen-reader and keyboard users land on
  *    the new content instead of a stale "Next" button; the panel slides in the direction of
  *    travel (fades only under reduced motion).
+ *  - The step headers you can go to share one tab stop (roving tabindex): Tab reaches the one
+ *    nearest the current step (the previous one first), ←/→ (↑/↓ when vertical; mirrored in RTL),
+ *    Home and End move between them, Enter or Space goes there. Tab then continues into the panel.
  */
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 
 export interface StepItem {
@@ -81,12 +85,30 @@ watch(current, async (n, o) => {
   await nextTick()
   focusPanel(panelFor(n))
 })
+/* One tab stop for the step headers that are buttons (steps you can go to). Keys pressed inside a
+   panel are ignored: only presses on a header move between headers. */
+const stepList = ref<HTMLElement | null>(null)
+const roving = useRovingFocus(stepList, {
+  orientation: () => (vertical.value ? 'vertical' : 'horizontal'),
+  items: 'button.wk-stepper__header',
+  exclude: '.wk-stepper__vertical-body',
+  preferred: () => {
+    const headers = (i: number) => stepList.value?.querySelector<HTMLElement>(`button.wk-stepper__header[id="${uid}-h${i}"]`)
+    for (let d = 1; d < props.steps.length; d++) {
+      const el = headers(current.value - d) ?? headers(current.value + d)
+      if (el) return el
+    }
+    return null
+  },
+})
+watch([current, () => props.steps], () => nextTick(roving.sync), { deep: true })
+
 defineExpose({ next, prev, goTo })
 </script>
 
 <template>
   <div ref="root" :class="['wk-stepper', vertical ? 'wk-stepper--vertical' : 'wk-stepper--horizontal']">
-    <ol class="wk-stepper__steps">
+    <ol ref="stepList" class="wk-stepper__steps" @keydown="roving.onKeydown" @focusin="roving.onFocusIn">
       <li
         v-for="(step, i) in steps"
         :key="i"

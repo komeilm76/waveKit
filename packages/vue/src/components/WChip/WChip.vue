@@ -5,12 +5,13 @@
  *  - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,
  *                 width change animated so neighbours slide instead of jumping
  *  - `input`      a piece of user input ("john@doe.com") with a remove button; Backspace /
- *                 Delete on the focused chip removes it (like editing text)
+ *                 Delete on the focused chip removes it (like editing text); focus then moves to
+ *                 the previous chip (Backspace) or the next one (Delete / the remove button)
  *  - `suggestion` a quick reply / suggested query
  *
  * Inside WChipGroup, filter chips are driven by the group's v-model via `value`.
  */
-import { computed, inject, ref } from 'vue'
+import { computed, inject, nextTick, onUnmounted, ref } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { CHIP_GROUP_KEY, type ChipValue } from '../WChipGroup/context.ts'
 
@@ -36,6 +37,8 @@ defineSlots<{ default?: () => unknown; leading?: () => unknown; trailing?: () =>
 
 const group = inject(CHIP_GROUP_KEY, null)
 const root = ref<HTMLElement | null>(null)
+/** The whole chip (action + remove button). */
+const chip = ref<HTMLElement | null>(null)
 const isDisabled = computed(() => props.disabled || Boolean(group?.disabled.value))
 useRipple(root, { disabled: () => isDisabled.value })
 
@@ -50,16 +53,46 @@ function onClick(e: MouseEvent) {
   }
   emit('click', e)
 }
+/** The action of the nearest enabled sibling chip on one side (skipping chips still leaving). */
+function neighbour(side: 'prev' | 'next'): HTMLElement | null {
+  const step = side === 'prev' ? 'previousElementSibling' : 'nextElementSibling'
+  for (let el = chip.value?.[step] ?? null; el; el = el[step]) {
+    if (!el.classList.contains('wk-chip') || [...el.classList].some((c) => c.endsWith('-leave-active'))) continue
+    const action = el.querySelector<HTMLElement>('.wk-chip__action')
+    if (action && !action.matches(':disabled')) return action
+  }
+  return null
+}
+let unmounted = false
+onUnmounted(() => (unmounted = true))
+/**
+ * Asks the parent to remove the chip. If it does and focus was in the chip, focus moves to a
+ * neighbour (Backspace: the previous one, like deleting text; otherwise the next), so keyboard
+ * users keep their place instead of landing on <body>.
+ */
+function remove(prefer: 'prev' | 'next') {
+  const el = chip.value
+  const hadFocus = Boolean(el && el.contains(document.activeElement))
+  const target = hadFocus ? (neighbour(prefer) ?? neighbour(prefer === 'prev' ? 'next' : 'prev')) : null
+  emit('remove')
+  if (!target) return
+  void nextTick(() => {
+    const now = document.activeElement
+    // Removed, and focus is still in the (leaving) chip or fell to <body>: hand it on.
+    if (unmounted && target.isConnected && (!now || now === document.body || el!.contains(now))) target.focus()
+  })
+}
 function onKeydown(e: KeyboardEvent) {
   if (props.variant === 'input' && (e.key === 'Backspace' || e.key === 'Delete') && !isDisabled.value) {
     e.preventDefault()
-    emit('remove')
+    remove(e.key === 'Backspace' ? 'prev' : 'next')
   }
 }
 </script>
 
 <template>
   <span
+    ref="chip"
     :class="[
       'wk-chip',
       `wk-chip--${variant}`,
@@ -100,7 +133,7 @@ function onKeydown(e: KeyboardEvent) {
       tabindex="-1"
       :disabled="isDisabled"
       :aria-label="removeLabel ?? `Remove ${label ?? ''}`.trim()"
-      @click.stop="emit('remove')"
+      @click.stop="remove('next')"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" fill="currentColor" /></svg>
     </button>

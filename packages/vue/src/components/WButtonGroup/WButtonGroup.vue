@@ -14,8 +14,15 @@
  * buttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`
  * never lets the last selection go (`'force'` also selects the first enabled button while
  * nothing is selected); `max` caps a multiple selection; `disabled` disables every button.
+ *
+ * **Keyboard:** a toggle group is one widget with one tab stop (roving tabindex): ←/→ (mirrored in
+ * RTL), Home and End move focus, Space/Enter toggles. Tab enters on the selected button (single),
+ * or on the first selected one until you have moved inside the group (multiple). A group of plain
+ * actions (`select="none"`) keeps every button in the Tab order; `roving` opts it in (or a toggle
+ * group out).
  */
 import { computed, onMounted, provide, ref, shallowReactive, watch } from 'vue'
+import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { focusLeaves } from '../../utils/focus.ts'
 import WButton from '../WButton/WButton.vue'
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../WButton/types.ts'
@@ -45,8 +52,13 @@ const props = withDefaults(
     name?: string
     /** Error state (`aria-invalid`), e.g. from `useForm`. A string message is not rendered: show it next to the group. */
     error?: string | boolean
+    /**
+     * One tab stop, arrow keys between the buttons. Default: on for toggle groups (`select` single /
+     * multiple), off for a group of actions.
+     */
+    roving?: boolean
   }>(),
-  { items: () => [], variant: 'standard', buttonVariant: 'tonal', color: 'primary', size: 'md', select: 'none', mandatory: false, max: undefined, label: undefined, name: undefined, error: undefined },
+  { items: () => [], variant: 'standard', buttonVariant: 'tonal', color: 'primary', size: 'md', select: 'none', mandatory: false, max: undefined, label: undefined, name: undefined, error: undefined, roving: undefined },
 )
 const model = defineModel<ButtonGroupValue | ButtonGroupValue[] | null>({ default: null })
 /** `change` fires when a click changes the selection; `blur` once focus leaves the whole group. */
@@ -134,6 +146,20 @@ const context: ButtonGroupContext = {
   },
 }
 provide(BUTTON_GROUP_KEY, context)
+
+/* Roving focus. A single group enters on its selected button (like a radio group). A multiple
+   group enters on the first selected one until focus has been inside; from then on it remembers
+   the last focused button (like a toolbar). */
+let entered = false
+const roving = useRovingFocus(root, {
+  orientation: 'horizontal',
+  enabled: () => props.roving ?? props.select !== 'none',
+  preferred: () => (props.select === 'multiple' && entered ? null : root.value?.querySelector('[aria-pressed="true"]:not(:disabled)')),
+})
+function onFocusIn(e: FocusEvent) {
+  entered = true
+  roving.onFocusIn(e)
+}
 </script>
 
 <template>
@@ -143,6 +169,8 @@ provide(BUTTON_GROUP_KEY, context)
     :aria-label="label"
     :aria-invalid="error ? 'true' : undefined"
     :class="['wk-button-group', `wk-button-group--${variant}`, `wk-button-group--${size}`, { 'wk-button-group--block': block, 'wk-button-group--error': !!error }]"
+    @focusin="onFocusIn"
+    @keydown="roving.onKeydown"
     @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
   >
     <slot>
