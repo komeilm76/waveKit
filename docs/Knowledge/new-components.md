@@ -155,3 +155,52 @@ fine pointer):
 - Tabbing through the chips leaves each cut-off one exactly 16 px from the end edge.
 - `auto` was checked with a stubbed fine-pointer media query: the arrows show when the content
   overflows.
+
+## 4. WFooter and WFooterLinks: the closing band of a page
+
+**Studied:** Vuetify `VFooter` (a coloured band with `app`/`absolute` placement, height and
+elevation; the content layout is left to the user). Material 3 has no footer component. Also the
+HTML landmark rules: a `<footer>` is the `contentinfo` landmark only when it is not inside
+`<main>`, `<article>`, `<aside>`, `<nav>` or `<section>`. And common site footers: a brand block,
+titled link columns and a bottom bar with copyright, legal links and social links.
+
+**Decisions:**
+- **Structure instead of a bare band.** Vuetify's footer is only a coloured box, so every app
+  rebuilds the same layout. WFooter has three optional areas: `start` (brand, tagline), the default
+  slot (columns, laid out by `auto-fit` in as many as fit, each at least 160 px wide) and a bottom bar
+  (`legal`, `end`). The divider above the bottom bar is drawn only when there is content above it
+  (`.wk-footer__main + .wk-footer__bottom`), so a `dense` one-row footer has none.
+- **No `app`/fixed mode.** A footer pinned to the viewport covers content and, on phones, competes
+  with the bottom navigation bar. The footer goes in the document flow at the end of the page. In
+  WNavigationScaffold it goes in the new `footer` slot, after `<main>` (so it is the top-level
+  `contentinfo`, not nested in `main`).
+- **The scaffold's bottom-bar clearance moved from `<main>` to the scroll body,** so the footer
+  clears the fixed WNavigationBar as well, not just the content. Measuring this exposed a real bug in
+  the nav items: `font: inherit` brought in the page's 24 px body line height, so the 12 px label
+  was 24 px tall and the bar 88 px instead of M3's 80 px. That left 8 px of `<main>` permanently
+  under the bar. Nav items now use the label-medium line height (16 px): the bar is 80 px, and
+  collapsed rail items are 64 px, as their paddings intended. Expanded rail and drawer items are
+  unchanged (56 px).
+- **One landmark, not one per column.** WFooterLinks is a heading (`titleTag`, default `h2`) and a
+  list, not a `<nav>`. Five columns would otherwise add five navigation landmarks to every page,
+  each to be named and skipped. The footer is the landmark and the headings structure it.
+- **Links:** `href`, or `to` through the app's NuxtLink/RouterLink (a string `to` falls back to
+  `href` without a router, the same rule as WButton). `current` gives `aria-current="page"` and an
+  underline, so it is not shown by colour alone. `external` opens a new tab with
+  `rel="noopener noreferrer"`, shows an icon (mirrored in RTL) and appends hidden text
+  (`externalLabel`, translatable) so screen-reader users are told too. Link rows are 32 px tall and
+  bare links in the bottom bar 24 px, both at least WCAG 2.5.8's 24 px.
+- **`inverse` flips the content tokens for everything inside:** on-surface, on-surface-variant,
+  primary, on-primary, outlines and the focus ring. A WButton or a brand mark in `primary` then
+  stays legible on the dark band. Surfaces are not swapped: `--a: var(--b)` and `--b: var(--a)` on
+  one element is a cycle that invalidates both. So text, outlined and icon buttons adapt, while
+  filled and tonal ones are a designer's call there.
+
+**Checked in Chrome** (1280 px and 390 px, LTR and RTL, light and dark, axe):
+- The brand sits on the start side and the columns follow and mirror in RTL. At 390 px the brand
+  stacks and the columns go two by two.
+- Inverse in light and dark: the icon buttons, the brand and the focus ring stay legible.
+- In the scaffold at 390 px, scrolled to the end, the footer ends exactly where the bar begins (680
+  / 680 px; it was 8 px under the bar before the line-height fix).
+- axe is clean on the footer stories. The scaffold's existing `region` note about its skip link
+  appears on its own story as well.

@@ -1,0 +1,129 @@
+/* WFooter, WFooterLinks — framework-neutral styles (BEM `.wk-footer`, `.wk-footer-links`); used by every adapter. */
+@layer wavekit.components {
+  .wk-footer {
+    --_bg: var(--wk-color-surface-container-low);
+    --_fg: var(--wk-color-on-surface-variant);
+    --_strong: var(--wk-color-on-surface);
+    --_rule: var(--wk-color-outline-variant);
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding-block: 48px 24px;
+    padding-inline: clamp(16px, 4vw, 48px);
+    border-block-start: 1px solid var(--_rule);
+    background-color: var(--_bg);
+    color: var(--_fg);
+    font-family: var(--wk-font-sans);
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+    letter-spacing: var(--wk-type-body-md-tracking);
+  }
+  .wk-footer--surface-container { --_bg: var(--wk-color-surface-container); }
+  .wk-footer--inverse {
+    --_bg: var(--wk-color-inverse-surface);
+    --_fg: var(--wk-color-inverse-on-surface);
+    --_strong: var(--wk-color-inverse-on-surface);
+    --_rule: transparent;
+    /* Content tokens flip for everything inside (text, outlined and icon buttons, links, focus
+       rings). Surfaces are not swapped: a property pair referring to each other is a cycle. */
+    --wk-color-on-surface: var(--wk-color-inverse-on-surface);
+    --wk-color-on-surface-variant: var(--wk-color-inverse-on-surface);
+    --wk-color-primary: var(--wk-color-inverse-primary);
+    --wk-color-on-primary: var(--wk-color-inverse-surface);
+    --wk-color-outline: color-mix(in srgb, var(--wk-color-inverse-on-surface) 60%, transparent);
+    --wk-color-outline-variant: color-mix(in srgb, var(--wk-color-inverse-on-surface) 24%, transparent);
+    --wk-focus-ring-color: var(--wk-color-inverse-primary);
+  }
+  .wk-footer--dense { padding-block: 16px; }
+
+  .wk-footer__inner {
+    max-inline-size: var(--_max, none);
+    margin-inline: auto;
+  }
+
+  /* Brand beside the columns when there is room; above them otherwise. */
+  .wk-footer__main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 32px 48px;
+  }
+  .wk-footer__start {
+    flex: 1 1 240px;
+    min-inline-size: 0;
+    max-inline-size: 360px;
+    color: var(--_fg);
+  }
+  .wk-footer__columns {
+    display: grid;
+    flex: 999 1 480px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+    gap: 32px 24px;
+    min-inline-size: 0;
+  }
+
+  .wk-footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+    font-size: var(--wk-type-body-sm-size);
+    line-height: var(--wk-type-body-sm-line-height);
+    letter-spacing: var(--wk-type-body-sm-tracking);
+  }
+  .wk-footer__main + .wk-footer__bottom {
+    margin-block-start: 40px;
+    padding-block-start: 20px;
+    border-block-start: 1px solid var(--_rule);
+  }
+  .wk-footer--inverse .wk-footer__main + .wk-footer__bottom { border-block-start-color: var(--wk-color-outline-variant); }
+  .wk-footer--dense .wk-footer__main + .wk-footer__bottom { margin-block-start: 16px; padding-block-start: 12px; }
+  .wk-footer__legal,
+  .wk-footer__end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    min-inline-size: 0;
+  }
+  .wk-footer__end { margin-inline-start: auto; }
+  /* Plain links placed in the slots take the footer colour. */
+  .wk-footer :is(.wk-footer__start, .wk-footer__legal, .wk-footer__end) a:not([class]) { color: inherit; text-underline-offset: 0.2em; }
+  /* Bare links in the bottom bar are 24 px targets (WCAG 2.5.8), not 16 px lines of small text. */
+  .wk-footer :is(.wk-footer__legal, .wk-footer__end) > a:not([class]) { display: inline-flex; align-items: center; min-block-size: 24px; }
+
+  .wk-footer-links { min-inline-size: 0; }
+  .wk-footer-links__title {
+    margin: 0 0 8px;
+    color: var(--_strong, var(--wk-color-on-surface));
+    font-size: var(--wk-type-title-sm-size);
+    font-weight: var(--wk-type-title-sm-weight);
+    line-height: var(--wk-type-title-sm-line-height);
+    letter-spacing: var(--wk-type-title-sm-tracking);
+  }
+  .wk-footer-links__list {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .wk-footer-links__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-block-size: 32px;
+    border-radius: var(--wk-radius-xs);
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.25em;
+    transition: text-decoration-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  @media (hover: hover) { .wk-footer-links__link:hover { text-decoration-color: currentColor; } }
+  .wk-footer-links__link:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; text-decoration-color: currentColor; }
+  .wk-footer-links__link:active { text-decoration-color: currentColor; }
+  .wk-footer-links__link[aria-current='page'] { color: var(--_strong, var(--wk-color-on-surface)); font-weight: 500; text-decoration-color: currentColor; }
+  .wk-footer-links__external { display: inline-flex; }
+  .wk-footer-links__external svg { inline-size: 14px; block-size: 14px; fill: currentColor; }
+  .wk-footer-links__external:dir(rtl) svg { transform: scaleX(-1); }
+  @media (forced-colors: active) { .wk-footer-links__link { text-decoration-color: currentColor; } }
+}

@@ -4063,7 +4063,7 @@
     {
       "name": "WNavigationScaffold",
       "file": "src/components/WNavigationScaffold/WNavigationScaffold.vue",
-      "description": "WNavigationScaffold — one set of destinations, the right navigation for every window\n(Material 3 canonical layouts):\n\n| window size class        | navigation                                         |\n|--------------------------|----------------------------------------------------|\n| compact (< 600)          | bottom WNavigationBar (+ app bar)                  |\n| medium (600–839)         | collapsed WNavigationRail                          |\n| expanded (840–1199)      | rail, expandable with the menu button              |\n| large / xlarge (≥ 1200)  | expanded rail (labels inline) by default           |\n\nThe selected destination, badges and focus survive the switch because it is one `v-model`.\nContent gets a `main` landmark; a \"Skip to content\" link is the first tab stop.",
+      "description": "WNavigationScaffold — one set of destinations, the right navigation for every window\n(Material 3 canonical layouts):\n\n| window size class        | navigation                                         |\n|--------------------------|----------------------------------------------------|\n| compact (< 600)          | bottom WNavigationBar (+ app bar)                  |\n| medium (600–839)         | collapsed WNavigationRail                          |\n| expanded (840–1199)      | rail, expandable with the menu button              |\n| large / xlarge (≥ 1200)  | expanded rail (labels inline) by default           |\n\nThe selected destination, badges and focus survive the switch because it is one `v-model`.\nContent gets a `main` landmark; a \"Skip to content\" link is the first tab stop. The `footer` slot\nfollows `<main>` (a WFooter there is the page's `contentinfo` landmark) and, like the content,\nstays clear of the bottom navigation bar.",
       "props": [
         {
           "name": "items",
@@ -4157,6 +4157,11 @@
           "name": "rail-footer",
           "type": "any",
           "description": ""
+        },
+        {
+          "name": "footer",
+          "type": "any",
+          "description": "The page footer (e.g. WFooter), after `<main>` so it is the `contentinfo` landmark."
         },
         {
           "name": "icon",
@@ -5991,6 +5996,108 @@
         },
         {
           "name": "actions",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WFooter",
+      "file": "src/components/WFooter/WFooter.vue",
+      "description": "WFooter — the closing band of a page or app: brand, link columns and a bottom bar.\n\n - Areas, each optional: `start` (logo, tagline, newsletter), the default slot (link columns,\n   usually WFooterLinks, laid out in as many columns as fit), and a bottom bar with `legal`\n   (copyright, policies) and `end` (social links, a language or theme switch). A divider\n   separates the bottom bar when there is content above it.\n - Renders `<footer>`: at the top level of the page (not inside `<main>`, `<article>`,\n   `<section>`…) that is the `contentinfo` landmark. In a WNavigationScaffold, use its `footer`\n   slot. `as=\"div\"` when another element already is the footer.\n - `color`: `surface` (default, a low container with a divider above), `surface-container`, or\n   `inverse` (a dark band in light themes, a light one in dark themes). Inverse flips the content\n   colour tokens for everything inside (text, primary, outlines, focus ring), so text, outlined and\n   icon buttons adapt; surfaces are not swapped, so prefer those over filled or tonal ones there. `dense` for a\n   compact one-row footer. `maxWidth` centres the content at a readable width.",
+      "props": [
+        {
+          "name": "color",
+          "type": "\"surface\" | \"surface-container\" | \"inverse\"",
+          "required": false,
+          "default": "\"surface\"",
+          "description": ""
+        },
+        {
+          "name": "dense",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "maxWidth",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "Content width limit (px number or CSS length); the band itself always spans the width."
+        },
+        {
+          "name": "as",
+          "type": "\"div\" | \"footer\"",
+          "required": false,
+          "default": "\"footer\"",
+          "description": ""
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "start",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "legal",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "end",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
+      "name": "WFooterLinks",
+      "file": "src/components/WFooter/WFooterLinks.vue",
+      "description": "WFooterLinks — one titled column of footer links.\n\n - A heading (`titleTag`, default `h2`) and a list, not a `<nav>` per column: a footer with five\n   columns would otherwise add five navigation landmarks to every page. The footer itself is the\n   landmark; the headings structure it.\n - `items`: `{ label, href }`, or `{ label, to }` for client-side routing (NuxtLink or RouterLink\n   when the app has one). `current: true` marks the current page (`aria-current=\"page\"`,\n   underlined, not only coloured). `external: true` opens a new tab, safely\n   (`rel=\"noopener noreferrer\"`), and says so to screen readers (`externalLabel`).\n - Links are at least 32 px tall (above the 24 px minimum target), with a focus ring.",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "items",
+          "type": "FooterLink[]",
+          "required": false,
+          "default": "[]",
+          "description": ""
+        },
+        {
+          "name": "titleTag",
+          "type": "\"h2\" | \"h3\" | \"h4\" | \"h5\" | \"h6\" | \"p\"",
+          "required": false,
+          "default": "\"h2\"",
+          "description": ""
+        },
+        {
+          "name": "externalLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"(opens in a new tab)\"",
+          "description": "Hidden text appended to external links."
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "default",
           "type": "any",
           "description": ""
         }

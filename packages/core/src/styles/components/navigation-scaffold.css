@@ -4,7 +4,8 @@
   .wk-scaffold__rail { position: sticky; inset-block-start: 0; block-size: 100dvh; flex: none; }
   .wk-scaffold__body { flex: 1; min-inline-size: 0; display: flex; flex-direction: column; }
   .wk-scaffold__main { flex: 1; outline: none; }
-  .wk-scaffold--bar .wk-scaffold__main { padding-block-end: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  /* Room for the fixed bottom bar at the end of the body, so a footer after <main> clears it too. */
+  .wk-scaffold--bar .wk-scaffold__body { padding-block-end: calc(80px + env(safe-area-inset-bottom, 0px)); }
   .wk-scaffold__skip {
     position: fixed;
     inset-block-start: 8px;

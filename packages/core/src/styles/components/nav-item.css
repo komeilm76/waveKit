@@ -16,6 +16,8 @@
     font: inherit;
     font-family: var(--wk-font-sans);
     font-size: var(--wk-type-label-md-size);
+    /* `font: inherit` brings the page's body line height (24px), which made bar items 88px tall. */
+    line-height: var(--wk-type-label-md-line-height);
     font-weight: 500;
     letter-spacing: var(--wk-type-label-md-tracking);
     text-decoration: none;

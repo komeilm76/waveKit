@@ -11,7 +11,9 @@
  * | large / xlarge (≥ 1200)  | expanded rail (labels inline) by default           |
  *
  * The selected destination, badges and focus survive the switch because it is one `v-model`.
- * Content gets a `main` landmark; a "Skip to content" link is the first tab stop.
+ * Content gets a `main` landmark; a "Skip to content" link is the first tab stop. The `footer` slot
+ * follows `<main>` (a WFooter there is the page's `contentinfo` landmark) and, like the content,
+ * stays clear of the bottom navigation bar.
  */
 import { computed, ref, useId, watch } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
@@ -43,6 +45,8 @@ defineSlots<{
   actions?: () => unknown
   'rail-header'?: () => unknown
   'rail-footer'?: () => unknown
+  /** The page footer (e.g. WFooter), after `<main>` so it is the `contentinfo` landmark. */
+  footer?: () => unknown
   icon?: (p: { item: NavItem; active: boolean }) => unknown
 }>()
 
@@ -96,6 +100,7 @@ const mainId = `wk-main-${useId()}`
         <template v-if="$slots.actions" #actions><slot name="actions" /></template>
       </WAppBar>
       <main :id="mainId" class="wk-scaffold__main" tabindex="-1"><slot /></main>
+      <slot name="footer" />
     </div>
     <WNavigationBar
       v-if="mode === 'bar'"

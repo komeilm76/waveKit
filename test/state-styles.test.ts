@@ -155,6 +155,7 @@ describe('state styles — pressed', () => {
     'snackbar-host.css': 'snackbar actions have no disabled state',
     'navigation-scaffold.css': 'the menu toggle has no disabled state',
     'theme-editor.css': 'swatches have no disabled state',
+    'footer.css': 'footer links have no disabled state',
   }
 
   it('the exemptions are still true', () => {
