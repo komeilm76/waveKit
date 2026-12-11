@@ -1,0 +1,164 @@
+/* WGlassField — a text field on Liquid Glass (BEM `.wk-glass-field`); used by every adapter.
+   A capsule (iOS 26's toolbar search field is 48 pt tall) with a leading icon, the text and a
+   clear button. Inside a glass alert, or with `flat`, a faint fill replaces the glass. */
+@layer wavekit.components {
+  .wk-glass-field {
+    --_h: 48px;
+    --_fs: 1.0625rem; /* 17 px, as iOS; never below 16 px (iOS Safari zooms into smaller fields) */
+    --_accent: var(--wk-color-primary);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    font-family: var(--wk-font-sans);
+  }
+  .wk-glass-field--sm { --_h: 36px; --_fs: 1rem; }
+  .wk-glass-field--error { --_accent: var(--wk-color-error); }
+  /* Text outside the glass (a visible label, helper or error) sits on a small tinted backing, so it
+     stays legible over a photo or a map. */
+  .wk-glass-field:not(.wk-glass-field--flat) :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) {
+    align-self: flex-start;
+    margin-inline: 8px;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) 80%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .wk-glass-field--dark:not(.wk-glass-field--flat) :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) { background-color: rgb(0 0 0 / 0.55); color: #fff; }
+  .wk-glass-field--dark.wk-glass-field--error .wk-glass-field__support { color: #ffb4ab; }
+  /* Flat (inside an alert): no backing, the text lines up with the input text instead. */
+  .wk-glass-field--flat :is(.wk-glass-field__label, .wk-glass-field__support) { padding-inline: 16px; }
+  .wk-glass-field__label {
+    font-size: var(--wk-type-label-lg-size);
+    line-height: var(--wk-type-label-lg-line-height);
+    font-weight: 500;
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-glass-field__required { margin-inline-start: 2px; color: var(--wk-color-error); }
+
+  .wk-glass-field__box {
+    block-size: var(--_h);
+    border-radius: calc(var(--_h) / 2);
+    cursor: text;
+    /* The rim lights up in the accent when focused (and stays red in error); outline survives forced colours. */
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color var(--wk-duration-short3) linear;
+  }
+  .wk-glass-field__box > .wk-glass__content { block-size: 100%; }
+  .wk-glass-field--flat .wk-glass-field__box { background-color: color-mix(in srgb, currentColor 10%, transparent); }
+  /* A field floats over anything, so its text cannot rely on the backdrop: the light glass carries
+     the theme's surface tint (as the glass menu and alert do), the dark glass a deeper black. */
+  .wk-glass-field__box.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) 55%, transparent); color: var(--wk-color-on-surface); }
+  .wk-glass-field__box.wk-glass--dark { background-color: rgb(0 0 0 / 0.38); }
+  .wk-glass-field--focused .wk-glass-field__box { outline-color: var(--_accent); }
+  .wk-glass-field--error .wk-glass-field__box { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
+  .wk-glass-field--error.wk-glass-field--focused .wk-glass-field__box { outline-color: var(--wk-color-error); outline-width: 3px; }
+  .wk-glass-field--disabled .wk-glass-field__box { cursor: default; }
+
+  .wk-glass-field__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 100%;
+    padding-inline: 16px 8px;
+  }
+  .wk-glass-field__input {
+    flex: 1;
+    min-inline-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    padding: 0;
+    padding-inline-end: 8px;
+    margin: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: max(16px, var(--_fs));
+    caret-color: var(--_accent);
+  }
+  .wk-glass-field__input::placeholder { color: var(--wk-color-on-surface-variant); opacity: 1; }
+  .wk-glass-field--dark .wk-glass-field__input::placeholder { color: rgb(255 255 255 / 0.7); }
+  /* Our clear button replaces the engine's own (WebKit/Blink draw one in type="search"). */
+  .wk-glass-field__input::-webkit-search-cancel-button,
+  .wk-glass-field__input::-webkit-search-decoration { appearance: none; }
+  /* Bidi like dir="auto", aligned to the page direction (see field.css). */
+  .wk-glass-field__input { unicode-bidi: plaintext; }
+  .wk-glass-field__input:where(:dir(ltr)) { text-align: left; }
+  .wk-glass-field__input:where(:dir(rtl)) { text-align: right; }
+  /* Disabled: the text, placeholder and icon fade; the glass itself stays (it is the backdrop's colour). */
+  .wk-glass-field--disabled .wk-glass-field__input,
+  .wk-glass-field--disabled .wk-glass-field__input::placeholder,
+  .wk-glass-field--disabled .wk-glass-field__icon { color: color-mix(in srgb, var(--wk-color-on-surface) 38%, transparent); }
+  .wk-glass-field--dark.wk-glass-field--disabled :is(.wk-glass-field__input, .wk-glass-field__input::placeholder, .wk-glass-field__icon) { color: rgb(255 255 255 / 0.38); }
+  .wk-glass-field--disabled .wk-glass-field__box { opacity: 0.7; }
+
+  .wk-glass-field__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-glass-field__icon > svg { inline-size: 20px; block-size: 20px; }
+  .wk-glass-field--dark .wk-glass-field__icon { color: rgb(255 255 255 / 0.8); }
+  .wk-glass-field__spinner { flex: none; }
+
+  /* iOS's clear button: a filled grey disc with a cut-out cross, in a 32 px target. */
+  .wk-glass-field__clear {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 32px;
+    block-size: 32px;
+    margin-inline-start: -4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--wk-color-on-surface-variant);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--wk-duration-short2) linear;
+  }
+  .wk-glass-field--sm .wk-glass-field__clear { inline-size: 28px; block-size: 28px; }
+  .wk-glass-field__clear > svg { inline-size: 20px; block-size: 20px; }
+  .wk-glass-field__clear-disc { fill: currentColor; opacity: 0.55; }
+  .wk-glass-field__clear-cross { fill: var(--wk-color-surface); }
+  .wk-glass-field--dark .wk-glass-field__clear { color: #fff; }
+  .wk-glass-field--dark .wk-glass-field__clear-cross { fill: rgb(20 20 24); }
+  @media (hover: hover) {
+    .wk-glass-field__clear:hover { color: var(--wk-color-on-surface); }
+    .wk-glass-field--dark .wk-glass-field__clear:hover { color: #fff; }
+  }
+  .wk-glass-field__clear:focus-visible { outline: 2px solid var(--_accent); outline-offset: 0; }
+  .wk-glass-field__clear:not(:disabled):active { color: var(--wk-color-on-surface); }
+  .wk-glass-field__clear:not(:disabled):active .wk-glass-field__clear-disc { opacity: 0.8; }
+
+  /* Helper / error text, under the capsule. Always in the DOM (it is a live region), empty when unused. */
+  .wk-glass-field__support {
+    font-size: var(--wk-type-body-sm-size);
+    line-height: var(--wk-type-body-sm-line-height);
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-glass-field__support:empty { margin-block-start: -6px; }
+  /* Label and support text keep their own reading order (an English hint in an RTL page ends with
+     its full stop), aligned to the page direction. */
+  .wk-glass-field__label, .wk-glass-field__support { unicode-bidi: plaintext; }
+  .wk-glass-field__label:where(:dir(ltr)), .wk-glass-field__support:where(:dir(ltr)) { text-align: left; }
+  .wk-glass-field__label:where(:dir(rtl)), .wk-glass-field__support:where(:dir(rtl)) { text-align: right; }
+  .wk-glass-field--error .wk-glass-field__support { color: var(--wk-color-error); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wk-glass-field__box, .wk-glass-field__clear { transition: none; }
+  }
+  @media (forced-colors: active) {
+    .wk-glass-field__box { border: 1px solid CanvasText; }
+    .wk-glass-field--focused .wk-glass-field__box { outline-color: Highlight; }
+    .wk-glass-field__clear-cross { fill: Canvas; }
+  }
+}

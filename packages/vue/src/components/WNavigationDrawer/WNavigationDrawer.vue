@@ -27,6 +27,7 @@ import { useThemeScope } from '../../composables/useThemeScope.ts'
 import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem, NavSection } from '../WNavItem/types.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { isTopModal, pushModal, removeModal } from '../../utils/modal-stack.ts'
 
 /** Same vocabulary as WDialog / WSideSheet: `'backdrop'` is a scrim click, `'drag'` a swipe-to-dismiss. */
 export type NavigationDrawerCloseReason = 'esc' | 'backdrop' | 'drag' | 'select'
@@ -92,9 +93,13 @@ function onSelect(item: NavItem) {
   if (props.modal && props.closeOnSelect) close('select')
 }
 
+// On the shared modal stack (see WSideSheet). Stopping propagation also keeps a dialog the drawer
+// was opened from (its listener is on `document`) from closing on the same Esc.
+const token = Symbol('WNavigationDrawer')
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing) {
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && isTopModal(token)) {
     e.preventDefault()
+    e.stopPropagation()
     close('esc')
   }
 }
@@ -106,6 +111,7 @@ watch(
   async (isOpen) => {
     if (!props.modal || typeof document === 'undefined') return
     if (isOpen) {
+      pushModal(token)
       dir.value = getDirection(document.activeElement)
       unlock = lockScroll()
       await nextTick()
@@ -116,6 +122,7 @@ watch(
         trap.activate()
       }
     } else {
+      removeModal(token)
       trap?.deactivate()
       trap = null
       unlock?.()
@@ -126,6 +133,7 @@ watch(
   { immediate: true, flush: 'post' },
 )
 onBeforeUnmount(() => {
+  removeModal(token)
   trap?.deactivate()
   unlock?.()
 })

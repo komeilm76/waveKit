@@ -153,3 +153,41 @@ Rejected along the way: a smootherstep dome (bends the label), a stronger circle
 - `WGlass` props: `minScale` (default 0.25), `dispersion` (0) and `feather` (0). With dispersion the filter runs three `feDisplacementMap`s, keeps each to its channel with `feColorMatrix` and sums them with two arithmetic `feComposite`s. The feather mask is built at the layout size with the maps and applied as `mask-image` (Chromium applies a mask to the backdrop-filtered output). Glass with a feather cannot cast its own shadow.
 - Defaults are unchanged, so the toolbar, the menu, the magnifier and the bar keep their crisp material; the Soft bubble story compares the two.
 
+
+## 11. Glass alert and glass field (2026-12)
+
+Sources: Apple's HIG (Alerts; Search fields), WWDC25 "Meet Liquid Glass" and "Get to know the new design system", a glass alert measured against a native `UIAlertController` on the simulator (Blotch-Smart-Frames/AngularLynx PR #141), the iOS 26 alert spec in sdegenaar/liquid_glass_widgets, a press-and-slide recreation (Hashmora vitrine PR #156), measurements of a stock iOS 26.2 search tab (jessepollak/home PR #2039), the native glass text field defaults (jezsung/cupertino_native_ui) and iOS 26 bar-button sizes (OpenChat PR #112).
+
+### WGlassAlert: what changed from iOS 15–25
+
+| | iOS 15–25 | iOS 26 (WGlassAlert) |
+| --- | --- | --- |
+| Panel | 270 pt, 14 pt corners, blurred material | 320 pt, 40 pt corners, Liquid Glass |
+| Text | Centred title and message | Leading-aligned; title 17 pt semibold, message 15 pt secondary |
+| Buttons | 44 pt text buttons between hairlines | 48 pt capsules inset 16 pt (concentric with the panel: 40 = 16 + 48 / 2), 8 pt apart, on a faint wash of the glass's foreground colour |
+| Default action | Bold text | Filled with the tint, weight 600 |
+| Destructive | Red text | Red text on the plain capsule (also when preferred) |
+| Page | Dimmed | Dimmed to 20 % black, not blurred |
+
+Layout and behaviour, as WGlassAlert implements them:
+- **Two actions side by side, three or more stacked** (HIG: at most three). Cancel goes leading in a row and last in a stack, so the default action is trailing in a row and on top of a stack. Long labels stack automatically (measured once the panel lays out: a label that overflows its half switches to the stack); `stacked` forces it.
+- **Keys.** Esc runs the cancel action (or the only action); there is no light dismiss, and a tap on the scrim does nothing. Enter runs the preferred action unless focus is on a button, link, textarea, select or contenteditable (they own Enter). Both are skipped while an input method composes.
+- **Press and slide.** A press highlights the button under the finger, sliding moves the highlight to other buttons, and lifting fires the one under the finger (`elementFromPoint`; nothing when lifted off all buttons). A press released where it started is left to the button's own `click`, so keyboard and assistive technology activate the same way; once the press has slid, the slide decides, even back on the first button, and the click that may follow is swallowed for 400 ms. Disabled actions, secondary buttons and presses while closing do nothing.
+- **Initial focus:** a field in the body, otherwise the cancel action, otherwise the first non-destructive one: never a destructive default.
+- **Motion.** The panel shrinks from 1.15× while fading in (400 ms, emphasized decelerate) and only fades out (200 ms). Under reduced motion there is no scale anywhere. Opacity is set on the glass panel and on the scrim separately: an ancestor with opacity below 1 becomes a backdrop root, and the glass would then refract nothing.
+- **Semantics:** `role="alertdialog"`, `aria-modal`, labelled by the title and described by the message (labelled by the message when there is no title).
+- **No glass on glass.** Fields inside the alert render flat (a 10 % wash of the text colour) through an injection key; WGlassField picks it up without a prop.
+
+### WGlassField: the floating capsule field
+
+- **48 pt capsule**, as the open search field of the iOS 26.2 tab bar (its Close button is a separate 48 pt capsule 12 pt away); `size="sm"` is 36, the content slot of a 44 pt bar button. The radius is `999`, a full capsule. The native glass field's 16 pt default suits a multi-line field, not a bar.
+- **Input text is at least 16 px** (`max(16px, …)`, 17 px by default): below 16 px iOS Safari zooms the page on focus.
+- **Over anything.** The field floats over photos and maps, so its text cannot rely on the backdrop: the light glass carries the theme's surface tint at 55 %, the dark glass a 38 % black, and a visible label or support text sits on a small tinted backing. Without them, a dark error message over a bright blob in the story was hard to read, and axe could not decide the contrast at all.
+- **Search:** `type="search"` hides the native cancel button (WaveKit's clear button replaces it), sets `enterkeyhint="search"`, and Esc clears the text, but only when there is text, so a second Esc still reaches the surface around it.
+- **RTL:** `unicode-bidi: plaintext` on the input, label and support text, aligned to the page's direction. Without it an English helper inside an RTL page renders as ".Used to show local times".
+- **Disabled:** text and icons at 38 % (M3), the glass itself at `opacity: .7`. The opacity is set on the glass element, not on an ancestor, so the glass keeps refracting.
+- **Preferences:** under reduced transparency, dark-tinted glass becomes an opaque near-black (`rgb(28 28 30)`), not the theme surface, because its text stays white; the text backings become opaque. In forced colours the box gets a `CanvasText` border and the focused rim turns `Highlight`.
+
+### Related fix: one modal stack for Esc
+
+Dialogs and alerts listen for Esc on `document`; modal side sheets and drawers on their panel. Two combinations closed the wrong surface: a dialog declared inside a sheet or drawer with `teleport` off bubbled its Esc through the panel, so the sheet closed and the dialog stayed; and a drawer opened from a dialog did not stop propagation, so one Esc closed both. All four now share `utils/modal-stack.ts` (symbols, top-most last), and each reacts only while it is on top (`test/components/modal-stack.test.ts`).

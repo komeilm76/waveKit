@@ -73,7 +73,7 @@ describe('component CSS mirrors in RTL', () => {
   })
 
   it('text inputs use dir="auto"-style bidi (plaintext) with page-direction alignment', () => {
-    for (const [f, cls] of [['field.css', 'wk-field__input'], ['search.css', 'wk-search__input']] as const) {
+    for (const [f, cls] of [['field.css', 'wk-field__input'], ['search.css', 'wk-search__input'], ['glass-field.css', 'wk-glass-field__input']] as const) {
       const css = readFileSync(join(stylesDir, f), 'utf8')
       expect(css, f).toContain(`.${cls} { unicode-bidi: plaintext; }`)
       expect(css, f).toContain(`.${cls}:where(:dir(rtl)) { text-align: right; }`)

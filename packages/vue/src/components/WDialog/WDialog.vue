@@ -23,9 +23,6 @@ import { shallowRef } from 'vue'
 
 export type DialogCloseReason = 'esc' | 'backdrop' | 'drag' | 'close-button' | 'action'
 
-/** Open dialogs, top-most last — only the top one reacts to Esc. Symbols, not ids: ids can
- *  collide when several Vue apps share a page. */
-const stack: symbol[] = []
 /** Last pointer-down position on the page — centred dialogs grow from here. */
 const lastPointer = shallowRef<{ x: number; y: number; t: number } | null>(null)
 if (typeof window !== 'undefined') {
@@ -56,6 +53,7 @@ import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import WButton from '../WButton/WButton.vue'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { isTopModal, pushModal, removeModal } from '../../utils/modal-stack.ts'
 
 defineOptions({ name: 'WDialog', inheritAttrs: false })
 
@@ -171,7 +169,7 @@ function onBackdrop() {
 
 function onKeydown(e: KeyboardEvent) {
   // Esc while an input method composes in a field cancels the composition, not the dialog.
-  if (e.key !== 'Escape' || e.isComposing || stack[stack.length - 1] !== token) return
+  if (e.key !== 'Escape' || e.isComposing || !isTopModal(token)) return
   e.stopPropagation()
   if (props.persistent || !props.closeOnEsc) return rejectClose()
   close('esc')
@@ -199,7 +197,7 @@ watch(
     // Immediate watchers also run during SSR, where there is no document (and nothing to manage).
     if (typeof document === 'undefined') return
     if (isOpen) {
-      stack.push(token)
+      pushModal(token)
       unlock = lockScroll()
       document.addEventListener('keydown', onKeydown)
       await nextTick()
@@ -208,8 +206,7 @@ watch(
         trap.activate()
       }
     } else {
-      const i = stack.indexOf(token)
-      if (i >= 0) stack.splice(i, 1)
+      removeModal(token)
       document.removeEventListener('keydown', onKeydown)
       trap?.deactivate()
       trap = null
@@ -223,10 +220,7 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  if (open.value) {
-    const i = stack.indexOf(token)
-    if (i >= 0) stack.splice(i, 1)
-  }
+  removeModal(token)
   if (typeof document !== 'undefined') document.removeEventListener('keydown', onKeydown)
   trap?.deactivate()
   unlock?.()

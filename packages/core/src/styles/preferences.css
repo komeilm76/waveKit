@@ -39,7 +39,7 @@
       ) {
       border: 1px solid CanvasText;
     }
-    .wk-dialog__scrim {
+    :is(.wk-dialog__scrim, .wk-glass-alert__scrim) {
       background-color: transparent;
     }
 
@@ -169,6 +169,18 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: var(--wk-color-surface-container-high) !important;
+    }
+    /* Dark-tinted glass keeps white text, so it needs an opaque dark surface, not the theme's. */
+    .wk-glass.wk-glass--dark {
+      background-color: rgb(28 28 30) !important;
+    }
+    .wk-glass-field:not(.wk-glass-field--flat) :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--wk-color-surface-container-high);
+    }
+    .wk-glass-field--dark :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) {
+      background-color: rgb(28 28 30);
     }
     .wk-dialog__scrim {
       backdrop-filter: none;

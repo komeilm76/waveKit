@@ -1,0 +1,174 @@
+/* WGlassAlert — the iOS 26 alert on Liquid Glass (BEM `.wk-glass-alert`); used by every adapter.
+   Geometry from a native UIAlertController: a 320 px panel, 40 px corners concentric with 48 px
+   capsules inset 16 px (16 + 48 / 2 = 40), 8 px between them, the page dimmed to 20 % black. */
+@layer wavekit.components {
+  .wk-glass-alert {
+    position: fixed;
+    inset: 0;
+    z-index: var(--wk-z-modal);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    padding: 24px;
+    font-family: var(--wk-font-sans);
+  }
+  /* Dimmed, never blurred (iOS and M3 alike): the context stays readable behind the question. */
+  .wk-glass-alert__scrim {
+    position: absolute;
+    inset: 0;
+    background-color: color-mix(in oklab, var(--wk-color-scrim) 20%, transparent);
+  }
+  .wk-glass-alert__panel {
+    inline-size: min(100%, 320px);
+    max-block-size: min(100%, 90dvh);
+    outline: none;
+    /* Larger glass is a thicker material, with a deeper shadow (as the glass menu). */
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.5),
+      inset 0 0 0 1px rgb(255 255 255 / 0.18),
+      0 24px 56px -12px rgb(0 0 0 / 0.45);
+  }
+  /* Legible over anything: the light glass carries the theme's surface tint, so it follows the
+     colour mode and never flips with what is behind it. */
+  .wk-glass-alert__panel.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) 70%, transparent); color: var(--wk-color-on-surface); }
+  .wk-glass-alert__panel.wk-glass--dark { background-color: rgb(20 20 24 / 0.6); }
+  .wk-glass-alert__panel > .wk-glass__content {
+    display: flex;
+    flex-direction: column;
+    max-block-size: inherit;
+    border-radius: inherit;
+  }
+
+  /* Title and message: leading, as iOS 26 sets them. They scroll if text is very large; the buttons never do. */
+  .wk-glass-alert__text {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    padding: 24px 24px 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    text-align: start;
+  }
+  .wk-glass-alert__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    line-height: 1.375rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .wk-glass-alert__message {
+    margin: 4px 0 0;
+    font-size: 0.9375rem;
+    line-height: 1.25rem;
+    color: var(--wk-color-on-surface-variant);
+    overflow-wrap: anywhere;
+  }
+  /* Each keeps its own reading order (an English question in an RTL app ends with its "?"), aligned to the page direction. */
+  .wk-glass-alert__title, .wk-glass-alert__message { unicode-bidi: plaintext; }
+  .wk-glass-alert__title:empty, .wk-glass-alert__message:empty { display: none; }
+  .wk-glass-alert__title:where(:dir(ltr)), .wk-glass-alert__message:where(:dir(ltr)) { text-align: left; }
+  .wk-glass-alert__title:where(:dir(rtl)), .wk-glass-alert__message:where(:dir(rtl)) { text-align: right; }
+  .wk-glass--dark .wk-glass-alert__message { color: rgb(255 255 255 / 0.78); }
+  .wk-glass-alert__body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 16px 0;
+  }
+
+  /* ── the buttons ── */
+  .wk-glass-alert__actions {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    padding: 20px 16px 16px;
+    /* Press and slide is a horizontal and vertical gesture on the buttons only; pinch-zoom stays. */
+    touch-action: pinch-zoom;
+  }
+  .wk-glass-alert__panel--stacked .wk-glass-alert__actions { flex-direction: column; }
+  .wk-glass-alert__action {
+    position: relative;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    block-size: 48px;
+    padding-inline: 16px;
+    border: 0;
+    border-radius: 24px;
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    color: inherit;
+    font: inherit;
+    font-size: 1.0625rem;
+    font-weight: 500;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    transition:
+      background-color var(--wk-duration-short2) linear,
+      scale var(--wk-duration-short3) var(--wk-ease-standard);
+  }
+  .wk-glass-alert__panel--stacked .wk-glass-alert__action { flex: none; }
+  .wk-glass-alert__label {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* The default action: filled. Destructive: red text on the plain capsule (also when preferred, as iOS). */
+  .wk-glass-alert__action--preferred { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); font-weight: 600; }
+  .wk-glass-alert__action--destructive { background-color: color-mix(in srgb, var(--wk-color-on-surface) 10%, transparent); color: var(--wk-color-error); }
+  .wk-glass--dark .wk-glass-alert__action--destructive { background-color: rgb(255 255 255 / 0.12); color: #ff8a80; }
+
+  @media (hover: hover) {
+    .wk-glass-alert__action:not(:disabled):hover { background-color: color-mix(in srgb, currentColor 16%, transparent); }
+    .wk-glass-alert__action--preferred:not(:disabled):hover { background-color: color-mix(in srgb, var(--wk-color-primary) 88%, var(--wk-color-on-primary)); }
+  }
+  .wk-glass-alert__action:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 2px; }
+  .wk-glass-alert__action--preferred:focus-visible { outline-color: var(--wk-color-on-surface); }
+  /* Pressed: the button under the finger lights up and dips. While sliding between buttons the
+     highlight follows the pointer (`--pressed`), not `:active`, which sticks to the first button. */
+  .wk-glass-alert:not(.wk-glass-alert--sliding) .wk-glass-alert__action:not(:disabled):active,
+  .wk-glass-alert__action--pressed:not(:disabled) {
+    background-color: color-mix(in srgb, currentColor 22%, transparent);
+    scale: 0.97;
+  }
+  .wk-glass-alert:not(.wk-glass-alert--sliding) .wk-glass-alert__action--preferred:not(:disabled):active,
+  .wk-glass-alert__action--preferred.wk-glass-alert__action--pressed:not(:disabled) {
+    background-color: color-mix(in srgb, var(--wk-color-primary) 78%, var(--wk-color-on-primary));
+  }
+  .wk-glass-alert__action:disabled {
+    background-color: color-mix(in srgb, var(--wk-color-on-surface) 6%, transparent);
+    color: color-mix(in srgb, var(--wk-color-on-surface) 38%, transparent);
+    cursor: default;
+  }
+  .wk-glass--dark .wk-glass-alert__action:disabled { background-color: rgb(255 255 255 / 0.06); color: rgb(255 255 255 / 0.38); }
+
+  /* ── motion: shrinks into place from 1.15× as it fades in, only fades as it goes. The opacity sits
+     on the glass itself: an ancestor with opacity < 1 is a backdrop root, and glass inside one
+     refracts nothing. ── */
+  .wk-glass-alert-enter-active .wk-glass-alert__panel {
+    transition:
+      opacity var(--wk-duration-short4) linear,
+      transform var(--_enter) var(--wk-ease-emphasized-decelerate);
+  }
+  .wk-glass-alert-leave-active .wk-glass-alert__panel { transition: opacity var(--_leave) var(--wk-ease-standard); pointer-events: none; }
+  .wk-glass-alert-enter-active .wk-glass-alert__scrim { transition: opacity var(--wk-duration-short4) linear; }
+  .wk-glass-alert-leave-active .wk-glass-alert__scrim { transition: opacity var(--_leave) linear; }
+  .wk-glass-alert-enter-from .wk-glass-alert__panel { opacity: 0; transform: scale(1.15); }
+  .wk-glass-alert-leave-to .wk-glass-alert__panel,
+  .wk-glass-alert-enter-from .wk-glass-alert__scrim,
+  .wk-glass-alert-leave-to .wk-glass-alert__scrim { opacity: 0; }
+  .wk-glass-alert--reduced.wk-glass-alert-enter-from .wk-glass-alert__panel { transform: none; }
+  .wk-glass-alert--reduced .wk-glass-alert__action { transition: background-color var(--wk-duration-short2) linear; }
+  .wk-glass-alert--reduced .wk-glass-alert__action:not(:disabled):active,
+  .wk-glass-alert--reduced .wk-glass-alert__action--pressed:not(:disabled) { scale: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-glass-alert-enter-from .wk-glass-alert__panel { transform: none; }
+    .wk-glass-alert__action { transition: none; }
+    .wk-glass-alert__action:active, .wk-glass-alert__action--pressed { scale: none; }
+  }
+
+  @media (forced-colors: active) {
+    .wk-glass-alert__action { border: 1px solid ButtonText; }
+    .wk-glass-alert__action--preferred { border-width: 3px; }
+    .wk-glass-alert__action:disabled { border-color: GrayText; color: GrayText; }
+  }
+}

@@ -13,7 +13,7 @@ _Last updated: 2026-12-06_
 | See how WaveKit positions itself against all of them | [Competitive analysis](./competitive-analysis.md) |
 | Learn the UX rules every component must follow | [UI/UX principles](./ui-ux-principles.md) |
 | Understand springs, motion tokens, transitions, 3D/perspective | [Motion system](./motion-system.md) |
-| Understand the Liquid Glass physics and implementation, and the glass tabs (lens, drag between tabs) and glass menu (morph, press and slide) | [Liquid Glass](./liquid-glass.md) |
+| Understand the Liquid Glass physics and implementation, the glass tabs (lens, drag between tabs) and glass menu (morph, press and slide), and the iOS 26 glass alert (capsule actions, press and slide, one modal stack for Esc) and glass field (48 pt capsule, text over any backdrop) | [Liquid Glass](./liquid-glass.md) |
 | Build for mouse + touch + pen + keyboard, phone → desktop | [Multi-device input](./multi-device-input.md) |
 | Understand colour, OKLCH, tokens and theming | [Design tokens & colour](./design-tokens-and-color.md) |
 | Understand the architecture (core + adapters) | [Architecture](./architecture.md) |

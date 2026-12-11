@@ -36,6 +36,8 @@ export { default as WGlassSlider } from './components/WGlassSlider/WGlassSlider.
 export { default as WGlassSwitch } from './components/WGlassSwitch/WGlassSwitch.vue'
 export { default as WGlassToolbar } from './components/WGlassToolbar/WGlassToolbar.vue'
 export { default as WGlassTabs } from './components/WGlassTabs/WGlassTabs.vue'
+export { default as WGlassAlert } from './components/WGlassAlert/WGlassAlert.vue'
+export { default as WGlassField } from './components/WGlassField/WGlassField.vue'
 export { default as WToolbar } from './components/WToolbar/WToolbar.vue'
 export { default as WList } from './components/WList/WList.vue'
 export { default as WListItem } from './components/WListItem/WListItem.vue'
@@ -122,6 +124,7 @@ export type { ExpansionPanelValue, ExpansionPanelVariant } from './components/WE
 export type { PopoverCloseReason, PopoverMotion } from './components/WPopover/WPopover.vue'
 export { transitionPresets, type TransitionPreset } from './components/WTransition/types.ts'
 export type { DialogCloseReason } from './components/WDialog/WDialog.vue'
+export type { GlassAlertAction, GlassAlertCloseReason } from './components/WGlassAlert/WGlassAlert.vue'
 export type { StepItem } from './components/WStepper/WStepper.vue'
 
 export * from './composables/index.ts'

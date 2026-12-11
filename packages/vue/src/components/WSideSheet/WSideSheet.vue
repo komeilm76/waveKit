@@ -27,6 +27,7 @@ import {
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { rescueFocus } from '../../utils/focus.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { isTopModal, pushModal, removeModal } from '../../utils/modal-stack.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WButton from '../WButton/WButton.vue'
@@ -109,8 +110,11 @@ function close(reason: SideSheetCloseReason = 'action') {
   open.value = false
   emit('close', reason)
 }
+// On the shared modal stack: a dialog or alert declared inside the sheet (teleport off) bubbles its
+// Esc through the panel, and must close alone — not take the sheet with it.
+const token = Symbol('WSideSheet')
 function onKeydown(e: KeyboardEvent) {
-  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && isModal.value) {
+  if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && isModal.value && isTopModal(token)) {
     e.preventDefault()
     e.stopPropagation()
     close('esc')
@@ -122,6 +126,7 @@ watch(
   async (on) => {
     if (typeof document === 'undefined') return
     if (on) {
+      pushModal(token)
       dir.value = getDirection(document.activeElement)
       unlock = lockScroll()
       await nextTick()
@@ -130,6 +135,7 @@ watch(
         trap.activate()
       }
     } else {
+      removeModal(token)
       trap?.deactivate()
       trap = null
       unlock?.()
@@ -140,6 +146,7 @@ watch(
   { immediate: true, flush: 'post' },
 )
 onBeforeUnmount(() => {
+  removeModal(token)
   trap?.deactivate()
   unlock?.()
 })

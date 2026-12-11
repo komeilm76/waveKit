@@ -3176,6 +3176,294 @@
       "exposed": []
     },
     {
+      "name": "WGlassAlert",
+      "file": "src/components/WGlassAlert/WGlassAlert.vue",
+      "description": "WGlassAlert — the iOS 26 alert on Liquid Glass: a title, a message and up to a few capsule\nbuttons on a thick glass panel, over a dimmed (not blurred) page.\n\n- Geometry (measured on a native `UIAlertController`): a 320 px panel with 40 px corners,\n  concentric with 48 px capsules inset 16 px, 8 px apart. Title (17 px, semibold) and message\n  (15 px) sit on the leading side, as iOS 26 sets them.\n- Buttons: two side by side, three or more stacked; two whose labels do not fit stack too. The\n  `cancel` action goes first in a row and last in a stack. The `preferred` action is filled and\n  Enter triggers it; Esc triggers `cancel` (or the only action of a one-button alert).\n- Press and slide: press a button, slide onto another and let go to choose it, as on iOS.\n- Motion: shrinks into place from 1.15× as it fades in, and only fades as it goes. Reduced\n  motion fades only. The opacity is animated on the glass itself, never on an ancestor: an\n  element with opacity below 1 is a backdrop root, and glass inside one has nothing to refract.\n- WAI-ARIA `alertdialog`: labelled by the title, described by the message, focus trapped and\n  returned. Initial focus goes to a field in the content, else the least destructive action.\n  A tap outside does nothing (an alert asks for a decision). Fields in the default slot\n  (WGlassField) draw flat on the panel, and Enter in them triggers the preferred action.",
+      "props": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "message",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "GlassAlertAction[]",
+          "required": false,
+          "default": "[{ label: \"OK\" }]",
+          "description": "The buttons, in reading order (the cancel action is moved to its platform place)."
+        },
+        {
+          "name": "stacked",
+          "type": "boolean",
+          "required": false,
+          "description": "Stack the buttons even when two would fit side by side."
+        },
+        {
+          "name": "tint",
+          "type": "\"light\" | \"dark\"",
+          "required": false,
+          "default": "\"light\"",
+          "description": "`light`: the theme's surface tint (follows the colour mode). `dark`: dark glass, white text."
+        },
+        {
+          "name": "teleport",
+          "type": "string | false",
+          "required": false,
+          "default": "\"body\"",
+          "description": "Teleport target. `false` renders in place."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "close",
+          "type": "[reason: GlassAlertCloseReason]",
+          "description": ""
+        },
+        {
+          "name": "opened",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "action",
+          "type": "[action: GlassAlertAction, value: unknown]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "title",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "message",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "description": "Extra content under the message, usually one or two WGlassFields."
+        }
+      ],
+      "exposed": [
+        "close"
+      ]
+    },
+    {
+      "name": "WGlassField",
+      "file": "src/components/WGlassField/WGlassField.vue",
+      "description": "WGlassField — a text field on Liquid Glass: the iOS 26 search and text field (a glass capsule\nwith a leading icon, the text and a clear button), for fields that float over content, such as\na search field in a bottom toolbar or over a map or photo.\n\n- Sizes: `md` 48 px (iOS 26's toolbar search field), `sm` 36 px. Input text is 17 px (16 px in\n  `sm`), never below 16 px, so iOS Safari does not zoom the page on focus.\n- `type=\"search\"` adds the magnifier, Esc clears the text first (then reaches the dialog or\n  alert), and Enter emits `submit`. The native cancel button is replaced by the clear button.\n- Accessible name: `label` is a real `<label for>` (visually hidden unless `showLabel`; a\n  placeholder is no label). Helper and error text are linked with `aria-describedby`; the\n  error is announced politely and sets `aria-invalid`.\n- Glass on glass refracts only the panel under it, so a field inside a WGlassAlert (or with\n  `flat`) draws a faint fill instead, as iOS draws an alert's text field.",
+      "props": [
+        {
+          "name": "label",
+          "type": "string",
+          "required": true,
+          "description": "The accessible name (a `<label>`). Visually hidden unless `showLabel`."
+        },
+        {
+          "name": "showLabel",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "Show the label above the field."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Defaults to the label."
+        },
+        {
+          "name": "type",
+          "type": "\"number\" | \"search\" | \"text\" | \"email\" | \"url\" | \"tel\" | \"password\"",
+          "required": false,
+          "default": "\"text\"",
+          "description": ""
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"sm\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `md` 48 px (default), `sm` 36 px."
+        },
+        {
+          "name": "tint",
+          "type": "\"none\" | \"light\" | \"dark\"",
+          "required": false,
+          "default": "\"light\"",
+          "description": "`light` and `none` keep the theme's text colour; `dark` always carries white (for photos, video)."
+        },
+        {
+          "name": "flat",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "A faint fill instead of glass (automatic inside a WGlassAlert)."
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "A clear button while there is text."
+        },
+        {
+          "name": "clearLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Clear\"",
+          "description": ""
+        },
+        {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "`true` for an error state, or a message string."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy (a lookup): a spinner at the end, and `aria-busy` on the input."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "autocomplete",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "maxlength",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "submit",
+          "type": "[value: string]",
+          "description": ""
+        },
+        {
+          "name": "update:modelValue",
+          "type": "[value: string]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "focus",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "clear",
+          "type": "[]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "leading",
+          "type": "any",
+          "description": "Replaces the leading icon (the magnifier for `type=\"search\"`)."
+        },
+        {
+          "name": "trailing",
+          "type": "any",
+          "description": "After the text, e.g. a dictation button."
+        }
+      ],
+      "exposed": [
+        "focus",
+        "blur",
+        "el"
+      ]
+    },
+    {
       "name": "WToolbar",
       "file": "src/components/WToolbar/WToolbar.vue",
       "description": "WToolbar — M3 Expressive toolbar for the actions of the current page.\n\n - `type=\"docked\"`: spans the full width at the bottom of the window (it replaces the\n   deprecated bottom app bar) — for global actions that stay the same across pages.\n - `type=\"floating\"` (default): a capsule that floats above the content — for contextual\n   actions. It can be `vertical` (larger windows) and paired with a FAB (`fab` slot).\n - `color`: `standard` (low emphasis, surface container) or `vibrant` (primary container — draws\n   attention to the controls, e.g. while in an edit mode). Neutral icon/text buttons inside\n   pick up the toolbar's content colour automatically.\n - `position=\"fixed\"` pins it: docked to the bottom edge, floating to the bottom centre (or the\n   inline-end edge when vertical), above the safe area. `hide-on-scroll` slides it away while\n   the user reads and brings it back on scroll up.\n - WAI-ARIA toolbar pattern: one tab stop, arrow keys (RTL-aware), Home/End, disabled items are\n   skipped, text fields keep their caret keys. The paired FAB is its own tab stop.\n\nDon't show a toolbar and a navigation bar at the same time (M3): use the navigation bar on\nprimary pages and a toolbar on pages with actions.",

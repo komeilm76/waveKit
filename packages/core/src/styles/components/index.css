@@ -33,6 +33,8 @@
 @import './glass-switch.css';
 @import './glass-toolbar.css';
 @import './glass-tabs.css';
+@import './glass-alert.css';
+@import './glass-field.css';
 @import './toolbar.css';
 @import './list.css';
 @import './list-item.css';
