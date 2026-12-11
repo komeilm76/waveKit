@@ -198,6 +198,38 @@ describe('WSlideGroup: scrolling', () => {
     c.unmount()
   })
 
+  it('deselecting never scrolls; adding reveals the item added, not an earlier selection', async () => {
+    const w = group({ multiple: true, centerActive: true, modelValue: ['i1'] })
+    const l = layout(w)
+    await w.find('.i8').trigger('click') // add i8: centred
+    await nextTick()
+    await nextTick()
+    expect(l.scrollTo).toHaveBeenLastCalledWith({ left: 740, behavior: 'smooth' }) // 880 + 50 − 175, clamped to max 1090 − 350
+    l.viewport.scrollLeft = 0 // the user browses back to the start…
+    l.scrollTo.mockClear()
+    await w.find('.i1').trigger('click') // …and deselects i1 there: the row stays put (no jump to i8)
+    await nextTick()
+    await nextTick()
+    expect(sel(w)).toEqual(['i8'])
+    expect(l.scrollTo).not.toHaveBeenCalled()
+    await w.find('.i2').trigger('click') // adding i2 centres i2 (clamped at the start), not i8
+    await nextTick()
+    await nextTick()
+    expect(l.scrollTo).toHaveBeenLastCalledWith({ left: 220 + 50 - 175, behavior: 'smooth' })
+    w.unmount()
+  })
+
+  it('a scroll in RTL is measured by |scrollLeft|, whatever direction was last read', async () => {
+    const w = group()
+    const l = layout(w, { rtl: true })
+    l.viewport.scrollLeft = -300
+    l.viewport.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(l.viewport.classList.contains('wk-slide-group__viewport--fade-start')).toBe(true)
+    expect(w.find('.wk-slide-group__arrow--prev').attributes('disabled')).toBeUndefined()
+    w.unmount()
+  })
+
   it('showArrows: never renders none; auto needs overflow and a fine pointer', async () => {
     const n = group({ showArrows: 'never' })
     expect(n.find('.wk-slide-group__arrow').exists()).toBe(false)

@@ -1,4 +1,5 @@
 import { getTabbable } from '@wavekit/core'
+import { nextTick } from 'vue'
 
 /**
  * True when a `focusout` leaves every given container (focus moved elsewhere or to nothing). Composite
@@ -22,6 +23,10 @@ function visible(el: HTMLElement): boolean {
  * when it holds the focus, focus moves to `prefer` (e.g. the button that opened it) if that can
  * take it, else to the nearest tabbable element after the container, else the one before it.
  * Without this, focus drops to `<body>` and keyboard / screen-reader users start over from the top.
+ *
+ * Forward first: when nothing follows the container yet, it waits for the DOM update before falling
+ * back to an earlier element, because the control that follows often appears in that same update
+ * (a "Show again" button rendered once the banner closes).
  */
 export function rescueFocus(container: Element | null | undefined, prefer?: HTMLElement | null): void {
   if (typeof document === 'undefined' || !container) return
@@ -32,9 +37,43 @@ export function rescueFocus(container: Element | null | undefined, prefer?: HTML
     el.focus()
     return document.activeElement === el
   }
-  if (tryFocus(prefer)) return
+  if (tryFocus(prefer) || focusNearest(container, tryFocus, false)) return
+  // Where the container sits, for when it is already gone after the update (no leave transition).
+  const parent = container.parentElement
+  const prev = container.previousSibling
+  const next = container.nextSibling
+  void nextTick(() => {
+    const now = document.activeElement
+    // The focus went somewhere on its own (an autofocus, the app): leave it there.
+    if (now && now !== document.body && !container.contains(now)) return
+    if (tryFocus(prefer)) return
+    if (container.isConnected) {
+      focusNearest(container, tryFocus, true)
+      return
+    }
+    if (!parent?.isConnected) return
+    // Gone: the first tabbable at or after its old place, else the last one before it. The old place
+    // is just after its previous sibling, which the same update rarely touches (the next one is often
+    // a placeholder that the update replaces), else just before its next sibling, else at the end of
+    // its parent.
+    const after = (ref: Node, el: HTMLElement) => !ref.contains(el) && !!(ref.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
+    const kept = (n: Node | null) => (n?.isConnected && n.parentNode === parent ? n : null)
+    const before = kept(prev)
+    const anchor = before ? null : kept(next)
+    const follows = (el: HTMLElement) =>
+      before ? after(before, el) : anchor ? anchor === el || anchor.contains(el) || after(anchor, el) : after(parent, el)
+    const all = getTabbable(document.body)
+    const forward = all.filter(follows)
+    const backward = all.filter((el) => !follows(el)).reverse()
+    for (const el of [...forward, ...backward]) if (tryFocus(el)) return
+  })
+}
+
+/** Focuses the nearest tabbable element after `container`, else (with `back`) before it. */
+function focusNearest(container: Element, tryFocus: (el: HTMLElement) => boolean, back: boolean): boolean {
   const outside = getTabbable(document.body).filter((el) => !container.contains(el))
   const after = outside.filter((el) => container.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)
-  const before = outside.filter((el) => container.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING).reverse()
-  for (const el of [...after, ...before]) if (tryFocus(el)) return
+  const before = back ? outside.filter((el) => container.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_PRECEDING).reverse() : []
+  for (const el of [...after, ...before]) if (tryFocus(el)) return true
+  return false
 }

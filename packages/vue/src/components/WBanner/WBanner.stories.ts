@@ -41,7 +41,7 @@ export const Playground: Story = {
         <template #icon><span v-html="mail" /></template>
         <template #actions="{ close }"><WButton variant="text" @click="close">Dismiss</WButton><WButton variant="text" @click="close">Verify</WButton></template>
       </WBanner>
-      <p style="margin: 0 16px; font-family: var(--wk-font-sans)">Page content. <WButton v-if="!open" variant="tonal" size="sm" @click="open = true">Show the banner again</WButton></p>
+      <p style="margin: 0 16px; font-family: var(--wk-font-sans)">Page content. <WButton variant="tonal" size="sm" @click="open = !open">{{ open ? 'Hide the banner' : 'Show the banner' }}</WButton></p>
     </div>`,
   }),
 }
@@ -94,7 +94,7 @@ export const InPage: Story = {
         <template #actions="{ close }"><WButton variant="text" @click="close">Dismiss</WButton></template>
       </WBanner>
       <div style="padding: 8px 16px; font-family: var(--wk-font-sans)">
-        <WButton v-if="!open" variant="tonal" size="sm" @click="open = true">Show the banner again</WButton>
+        <WButton variant="tonal" size="sm" @click="open = !open">{{ open ? 'Hide the banner' : 'Show the banner' }}</WButton>
         <p v-for="n in 30" :key="n" style="margin: 0; padding: 10px 0">Message {{ n }}</p>
       </div>
       </div>

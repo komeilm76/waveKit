@@ -1,7 +1,7 @@
 import { mount } from '@vue/test-utils'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import { createSSRApp } from 'vue'
@@ -82,6 +82,99 @@ describe('WBanner', () => {
     expect(document.activeElement).toBe(w.find('.next').element)
     w.unmount()
     host.remove()
+  })
+
+  it('focus is rescued after the update when the next control only appears once the banner closes', async () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    // No other tabbable at close time: the "Show" button renders in the same update.
+    // The real <Transition>: the banner is still leaving (connected) when the retry runs.
+    const w = mount(
+      { components: { WBanner }, data: () => ({ open: true }), template: `<div><WBanner v-model:open="open" text="x"><template #actions="{ close }"><button class="dismiss" @click="close">Dismiss</button></template></WBanner><button v-if="!open" class="show">Show</button></div>` },
+      { attachTo: host, global: { stubs: { transition: false } } },
+    )
+    ;(w.find('.dismiss').element as HTMLButtonElement).focus()
+    await w.find('.dismiss').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(w.find('.wk-banner').exists()).toBe(true) // still leaving
+    expect(document.activeElement).toBe(w.find('.show').element)
+    w.unmount()
+    host.remove()
+  })
+
+  it('…also when the banner is removed at once (no leave transition): the first tabbable at its old place', async () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const w = mount(
+      {
+        components: { WBanner },
+        data: () => ({ open: true }),
+        template: `<div><button class="before">Before</button><section><button class="lead">Lead</button><WBanner v-model:open="open" text="x"><template #actions="{ close }"><button class="dismiss" @click="close">Dismiss</button></template></WBanner><button v-if="!open" class="show">Show</button></section></div>`,
+      },
+      { attachTo: host }, // test-utils' stubbed <Transition> removes the banner at once
+    )
+    ;(w.find('.dismiss').element as HTMLButtonElement).focus()
+    await w.find('.dismiss').trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(w.find('.wk-banner').exists()).toBe(false)
+    // Not "Lead" or "Before" (ahead of it): the control that took its place. (Sibling anchors are
+    // covered in test/utils/focus.test.ts; here the stubbed transition is the banner's parent.)
+    expect(document.activeElement).toBe(w.find('.show').element)
+    w.unmount()
+    host.remove()
+  })
+
+  describe('announcing: the live region exists before its text arrives', () => {
+    afterEach(() => vi.useRealTimers())
+    const quiet = (w: ReturnType<typeof mount>) => w.find('.wk-banner__text > [aria-hidden="true"]')
+
+    it('mounted on the client: an aria-hidden copy first, the live copy after the delay', async () => {
+      vi.useFakeTimers()
+      const w = mount(WBanner, { props: { text: 'Offline' } })
+      await nextTick() // swapped in right after mounting, before the first paint
+      expect(quiet(w).exists()).toBe(true)
+      expect(quiet(w).text()).toBe('Offline') // visible all along: same text, same place
+      await vi.advanceTimersByTimeAsync(150)
+      expect(quiet(w).exists()).toBe(false)
+      expect(w.find('[role="status"]').text()).toBe('Offline')
+    })
+
+    it('reopening announces again; closing in between cancels the pending swap', async () => {
+      vi.useFakeTimers()
+      const w = mount(WBanner, { props: { text: 'x' } })
+      await vi.advanceTimersByTimeAsync(150)
+      await w.setProps({ open: false })
+      await w.setProps({ open: true })
+      expect(quiet(w).exists()).toBe(true)
+      await vi.advanceTimersByTimeAsync(149)
+      expect(quiet(w).exists()).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(quiet(w).exists()).toBe(false)
+    })
+
+    it('role="none": no live region, nothing to swap', async () => {
+      const w = mount(WBanner, { props: { text: 'x', role: 'none' } })
+      expect(quiet(w).exists()).toBe(false)
+      await w.setProps({ open: false })
+      await w.setProps({ open: true })
+      expect(quiet(w).exists()).toBe(false)
+    })
+
+    it('server HTML and hydration keep the text live as rendered (present at page load)', async () => {
+      const App = { render: () => h(WBanner, { text: 'Offline' }) }
+      const html = await renderToString(createSSRApp(App))
+      expect(html).not.toContain('aria-hidden')
+      const el = document.body.appendChild(document.createElement('div'))
+      el.innerHTML = html
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      createSSRApp(App).mount(el)
+      await nextTick()
+      expect(warn.mock.calls.flat().join(' ')).not.toMatch(/mismatch/i)
+      warn.mockRestore()
+      expect(el.querySelector('.wk-banner__text [aria-hidden]')).toBeNull()
+      expect(el.querySelector('[role="status"]')!.textContent).toBe('Offline')
+      el.remove()
+    })
   })
 
   it('modifier classes: color, stacked, sticky', () => {

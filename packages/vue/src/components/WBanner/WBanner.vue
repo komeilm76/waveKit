@@ -12,12 +12,16 @@
  *  - Opening and closing push the content below (a height reveal); under reduced motion it only
  *    fades.
  *  - The message (not the buttons) is a live region: `role="status"` by default; `alert` for
- *    urgent problems; `none` for banners present at page load.
+ *    urgent problems; `none` for banners present at page load. A live region inserted together with
+ *    its text is often not announced, so a banner that opens (or mounts) after the page has loaded
+ *    first shows its message in an `aria-hidden` copy and swaps in the live copy a moment later:
+ *    the same text in the same place, so nothing moves, but screen readers hear it. Server-rendered
+ *    (hydrated) banners keep their text as it is: present at page load, nothing to announce.
  *  - `color`: `surface` (default) or a container colour for emphasis. `sticky` keeps it at the top
  *    while the page scrolls under it.
  *  - Closing while the focus is inside moves the focus on (to the next control) first.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, getCurrentInstance, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { rescueFocus } from '../../utils/focus.ts'
 
 defineOptions({ name: 'WBanner' })
@@ -46,8 +50,35 @@ defineSlots<{
 
 const liveRole = computed(() => (props.role === 'none' ? undefined : props.role))
 const root = ref<HTMLElement | null>(null)
-// A `pre` watcher runs before the element is removed, so the focus can still be moved on.
-watch(open, (isOpen) => !isOpen && rescueFocus(root.value))
+
+/** Long enough for assistive technology to register the (empty) live region before the text arrives. */
+const ANNOUNCE_DELAY = 150
+// While true the message renders in an aria-hidden copy; the live copy replaces it after the delay.
+// Rendering starts live everywhere (the server never runs onMounted); a client mount swaps in the
+// quiet copy before the first paint. Hydrating server HTML (the component's vnode already has its
+// element) keeps the text as rendered: it was there at page load, nothing to announce.
+const quiet = ref(false)
+const hydrating = !!getCurrentInstance()?.vnode.el
+let announceTimer: ReturnType<typeof setTimeout> | undefined
+function announceSoon() {
+  quiet.value = true
+  clearTimeout(announceTimer)
+  announceTimer = setTimeout(() => (quiet.value = false), ANNOUNCE_DELAY)
+}
+onMounted(() => {
+  if (!hydrating && open.value && props.role !== 'none') announceSoon()
+})
+onBeforeUnmount(() => clearTimeout(announceTimer))
+
+// A `pre` watcher runs before the element is (re)rendered: closing can still move the focus on,
+// opening renders the quiet copy first.
+watch(open, (isOpen) => {
+  if (!isOpen) {
+    rescueFocus(root.value)
+    return
+  }
+  if (props.role !== 'none') announceSoon()
+})
 function close() {
   if (!open.value) return
   open.value = false
@@ -64,7 +95,10 @@ defineExpose({ close })
           <div class="wk-banner__body">
             <span v-if="$slots.icon" class="wk-banner__icon" aria-hidden="true"><slot name="icon" /></span>
             <span v-else-if="$slots.media" class="wk-banner__media"><slot name="media" /></span>
-            <div class="wk-banner__text" :role="liveRole"><slot>{{ text }}</slot></div>
+            <div class="wk-banner__text" :role="liveRole">
+              <div v-if="quiet" key="quiet" aria-hidden="true"><slot>{{ text }}</slot></div>
+              <div v-else key="live"><slot>{{ text }}</slot></div>
+            </div>
           </div>
           <div v-if="$slots.actions" class="wk-banner__actions"><slot name="actions" :close="close" /></div>
         </div>

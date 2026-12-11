@@ -109,6 +109,24 @@ stays until the user acts, and its dismissal is one of its actions ("Dismiss", "
 - Found and fixed in the story: an app bar inside a focusable `role="region"` scroller made a nested
   banner landmark. The app bar now sits above the scroll region, as in a real layout.
 
+**Fixed in the second review:**
+- **Announcement on insert.** A live region inserted together with its text is often not announced
+  (NVDA and JAWS in particular stay silent for `status`). A banner that opens or mounts after the
+  page has loaded now renders its message in an `aria-hidden` copy first and swaps in the live copy
+  150 ms later. It is the same text in the same place, so nothing moves (the height stayed 73 px in
+  Chrome), but Chrome's accessibility tree shows the region empty at 30 ms and filled at 280 ms.
+  The quiet copy is switched on in `onMounted`, which never runs on the server, and skipped while
+  hydrating (detected because the component's vnode already has its element): a server-rendered
+  banner was there at page load, with nothing to announce.
+- **Focus on dismiss.** In the Playground, Dismiss by keyboard dropped the focus to `<body>`: the
+  only other control appeared in the same update, after the focus rescue had looked. `rescueFocus`
+  (shared with WAlert, WExpansionPanel and WSideSheet) now moves forward only at once; when nothing
+  follows yet, it waits for the DOM update, then tries forward again (from the container's old
+  place if it is already gone) before falling back to an earlier control. Reading order continues
+  where the banner was.
+- The story's reopen button removed itself, losing the focus again; it is a persistent show/hide
+  toggle now.
+
 ## 3. WSlideGroup and WSlideGroupItem: a row of items that scrolls
 
 **Studied:** Vuetify `VSlideGroup`/`VSlideGroupItem` (selection with `multiple`, `mandatory`, `max`,
@@ -156,6 +174,14 @@ fine pointer):
 - `auto` was checked with a stubbed fine-pointer media query: the arrows show when the content
   overflows.
 
+**Fixed in the second review:**
+- **Deselecting scrolled the row.** Every selection change revealed (or centred) "the last
+  selected item", including deselection: in a `multiple` group, deselecting a chip while browsing
+  elsewhere jumped back to another selected chip (500 → 984 in Chrome). Now only values *added* to
+  the selection are revealed, the first in document order; deselecting never moves the row.
+- The scroll position is read as `|scrollLeft|`, the logical offset in both directions, so a scroll
+  event is measured correctly even before the direction is re-read after a run-time switch.
+
 ## 4. WFooter and WFooterLinks: the closing band of a page
 
 **Studied:** Vuetify `VFooter` (a coloured band with `app`/`absolute` placement, height and
@@ -167,7 +193,7 @@ titled link columns and a bottom bar with copyright, legal links and social link
 **Decisions:**
 - **Structure instead of a bare band.** Vuetify's footer is only a coloured box, so every app
   rebuilds the same layout. WFooter has three optional areas: `start` (brand, tagline), the default
-  slot (columns, laid out by `auto-fit` in as many as fit, each at least 160 px wide) and a bottom bar
+  slot (balanced link columns, each at least 160 px wide; see the second review below) and a bottom bar
   (`legal`, `end`). The divider above the bottom bar is drawn only when there is content above it
   (`.wk-footer__main + .wk-footer__bottom`), so a `dense` one-row footer has none.
 - **No `app`/fixed mode.** A footer pinned to the viewport covers content and, on phones, competes
@@ -204,3 +230,18 @@ titled link columns and a bottom bar with copyright, legal links and social link
   / 680 px; it was 8 px under the bar before the line-height fix).
 - axe is clean on the footer stories. The scaffold's existing `region` note about its skip link
   appears on its own story as well.
+
+**Fixed in the second review:**
+- **Orphan columns.** `auto-fit` columns broke four link columns into 3 + 1 at tablet widths (the
+  docs page showed "Legal" alone on a row). The columns are now balanced in pure CSS, right on the
+  first paint: `.wk-footer__columns` is an inline-size container, `:has(> :nth-child(n):last-child)`
+  gives the number of links, and each width tier allows only counts whose last row is (nearly)
+  full. Four links go 4 → 2 → 1, five go 5 → 3 + 2 → 2 → 1, and none ever get more columns than
+  links. Checked in Chrome for 1 to 8 links at every tier boundary; more than 8 fall back to as many
+  as fit.
+- **The docs page.** Inline docs blocks inherited the decorator's `100vh`, so every footer story
+  was a viewport tall, and the scaffold story's fixed bar spread over the docs page. Footer stories
+  now render in sized frames (`docs.story.inline: false`), as WDialog's do.
+- **A raw tag in a story description.** "follows <main>" in a story's JSDoc became a real `<main>`
+  inside a `<p>` on the docs page (a hydration error and broken text). It is a code span now, and a
+  repo guard (`doc-escapes`) fails on raw tags in story JSDoc and `docs.description` strings.

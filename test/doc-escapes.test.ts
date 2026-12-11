@@ -33,6 +33,20 @@ describe('no escaped backticks in docs', () => {
     expect(hits).toEqual([])
   })
 
+  // Storybook renders story JSDoc and `docs.description` strings as markdown, where a bare `<main>`
+  // becomes a real element in the docs page (a <main> inside a <p>: a hydration error and broken text).
+  it('no raw HTML tags in story descriptions (tags go in code spans)', () => {
+    const stories = walk(join(root, 'packages'), /\.stories\.ts$/)
+    const tag = /<\/?[a-zA-Z][a-zA-Z0-9-]*(\s[^>]*)?\/?>/
+    const hits = stories.flatMap((p) => {
+      const src = readFileSync(p, 'utf8')
+      const blocks = [...src.matchAll(/\/\*\*([\s\S]*?)\*\//g)].map((m) => m[1]!)
+      const descriptions = [...src.matchAll(/(?:component|story):\s*\n?\s*'((?:[^'\\]|\\.)*)'/g)].map((m) => m[1]!)
+      return [...blocks, ...descriptions].filter((b) => tag.test(b.replace(/`[^`]*`/g, ''))).map((b) => `${relative(root, p)}: ${b.trim().slice(0, 80)}`)
+    })
+    expect(hits).toEqual([])
+  })
+
   it('markdown files', () => {
     const files = [...walk(join(root, 'docs'), /\.md$/), join(root, 'README.md')]
     const hits = files.filter((p) => readFileSync(p, 'utf8').includes(ESC)).map((p) => relative(root, p))

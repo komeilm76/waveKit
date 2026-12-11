@@ -13,8 +13,8 @@
  *  - **Focus** landing on an item that is cut off, or under a fade, brings it fully into view.
  *  - **Selection** (Vuetify's `v-slide-group`): `v-model` with WSlideGroupItem `value`s; `multiple`
  *    (an array in document order), `mandatory` (`'force'` also selects the first enabled item while
- *    nothing is), `max`. The selected item is brought into view on mount and when it changes;
- *    `centerActive` centres it instead.
+ *    nothing is), `max`. The selected item is brought into view on mount and when one is added to
+ *    the selection (`centerActive` centres it instead); deselecting never moves the row.
  *  - RTL: the start is on the right, and the arrows and paging mirror. `direction="vertical"` for a
  *    column (give the group a height).
  *  - Reduced motion: paging jumps instead of gliding.
@@ -75,7 +75,9 @@ function metrics() {
   const v = viewport.value!
   const size = vertical.value ? v.clientHeight : v.clientWidth
   const full = vertical.value ? v.scrollHeight : v.scrollWidth
-  const pos = vertical.value ? v.scrollTop : logicalScroll(v.scrollLeft, rtl)
+  // |scrollLeft| is the logical offset in both directions (RTL runs 0 → negative), so a scroll
+  // event is measured right even before the direction is re-read after a run-time switch.
+  const pos = vertical.value ? v.scrollTop : Math.abs(v.scrollLeft)
   return { size, max: Math.max(0, full - size), pos }
 }
 function measure() {
@@ -133,7 +135,7 @@ onMounted(() => {
     ro.observe(content.value!)
   }
   force()
-  revealSelected(true)
+  revealSelected(selected.value, true)
 })
 onBeforeUnmount(() => ro?.disconnect())
 
@@ -153,12 +155,10 @@ function commit(next: SlideValue | SlideValue[] | null) {
   model.value = next
   emit('change', next)
 }
-let lastSelected: SlideValue | undefined
 function select(value: SlideValue, on: boolean) {
   if (props.disabled || selected.value.has(value) === on) return
   if (!props.multiple) {
     if (!on && props.mandatory) return
-    if (on) lastSelected = value
     commit(on ? value : null)
     return
   }
@@ -166,7 +166,6 @@ function select(value: SlideValue, on: boolean) {
   if (on) {
     if (props.max !== undefined && set.size >= props.max) return
     set.add(value)
-    lastSelected = value
   } else {
     if (props.mandatory && set.size <= 1) return
     set.delete(value)
@@ -180,9 +179,9 @@ function force() {
   const first = ordered().find((m) => !m.disabled() && m.value() !== undefined)
   if (first) commit(props.multiple ? [first.value()!] : first.value()!)
 }
-function revealSelected(initial = false) {
-  const want = lastSelected !== undefined && selected.value.has(lastSelected) ? lastSelected : ordered().find((m) => selected.value.has(m.value()!))?.value()
-  const el = want === undefined ? null : ordered().find((m) => m.value() === want)?.el()
+/** Brings the first item (in document order) whose value is in `values` into view. */
+function revealSelected(values: ReadonlySet<SlideValue>, initial = false) {
+  const el = ordered().find((m) => values.has(m.value()!))?.el()
   if (!el) return
   if (initial && !props.centerActive) {
     // On mount: jump (no animation) so the page doesn't open with a glide.
@@ -198,7 +197,16 @@ function revealSelected(initial = false) {
   }
   reveal(el, props.centerActive)
 }
-watch(selected, () => nextTick(() => revealSelected()), { flush: 'post' })
+// Only what was added is revealed: deselecting (in a multiple group, while the user is browsing
+// elsewhere in the row) must not scroll back to some other selected item.
+watch(
+  selected,
+  (now, before) => {
+    const added = new Set([...now].filter((v) => !before?.has(v)))
+    if (added.size) nextTick(() => revealSelected(added))
+  },
+  { flush: 'post' },
+)
 watch(() => [members.size, props.mandatory, props.multiple], () => nextTick(force))
 
 const context: SlideGroupContext = {

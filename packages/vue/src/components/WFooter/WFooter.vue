@@ -3,7 +3,7 @@
  * WFooter — the closing band of a page or app: brand, link columns and a bottom bar.
  *
  *  - Areas, each optional: `start` (logo, tagline, newsletter), the default slot (link columns,
- *    usually WFooterLinks, laid out in as many columns as fit), and a bottom bar with `legal`
+ *    usually WFooterLinks, in balanced columns: never a lonely last one), and a bottom bar with `legal`
  *    (copyright, policies) and `end` (social links, a language or theme switch). A divider
  *    separates the bottom bar when there is content above it.
  *  - Renders `<footer>`: at the top level of the page (not inside `<main>`, `<article>`,

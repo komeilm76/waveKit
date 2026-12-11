@@ -27,6 +27,9 @@ const meta = {
   parameters: {
     layout: 'fullscreen',
     docs: {
+      // A footer belongs at the end of a page: each story gets its own frame, so the page height and
+      // the scaffold's fixed bottom bar stay inside it instead of spreading over the docs page.
+      story: { inline: false, height: '600px' },
       description: {
         component:
           'The closing band of a page: brand (`start`), link columns (WFooterLinks: a heading and a list, as many columns as fit) and a bottom bar (`legal`, `end`). It is a `<footer>`, the `contentinfo` landmark at the top level; in WNavigationScaffold use its `footer` slot.',
@@ -53,7 +56,10 @@ export const Playground: Story = {
   render: (args) => ({
     components: { WFooter, WFooterLinks, WButton },
     setup: () => ({ args, columns, brand, share: iconSvg(icons.share), mail: iconSvg(icons.mail) }),
-    template: `<div style="min-block-size: 100vh; display: flex; flex-direction: column"><div style="flex: 1" /><WFooter v-bind="args">${site}</WFooter></div>`,
+    template: `<div style="min-block-size: 100vh; display: flex; flex-direction: column">
+      <div style="flex: 1; padding: 24px clamp(16px, 4vw, 48px); font-family: var(--wk-font-sans); color: var(--wk-color-on-surface-variant)">Page content…</div>
+      <WFooter v-bind="args">${site}</WFooter>
+    </div>`,
   }),
 }
 
@@ -61,17 +67,21 @@ export const Inverse: Story = { ...Playground, args: { color: 'inverse' } }
 
 /** One row: just the bottom bar. */
 export const Dense: Story = {
+  parameters: { docs: { story: { height: '160px' } } },
   render: () => ({
     components: { WFooter, WButton },
-    template: `<WFooter dense>
-      <template #legal><span>© 2026 Acme Inc.</span><a href="#privacy">Privacy</a><a href="#terms">Terms</a></template>
-      <template #end><WButton variant="text" size="sm">English</WButton></template>
-    </WFooter>`,
+    template: `<div style="min-block-size: 100vh; display: flex; flex-direction: column; justify-content: flex-end">
+      <WFooter dense>
+        <template #legal><span>© 2026 Acme Inc.</span><a href="#privacy">Privacy</a><a href="#terms">Terms</a></template>
+        <template #end><WButton variant="text" size="sm">English</WButton></template>
+      </WFooter>
+    </div>`,
   }),
 }
 
-/** In a compact scaffold the footer follows <main> and clears the bottom navigation bar. */
+/** In a compact scaffold the footer follows `<main>` and clears the bottom navigation bar. */
 export const InScaffold: Story = {
+  parameters: { docs: { story: { height: '640px' } } },
   render: () => ({
     components: { WNavigationScaffold, WFooter, WFooterLinks },
     setup: () => ({ items: demoNavItems, v: ref<string | number | null>('inbox'), columns: columns.slice(0, 2) }),

@@ -60,6 +60,8 @@ describe('WAlert', () => {
     ;(w.get('.wk-alert__close').element as HTMLElement).focus()
     open.value = false
     await nextTick()
+    // Nothing follows: going back is decided after the update (something may appear after it).
+    await nextTick()
     expect(document.activeElement?.id).toBe('before')
     w.unmount()
   })

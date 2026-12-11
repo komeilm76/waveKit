@@ -33,6 +33,22 @@ describe('WFooter', () => {
     expect((mount(WFooter, { props: { maxWidth: '70rem' } }).element as HTMLElement).style.getPropertyValue('--_max')).toBe('70rem')
   })
 
+  it('CSS: balanced link columns — four go 4 → 2 → 1 (never 3 + 1), counts never exceed the links', () => {
+    const css = coreCss('footer')
+    const block = (w: number) => [...css.matchAll(new RegExp(`@container wk-footer-columns \\(min-width: ${w}px\\) \\{([\\s\\S]*?)\\n  \\}`, 'g'))].map((m) => m[1]).join('\n')
+    expect(css).toMatch(/\.wk-footer__columns \{[^}]*container: wk-footer-columns \/ inline-size/)
+    expect(css).toMatch(/\.wk-footer__columns > \* \{[^}]*--_c: 1;[^}]*flex: 0 0 calc\(\(100% - \(var\(--_c\) - 1\) \* var\(--_cg\)\) \/ var\(--_c\)\)/)
+    // 528 px fits three, but four links there would leave one alone: two per row instead.
+    expect(block(528)).toMatch(/:has\(> :nth-child\(4\):last-child\)[^{]*\{ --_c: 2; \}/)
+    expect(block(712)).toMatch(/:has\(> :nth-child\(4\):last-child\)[^{]*\{ --_c: 4; \}/)
+    // five links: 3 + 2 between 712 and 896 (not 4 + 1), all five from 896
+    expect(block(712)).toMatch(/:has\(> :nth-child\(5\):last-child\)[^{]*\{ --_c: 3; \}/)
+    expect(block(896)).toMatch(/:has\(> :nth-child\(5\):last-child\) > \* \{ --_c: 5; \}/)
+    // two and three links are capped at their own count
+    expect(block(344)).toMatch(/:has\(> :nth-child\(2\):last-child\) > \* \{ --_c: 2; \}/)
+    expect(block(528)).toMatch(/:has\(> :nth-child\(3\):last-child\) > \* \{ --_c: 3; \}/)
+  })
+
   it('CSS: the divider above the bottom bar exists only when there is content above it; inverse adapts the focus ring', () => {
     const css = coreCss('footer')
     expect(css).toMatch(/\.wk-footer__main \+ \.wk-footer__bottom \{[^}]*border-block-start: 1px solid/)
@@ -42,7 +58,7 @@ describe('WFooter', () => {
     expect(css).toMatch(/\.wk-footer--inverse \{[^}]*--wk-color-primary: var\(--wk-color-inverse-primary\);[^}]*--wk-color-on-primary: var\(--wk-color-inverse-surface\)/)
     expect(css).not.toMatch(/\.wk-footer--inverse \{[^}]*--wk-color-inverse-[a-z-]+:/)
     expect(css).toMatch(/\.wk-footer :is\(\.wk-footer__legal, \.wk-footer__end\) > a:not\(\[class\]\) \{[^}]*min-block-size: 24px/)
-    expect(css).toMatch(/\.wk-footer__columns \{[^}]*grid-template-columns: repeat\(auto-fit, minmax\(min\(100%, 160px\), 1fr\)\)/)
+
   })
 })
 
