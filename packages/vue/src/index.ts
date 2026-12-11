@@ -67,6 +67,8 @@ export { default as WNumberInput } from './components/WNumberInput/WNumberInput.
 export { default as WTimeline } from './components/WTimeline/WTimeline.vue'
 export type { TimelineItem } from './components/WTimeline/WTimeline.vue'
 export { default as WEmptyState } from './components/WEmptyState/WEmptyState.vue'
+export { default as WImg } from './components/WImg/WImg.vue'
+export type { ImgSource } from './components/WImg/WImg.vue'
 export { default as WKbd } from './components/WKbd/WKbd.vue'
 export { default as WAvatarGroup } from './components/WAvatarGroup/WAvatarGroup.vue'
 export { default as WInfiniteScroll } from './components/WInfiniteScroll/WInfiniteScroll.vue'

@@ -284,10 +284,14 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **Docs:** escaped backticks shown with a literal backslash in five story descriptions were removed. A repo guard (`test/doc-escapes.test.ts`) now catches them in source doc comments and markdown.
 - **Left as is, by WCAG 1.4.3:** the text of disabled controls (a disabled list item, a disabled range slider's label, a disabled field's support text) keeps M3's 38 % opacity, because inactive components are exempt from the contrast requirement.
 
+**New components, part 1 (2026-12)** (see [New components](./Knowledge/new-components.md)):
+- **WImg:** a reserved box (aspect ratio or width × height), a fade-in over a blurred `lazySrc`, the placeholder slot or a tonal surface (kept underneath until the fade ends), error state, `srcset`/`<picture>` sources, `fit`/`position`, `rounded`, a legibility `gradient` and overlaid content. Server-rendered images paint before hydration, and an image that finished before Vue listened is settled on mount (core `settleImage`, `parseAspectRatio`).
+- **WAvatar:** a photo that loaded before hydration no longer stays hidden behind the initials.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.
-- Candidates from the cross-library comparison: Banner, Img, MaskInput, ColorPicker, CommandPalette, PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, a drag-to-reorder list.
+- Candidates from the cross-library comparison, now being built in order (see [New components](./Knowledge/new-components.md)): Banner, SlideGroup, Footer, ColorPicker, MaskInput, CommandPalette, Splitter, Tour, a drag-to-reorder list. Not scheduled: PullToRefresh, QRCode.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**

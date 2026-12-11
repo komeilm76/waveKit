@@ -3,14 +3,16 @@
  * WAvatar — image → initials → icon fallback chain.
  *
  *  - The image fades in only once it has decoded, so slow networks never show a half-painted
- *    photo; a broken URL silently falls back to initials.
+ *    photo; a broken URL silently falls back to initials. An image that loaded before hydration
+ *    (server render, cache) is picked up on mount.
  *  - Initials get a stable colour derived from the name (FNV-1a hash → hue) in OKLCH at a
  *    fixed lightness/chroma, so every generated colour has the same contrast with its text
  *    in both light and dark themes.
  *  - `status` adds a presence dot that respects the avatar shape.
  */
 import { getInitials, hashString } from '@wavekit/core'
-import { computed, ref, watch } from 'vue'
+import { computed, ref } from 'vue'
+import { useImageStatus } from '../../utils/image.ts'
 
 defineOptions({ name: 'WAvatar' })
 
@@ -31,11 +33,9 @@ defineSlots<{ default?: () => unknown }>()
 
 const sizes = { xs: 24, sm: 32, md: 40, lg: 56, xl: 96 } as const
 const px = computed(() => (typeof props.size === 'number' ? props.size : sizes[props.size]))
-const state = ref<'loading' | 'loaded' | 'error'>('loading')
-watch(
-  () => props.src,
-  () => (state.value = 'loading'),
-)
+const img = ref<HTMLImageElement | null>(null)
+// Also settles an image that finished before hydration (it would otherwise stay invisible).
+const { status: state, onLoad, onError } = useImageStatus(img, () => props.src)
 const initials = computed(() => (props.name ? getInitials(props.name) : ''))
 const hue = computed(() => (props.name ? hashString(props.name) % 360 : 0))
 const label = computed(() => props.alt ?? props.name)
@@ -62,14 +62,15 @@ const showImage = computed(() => Boolean(props.src) && state.value !== 'error')
     </span>
     <img
       v-if="showImage"
+      ref="img"
       class="wk-avatar__img"
       :src="src"
       alt=""
       decoding="async"
       loading="lazy"
       draggable="false"
-      @load="state = 'loaded'"
-      @error="state = 'error'"
+      @load="onLoad"
+      @error="onError"
     />
     <span v-if="status" :class="['wk-avatar__status', `wk-avatar__status--${status}`]" aria-hidden="true" />
   </span>

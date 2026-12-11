@@ -135,7 +135,7 @@
     {
       "name": "WAvatar",
       "file": "src/components/WAvatar/WAvatar.vue",
-      "description": "WAvatar — image → initials → icon fallback chain.\n\n - The image fades in only once it has decoded, so slow networks never show a half-painted\n   photo; a broken URL silently falls back to initials.\n - Initials get a stable colour derived from the name (FNV-1a hash → hue) in OKLCH at a\n   fixed lightness/chroma, so every generated colour has the same contrast with its text\n   in both light and dark themes.\n - `status` adds a presence dot that respects the avatar shape.",
+      "description": "WAvatar — image → initials → icon fallback chain.\n\n - The image fades in only once it has decoded, so slow networks never show a half-painted\n   photo; a broken URL silently falls back to initials. An image that loaded before hydration\n   (server render, cache) is picked up on mount.\n - Initials get a stable colour derived from the name (FNV-1a hash → hue) in OKLCH at a\n   fixed lightness/chroma, so every generated colour has the same contrast with its text\n   in both light and dark themes.\n - `status` adds a presence dot that respects the avatar shape.",
       "props": [
         {
           "name": "src",
@@ -5912,6 +5912,149 @@
         }
       ],
       "exposed": []
+    },
+    {
+      "name": "WImg",
+      "file": "src/components/WImg/WImg.vue",
+      "description": "WImg — a responsive image that loads gracefully.\n\n - **No layout shift:** give `aspectRatio` (`16/9`, `\"4:3\"`, `1.5`) or a numeric `width` and\n   `height` and the box is reserved before a byte arrives. Without either, the image keeps its\n   own proportions; a `lazySrc` lends its proportions until then.\n - **Loading:** the image fades in once decoded, over a `lazySrc` (a tiny blurred preview), the\n   `placeholder` slot, or a tonal surface. An image that is already there when the component\n   mounts (server render, cache) is shown at once, never faded twice.\n - **Errors:** a broken source shows the `error` slot (default: a broken-image glyph on a tonal\n   surface). The `alt` text stays on the `<img>` for assistive technology.\n - **Responsive sources:** `srcset`/`sizes`, or `sources` for art direction and modern formats\n   (rendered as `<picture>`).\n - `fit`/`position` map to `object-fit`/`object-position` whenever the box has a set shape.\n   `gradient` lays a CSS gradient over the image (to keep overlaid text legible), and the default\n   slot is laid over it all.\n - `alt` is required: describe the image, or pass `\"\"` for a purely decorative one.\n - Spans its container's width unless `width` is set. Inside a shrink-to-fit ancestor\n   (inline-block, a centred flex box) there is no width to span, so give it one.\n - Attributes go to the `<img>` (e.g. `crossorigin`, `fetchpriority`); `class`, `style` and\n   listeners go to the outer box.",
+      "props": [
+        {
+          "name": "src",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "alt",
+          "type": "string",
+          "required": true,
+          "description": "Describes the image; `\"\"` marks it decorative (hidden from assistive technology)."
+        },
+        {
+          "name": "srcset",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "sizes",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "sources",
+          "type": "ImgSource[]",
+          "required": false,
+          "default": "[]",
+          "description": "Extra `<source>` candidates, tried in order before `src`/`srcset`."
+        },
+        {
+          "name": "lazySrc",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "A tiny, quick preview (e.g. a 16 px thumbnail or data URL), shown blurred until `src` is ready."
+        },
+        {
+          "name": "aspectRatio",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "Width ÷ height: `16/9`, `\"16:9\"`, `\"1.5\"` or `1.5`."
+        },
+        {
+          "name": "width",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": "A number is in px; a string is any CSS length (`\"50%\"`, `\"20rem\"`)."
+        },
+        {
+          "name": "height",
+          "type": "string | number",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "fit",
+          "type": "\"none\" | \"fill\" | \"cover\" | \"contain\" | \"scale-down\"",
+          "required": false,
+          "default": "\"cover\"",
+          "description": ""
+        },
+        {
+          "name": "position",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "`object-position`, e.g. `\"top\"` or `\"30% 70%\"`."
+        },
+        {
+          "name": "rounded",
+          "type": "\"none\" | \"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\" | \"full\"",
+          "required": false,
+          "default": "\"none\"",
+          "description": ""
+        },
+        {
+          "name": "gradient",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "A CSS gradient laid over the image, e.g. `\"to top, rgb(0 0 0 / 0.6), transparent 60%\"` or a full `linear-gradient(…)`."
+        },
+        {
+          "name": "loading",
+          "type": "\"lazy\" | \"eager\"",
+          "required": false,
+          "default": "\"lazy\"",
+          "description": ""
+        },
+        {
+          "name": "transition",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Fade the image in when it arrives."
+        }
+      ],
+      "events": [
+        {
+          "name": "error",
+          "type": "[event: Event]",
+          "description": ""
+        },
+        {
+          "name": "load",
+          "type": "[event: Event]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ status: ImageStatus; }",
+          "description": ""
+        },
+        {
+          "name": "placeholder",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "status"
+      ]
     },
     {
       "name": "WKbd",

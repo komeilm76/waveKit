@@ -1,0 +1,104 @@
+/* WImg — framework-neutral styles (BEM `.wk-img`); used by every adapter. */
+@layer wavekit.components {
+  .wk-img {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    /* Spans its container even as a flex item (e.g. `align-items: center`), where a box whose layers
+       are all absolutely positioned would shrink to nothing. Inside a shrink-to-fit ancestor
+       (inline-block, a centred story) there is no width to span: give one. `width` overrides it. */
+    inline-size: 100%;
+    max-inline-size: 100%;
+    overflow: hidden;
+    isolation: isolate;
+    /* A large surface changing: the slow effects spring. */
+    --_fade: var(--wk-spring-slow-effects-duration);
+  }
+  .wk-img--rounded-xs { border-radius: var(--wk-radius-xs); }
+  .wk-img--rounded-sm { border-radius: var(--wk-radius-sm); }
+  .wk-img--rounded-md { border-radius: var(--wk-radius-md); }
+  .wk-img--rounded-lg { border-radius: var(--wk-radius-lg); }
+  .wk-img--rounded-xl { border-radius: var(--wk-radius-xl); }
+  .wk-img--rounded-full { border-radius: var(--wk-radius-full); }
+
+  /* Nothing to show yet (or the fade is still revealing the image): a tonal surface holds the box. */
+  .wk-img--fill:is(.wk-img--ssr, .wk-img--idle, .wk-img--loading, .wk-img--error, .wk-img--revealing) {
+    background-color: var(--wk-color-surface-container-high);
+  }
+
+  /* The <picture> wrapper must not become the image's box. */
+  .wk-img__picture { display: contents; }
+
+  /* In flow: the image keeps its own proportions and spans the box. */
+  .wk-img__img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    opacity: 1;
+    transition: opacity var(--_fade) var(--wk-spring-slow-effects);
+  }
+  /* Hidden until decoded, only once Vue has mounted, so server-rendered markup paints progressively. */
+  :is(.wk-img--idle, .wk-img--loading, .wk-img--error) > .wk-img__img,
+  :is(.wk-img--idle, .wk-img--loading, .wk-img--error) > .wk-img__picture > .wk-img__img {
+    opacity: 0;
+  }
+  .wk-img--instant .wk-img__img { transition: none; }
+
+  /* Every layer covers the box; the source order is the stacking order. */
+  .wk-img--fill .wk-img__img,
+  .wk-img--error .wk-img__img,
+  .wk-img__lazy,
+  .wk-img__placeholder,
+  .wk-img__gradient,
+  .wk-img__error,
+  .wk-img__content {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+  .wk-img--fill .wk-img__img,
+  .wk-img__lazy {
+    object-fit: cover;
+    object-position: var(--_position, center);
+  }
+  .wk-img--fit-contain :is(.wk-img__img, .wk-img__lazy) { object-fit: contain; }
+  .wk-img--fit-fill :is(.wk-img__img, .wk-img__lazy) { object-fit: fill; }
+  .wk-img--fit-none :is(.wk-img__img, .wk-img__lazy) { object-fit: none; }
+  .wk-img--fit-scale-down :is(.wk-img__img, .wk-img__lazy) { object-fit: scale-down; }
+
+  /* The preview: blurred, and slightly enlarged so the blur's soft rim is clipped away. */
+  .wk-img__lazy {
+    display: block;
+    filter: blur(12px);
+    transform: scale(1.08);
+  }
+
+  .wk-img__placeholder {
+    display: grid;
+    place-items: center;
+    color: var(--wk-color-on-surface-variant);
+  }
+
+  .wk-img__gradient { pointer-events: none; }
+
+  .wk-img__error {
+    display: grid;
+    place-items: center;
+    background-color: var(--wk-color-surface-container-high);
+    color: var(--wk-color-on-surface-variant);
+  }
+  .wk-img__error > svg {
+    inline-size: clamp(24px, 30%, 48px);
+    block-size: auto;
+    fill: currentColor;
+  }
+  /* A broken image with no reserved shape still needs room for the error state. */
+  .wk-img--error:not(.wk-img--fill) { min-block-size: 96px; }
+
+  .wk-img__content {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+  }
+}

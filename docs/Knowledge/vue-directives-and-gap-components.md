@@ -90,7 +90,8 @@ example, pauses its animation only when it is fully off-screen.
 
 ## 4. Still open / candidates
 
-- Not built yet: Banner, Img (lazy and progressive), MaskInput, ColorPicker, CommandPalette (WKbd is a
-  building block), PullToRefresh, SlideGroup, Footer, Tour, Splitter, QRCode, and a drag-to-reorder
-  list (see `v-drop` above).
+- Being built, in order, in [New components](./new-components.md): Img (done), Banner, SlideGroup,
+  Footer, ColorPicker, MaskInput, CommandPalette (WKbd is a building block), Splitter, Tour and a
+  drag-to-reorder list (see `v-drop` above).
+- Not scheduled: PullToRefresh, QRCode.
 - React ports of all 11 components and the 9 new directives.
