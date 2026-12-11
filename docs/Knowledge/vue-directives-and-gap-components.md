@@ -90,7 +90,7 @@ example, pauses its animation only when it is fully off-screen.
 
 ## 4. Still open / candidates
 
-- Being built, in order, in [New components](./new-components.md): Img (done), Banner, SlideGroup,
+- Being built, in order, in [New components](./new-components.md): Img and Banner (done), SlideGroup,
   Footer, ColorPicker, MaskInput, CommandPalette (WKbd is a building block), Splitter, Tour and a
   drag-to-reorder list (see `v-drop` above).
 - Not scheduled: PullToRefresh, QRCode.

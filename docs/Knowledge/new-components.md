@@ -64,3 +64,47 @@ showed the initials forever. It now uses the same status helper (`useImageStatus
 **Checked in Chrome:** every story in LTR and RTL. Art direction picks the 800 × 800 source at
 420 px and the 1600 × 900 one at 1024 px. In the load sequence, sampled mid-fade, the image is at
 opacity 0.68 with the preview still underneath; after the fade the preview has been removed.
+
+## 2. WBanner: a persistent message at the top of a screen
+
+**Studied:** the Material banner guidelines (full width, below the top app bar, one at a time,
+non-modal, one or two text-button actions, dismissed by an action, pushes the content down),
+Vuetify `VBanner` (`stacked`, `sticky`, icon/avatar, `lines`) and MDC's banner (which used
+`role="alertdialog"`).
+
+**How it differs from WAlert:** WAlert is an inline message about a task or a form, inside the
+content, with a close icon. WBanner belongs to the screen: it spans the width under the app bar,
+stays until the user acts, and its dismissal is one of its actions ("Dismiss", "Not now").
+
+**Decisions:**
+- **Layout without measuring.** Text and actions share one wrapping flex row. The body's flex basis is
+  its single-line width (`flex: 1 1 auto`) and the actions are `flex: none` with
+  `margin-inline-start: auto`. Short text keeps the actions on its line, at the end (the
+  single-line banner). When both don't fit, the actions wrap below, still at the end. This needs
+  no JS and cannot flip-flop. Measuring the text's line count would oscillate: stacked, the text gets
+  wider, fits on one line, flips back to inline, wraps again. `stacked` forces actions below
+  (`flex-basis: 100%`), and Vuetify's `lines` is not needed.
+- **Live region on the message only.** `role="status"` sits on the text, so a screen reader announces
+  the message, not "Dismiss, Verify". `alert` is for urgent problems; `none` for banners present at
+  page load. It is never `role="banner"` (Vuetify uses it): that is the page-header landmark.
+  MDC's `alertdialog` is wrong too, because a banner is not a dialog and must not take the focus.
+- **Pushes the content.** Open and close animate the height with the 0fr → 1fr grid (as in
+  WExpansionPanel): the default spatial spring to open, and a faster accelerating exit to close.
+  Reduced motion keeps only the fade. The divider sits inside the clipped part, so nothing is left
+  over when it is closed.
+- **Actions get `close`** through the slot props: "Dismiss" needs no `v-model` wiring.
+  Closing while the focus is inside moves the focus on first (`rescueFocus`, as in WAlert).
+- **Visuals:** the surface with an outline-variant divider (default), or a container colour
+  (`primary`, `secondary`, `tertiary`, `error`). The `icon` slot is a 40 px circle in the accent
+  colour; the `media` slot (e.g. a WAvatar) keeps its own semantics. Beside a 40 px icon, the first
+  line of text is centred on it and further lines flow below. `sticky` pins it to the top of the
+  scroll container.
+
+**Checked in Chrome:**
+- Single line at 900 px, actions below at 380 px or with long text, in LTR and RTL.
+- No contrast violations from axe in light or dark.
+- Sticky holds after scrolling 300 px.
+- The open animation measures 31 px mid-way and 57 px at rest.
+- After closing, the focus moved to the scroll region rather than `<body>`.
+- Found and fixed in the story: an app bar inside a focusable `role="region"` scroller made a nested
+  banner landmark. The app bar now sits above the scroll region, as in a real layout.

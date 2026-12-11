@@ -5848,6 +5848,90 @@
       "exposed": []
     },
     {
+      "name": "WBanner",
+      "file": "src/components/WBanner/WBanner.vue",
+      "description": "WBanner — a prominent, persistent message at the top of a screen or section (below the top app\nbar), with one or two actions. Non-modal: the page stays usable, and the banner stays until the\nuser acts on it. Show one banner at a time.\n\n - Layout, without measuring: short text keeps the actions on its line, at the end (the\n   single-line banner). When text and actions do not fit side by side, the actions move below,\n   aligned to the end. `stacked` always puts them below.\n - `icon` slot (drawn in a 40 px circle) or `media` slot (e.g. a WAvatar), `text` or the default\n   slot, and an `actions` slot that receives `close`, so \"Dismiss\" needs no extra wiring.\n - Opening and closing push the content below (a height reveal); under reduced motion it only\n   fades.\n - The message (not the buttons) is a live region: `role=\"status\"` by default; `alert` for\n   urgent problems; `none` for banners present at page load.\n - `color`: `surface` (default) or a container colour for emphasis. `sticky` keeps it at the top\n   while the page scrolls under it.\n - Closing while the focus is inside moves the focus on (to the next control) first.",
+      "props": [
+        {
+          "name": "text",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "color",
+          "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"surface\"",
+          "required": false,
+          "default": "\"surface\"",
+          "description": ""
+        },
+        {
+          "name": "stacked",
+          "type": "boolean",
+          "required": false,
+          "description": "Always put the actions below the text."
+        },
+        {
+          "name": "sticky",
+          "type": "boolean",
+          "required": false,
+          "description": "Stay at the top of the scroll container while the content scrolls under it."
+        },
+        {
+          "name": "role",
+          "type": "\"none\" | \"status\" | \"alert\"",
+          "required": false,
+          "default": "\"status\"",
+          "description": "Live-region role of the message."
+        },
+        {
+          "name": "open",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:open",
+          "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "close",
+          "type": "[]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "icon",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "media",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "actions",
+          "type": "{ close: () => void; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "close"
+      ]
+    },
+    {
       "name": "WEmptyState",
       "file": "src/components/WEmptyState/WEmptyState.vue",
       "description": "WEmptyState — what to show when there is nothing to show (no results, an empty inbox, a first\nrun, an error page).\n\n - `media` slot (an illustration or image), or an `icon` slot drawn in a tonal circle.\n - `headline` (a large number or word, e.g. \"404\"), `title`, `text`, and an `actions` slot for\n   the next step: one primary action, at most one secondary.\n - `titleTag` sets the heading level, so the page outline stays correct (default `h2`).\n - Centred and width-limited. `size=\"sm\"` fits inside cards, menus and table bodies.",

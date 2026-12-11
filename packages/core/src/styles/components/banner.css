@@ -1,0 +1,108 @@
+/* WBanner — framework-neutral styles (BEM `.wk-banner`); used by every adapter. */
+@layer wavekit.components {
+  .wk-banner {
+    --_bg: var(--wk-color-surface);
+    --_fg: var(--wk-color-on-surface);
+    --_icon-bg: var(--wk-color-primary);
+    --_icon-fg: var(--wk-color-on-primary);
+    /* Height animation without measuring: a one-row grid going 0fr → 1fr (see WExpansionPanel). */
+    display: grid;
+    grid-template-rows: 1fr;
+    box-sizing: border-box;
+    inline-size: 100%;
+    font-family: var(--wk-font-sans);
+  }
+  .wk-banner--primary { --_bg: var(--wk-color-primary-container); --_fg: var(--wk-color-on-primary-container); }
+  .wk-banner--secondary { --_bg: var(--wk-color-secondary-container); --_fg: var(--wk-color-on-secondary-container); --_icon-bg: var(--wk-color-secondary); --_icon-fg: var(--wk-color-on-secondary); }
+  .wk-banner--tertiary { --_bg: var(--wk-color-tertiary-container); --_fg: var(--wk-color-on-tertiary-container); --_icon-bg: var(--wk-color-tertiary); --_icon-fg: var(--wk-color-on-tertiary); }
+  .wk-banner--error { --_bg: var(--wk-color-error-container); --_fg: var(--wk-color-on-error-container); --_icon-bg: var(--wk-color-error); --_icon-fg: var(--wk-color-on-error); }
+  .wk-banner--sticky {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+  }
+
+  .wk-banner__clip { min-block-size: 0; overflow: hidden; }
+
+  /*
+   * Text and actions share one wrapping row. The body's flex basis is its single-line width, so short
+   * text leaves room for the actions beside it; when both don't fit, the actions wrap below and the
+   * auto margin sends them to the end. No measuring, no layout flip-flop.
+   */
+  .wk-banner__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 24px;
+    row-gap: 4px;
+    padding-block: 8px;
+    padding-inline: 16px 8px;
+    border-block-end: 1px solid var(--wk-color-outline-variant);
+    background-color: var(--_bg);
+    color: var(--_fg);
+  }
+  .wk-banner__body {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: flex-start;
+    gap: 16px;
+    min-inline-size: 0;
+    padding-block: 8px;
+  }
+  .wk-banner--stacked .wk-banner__body { flex-basis: 100%; }
+  .wk-banner__icon,
+  .wk-banner__media {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+  }
+  .wk-banner__icon {
+    --wk-icon-size: 24px;
+    border-radius: var(--wk-radius-full);
+    background-color: var(--_icon-bg);
+    color: var(--_icon-fg);
+  }
+  .wk-banner__icon svg,
+  .wk-banner__icon > span > svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  .wk-banner__text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: var(--wk-type-body-md-size);
+    line-height: var(--wk-type-body-md-line-height);
+    letter-spacing: var(--wk-type-body-md-tracking);
+  }
+  /* Beside a 40 px icon, the first line is centred on it; further lines flow below. */
+  :is(.wk-banner__icon, .wk-banner__media) + .wk-banner__text {
+    padding-block-start: calc((40px - var(--wk-type-body-md-line-height)) / 2);
+  }
+  .wk-banner__actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-inline-start: auto;
+  }
+
+  /* Opening pushes the content down; closing pulls it back up, faster (an exit). */
+  .wk-banner-enter-active {
+    transition:
+      grid-template-rows var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      opacity var(--wk-duration-short4) linear;
+  }
+  .wk-banner-leave-active {
+    transition:
+      grid-template-rows var(--wk-duration-short4) var(--wk-ease-emphasized-accelerate),
+      opacity var(--wk-duration-short3) linear;
+  }
+  .wk-banner-enter-from,
+  .wk-banner-leave-to { grid-template-rows: 0fr; opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-banner-enter-from, .wk-banner-leave-to { grid-template-rows: 1fr; }
+  }
+  [data-wk-reduced-motion='true'] :is(.wk-banner-enter-from, .wk-banner-leave-to) { grid-template-rows: 1fr; }
+  @media (forced-colors: active) { .wk-banner__inner { border-block-end-color: CanvasText; } }
+}
