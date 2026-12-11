@@ -26,20 +26,25 @@
     inline-size: calc(var(--_ratio) * 100%);
     background-color: var(--wk-color-primary);
   }
+  /* Laid out at its pressed size (54 × 38) around the 36 × 24 resting thumb and scaled down at rest:
+     the clear glass it becomes when held is drawn 1:1 (upscaled glass stretches its map and blurs its rim). */
   .wk-glass-slider__thumb.wk-glass {
+    --_rx: calc(36 / 54);
+    --_ry: calc(24 / 38);
     position: absolute;
-    inset-inline-start: calc(var(--_ratio) * (100% - var(--_thumb-w)));
-    inline-size: var(--_thumb-w);
-    block-size: var(--_thumb-h);
+    inset-inline-start: calc(var(--_ratio) * (100% - var(--_thumb-w)) - (54px - var(--_thumb-w)) / 2);
+    inline-size: 54px;
+    block-size: 38px;
     background-color: #fff;
-    box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+    box-shadow: 0 1.5px 6px rgb(0 0 0 / 0.3); /* 0 1px 4px once scaled down */
+    scale: var(--_rx) var(--_ry);
     pointer-events: none;
     transition:
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-glass-slider--pressed .wk-glass-slider__thumb.wk-glass {
-    scale: 1.5 1.6;
+    scale: 1;
     background-color: rgb(255 255 255 / 0.06);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 2px rgb(255 255 255 / 0.7), 0 4px 14px rgb(0 0 0 / 0.22);
   }
@@ -54,11 +59,12 @@
     touch-action: pan-y pinch-zoom;
   }
   .wk-glass-slider__input:disabled { cursor: default; }
+  /* 3 px ring, 3 px off the resting thumb, drawn on the scaled-down layout box. */
   .wk-glass-slider:has(.wk-glass-slider__input:focus-visible) .wk-glass-slider__thumb.wk-glass {
-    outline: 3px solid var(--wk-color-primary);
-    outline-offset: 3px;
+    outline: 4.6px solid var(--wk-color-primary);
+    outline-offset: 4.6px;
   }
   @media (prefers-reduced-motion: reduce) {
-    .wk-glass-slider--pressed .wk-glass-slider__thumb.wk-glass { scale: 1; }
+    .wk-glass-slider--pressed .wk-glass-slider__thumb.wk-glass { scale: var(--_rx) var(--_ry); }
   }
 }

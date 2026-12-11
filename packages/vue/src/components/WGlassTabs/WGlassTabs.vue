@@ -496,15 +496,24 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </WGlass>
+    <!-- The lifted bubble's shadow: a sibling, as the lens's feathered mask would clip its own. -->
+    <span class="wk-glass-tabs__shadow" aria-hidden="true" />
+    <!-- A soft-edged dome, as iOS 26's: a wide convex-circle rim that bends gently (squeezing the
+         backdrop to half, not a quarter), a feathered outline, a highlight just inside it, and a
+         slight red/blue split where content crosses the rim. See liquid-glass.md §10. -->
     <WGlass
       as="span"
       class="wk-glass-tabs__lens"
       aria-hidden="true"
       :radius="999"
-      :bezel="12"
-      :thickness="16"
+      surface="convex-circle"
+      :bezel="24"
+      :thickness="18"
+      :min-scale="0.5"
       :blur="0"
-      :specular="0.9"
+      :specular="0.75"
+      :feather="0.6"
+      :dispersion="0.3"
       tint="none"
     />
     </div>

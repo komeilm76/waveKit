@@ -99,6 +99,52 @@ describe('WGlass refraction (Chromium)', () => {
     expect(w.find('feFuncA').attributes('slope')).toBe('0.8')
   })
 
+  it('`dispersion`: one displacement per colour channel, each kept to its channel and summed back up', async () => {
+    const w = mountGlass({ dispersion: 0.3, refraction: 0.5 })
+    await nextTick()
+    const images = w.findAll('feImage').map((i) => i.attributes('href'))
+    expect(images).toHaveLength(4) // r, g, b maps + specular
+    expect(new Set(images).size).toBe(4)
+    const shifts = w.findAll('feDisplacementMap')
+    expect(shifts.map((d) => d.attributes('in2'))).toEqual(['map-r', 'map-g', 'map-b'])
+    expect(new Set(shifts.map((d) => d.attributes('scale'))).size).toBe(1) // one shared scale
+    expect(w.findAll('feColorMatrix[type="matrix"]').map((m) => m.attributes('result'))).toEqual(['only-r', 'only-g', 'only-b'])
+    const sums = w.findAll('feComposite')
+    expect(sums.map((c) => [c.attributes('in'), c.attributes('in2'), c.attributes('result')])).toEqual([
+      ['only-r', 'only-g', 'rg'],
+      ['rg', 'only-b', 'refracted'],
+    ])
+    expect(w.find('feColorMatrix[type="saturate"]').attributes('in')).toBe('refracted')
+    const scale = Number(shifts[0]!.attributes('scale'))
+    await w.setProps({ refraction: 1 })
+    expect(Number(w.findAll('feDisplacementMap')[0]!.attributes('scale'))).toBeCloseTo(scale * 2)
+    await w.setProps({ dispersion: 0 })
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('feDisplacementMap')).toHaveLength(1)
+    expect(w.find('feDisplacementMap').attributes('in2')).toBe('map')
+  })
+
+  it('`feather`: a soft outline as a mask image at the layout size; 0 removes it', async () => {
+    const w = mountGlass({ feather: 0.6 })
+    await nextTick()
+    const s = el(w).style
+    expect(s.maskImage || s.getPropertyValue('mask-image')).toMatch(/^url\("?data:image\/png;base64,map\d+-200x100"?\)$/)
+    expect(s.maskSize || s.getPropertyValue('mask-size')).toBe('100% 100%')
+    await w.setProps({ feather: 0 })
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(el(w).style.maskImage || el(w).style.getPropertyValue('mask-image')).toBe('')
+  })
+
+  it('`minScale` reaches the profile: a harder rim (lower minScale) refracts further at the edge', async () => {
+    const soft = mountGlass({ minScale: 0.6 })
+    const hard = mountGlass({ minScale: 0.1 })
+    await nextTick()
+    const sc = (w: VueWrapper) => Number(w.find('feDisplacementMap').attributes('scale'))
+    expect(sc(hard)).toBeGreaterThan(sc(soft))
+  })
+
   it('rebuilds (debounced) when the element is resized, reading borderBoxSize or contentRect', async () => {
     const w = mountGlass()
     await nextTick()

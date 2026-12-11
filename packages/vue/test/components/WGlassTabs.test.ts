@@ -304,6 +304,25 @@ describe('WGlassTabs', () => {
     it('without SVG refraction the lens stays clear (no frosted blur over the magnified tab)', () => {
       expect(rule('.wk-glass-tabs__lens.wk-glass:not(.wk-glass--refraction)')).not.toMatch(/blur/)
     })
+    it('the lifted bubble casts its shadow from a sibling: the lens is masked (feathered), which would clip its own', () => {
+      expect(rule('.wk-glass-tabs__lens.wk-glass')).toMatch(/box-shadow:\s*none/)
+      expect(rule('.wk-glass-tabs__shadow')).toMatch(/box-shadow:\s*0 6px 16px -6px rgb\(0 0 0 \/ calc\(var\(--_lift\) \* 0\.4\)\)/)
+      // drawn where the lens is drawn: the resting-geometry rule shared with the pill
+      expect(rule('.wk-glass-tabs__pill, .wk-glass-tabs__shadow, .wk-glass-tabs__lens')).toMatch(/transform:\s*translateX\(var\(--_lx\)\) scale\(var\(--_sx\), var\(--_sy\)\)/)
+      expect(css).toMatch(/:not\(\[data-ready\]\) \.wk-glass-tabs__shadow/)
+    })
+  })
+
+  describe('lens calibration (soft-edged dome, liquid-glass.md §10)', () => {
+    it('a wide convex-circle rim, squeezing to half, feathered, with dispersion; the shadow sits right under it', async () => {
+      const { w } = mountTabs()
+      await flush()
+      const lens = w.findAllComponents({ name: 'WGlass' }).find((g) => g.classes().includes('wk-glass-tabs__lens'))!
+      expect(lens.props()).toMatchObject({ surface: 'convex-circle', bezel: 24, thickness: 18, minScale: 0.5, specular: 0.75, feather: 0.6, dispersion: 0.3, blur: 0, tint: 'none' })
+      const shadow = w.find('.wk-glass-tabs__shadow')
+      expect(shadow.attributes('aria-hidden')).toBe('true')
+      expect(shadow.element.nextElementSibling).toBe(lens.element)
+    })
   })
 
   describe('drag the active tab onto another tab', () => {

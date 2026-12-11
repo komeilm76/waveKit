@@ -352,6 +352,12 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
 - **Glass inside glass sees only its parent.** `backdrop-filter` (like filter, opacity < 1, mask and
   clip-path) makes an element a backdrop root. A nested lens that extends past its parent shows a
   torn edge there. Make overlapping glass a sibling, not a child.
+- **A mask clips everything its element paints, shadows included.** Give feathered glass its shadow
+  from a sibling drawn at the same place. And check every pressed or lifted glass for a scale above
+  1: the switch and slider thumbs had the same upscaling flaw as the tab lens.
+- **Calibrate glass by eye, side by side.** Swapping the maps of the live element for candidate
+  profiles in the page and screenshotting them at 3× (dark, light, RTL, at rest and between tabs)
+  settled in minutes what reasoning about curves had not.
 - **`aria-label` replaces the content, it does not add to it.** A nav item with a hidden label and a
   badge lost "3 unread messages" from its name. Keep a hidden label as visually hidden text instead.
 - **A scroller with nothing focusable inside needs `tabindex="0"`**, but only while it overflows;

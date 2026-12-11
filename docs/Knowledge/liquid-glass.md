@@ -97,7 +97,7 @@ Implementation notes:
 - Text-only tabs keep 14 px of side padding as long as there is room. Two shrinkable struts carry 10 px of it (they shrink with a factor of 10000, so they give way before the label), so a 360 px phone shows "Month" whole instead of "Mo…". Labels ellipsize only when the column is narrower than the word.
 - Tint and text follow the glass-wide convention (see the toolbar's Tints story): `light` and `none` keep the theme's text colour and belong on content that follows the colour mode; `dark` always carries white, for dark content such as photos in either mode. Light glass over a fixed light scene in a dark theme is therefore pale on pale: pick `dark`, or let the scene follow the theme.
 - **The lens is laid out at its lifted size** (`--_grow` = 8 px a side) and scaled *down* to the tab at rest. When fully lifted, which is the only time it shows, it is drawn 1:1. Scaling it *up* from the tab size (1.21 × 1.30) stretched its 76 × 54 refraction map into an oval and resampled the filtered backdrop. Under reduced motion it never grows, so `--_grow` is 0.
-- **Calibration (2026-12).** Bar: bezel 16, thickness 24, which with the fold clamp peaks at 7.4 px. Lens: bezel 12, thickness 16, peaking at 5.2 px. Bezels of 16 and 20 on the lens were tried and rejected: the rim then warps the magnified label, which is the lens's whole point, into curls whenever the lens sits between two tabs.
+- **Calibration (2026-12).** Bar: bezel 16, thickness 24, which with the fold clamp peaks at 7.4 px. The lens was first bezel 12, thickness 16 (convex squircle); wider *squircle* bezels with more thickness (16/24, 20/30) warped the magnified label into curls. It is now a soft-edged dome, see §10.
 - **The lens must not live inside the bar.** `backdrop-filter` makes the bar a backdrop root, so glass inside it refracts only the bar's own content. A lifted lens grows 8 px past the bar's edges, and outside them it had nothing to sample: a jagged rim, with the bar's edge line running through it. The lens is a sibling of the bar inside `.wk-glass-tabs__frame` (the bar fills the frame, so list coordinates are frame coordinates, and the press flex scales the frame).
 - Without SVG refraction (Safari, Firefox) the lens drops the generic frosted fallback: blur would smear the magnified tab under it. It keeps a light saturate and brighten.
 - The tabs are real `<button role="tab">`s. The copy, the pill and the lens are `aria-hidden`. Dragging is an extra and never the only way to select (WCAG 2.5.7).
@@ -121,4 +121,35 @@ Implementation notes:
 
 ### Related fix: focus traps and teleported layers
 A modal's focus trap only accepted focus inside its own DOM. Menus, selects and pickers are teleported to `<body>`, so the trap pulled focus straight back out of them. `isInLayerOpenedFrom(target, container)` in `dom/dismiss.ts` treats a target as inside when it sits in an open light-dismiss layer whose anchor is in the container, or, for submenus, in such a layer.
+
+## 10. Soft edges, dispersion and glass bubbles (2026-12, second pass)
+
+Sources: reverse-engineered measurements of the native tab bar's lens (sdegenaar/liquid_glass_widgets PR #541), the MacStories iOS 26 review (lensing, spherical and chromatic aberration on the tab bar's selection bubble and on the slider knob), and open recreations of the material (anuero/LiquidGlass, ALEXalesha/LiquidGlass, panzerstadt/liquid-glass, Ken Sorrell's write-up).
+
+What iOS 26 does at the edge of the selection bubble:
+- **Two warps.** The tinted copy of the tabs is warped strongly with a circle profile only 11.2 pt deep; the bar and page behind the lens get a second, gentle outward warp with the same profile 36 pt deep, about the lens's half-height. So the backdrop bends gradually across most of the bubble, and the edge is never a narrow, steep band.
+- **Dispersion.** Red and blue split across the outer 14 pt of the bubble, about 2.7 pt at the rim, fading to nothing further in: content crossing the edge fringes in colour, the middle stays sharp.
+- **The rim catches the light as a thin arc** just inside the edge (a Blinn-Phong lobe on the lit side, a dimmer one opposite), not as a hard line on the outermost pixel.
+
+What WaveKit changed, after comparing candidates side by side in Chrome at 3× in both themes and in RTL (a page-level lab that swaps the lens's maps for candidate profiles):
+
+| | Before | Now |
+| --- | --- | --- |
+| Profile | Convex squircle, bezel 12, thickness 16 | Convex circle, bezel 24, thickness 18: a dome over most of the 70 px lifted height, peaking at 3.4 px |
+| Squeeze at the rim (`minScale`) | 0.25: the outer band compressed 4×, a ringed outline | 0.5: at most 2× |
+| Outline | One-pixel `border-radius` cut | `feather` 0.6 px: an SDF mask (outline inset by 1.3 × feather, blurred by feather) |
+| Highlight | 0.9, brightest on the clipped edge pixel | 0.75, faded in over the outer ~1.2 px, so it peaks just inside the edge |
+| Dispersion | None | 0.3 in the outer third of the bezel (8 px) |
+| Shadow | On the lens | On a sibling `.wk-glass-tabs__shadow` drawn where the lens is drawn (a mask clips everything its element paints, shadows included) |
+
+Rejected along the way: a smootherstep dome (bends the label), a stronger circle (thickness 24, magnifies the label too much), a 1.2 px feather (the bubble looks out of focus), dispersion over the whole bezel (fringes the labels), and removing the shadow (on a light theme the bubble then nearly disappears).
+
+**The bubbles of the glass controls.** The switch and slider thumbs had the same flaw the tab lens had before §9's fix: laid out at their resting size and scaled up 1.45–1.6× when pressed, which stretched their refraction maps and thickened their 1 px rims. They are now laid out at the pressed size (switch 46 × 36, slider 54 × 38) and scaled down at rest, centred where the resting thumb sat. The switch's `lip` profile also went: once the fold clamp applied, its displacement was negative across the whole bezel and the swollen thumb showed a hollow inner ring. Both thumbs are convex circles now (switch 14/12, slider 16/14), `minScale` 0.5, dispersion 0.3. A feather was tried on them and rejected: on a small thumb over a solid colour it reads as out of focus.
+
+**Core and WGlass.**
+- `createDisplacementMap` reads the profile with linear interpolation between samples instead of the nearest one (rounding stepped wide bezels in rings).
+- `createDispersionMaps({ amount, band })` returns red, green and blue maps for one shared filter scale; the gain eases from `1 ± amount` at the edge to 1 at the band's inner side (default bezel / 3).
+- `createEdgeMask({ feather })` and `createSpecularMap({ soften })`.
+- `WGlass` props: `minScale` (default 0.25), `dispersion` (0) and `feather` (0). With dispersion the filter runs three `feDisplacementMap`s, keeps each to its channel with `feColorMatrix` and sums them with two arithmetic `feComposite`s. The feather mask is built at the layout size with the maps and applied as `mask-image` (Chromium applies a mask to the backdrop-filtered output). Glass with a feather cannot cast its own shadow.
+- Defaults are unchanged, so the toolbar, the menu, the magnifier and the bar keep their crisp material; the Soft bubble story compares the two.
 

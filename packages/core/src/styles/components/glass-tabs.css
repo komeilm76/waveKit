@@ -137,10 +137,11 @@
   .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__tab[aria-selected='true'] { color: var(--wk-color-primary); }
   .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__pill,
   .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__copy,
+  .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__shadow,
   .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__lens { display: none; }
 
   /* The resting selection: a soft capsule under the selected tab; it gives way to clear glass when lifted. */
-  .wk-glass-tabs__pill, .wk-glass-tabs__lens {
+  .wk-glass-tabs__pill, .wk-glass-tabs__shadow, .wk-glass-tabs__lens {
     position: absolute;
     top: var(--_lt);
     left: 0;
@@ -179,7 +180,10 @@
     backdrop-filter: saturate(140%) brightness(1.06);
     -webkit-backdrop-filter: saturate(140%) brightness(1.06);
   }
-  .wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
+  /* No shadow on the lens itself: its feathered mask clips everything it paints, shadows included. */
+  .wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: none; }
+  /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the bar). */
+  .wk-glass-tabs__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
   /* Laid out at its lifted size (--_grow on each side) and scaled down from it: drawn 1:1 when
      lifted. Scaling backdrop-filtered glass up blurs its rim and stretches its refraction map. */
   .wk-glass-tabs__lens {

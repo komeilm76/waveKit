@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  createDispersionMaps,
   createDisplacementMap,
+  createEdgeMask,
   createSpecularMap,
   refractionProfile,
   roundedRectBorder,
@@ -117,5 +119,82 @@ describe('specular map', () => {
     expect(alpha(50, 50)).toBe(0)
     expect(alpha(50, 1)).toBeGreaterThan(100) // top faces light from the top
     expect(alpha(1, 50)).toBeLessThan(alpha(50, 1)) // sides are perpendicular → dimmer
+  })
+})
+
+describe('smooth maps (interpolated profile)', () => {
+  it('reads the profile between samples instead of snapping to the nearest one (no rings on wide bezels)', () => {
+    const profile = { magnitudes: [10, 5, 0], maxDisplacement: 10, samples: 3 }
+    const map = createDisplacementMap({ width: 100, height: 100, radius: 0, bezel: 18, profile })
+    // Left edge, pixel 4: inset 4.5 px = a quarter of the bezel → halfway between samples 0 and 1 → 7.5 px.
+    const r = map.data[(50 * 100 + 4) * 4]!
+    expect(r).toBe(Math.round(128 + 0.75 * 127)) // snapping would give sample 1 (0.5 → 192)
+  })
+})
+
+describe('dispersion maps', () => {
+  const profile = refractionProfile({ surface: 'convex-circle', bezel: 24, thickness: 18, minScale: 0.5 })
+  const opts = { width: 92, height: 70, radius: 35, bezel: 24, profile, amount: 0.3 }
+  const maps = createDispersionMaps(opts)
+  const x = (d: Uint8ClampedArray, px: number, py = 35) => d[(py * 92 + px) * 4]! - 128 // left edge: +x inward
+
+  it('red refracts more and blue less than green at the rim; one shared filter scale', () => {
+    expect(maps.scale).toBeCloseTo(2 * profile.maxDisplacement * 1.3, 10)
+    expect(x(maps.r, 1)).toBeGreaterThan(x(maps.g, 1))
+    expect(x(maps.g, 1)).toBeGreaterThan(x(maps.b, 1))
+    // At the very edge the split is close to ±amount of green's displacement.
+    expect(x(maps.r, 0) / x(maps.g, 0)).toBeCloseTo(1.3, 1)
+    expect(x(maps.b, 0) / x(maps.g, 0)).toBeCloseTo(0.7, 1)
+  })
+  it('only the outer band disperses (default bezel / 3): further in, all three channels agree', () => {
+    for (const px of [9, 12, 18]) {
+      expect(x(maps.r, px)).toBe(x(maps.g, px))
+      expect(x(maps.b, px)).toBe(x(maps.g, px))
+    }
+    expect(x(maps.g, 12)).toBeGreaterThan(0) // …while the rim is still refracting there
+    const wide = createDispersionMaps({ ...opts, band: 20 })
+    expect(x(wide.r, 12)).toBeGreaterThan(x(wide.g, 12))
+  })
+  it('green is the plain map, on the dispersion scale', () => {
+    const plain = createDisplacementMap(opts)
+    const g = x(maps.g, 2) * 1.3
+    expect(g).toBeCloseTo(plain.data[(35 * 92 + 2) * 4]! - 128, -0.5)
+  })
+  it('amount 0 gives three identical maps', () => {
+    const none = createDispersionMaps({ ...opts, amount: 0 })
+    expect(none.r).toEqual(none.g)
+    expect(none.b).toEqual(none.g)
+  })
+})
+
+describe('edge mask', () => {
+  const data = createEdgeMask({ width: 92, height: 70, radius: 35, feather: 0.6 })
+  const a = (px: number, py: number) => data[(py * 92 + px) * 4 + 3]!
+  it('is opaque inside and soft at the outline: ~10 % on the edge, 50 % at 1.3 × feather', () => {
+    expect(a(46, 35)).toBe(255)
+    expect(a(46, 0)).toBeGreaterThan(40) // first pixel row: inset 0.5 px
+    expect(a(46, 0)).toBeLessThan(140)
+    expect(a(46, 1)).toBeGreaterThan(a(46, 0))
+    expect(a(46, 3)).toBeGreaterThan(250)
+  })
+  it('follows the rounded outline (transparent outside the corner arc)', () => {
+    expect(a(0, 0)).toBe(0)
+    expect(a(91, 69)).toBe(0)
+  })
+  it('a larger feather is softer', () => {
+    const soft = createEdgeMask({ width: 92, height: 70, radius: 35, feather: 1.5 })
+    expect(soft[(1 * 92 + 46) * 4 + 3]!).toBeLessThan(a(46, 1))
+  })
+})
+
+describe('specular soften', () => {
+  it('fades the outermost pixels in, so the highlight peaks just inside the edge', () => {
+    const hard = createSpecularMap({ width: 100, height: 100, radius: 50, bezel: 20, angle: -90 })
+    const soft = createSpecularMap({ width: 100, height: 100, radius: 50, bezel: 20, angle: -90, soften: 1.2 })
+    const alpha = (d: Uint8ClampedArray, y: number) => d[(y * 100 + 50) * 4 + 3]!
+    expect(alpha(hard, 0)).toBeGreaterThan(alpha(hard, 1)) // hard: brightest on the edge pixel
+    expect(alpha(soft, 0)).toBeLessThan(alpha(hard, 0))
+    expect(alpha(soft, 1)).toBeGreaterThanOrEqual(alpha(soft, 0))
+    expect(alpha(soft, 5)).toBe(alpha(hard, 5)) // unchanged further in
   })
 })

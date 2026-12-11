@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
  * WGlassSwitch — a switch whose thumb is a drop of glass. At rest the thumb is a solid pill;
- * while pressed or dragged it swells and turns into clear glass with a **lip** surface (a
- * raised rim with a concave centre), so the track colour refracts through it: the
- * "liquid" moment that makes the control feel physical.
+ * while pressed or dragged it swells into a clear convex bubble, so the track colour refracts
+ * through it: the "liquid" moment that makes the control feel physical. The thumb is laid out at
+ * its swollen size and scaled down at rest, so the glass is drawn 1:1 when it shows.
  *
  * Native `<button role="switch">`: Space/Enter, focus ring, labels and form semantics work.
  * Touch: tap toggles; dragging the thumb past halfway decides the value on release.
@@ -125,7 +125,21 @@ function onClick() {
       :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? errorId : undefined)"
     >
       <span class="wk-glass-switch__fill" />
-      <WGlass as="span" class="wk-glass-switch__thumb" surface="lip" :radius="999" :bezel="10" :thickness="14" :blur="0" :specular="0.7" tint="none" />
+      <!-- A convex bubble when pressed (the lip profile, once it could no longer fold, bent outward all
+           round and read as a hollow ring); a slight red/blue split at its rim. -->
+      <WGlass
+        as="span"
+        class="wk-glass-switch__thumb"
+        surface="convex-circle"
+        :radius="999"
+        :bezel="14"
+        :thickness="12"
+        :min-scale="0.5"
+        :blur="0"
+        :specular="0.7"
+        :dispersion="0.3"
+        tint="none"
+      />
     </button>
     <span v-if="$slots.default" class="wk-glass-switch__label"><slot /></span>
     <input v-if="name" type="hidden" :name="name" :value="model ? 'on' : ''" />

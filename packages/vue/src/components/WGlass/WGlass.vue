@@ -7,9 +7,15 @@
  * specular highlight. Other engines (Safari, Firefox) get a high-quality frosted fallback:
  * blur + saturation + specular rim via box-shadows. Maps rebuild only when the size changes
  * (debounced with ResizeObserver); `refraction` animates cheaply via the filter scale.
+ *
+ * Edge controls (iOS 26 study, docs/Knowledge/liquid-glass.md): `minScale` (how hard the rim may
+ * squeeze the backdrop), `dispersion` (red/blue split in the outer band of the rim) and `feather`
+ * (a soft outline instead of a one-pixel cut, with the highlight peaking just inside it).
  */
 import {
+  createDispersionMaps,
   createDisplacementMap,
+  createEdgeMask,
   createSpecularMap,
   refractionProfile,
   supportsSvgBackdropFilter,
@@ -38,15 +44,45 @@ const props = withDefaults(
     tint?: 'light' | 'dark' | 'none'
     /** Force the fallback (useful for comparisons). */
     fallback?: boolean
+    /** The most the rim may squeeze the backdrop (local scale, 0 … 1): lower = a harder, more compressed edge. */
+    minScale?: number
+    /** Chromatic dispersion 0 … 1: red refracts more and blue less in the outer third of the bezel. */
+    dispersion?: number
+    /** A soft outline, in px (0 = the plain border-radius cut). The highlight then peaks just inside it. */
+    feather?: number
   }>(),
-  { as: 'div', radius: 24, bezel: 18, thickness: 28, refraction: 1, blur: 2, specular: 0.5, surface: 'convex-squircle', tint: 'light' },
+  {
+    as: 'div',
+    radius: 24,
+    bezel: 18,
+    thickness: 28,
+    refraction: 1,
+    blur: 2,
+    specular: 0.5,
+    surface: 'convex-squircle',
+    tint: 'light',
+    minScale: 0.25,
+    dispersion: 0,
+    feather: 0,
+  },
 )
 defineSlots<{ default?: () => unknown }>()
 
 const filterId = `wk-glass-${useId()}`
 const el = ref<HTMLElement | null>(null)
 const size = ref({ w: 0, h: 0 })
-const maps = ref<{ displacement: string; specular: string; scale: number } | null>(null)
+interface Maps {
+  /** The plain map, or green's when dispersing. */
+  displacement: string
+  /** Red's and blue's maps (dispersion only). */
+  r?: string
+  b?: string
+  specular: string
+  scale: number
+}
+const maps = ref<Maps | null>(null)
+/** The feathered outline (a mask image), independent of the refraction path. */
+const mask = ref<string | null>(null)
 const supported = ref(false)
 const useRefraction = computed(() => supported.value && !props.fallback && maps.value !== null)
 
@@ -65,18 +101,39 @@ function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null
   return canvas.toDataURL()
 }
 
+function buildMask(w: number, h: number) {
+  if (props.feather <= 0 || w < 4 || h < 4) {
+    mask.value = null
+    return
+  }
+  const radius = Math.min(props.radius, w / 2, h / 2)
+  mask.value = toDataUrl(createEdgeMask({ width: w, height: h, radius, feather: props.feather }), Math.round(w), Math.round(h))
+}
+
 function build() {
   const { w, h } = size.value
+  buildMask(w, h)
   if (!supported.value || props.fallback || w < 4 || h < 4) {
     maps.value = null // drop stale (large) data-URL maps — they no longer match the surface
     return
   }
   const radius = Math.min(props.radius, w / 2, h / 2)
   const bezel = Math.min(props.bezel, w / 2, h / 2)
-  const profile = refractionProfile({ surface: props.surface, bezel, thickness: props.thickness })
-  const map = createDisplacementMap({ width: w, height: h, radius, bezel, profile })
+  const profile = refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
+  const opts = { width: w, height: h, radius, bezel, profile }
+  // A feathered outline fades its outer ~1.5 feather px in: the highlight peaks there, not on the edge pixel.
+  const soften = props.feather > 0 ? Math.max(1, props.feather * 2) : 0
+  const specular = toDataUrl(createSpecularMap({ width: w, height: h, radius, bezel, intensity: 1, soften }), Math.round(w), Math.round(h))
+  if (props.dispersion > 0) {
+    const d = createDispersionMaps({ ...opts, amount: props.dispersion })
+    const r = toDataUrl(d.r, d.width, d.height)
+    const g = toDataUrl(d.g, d.width, d.height)
+    const b = toDataUrl(d.b, d.width, d.height)
+    maps.value = r && g && b && specular ? { displacement: g, r, b, specular, scale: d.scale } : null
+    return
+  }
+  const map = createDisplacementMap(opts)
   const displacement = toDataUrl(map.data, map.width, map.height)
-  const specular = toDataUrl(createSpecularMap({ width: w, height: h, radius, bezel, intensity: 1 }), map.width, map.height)
   maps.value = displacement && specular ? { displacement, specular, scale: map.scale } : null
 }
 
@@ -109,14 +166,24 @@ onBeforeUnmount(() => {
   ro?.disconnect()
   if (timer) clearTimeout(timer)
 })
-watch(() => [props.radius, props.bezel, props.thickness, props.surface, props.fallback], schedule)
+watch(() => [props.radius, props.bezel, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather], schedule)
 
 const style = computed(() => ({
   '--wk-glass-radius': `${props.radius}px`,
   '--wk-glass-blur': `${props.blur}px`,
   '--wk-glass-specular': String(props.specular),
   backdropFilter: useRefraction.value ? `url(#${filterId})` : undefined,
+  ...(mask.value
+    ? { maskImage: `url(${mask.value})`, WebkitMaskImage: `url(${mask.value})`, maskSize: '100% 100%', WebkitMaskSize: '100% 100%', maskRepeat: 'no-repeat', WebkitMaskRepeat: 'no-repeat' }
+    : {}),
 }))
+
+/* Dispersion: one displacement per channel, each kept to its own channel, then added back up. */
+const channels = [
+  { key: 'r', matrix: '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+  { key: 'g', matrix: '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0' },
+  { key: 'b', matrix: '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0' },
+] as const
 </script>
 
 <template>
@@ -129,8 +196,27 @@ const style = computed(() => ({
     <svg v-if="useRefraction && maps" class="wk-glass__defs" aria-hidden="true" focusable="false" color-interpolation-filters="sRGB">
       <filter :id="filterId" x="0" y="0" :width="size.w" :height="size.h" filterUnits="userSpaceOnUse">
         <feGaussianBlur in="SourceGraphic" :stdDeviation="blur" result="blurred" />
-        <feImage :href="maps.displacement" x="0" y="0" :width="size.w" :height="size.h" result="map" preserveAspectRatio="none" />
-        <feDisplacementMap in="blurred" in2="map" :scale="maps.scale * refraction" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+        <template v-if="maps.r && maps.b">
+          <template v-for="c in channels" :key="c.key">
+            <feImage
+              :href="c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement"
+              x="0"
+              y="0"
+              :width="size.w"
+              :height="size.h"
+              :result="`map-${c.key}`"
+              preserveAspectRatio="none"
+            />
+            <feDisplacementMap in="blurred" :in2="`map-${c.key}`" :scale="maps.scale * refraction" xChannelSelector="R" yChannelSelector="G" :result="`shift-${c.key}`" />
+            <feColorMatrix :in="`shift-${c.key}`" type="matrix" :values="c.matrix" :result="`only-${c.key}`" />
+          </template>
+          <feComposite in="only-r" in2="only-g" operator="arithmetic" k2="1" k3="1" result="rg" />
+          <feComposite in="rg" in2="only-b" operator="arithmetic" k2="1" k3="1" result="refracted" />
+        </template>
+        <template v-else>
+          <feImage :href="maps.displacement" x="0" y="0" :width="size.w" :height="size.h" result="map" preserveAspectRatio="none" />
+          <feDisplacementMap in="blurred" in2="map" :scale="maps.scale * refraction" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+        </template>
         <feColorMatrix in="refracted" type="saturate" values="1.6" result="vivid" />
         <feImage :href="maps.specular" x="0" y="0" :width="size.w" :height="size.h" result="spec" preserveAspectRatio="none" />
         <feComponentTransfer in="spec" result="specFaded">

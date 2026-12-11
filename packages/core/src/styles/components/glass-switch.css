@@ -28,14 +28,20 @@
     opacity: var(--_pos);
     transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
+  /* The thumb is laid out at its pressed size (46 × 36, centred where the 32 × 24 resting thumb sits)
+     and scaled down at rest, so the clear glass it becomes when pressed is drawn 1:1: scaling
+     backdrop-filtered glass up stretches its refraction map and blurs its rim. */
   .wk-glass-switch__thumb.wk-glass {
+    --_rx: calc(32 / 46);
+    --_ry: calc(24 / 36);
     position: absolute;
-    inset-block-start: 4px;
-    inset-inline-start: 4px;
-    inline-size: 32px;
-    block-size: 24px;
+    inset-block-start: -2px;
+    inset-inline-start: -3px;
+    inline-size: 46px;
+    block-size: 36px;
     background-color: #fff;
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    box-shadow: 0 1.5px 4.5px rgb(0 0 0 / 0.3); /* 0 1px 3px once scaled down */
+    scale: var(--_rx) var(--_ry);
     translate: calc(var(--_pos) * 24px) 0;
     transition:
       translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
@@ -45,7 +51,7 @@
   .wk-glass-switch__thumb.wk-glass:dir(rtl) { translate: calc(var(--_pos) * -24px) 0; }
   /* pressed: the thumb swells and becomes clear glass */
   .wk-glass-switch--pressed .wk-glass-switch__thumb.wk-glass {
-    scale: 1.45 1.5;
+    scale: 1;
     background-color: rgb(255 255 255 / 0.08);
     box-shadow:
       inset 0 0 0 1px rgb(255 255 255 / 0.5),
@@ -54,10 +60,10 @@
   }
   .wk-glass-switch--dragging .wk-glass-switch__thumb.wk-glass, .wk-glass-switch--dragging .wk-glass-switch__fill { transition-property: scale, background-color; }
   @media (hover: hover) {
-    .wk-glass-switch:not(.wk-glass-switch--disabled):hover .wk-glass-switch__thumb.wk-glass:not(:is(.wk-glass-switch--pressed *)) { scale: 1.06; }
+    .wk-glass-switch:not(.wk-glass-switch--disabled):hover .wk-glass-switch__thumb.wk-glass:not(:is(.wk-glass-switch--pressed *)) { scale: calc(var(--_rx) * 1.06) calc(var(--_ry) * 1.06); }
   }
   @media (prefers-reduced-motion: reduce) {
     .wk-glass-switch__thumb.wk-glass { transition-duration: 0s, 0s, 150ms; }
-    .wk-glass-switch--pressed .wk-glass-switch__thumb.wk-glass { scale: 1; }
+    .wk-glass-switch--pressed .wk-glass-switch__thumb.wk-glass { scale: var(--_rx) var(--_ry); }
   }
 }

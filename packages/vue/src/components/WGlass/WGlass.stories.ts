@@ -6,12 +6,15 @@ import WGlass from './WGlass.vue'
 const meta = {
   title: 'Effects/Liquid Glass',
   component: WGlass,
-  args: { radius: 32, bezel: 22, thickness: 32, refraction: 1, blur: 1, specular: 0.6, surface: 'convex-squircle', tint: 'light', fallback: false },
+  args: { radius: 32, bezel: 22, thickness: 32, refraction: 1, blur: 1, specular: 0.6, surface: 'convex-squircle', tint: 'light', fallback: false, minScale: 0.25, dispersion: 0, feather: 0 },
   argTypes: {
     surface: { control: 'inline-radio', options: ['convex-circle', 'convex-squircle', 'concave', 'lip'] },
     tint: { control: 'inline-radio', options: ['light', 'dark', 'none'] },
     refraction: { control: { type: 'range', min: 0, max: 1.5, step: 0.05 } },
     specular: { control: { type: 'range', min: 0, max: 1, step: 0.05 } },
+    minScale: { control: { type: 'range', min: 0, max: 1, step: 0.05 } },
+    dispersion: { control: { type: 'range', min: 0, max: 1, step: 0.05 } },
+    feather: { control: { type: 'range', min: 0, max: 3, step: 0.1 } },
   },
   parameters: {
     layout: 'fullscreen',
@@ -23,6 +26,9 @@ const meta = {
           'plus a rim-light specular map. Chromium renders true refraction through `backdrop-filter: url(#…)`.',
           'Safari and Firefox get a carefully tuned frosted fallback (blur, saturation and rim light), so the page never breaks.',
           'Maps only rebuild when the size changes. Animate `refraction` freely, because it only changes the filter scale.',
+          'Edge controls from the iOS 26 study: `minScale` (how hard the rim may squeeze the backdrop; the raw ray-traced',
+          'profile would fold it over), `dispersion` (a red/blue split in the outer band of the rim) and `feather` (a soft',
+          'outline, the highlight peaking just inside it). The tab bar’s selection bubble is the soft-edged example (see Soft bubble).',
         ].join(' '),
       },
     },
@@ -87,5 +93,22 @@ export const FallbackComparison: Story = {
       <WGlass v-bind="args" style="inline-size: 220px; block-size: 140px; display: grid; place-items: center; color: white">Refraction</WGlass>
       <WGlass v-bind="args" fallback style="inline-size: 220px; block-size: 140px; display: grid; place-items: center; color: white">Frosted fallback</WGlass>
     </div></div>`,
+  }),
+}
+
+/**
+ * The tab bar's lifted selection bubble, as a standalone surface: a wide convex-circle rim that only squeezes the
+ * backdrop to half (`min-scale` 0.5), a 0.6 px feathered outline with the highlight just inside it, and a slight
+ * red/blue split where content crosses the rim (`dispersion` 0.3). Compare with the crisp default next to it.
+ */
+export const SoftBubble: Story = {
+  name: 'Soft bubble',
+  render: () => ({
+    components: { WGlass },
+    template: `<div class="sb-backdrop" style="min-block-size: 100vh; border-radius: 0; display: flex; flex-wrap: wrap; gap: 32px; place-content: center; padding: 24px">
+      <WGlass tint="none" :radius="999" surface="convex-circle" :bezel="24" :thickness="18" :min-scale="0.5" :blur="0" :specular="0.75" :feather="0.6" :dispersion="0.3"
+        style="inline-size: 184px; block-size: 140px; display: grid; place-items: center; color: white; font-weight: 600">Soft</WGlass>
+      <WGlass tint="none" :radius="999" :blur="0" style="inline-size: 184px; block-size: 140px; display: grid; place-items: center; color: white; font-weight: 600">Default</WGlass>
+    </div>`,
   }),
 }

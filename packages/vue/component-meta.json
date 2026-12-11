@@ -2764,7 +2764,7 @@
     {
       "name": "WGlass",
       "file": "src/components/WGlass/WGlass.vue",
-      "description": "WGlass — a \"Liquid Glass\" surface with real refraction.\n\nChromium: a physically-based displacement map (Snell's law, see @wavekit/core/glass) is\nrendered into an SVG filter and applied with `backdrop-filter: url(#…)`, plus a rim-light\nspecular highlight. Other engines (Safari, Firefox) get a high-quality frosted fallback:\nblur + saturation + specular rim via box-shadows. Maps rebuild only when the size changes\n(debounced with ResizeObserver); `refraction` animates cheaply via the filter scale.",
+      "description": "WGlass — a \"Liquid Glass\" surface with real refraction.\n\nChromium: a physically-based displacement map (Snell's law, see @wavekit/core/glass) is\nrendered into an SVG filter and applied with `backdrop-filter: url(#…)`, plus a rim-light\nspecular highlight. Other engines (Safari, Firefox) get a high-quality frosted fallback:\nblur + saturation + specular rim via box-shadows. Maps rebuild only when the size changes\n(debounced with ResizeObserver); `refraction` animates cheaply via the filter scale.\n\nEdge controls (iOS 26 study, docs/Knowledge/liquid-glass.md): `minScale` (how hard the rim may\nsqueeze the backdrop), `dispersion` (red/blue split in the outer band of the rim) and `feather`\n(a soft outline instead of a one-pixel cut, with the highlight peaking just inside it).",
       "props": [
         {
           "name": "as",
@@ -2834,6 +2834,27 @@
           "type": "boolean",
           "required": false,
           "description": "Force the fallback (useful for comparisons)."
+        },
+        {
+          "name": "minScale",
+          "type": "number",
+          "required": false,
+          "default": "0.25",
+          "description": "The most the rim may squeeze the backdrop (local scale, 0 … 1): lower = a harder, more compressed edge."
+        },
+        {
+          "name": "dispersion",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "Chromatic dispersion 0 … 1: red refracts more and blue less in the outer third of the bezel."
+        },
+        {
+          "name": "feather",
+          "type": "number",
+          "required": false,
+          "default": "0",
+          "description": "A soft outline, in px (0 = the plain border-radius cut). The highlight then peaks just inside it."
         }
       ],
       "events": [],
@@ -2899,7 +2920,7 @@
     {
       "name": "WGlassSlider",
       "file": "src/components/WGlassSlider/WGlassSlider.vue",
-      "description": "WGlassSlider — a slider with a glass thumb that swells into a clear lens while dragged, so\nthe fill underneath refracts through it.\n\nInteraction is a real `<input type=\"range\">` stretched over the control (transparent): every\nplatform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form\nbehaviour comes for free, and RTL flips automatically.",
+      "description": "WGlassSlider — a slider with a glass thumb that swells into a clear lens while dragged, so\nthe fill underneath refracts through it. The thumb is laid out at its swollen size and scaled\ndown at rest, so the glass is drawn 1:1 when it shows.\n\nInteraction is a real `<input type=\"range\">` stretched over the control (transparent): every\nplatform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form\nbehaviour comes for free, and RTL flips automatically.",
       "props": [
         {
           "name": "min",
@@ -2976,7 +2997,7 @@
     {
       "name": "WGlassSwitch",
       "file": "src/components/WGlassSwitch/WGlassSwitch.vue",
-      "description": "WGlassSwitch — a switch whose thumb is a drop of glass. At rest the thumb is a solid pill;\nwhile pressed or dragged it swells and turns into clear glass with a **lip** surface (a\nraised rim with a concave centre), so the track colour refracts through it: the\n\"liquid\" moment that makes the control feel physical.\n\nNative `<button role=\"switch\">`: Space/Enter, focus ring, labels and form semantics work.\nTouch: tap toggles; dragging the thumb past halfway decides the value on release.",
+      "description": "WGlassSwitch — a switch whose thumb is a drop of glass. At rest the thumb is a solid pill;\nwhile pressed or dragged it swells into a clear convex bubble, so the track colour refracts\nthrough it: the \"liquid\" moment that makes the control feel physical. The thumb is laid out at\nits swollen size and scaled down at rest, so the glass is drawn 1:1 when it shows.\n\nNative `<button role=\"switch\">`: Space/Enter, focus ring, labels and form semantics work.\nTouch: tap toggles; dragging the thumb past halfway decides the value on release.",
       "props": [
         {
           "name": "disabled",

@@ -14,6 +14,14 @@
  *     for a rounded rectangle, using the border normal as the displacement direction.
  *  4. Feed the map to `<feDisplacementMap>`; apply as `backdrop-filter: url(#id)` (Chromium)
  *     or `filter` on content. Add a rim-light specular map on top.
+ *
+ * Beyond kube.io, after studying iOS 26's glass (docs/Knowledge/liquid-glass.md §9–10):
+ *  - no fold-over (`minScale`): the raw profile mirrors the backdrop near a steep rim;
+ *  - dispersion (`createDispersionMaps`): red and blue refract a little more / less than green,
+ *    only in the outer band of the rim, so content crossing the edge fringes and labels stay clean;
+ *  - a feathered edge (`createEdgeMask`) and a highlight that peaks just inside the edge
+ *    (`createSpecularMap({ soften })`), for glass whose outline should read soft, like the tab
+ *    bar's lifted selection bubble.
  */
 import { clamp, smootherstep } from '../utils/math.ts'
 
@@ -120,6 +128,45 @@ export interface MapOptions {
   profile: RefractionProfile
 }
 
+/** The profile at a fractional position in the bezel (0 = outer edge … 1 = flat top), linearly
+ * interpolated: rounding to the nearest sample steps the rim in visible rings on wide bezels. */
+function profileAt(profile: RefractionProfile, t: number): number {
+  const last = profile.samples - 1
+  const x = clamp(t, 0, 1) * last
+  const i = Math.floor(x)
+  const a = profile.magnitudes[i] ?? 0
+  const b = profile.magnitudes[Math.min(last, i + 1)] ?? a
+  return a + (b - a) * (x - i)
+}
+
+/** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
+ * to a full channel (shared by maps that are meant to be used with one filter scale). */
+function paintMap({ width, height, radius, bezel, profile }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+  const w = Math.max(1, Math.round(width))
+  const h = Math.max(1, Math.round(height))
+  const data = new Uint8ClampedArray(w * h * 4)
+  const max = norm || 1
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      const i = (py * w + px) * 4
+      const { inset, nx, ny } = roundedRectBorder(px + 0.5, py + 0.5, w, h, radius)
+      let vx = 0
+      let vy = 0
+      if (inset >= 0 && inset < bezel) {
+        const m = (profileAt(profile, inset / bezel) * (gain ? gain(inset) : 1)) / max
+        // Displacement samples *toward the centre*: the inward normal.
+        vx = -nx * m
+        vy = -ny * m
+      }
+      data[i] = 128 + vx * 127
+      data[i + 1] = 128 + vy * 127
+      data[i + 2] = 128
+      data[i + 3] = 255
+    }
+  }
+  return data
+}
+
 export interface DisplacementMap {
   width: number
   height: number
@@ -171,32 +218,94 @@ export function roundedRectBorder(px: number, py: number, width: number, height:
 }
 
 /** Paint the 2-D displacement map for a rounded rectangle. */
-export function createDisplacementMap({ width, height, radius, bezel, profile }: MapOptions): DisplacementMap {
+export function createDisplacementMap(options: MapOptions): DisplacementMap {
+  const w = Math.max(1, Math.round(options.width))
+  const h = Math.max(1, Math.round(options.height))
+  return { width: w, height: h, data: paintMap(options, options.profile.maxDisplacement), scale: 2 * options.profile.maxDisplacement }
+}
+
+export interface DispersionOptions extends MapOptions {
+  /** How much more red (and less blue) refracts than green at the very rim, 0 … 1. */
+  amount: number
+  /** Width in px of the outer band that disperses (fades to none at its inner side). Default bezel / 3. */
+  band?: number
+}
+
+export interface DispersionMaps {
+  width: number
+  height: number
+  /** One map per channel, all for the same `scale`. */
+  r: Uint8ClampedArray
+  g: Uint8ClampedArray
+  b: Uint8ClampedArray
+  scale: number
+}
+
+/**
+ * Per-channel displacement maps for chromatic dispersion. Real glass bends blue more than red; on
+ * iOS 26 the split is ≈2.7 pt at the rim of the tab bar's bubble and gone ~14 pt in, so content
+ * crossing the edge fringes while the middle stays sharp. Here red gets `1 + amount` of the
+ * displacement at the edge and blue `1 − amount`, easing back to green's (the plain map's) across
+ * `band`. Use the three maps with one `<feDisplacementMap>` each and recombine the channels.
+ */
+export function createDispersionMaps(options: DispersionOptions): DispersionMaps {
+  const w = Math.max(1, Math.round(options.width))
+  const h = Math.max(1, Math.round(options.height))
+  const amount = clamp(options.amount, 0, 1)
+  const band = Math.max(1e-6, options.band ?? options.bezel / 3)
+  const norm = options.profile.maxDisplacement * (1 + amount)
+  const weight = (inset: number) => {
+    const u = clamp(inset / band, 0, 1)
+    return 1 - u * u * (3 - 2 * u) // 1 at the edge → 0 at the band's inner side, smoothly
+  }
+  return {
+    width: w,
+    height: h,
+    r: paintMap(options, norm, (inset) => 1 + amount * weight(inset)),
+    g: paintMap(options, norm),
+    b: paintMap(options, norm, (inset) => 1 - amount * weight(inset)),
+    scale: 2 * norm,
+  }
+}
+
+export interface EdgeMaskOptions {
+  width: number
+  height: number
+  radius: number
+  /** Softness in px (≈ the standard deviation of a blur of the outline). */
+  feather: number
+}
+
+/** Standard normal CDF (Abramowitz–Stegun 7.1.26 erf, error < 1.5e-7). */
+function normalCdf(z: number): number {
+  const x = Math.abs(z) / Math.SQRT2
+  const t = 1 / (1 + 0.3275911 * x)
+  const erf = 1 - ((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x)
+  return z >= 0 ? (1 + erf) / 2 : (1 - erf) / 2
+}
+
+/**
+ * A feathered alpha mask of the rounded rectangle, for `mask-image` on glass whose outline should
+ * read soft. It equals the outline, inset by 1.3 × feather and blurred by `feather`: about 10 %
+ * opaque on the edge, 50 % at 1.3 × feather in, 90 % at 2.6 × feather. (A plain border-radius cuts
+ * the refracted backdrop off in one pixel, which reads as a hard ring on a moving lens.)
+ */
+export function createEdgeMask({ width, height, radius, feather }: EdgeMaskOptions): Uint8ClampedArray {
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const data = new Uint8ClampedArray(w * h * 4)
-  const max = profile.maxDisplacement || 1
-  const last = profile.samples - 1
-
+  const f = Math.max(1e-6, feather)
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const i = (py * w + px) * 4
-      const { inset, nx, ny } = roundedRectBorder(px + 0.5, py + 0.5, w, h, radius)
-      let vx = 0
-      let vy = 0
-      if (inset >= 0 && inset < bezel) {
-        const m = (profile.magnitudes[Math.round((inset / bezel) * last)] ?? 0) / max
-        // Displacement samples *toward the centre*: the inward normal.
-        vx = -nx * m
-        vy = -ny * m
-      }
-      data[i] = 128 + vx * 127
-      data[i + 1] = 128 + vy * 127
-      data[i + 2] = 128
-      data[i + 3] = 255
+      const { inset } = roundedRectBorder(px + 0.5, py + 0.5, w, h, radius)
+      data[i] = 255
+      data[i + 1] = 255
+      data[i + 2] = 255
+      data[i + 3] = Math.round(normalCdf((inset - 1.3 * f) / f) * 255)
     }
   }
-  return { width: w, height: h, data, scale: 2 * profile.maxDisplacement }
+  return data
 }
 
 export interface SpecularOptions {
@@ -208,10 +317,15 @@ export interface SpecularOptions {
   angle?: number
   /** 0 … 1 peak opacity. */
   intensity?: number
+  /**
+   * Fade the outermost `soften` px in, so the highlight peaks just inside the edge rather than on
+   * the clipped edge pixel (a hard white line). Use with a feathered outline. Default 0.
+   */
+  soften?: number
 }
 
 /** Rim-light specular highlight: bright where the bezel faces the light (both sides). */
-export function createSpecularMap({ width, height, radius, bezel, angle = -60, intensity = 1 }: SpecularOptions): Uint8ClampedArray {
+export function createSpecularMap({ width, height, radius, bezel, angle = -60, intensity = 1, soften = 0 }: SpecularOptions): Uint8ClampedArray {
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const data = new Uint8ClampedArray(w * h * 4)
@@ -227,7 +341,8 @@ export function createSpecularMap({ width, height, radius, bezel, angle = -60, i
       if (inset >= 0 && inset < rim) {
         const facing = Math.abs(nx * lx + ny * ly)
         const falloff = (1 - inset / rim) ** 2
-        alpha = facing ** 2 * falloff * intensity
+        const fadeIn = soften > 0 ? Math.min(1, (inset + 0.5) / (soften + 0.5)) : 1
+        alpha = facing ** 2 * falloff * fadeIn * intensity
       }
       data[i] = 255
       data[i + 1] = 255

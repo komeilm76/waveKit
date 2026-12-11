@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -154,5 +156,45 @@ describe('WGlassMagnifier', () => {
     lens.dispatchEvent(pointer('pointerdown', { clientX: 20, clientY: 20 }))
     lens.dispatchEvent(pointer('pointermove', { clientX: 120, clientY: 70 }))
     expect(pos.value).toEqual({ x: 110, y: 60 })
+  })
+})
+
+describe('glass thumbs are drawn 1:1 when they turn into glass', () => {
+  const read = (f: string) => readFileSync(join(__dirname, `../../../core/src/styles/components/${f}`), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+  const rule = (css: string, sel: string) => {
+    const i = css.indexOf(`${sel} {`)
+    expect(i, sel).toBeGreaterThan(-1)
+    return css.slice(i, css.indexOf('}', i))
+  }
+  it('switch: laid out at the pressed size (46 × 36) and scaled down at rest; pressed = scale 1', () => {
+    const css = read('glass-switch.css')
+    const thumb = rule(css, '.wk-glass-switch__thumb.wk-glass')
+    expect(thumb).toMatch(/inline-size:\s*46px/)
+    expect(thumb).toMatch(/block-size:\s*36px/)
+    expect(thumb).toMatch(/scale:\s*var\(--_rx\) var\(--_ry\)/)
+    expect(thumb).toMatch(/--_rx:\s*calc\(32 \/ 46\)/)
+    expect(thumb).toMatch(/--_ry:\s*calc\(24 \/ 36\)/)
+    // centred where the 32 × 24 resting thumb sat (4 px in): 4 − (46 − 32) / 2 = −3, 4 − (36 − 24) / 2 = −2
+    expect(thumb).toMatch(/inset-inline-start:\s*-3px/)
+    expect(thumb).toMatch(/inset-block-start:\s*-2px/)
+    expect(rule(css, '.wk-glass-switch--pressed .wk-glass-switch__thumb.wk-glass')).toMatch(/scale:\s*1;/)
+    expect(css).not.toMatch(/scale:\s*1\.4\d/) // never scaled up past the layout size
+  })
+  it('slider: laid out at 54 × 38 around the 36 × 24 resting thumb; pressed = scale 1', () => {
+    const css = read('glass-slider.css')
+    const thumb = rule(css, '.wk-glass-slider__thumb.wk-glass')
+    expect(thumb).toMatch(/inline-size:\s*54px/)
+    expect(thumb).toMatch(/block-size:\s*38px/)
+    expect(thumb).toMatch(/inset-inline-start:\s*calc\(var\(--_ratio\) \* \(100% - var\(--_thumb-w\)\) - \(54px - var\(--_thumb-w\)\) \/ 2\)/)
+    expect(rule(css, '.wk-glass-slider--pressed .wk-glass-slider__thumb.wk-glass')).toMatch(/scale:\s*1;/)
+    expect(css).not.toMatch(/scale:\s*1\.5/)
+  })
+  it('both thumbs are convex bubbles (no lip: once it could not fold it bent outward, a hollow ring)', () => {
+    const sw = mount(WGlassSwitch, { props: { modelValue: false }, slots: { default: 'Wi-Fi' } })
+    const sl = mount(WGlassSlider, { props: { modelValue: 50, label: 'Volume' } })
+    for (const w of [sw, sl]) {
+      expect(w.findComponent({ name: 'WGlass' }).props()).toMatchObject({ surface: 'convex-circle', minScale: 0.5, dispersion: 0.3 })
+      w.unmount()
+    }
   })
 })

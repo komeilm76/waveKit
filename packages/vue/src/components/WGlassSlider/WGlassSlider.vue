@@ -1,7 +1,8 @@
 <script setup lang="ts">
 /**
  * WGlassSlider — a slider with a glass thumb that swells into a clear lens while dragged, so
- * the fill underneath refracts through it.
+ * the fill underneath refracts through it. The thumb is laid out at its swollen size and scaled
+ * down at rest, so the glass is drawn 1:1 when it shows.
  *
  * Interaction is a real `<input type="range">` stretched over the control (transparent): every
  * platform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form
@@ -57,7 +58,19 @@ function onPointerDown() {
     :style="[{ '--_ratio': ratio }, $attrs.style as any]"
   >
     <div class="wk-glass-slider__track"><div class="wk-glass-slider__fill" /></div>
-    <WGlass as="span" class="wk-glass-slider__thumb" surface="convex-squircle" :radius="999" :bezel="12" :thickness="18" :blur="0" :specular="0.8" tint="none" />
+    <WGlass
+      as="span"
+      class="wk-glass-slider__thumb"
+      surface="convex-circle"
+      :radius="999"
+      :bezel="16"
+      :thickness="14"
+      :min-scale="0.5"
+      :blur="0"
+      :specular="0.7"
+      :dispersion="0.3"
+      tint="none"
+    />
     <input
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
       class="wk-glass-slider__input"
