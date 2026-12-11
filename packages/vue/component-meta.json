@@ -6741,6 +6741,155 @@
       ]
     },
     {
+      "name": "WSlideGroup",
+      "file": "src/components/WSlideGroup/WSlideGroup.vue",
+      "description": "WSlideGroup — a row (or column) of items that scrolls when it does not fit: chips, cards,\nthumbnails, filter buttons. Optional selection through WSlideGroupItem.\n\n - **Scrolling stays native** (touch, trackpad, Shift+wheel, keyboard focus), with a fade only on\n   the edge that has more content.\n - **Arrows** page by whole items: forward, the first item cut off at the end becomes the first\n   fully in view; back mirrors that. `showArrows=\"auto\"` shows them when the content overflows on\n   devices with a fine pointer (touch users swipe); `always`, or `never`. They are pointer\n   conveniences, kept out of the Tab order and the accessibility tree, because keyboard and\n   screen-reader users reach every item directly and scrolling follows the focus.\n - **Focus** landing on an item that is cut off, or under a fade, brings it fully into view.\n - **Selection** (Vuetify's `v-slide-group`): `v-model` with WSlideGroupItem `value`s; `multiple`\n   (an array in document order), `mandatory` (`'force'` also selects the first enabled item while\n   nothing is), `max`. The selected item is brought into view on mount and when it changes;\n   `centerActive` centres it instead.\n - RTL: the start is on the right, and the arrows and paging mirror. `direction=\"vertical\"` for a\n   column (give the group a height).\n - Reduced motion: paging jumps instead of gliding.",
+      "props": [
+        {
+          "name": "multiple",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "mandatory",
+          "type": "\"force\" | boolean",
+          "required": false,
+          "default": "false",
+          "description": "Never let the last selection go; `'force'` also selects the first enabled item while nothing is."
+        },
+        {
+          "name": "max",
+          "type": "number",
+          "required": false,
+          "default": "undefined",
+          "description": "Most items a multiple selection may hold."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "direction",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": ""
+        },
+        {
+          "name": "showArrows",
+          "type": "\"auto\" | \"always\" | \"never\"",
+          "required": false,
+          "default": "\"auto\"",
+          "description": ""
+        },
+        {
+          "name": "centerActive",
+          "type": "boolean",
+          "required": false,
+          "description": "Centre the selected item instead of only bringing it into view."
+        },
+        {
+          "name": "gap",
+          "type": "number",
+          "required": false,
+          "default": "8",
+          "description": "Space between items (px)."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Accessible name of the group."
+        },
+        {
+          "name": "prevLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Scroll back\"",
+          "description": ""
+        },
+        {
+          "name": "nextLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Scroll forward\"",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "null | string | number | SlideValue[]",
+          "required": false,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: SlideValue | SlideValue[] | null]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: SlideValue | SlideValue[] | null]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "default",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "prev",
+          "type": "{ disabled: boolean; }",
+          "description": ""
+        },
+        {
+          "name": "next",
+          "type": "{ disabled: boolean; }",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "page",
+        "measure"
+      ]
+    },
+    {
+      "name": "WSlideGroupItem",
+      "file": "src/components/WSlideGroup/WSlideGroupItem.vue",
+      "description": "WSlideGroupItem — one item of a WSlideGroup that can be selected. It draws nothing itself: the\ndefault slot receives `{ selected, toggle, select, disabled }` and renders the item (a chip, a\ncard, a toggle button), which carries its own semantics. For example, a button gets\n`:aria-pressed=\"selected\"`.\n\n`value` identifies it in the group's `v-model`; without one it is not selectable. `disabled`\n(or a disabled group) makes `toggle`/`select` do nothing.",
+      "props": [
+        {
+          "name": "value",
+          "type": "string | number",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        }
+      ],
+      "events": [],
+      "slots": [
+        {
+          "name": "default",
+          "type": "{ selected: boolean; toggle: () => void; select: (on: boolean) => void; disabled: boolean; }",
+          "description": ""
+        }
+      ],
+      "exposed": []
+    },
+    {
       "name": "WSkeleton",
       "file": "src/components/WSkeleton/WSkeleton.vue",
       "description": "WSkeleton — a placeholder shaped like the content that is loading, so the layout doesn't\njump when it arrives (no cumulative layout shift) and the wait *feels* shorter than a\nspinner. Decorative: hidden from assistive tech. Put `aria-busy=\"true\"` on the region that\nis loading and announce completion there instead.\n\nThe shimmer is a single moving gradient (compositor-only `background-position`); reduced\nmotion switches to a static tint.",

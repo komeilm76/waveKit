@@ -287,12 +287,13 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 **New components, part 1 (2026-12)** (see [New components](./Knowledge/new-components.md)):
 - **WImg:** a reserved box (aspect ratio or width × height), a fade-in over a blurred `lazySrc`, the placeholder slot or a tonal surface (kept underneath until the fade ends), error state, `srcset`/`<picture>` sources, `fit`/`position`, `rounded`, a legibility `gradient` and overlaid content. Server-rendered images paint before hydration, and an image that finished before Vue listened is settled on mount (core `settleImage`, `parseAspectRatio`).
 - **WBanner:** a persistent, non-modal message under the app bar. Short text keeps its actions on its line; when they don't fit they wrap below, at the end, with no measuring. The message (not the buttons) is the live region. Opening and closing push the content (a height reveal, fade only under reduced motion). The actions slot gets `close`; `stacked`, `sticky`, `color`, and an `icon`/`media` slot.
+- **WSlideGroup / WSlideGroupItem:** a row or column that scrolls natively, with a fade only on the edge that hides content. Arrows page by whole items, clear of the fade (core `slidePageTarget`); they show on fine pointers when the content overflows, outside the Tab order. The focused item is brought fully into view. Optional headless selection (`v-model`, `multiple`, `mandatory`/`'force'`, `max`, `centerActive`), RTL and vertical.
 - **WAvatar:** a photo that loaded before hydration no longer stays hidden behind the initials.
 
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.
-- Candidates from the cross-library comparison, now being built in order (see [New components](./Knowledge/new-components.md)): SlideGroup, Footer, ColorPicker, MaskInput, CommandPalette, Splitter, Tour, a drag-to-reorder list. Not scheduled: PullToRefresh, QRCode.
+- Candidates from the cross-library comparison, now being built in order (see [New components](./Knowledge/new-components.md)): Footer, ColorPicker, MaskInput, CommandPalette, Splitter, Tour, a drag-to-reorder list. Not scheduled: PullToRefresh, QRCode.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.
 
 **Remaining for v1.0:**

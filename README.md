@@ -94,7 +94,7 @@ MCP (Claude, Cursor, VS Code…): `{ "mcpServers": { "wavekit": { "command": "np
 
 ## Components (80)
 - **Foundations:** `WThemeProvider` (presets, roundness, fonts) · `WThemeEditor` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
-- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected; toggle group of your own WButtons) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup` · `WToolbar` (docked / floating)
+- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected; toggle group of your own WButtons) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup` · `WSlideGroup` · `WToolbar` (docked / floating)
 - **Inputs:** `WSwitch` (5 sizes, inset/outset, round/square, vertical, indeterminate) · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSearch` · `WSlider` · `WRangeSlider` · `WScrollField` · `WNumberInput` · `WOtpInput` (SMS autofill) · `WTimeInput` (masked, ↑/↓ steps) · `WConfirmEdit` (edit a copy, OK / Cancel) · `WRating`
 - **Navigation:** `WAppBar` · `WNavigationBar` · `WNavigationRail` · `WNavigationDrawer` · `WNavigationScaffold` (adapts by window size class) · `WTabs` · `WBreadcrumbs` (router links, auto-fit collapse, collapse menu) · `WTreeView` (ARIA tree, cascading selection, search, lazy children)
 - **Overlays:** `WDialog` (bottom sheet on phones, full screen) · `WPopover` · `WMenu` (submenus, glass) · `WTooltip` · `WSideSheet` · `WSnackbar` (`v-model`, instant or queued) · `WSnackbarHost` (+ `useSnackbar`, stacks) · `WSnackbarQueue` (declarative `v-model` inbox, several at once) · `WAlert` · `WBanner`

@@ -1,0 +1,86 @@
+/* WSlideGroup — framework-neutral styles (BEM `.wk-slide-group`); used by every adapter. */
+@layer wavekit.components {
+  .wk-slide-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+  .wk-slide-group--vertical { flex-direction: column; block-size: 100%; }
+
+  .wk-slide-group__viewport {
+    /* Fade only the edge that hides content; `--_dir` points from the inline start to the end. */
+    --_dir: to right;
+    --_fs: 0px;
+    --_fe: 0px;
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    -webkit-mask-image: linear-gradient(var(--_dir), transparent, #000 var(--_fs), #000 calc(100% - var(--_fe)), transparent);
+    mask-image: linear-gradient(var(--_dir), transparent, #000 var(--_fs), #000 calc(100% - var(--_fe)), transparent);
+  }
+  .wk-slide-group__viewport:dir(rtl) { --_dir: to left; }
+  .wk-slide-group--vertical > .wk-slide-group__viewport {
+    --_dir: to bottom;
+    min-block-size: 0;
+    inline-size: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-x: auto;
+    overscroll-behavior-y: contain;
+  }
+  .wk-slide-group__viewport--fade-start { --_fs: 16px; }
+  .wk-slide-group__viewport--fade-end { --_fe: 16px; }
+  /* With arrows the scrollbar is redundant (and on touch devices it is an overlay anyway). */
+  .wk-slide-group--arrows > .wk-slide-group__viewport { scrollbar-width: none; }
+  .wk-slide-group--arrows > .wk-slide-group__viewport::-webkit-scrollbar { display: none; }
+
+  .wk-slide-group__content {
+    display: flex;
+    gap: var(--_gap, 8px);
+    inline-size: max-content;
+    /* Room for focus rings and selection outlines, which the scroll clip would cut off. */
+    padding: 4px;
+  }
+  .wk-slide-group--vertical .wk-slide-group__content { flex-direction: column; inline-size: auto; }
+  .wk-slide-group__item { flex: none; }
+
+  /* Arrows: M3 standard icon buttons. */
+  .wk-slide-group__arrow {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--wk-radius-full);
+    background: none;
+    color: var(--wk-color-on-surface-variant);
+    cursor: pointer;
+  }
+  .wk-slide-group__arrow svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  .wk-slide-group__arrow:dir(rtl) svg { transform: scaleX(-1); }
+  .wk-slide-group--vertical .wk-slide-group__arrow svg { transform: rotate(90deg); }
+  .wk-slide-group__arrow::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  @media (hover: hover) { .wk-slide-group__arrow:not(:disabled):hover::before { opacity: var(--wk-state-hover); } }
+  .wk-slide-group__arrow:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
+  .wk-slide-group__arrow:focus-visible::before { opacity: var(--wk-state-focus); }
+  .wk-slide-group__arrow:not(:disabled):active::before { opacity: var(--wk-state-pressed); }
+  .wk-slide-group__arrow:disabled { cursor: default; opacity: 0.38; }
+  @media (forced-colors: active) { .wk-slide-group__arrow:disabled { color: GrayText; opacity: 1; } }
+}

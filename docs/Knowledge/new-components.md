@@ -108,3 +108,50 @@ stays until the user acts, and its dismissal is one of its actions ("Dismiss", "
 - After closing, the focus moved to the scroll region rather than `<body>`.
 - Found and fixed in the story: an app bar inside a focusable `role="region"` scroller made a nested
   banner landmark. The app bar now sits above the scroll region, as in a real layout.
+
+## 3. WSlideGroup and WSlideGroupItem: a row of items that scrolls
+
+**Studied:** Vuetify `VSlideGroup`/`VSlideGroupItem` (selection with `multiple`, `mandatory`, `max`,
+`center-active`, `show-arrows`, vertical direction, prev/next slots), the M3 tabs scroll behaviour,
+and WaveKit's WChipGroup (scrolling chips with fades) and WButtonGroup (selection semantics).
+
+**Decisions:**
+- **Native scrolling stays in charge:** touch, trackpads, Shift+wheel and keyboard focus all work
+  unchanged. There is no wheel hijacking (it would trap page scrolling). The fade appears only on
+  the edge that hides content (`--_fs`/`--_fe` in one mask gradient, `to left` in RTL), not on both
+  edges permanently as in WChipGroup.
+- **Arrows page by whole items.** Core `slidePageTarget`: forward, the first item cut off at the end
+  becomes the first fully in view, placed just past the 16 px start fade so it is not drawn under it;
+  back mirrors this. An item wider than the viewport would make no progress, so the page falls back
+  to one viewport less the fade. A test walks forward and back page by page and checks that every
+  step advances and none sticks.
+- **Arrows are pointer conveniences.** They are `tabindex="-1"`, `aria-hidden`, named by `title`,
+  and do not take focus on mousedown. Keyboard and screen-reader users reach every item directly, and
+  the focused item is brought fully into view (core `slideRevealTarget`, clear of both fades; the
+  browser alone may leave it under a fade). `showArrows="auto"` shows them only when the content
+  overflows on a fine pointer (`(hover: hover) and (pointer: fine)`): touch users swipe, and a
+  disabled pair of arrows on a phone only costs width. With arrows the scrollbar is hidden; without
+  them (`never`, touch) the thin native scrollbar remains for mouse users.
+- **Logical coordinates.** All geometry is measured from the inline start; `logicalScroll` converts
+  RTL `scrollLeft` (0 → negative). The direction is re-read at every user action, not cached
+  from mount.
+- **Selection is optional and headless.** WSlideGroupItem draws nothing: its slot gets
+  `{ selected, toggle, select, disabled }`, and the rendered item (a filter chip, a toggle button with
+  `aria-pressed`) carries its own semantics. Without items the group just scrolls (cards, images).
+  The semantics are WButtonGroup's: `mandatory` keeps the last selection, `'force'` selects the first
+  enabled item, `max` caps a multiple selection, an array keeps document order, and values no item
+  renders are kept. The selected item is revealed on mount (jumping, so the page doesn't open with a
+  glide) and when the selection changes; `centerActive` centres it. Under reduced motion, paging
+  jumps instead of gliding.
+- **The content has 4 px of padding** so focus rings and selection outlines aren't cut by the
+  scroll clip.
+
+**Checked in Chrome** (700 px, LTR and RTL, arrows forced on because headless Chrome reports no
+fine pointer):
+- After one page forward, the first fully visible item starts at 16 px. After one page back, the
+  last fully visible item ends 16 px from the end.
+- RTL mirrors to the pixel (`scrollLeft` −521 / −879). At the end, the next arrow disables and the
+  end fade goes.
+- Tabbing through the chips leaves each cut-off one exactly 16 px from the end edge.
+- `auto` was checked with a stubbed fine-pointer media query: the arrows show when the content
+  overflows.
