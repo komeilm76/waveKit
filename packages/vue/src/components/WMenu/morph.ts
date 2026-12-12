@@ -11,10 +11,9 @@
  *   `.wk-menu__rim` element given the same geometry, so they follow the shape (a clip would cut a
  *   box-shadow off).
  * - Width and height ride two springs, width slightly ahead of height, so the glass flows open
- *   like a liquid blob rather than scaling. Neither overshoots: the panel arrives at its size and
- *   stays there (an overshoot shows as extra height under the menu that is taken back late, and the
- *   last of it vanished in one step when the motion's styles came off).
- * - The rows come into focus once the glass is mostly open, and fade out before it folds away.
+ *   like a liquid blob rather than scaling; an overshoot past full size becomes a small stretch of
+ *   the whole panel about the button's centre, never a gap in the glass.
+ * - The rows fade in once the glass is mostly open, and out before it folds away.
  * - Reduced motion: nothing grows or stretches; the panel and the button cross-fade in place.
  *
  * Two motions (`WMenu glassMotion`):
@@ -39,55 +38,36 @@ function uikit(response: number, dampingFraction: number): SpringConfig {
   const w = (2 * Math.PI) / response
   return { stiffness: w * w, damping: 2 * dampingFraction * w, mass: 1 }
 }
-/** Width, then height (critically damped: they arrive without passing it, landed by about 0.42 s and 0.5 s). */
-export const MORPH_OPEN_X = uikit(0.5, 0.94)
-export const MORPH_OPEN_Y = uikit(0.54, 1)
+export const MORPH_OPEN_X = uikit(0.36, 0.72)
+export const MORPH_OPEN_Y = uikit(0.44, 0.76)
 export const MORPH_CLOSE = uikit(0.3, 1)
 
 
 /**
- * The drop's spring, opening: critically damped (ω = 13 /s), so it eases out of the button, never
- * passes the card and comes to rest without a last step (95 % in ≈ 360 ms, at rest by ≈ 600 ms).
- * Glisse's (600, 46) runs the fall in four frames at 60 Hz; this one gives it about twelve.
+ * The drop's spring, opening (ζ ≈ 0.92; arrives in ≈ 300 ms, at rest by ≈ 450 ms). Glisse's (600, 46)
+ * runs the whole fall — the part the curves below shape — in four frames at 60 Hz: the lean went
+ * 0.5° → 9.6° in one frame. This one gives the fall seven.
  */
-export const DROP_OPEN: SpringConfig = { stiffness: 170, damping: 26, mass: 1 }
+export const DROP_OPEN: SpringConfig = { stiffness: 380, damping: 36, mass: 1 }
 /**
- * The lean follows the measured tilt on a spring of its own (ω = 40 /s, ζ = 0.75): the liquid's
- * inertia. Read straight off the curve, the lean would snap through most of its tilt in a frame or
- * two; followed, it builds over several frames, peaks at about 6° as the drop fills out and settles
- * with a slight sway back.
+ * The lean follows the measured tilt on a spring of its own (ω = 60 /s, ζ = 0.65): the liquid's
+ * inertia. Read straight off the curve, the lean would snap through most of its 11° in a frame or two
+ * (the curve rises from 0.8° to 9.5° within a tenth of the motion); followed, it builds over four
+ * frames (≤ 4° a frame), peaks at about 8° as the drop fills out and settles with a slight sway back.
  */
-export const DROP_LEAN: SpringConfig = { stiffness: 1600, damping: 60, mass: 1 }
+export const DROP_LEAN: SpringConfig = { stiffness: 3600, damping: 78, mass: 1 }
 /** Closing: slower and springier (ζ ≈ 0.7), and over as it first passes its start (≈ 300 ms): gone at once. */
 export const DROP_CLOSE: SpringConfig = { stiffness: 121, damping: 15.4, mass: 1 }
 
 /*
  * Read off an iOS menu opening frame by frame against how far the spring has run, a twentieth at a
- * time (Glisse): how many degrees the glass leans. (The fall and the draw-in Glisse measured with it
- * are now smooth humps in `dropFrame`: as measured, they came back in the last fifth of the motion —
- * the slowest part of a spring — so the card's top crept up for a dozen frames after it looked open.)
+ * time (Glisse): how far the glass's top has fallen below the button's, of the furthest it falls;
+ * how far its outer edge has drawn in; and how many degrees it leans.
  */
+export const DROP_FALL = [0, 0.02, 0.07, 0.13, 0.21, 0.3, 0.38, 0.47, 0.56, 0.65, 0.73, 0.82, 0.89, 0.95, 0.99, 1, 0.98, 0.92, 0.78, 0.5, 0]
+export const DROP_INSET = [0, 0.07, 0.24, 0.46, 0.69, 0.88, 1, 0.98, 0.89, 0.8, 0.72, 0.64, 0.57, 0.52, 0.42, 0.31, 0.21, 0.1, 0, 0, 0]
 export const DROP_TILT = [0, 0.4, 0.8, 4.5, 9.5, 11.1, 10.1, 8.4, 6.8, 4.9, 2.9, 1.9, 1.1, 0.2, 0, 0, 0, 0, 0, 0, 0]
-/**
- * How far a spring has run when the shape is all there. A critically damped spring eases into its
- * target exponentially: its last 2 % takes as long as its first half, and edges crawling over it read
- * as extra height being taken back long after the menu looked open (the end of the run then cleared
- * what was left in one step). So the shape finishes here, still moving (≈ 1 px a frame), and the run
- * ends with it: nothing changes after the menu has landed.
- */
-export const LANDED_AT = 0.98
-/** The measured tilt is softened to this share (≈ 7.8° at most; the menu's lean spring trims it further). */
-const TILT_SCALE = 0.7
-const LEAN = Math.max(...DROP_TILT) * TILT_SCALE
-/** The lean (degrees) the drop has at `t`: the measured tilt, softened. */
-export const dropTilt = (t: number) => sampleCurve(DROP_TILT, t) * TILT_SCALE
-/** 0 → 1 with zero slope at both ends (`x` clamped to 0 … 1). */
-const smooth = (x: number) => {
-  const v = Math.min(1, Math.max(0, x))
-  return v * v * (3 - 2 * v)
-}
-/** 0 → 1 → 0 over `x` = 0 … 1, flat at both ends. */
-const hump = (x: number) => (x <= 0 || x >= 1 ? 0 : Math.sin(Math.PI * x) ** 2)
+const LEAN = Math.max(...DROP_TILT)
 
 /**
  * A sampled curve at `at` (0 … 1): through every sample, smooth between them (a monotone cubic: no
@@ -162,76 +142,68 @@ export function dropFrame(value: number, g: DropGeometry, lean?: number): DropFr
   const t = clamp01(value)
   const W = g.width
   const H = g.height
-  const heldRight = Math.abs(W - g.anchor.right) < Math.abs(g.anchor.left)
-  const up = Math.abs(H - g.anchor.bottom) < Math.abs(g.anchor.top)
+  const a = g.anchor
+  const aw = Math.max(1, a.right - a.left)
+  const ah = Math.max(1, a.bottom - a.top)
+  const heldRight = Math.abs(W - a.right) < Math.abs(a.left)
+  const up = Math.abs(H - a.bottom) < Math.abs(a.top)
   const side = (heldRight ? 1 : -1) * (up ? -1 : 1)
-  // Worked out held by the button's top-left corner, then turned over (a panel that rises from the
-  // button's foot) and mirrored (one held by the button's right edge) as the geometry asks.
-  const a = {
-    left: heldRight ? W - g.anchor.right : g.anchor.left,
-    top: up ? H - g.anchor.bottom : g.anchor.top,
-  }
-  const aw = Math.max(1, g.anchor.right - g.anchor.left)
-  const ah = Math.max(1, g.anchor.bottom - g.anchor.top)
-  // Width runs a little ahead of height (a liquid flows out before it fills down), both from rest,
-  // and both are there by 98 % of the spring: its last 2 % takes as long as the first half (it
-  // eases in exponentially), and the edges crawling over it read as extra height being taken back.
-  const p = clamp01(t / LANDED_AT)
-  const gx = clamp01((p - 0.08) / 0.92) ** 1.2
-  const gy = clamp01((p - 0.16) / 0.84) ** 1.3
-  // The button's glass draws in a little as it lets go…
-  const dip = t < 0.32 ? Math.sin((Math.PI * t) / 0.32) ** 2 : 0
-  const width = Math.min(W, aw * (1 - 0.16 * dip) + (W - aw) * gx)
-  // …falls away a little and comes back, smoothly (a hump: no edge ever snaps back at the end)…
-  const fall = Math.min(0.5 * ah, 0.08 * Math.max(0, H - ah), 20) * hump(t / 0.75)
-  const top0 = a.top * (1 - gy) + fall
-  // …and is taller than it is wide while it does (a drop), grown into from the button's own height.
-  const tall = ah + (width * 1.3 - ah) * smooth(t / 0.22)
-  const height = Math.min(H, H - top0, Math.max(ah + (H - ah) * gy, tall))
-  const top = clamp(top0, 0, H - height)
-  // Its outer edge draws in towards the held one, then lets go.
-  const pull = 0.25 * aw * hump(t / 0.6)
-  const left = clamp(a.left * (1 - gx) + pull, 0, W - width)
-  // The lean (degrees, towards the button): the measured curve (softened), or the run's spring following it.
-  const tilt = lean ?? dropTilt(t)
-  // The button's own corners, a capsule at once, and the card's gradually over the second half.
+  const drop = Math.min(1.85 * ah, 0.3 * Math.max(0, H - ah))
+  const dip = t < 0.4 ? Math.sin((Math.PI * t) / 0.4) ** 2 : 0
+  const grown = clamp01((t - 0.27) / 0.73) ** 1.45
+  const width = Math.min(W, aw * (1 - 0.32 * dip) + (W - aw) * grown)
+  const fall = drop * sampleCurve(DROP_FALL, t)
+  const fallTop = a.top * (1 - grown) + fall
+  const riseFoot = a.bottom + (H - a.bottom) * grown - fall
+  const room = up ? riseFoot : H - fallTop
+  // Taller than it is wide while it falls (Glisse's drop), grown into from the button's own height:
+  // the same for a round button, and no jump at the start for a wide one.
+  const k = clamp01(t / 0.18)
+  const tall = Math.min(ah + (width * (1 + 0.45 * k * clamp01((0.9 - t) / 0.4)) - ah) * k, room)
+  const height = Math.min(H, Math.max(ah * (1 - 0.2 * dip) + (H - ah) * grown, tall))
+  const top = clamp(up ? riseFoot - height : fallTop, 0, H - height)
+  const pull = 0.41 * aw * sampleCurve(DROP_INSET, t)
+  const left = clamp(heldRight ? a.right + (W - a.right) * grown - pull - width : a.left * (1 - grown) + pull, 0, W - width)
+  // The lean (degrees, towards the button): the measured curve, or the run's spring following it.
+  const tilt = lean ?? sampleCurve(DROP_TILT, t)
+  // From the button's own corners to a capsule at once, to the card's as it lands.
   const capsule = Math.min(width, height) / 2
-  const start = Math.min(capsule, g.anchorRadius + (capsule - g.anchorRadius) * smooth(t / 0.15))
-  const corner = Math.min(start + (g.radius - start) * smooth((p - 0.5) / 0.5), width / 2, height / 2)
+  const start = Math.min(capsule, g.anchorRadius + (capsule - g.anchorRadius) * clamp01(t / 0.12))
+  const landed = clamp01((t - 0.9) / 0.09) ** 2
+  const corner = Math.min(start + (g.radius - start) * landed, width / 2, height / 2)
   const egg = clamp01(tilt / LEAN)
-  const head = corner + (0.62 * height - corner) * egg
-  const foot = corner + (0.38 * height - corner) * egg
-  // The rows are a little larger than the glass they're in until it is most of the card's width.
-  const scale = W ? Math.min(1, (1.2 * width) / W) : 1
-  const x = heldRight ? W - left - width : left
-  const y = up ? H - top - height : top
-  const fade = smooth(t / 0.15)
+  const head = corner + ((up ? 0.38 : 0.62) * height - corner) * egg
+  const foot = corner + ((up ? 0.62 : 0.38) * height - corner) * egg
+  // The rows are larger than the glass they're in until it is most of the card's width.
+  const scale = W ? Math.min(1, (1.3 * width) / W) : 1
   return {
-    left: x,
-    top: y,
+    left,
+    top,
     width,
     height,
     lean: side * tilt || 0, // never -0
     corner,
-    head: up ? foot : head,
-    foot: up ? head : foot,
-    landed: smooth((p - 0.82) / 0.18),
+    head,
+    foot,
+    landed,
     heldRight,
     up,
-    surfaceOpacity: fade,
-    anchorOpacity: 1 - fade,
-    glyph: { opacity: 1 - smooth((t - 0.03) / 0.2), blur: 4 * smooth(t / 0.22), scale: width / aw },
+    surfaceOpacity: clamp01(t / 0.08),
+    anchorOpacity: 1 - clamp01(t / 0.08),
+    glyph: { opacity: 1 - clamp01((t - 0.06) / 0.16), blur: 5 * clamp01(t / 0.2), scale: width / aw },
     content: {
-      opacity: g.leaving ? smooth((t - 0.5) / 0.5) : smooth((t - 0.3) / 0.5),
-      blur: 5 * (1 - gx),
+      opacity: g.leaving ? clamp01((t - 0.55) / 0.45) : clamp01((t - 0.3) / 0.4),
+      blur: t < 0.3 ? 0 : 6 * (1 - grown),
       scale,
-      left: x + (width - W * scale) / 2,
-      top: up ? y + height - H * scale : y,
+      left: left + (width - W * scale) / 2,
+      top: up ? top + height - H * scale : top,
     },
   }
 }
 /** Reduced-motion cross-fade (ms). */
 const FADE_MS = 150
+/** How much of an overshoot past full size shows as a stretch of the panel. */
+const STRETCH = 0.5
 
 export interface GlassMorphOptions {
   /** The element the menu opens from. */
@@ -542,34 +514,25 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     const g = geometry(el, run)
     const { W, H } = g
     const { left: fx0, right: fx1, top: fy0, bottom: fy1 } = g.box
-    const qx = clamp01(px / LANDED_AT)
-    const qy = clamp01(py / LANDED_AT)
+    const qx = clamp01(px)
+    const qy = clamp01(py)
     const x0 = fx0 * (1 - qx)
     const x1 = fx1 + (W - fx1) * qx
     const y0 = fy0 * (1 - qy)
     const y1 = fy1 + (H - fy1) * qy
     const q = Math.min(qx, qy)
-    // A liquid blob, not a growing box: from the button's corners to a capsule at once, and into the
-    // card's corners over the second half (as the drop does).
-    const capsule = Math.min(x1 - x0, y1 - y0) / 2
-    const blob = Math.min(capsule, g.radius + (capsule - g.radius) * smooth(q / 0.15))
-    const rad = Math.min(blob + (o.radius - blob) * smooth((q - 0.5) / 0.5), capsule)
+    const rad = Math.min(g.radius + (o.radius - g.radius) * q, (x1 - x0) / 2, (y1 - y0) / 2)
     const inset = `${y0}px ${W - x1}px ${H - y1}px ${x0}px`
     if (glass) clipGlass(glass, [y0, W - x1, H - y1, x0], rad, clamp01((q - 0.85) / 0.15) ** 2)
     if (rim) {
       rim.style.inset = inset
       rim.style.borderRadius = `${Math.max(0, rad)}px`
     }
-    el.style.scale = ''
+    el.style.scale = `${1 + Math.max(0, px - 1) * STRETCH} ${1 + Math.max(0, py - 1) * STRETCH}`
     // Glass materialises over the first stretch of the morph (no pop at the button's rect)…
-    fade(el, smooth(q / 0.15))
-    // …and the rows come into focus once it is mostly open (and leave before it folds away).
-    if (content) {
-      const shown = smooth((q - 0.35) / 0.5)
-      const blur = run.phase === 'enter' ? 4 * (1 - smooth((q - 0.35) / 0.6)) : 0
-      content.style.opacity = String(Math.round(shown * 1000) / 1000)
-      content.style.filter = blur > 0.01 && shown > 0 ? `blur(${Math.round(blur * 100) / 100}px)` : ''
-    }
+    fade(el, clamp01(Math.min(px, py) / 0.15))
+    // …and the rows arrive once it is mostly open (and leave before it folds away).
+    if (content) content.style.opacity = String(clamp01((Math.min(px, py) - 0.4) / 0.45))
   }
 
   function frame(el: HTMLElement, run: Run, ts?: number) {
@@ -587,18 +550,14 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     } else if (run.kind === 'drop') {
       // Closing is over as the spring first passes its start: the glass is gone at once.
       const going = run.t.step(dt)
-      run.lean.setTarget(dropTilt(run.t.position))
+      run.lean.setTarget(sampleCurve(DROP_TILT, run.t.position))
       const swaying = run.lean.step(dt)
-      // Opening is over once the shape has landed and the lean has settled (see LANDED_AT).
-      const landed = run.phase === 'enter' ? run.t.position >= LANDED_AT && !swaying : run.t.position <= 0
-      moving = (going || swaying) && !landed
+      moving = (going || swaying) && !(run.phase === 'leave' && run.t.position <= 0)
     } else {
       const mx = run.x.step(dt)
       const my = run.y.step(dt)
       // Folded away: the glass is invisible long before the springs fully rest.
-      moving =
-        (mx || my) &&
-        !(run.phase === 'leave' ? Math.max(run.x.position, run.y.position) < 0.01 : Math.min(run.x.position, run.y.position) >= LANDED_AT)
+      moving = (mx || my) && !(run.phase === 'leave' && Math.max(run.x.position, run.y.position) < 0.01)
     }
     // The button comes back as the glass collapses into it (the drop fades it in frame by frame).
     if (run.phase === 'leave' && (o.reduced() ? run.fade < 0.5 : run.kind === 'grow' && Math.min(run.x.position, run.y.position) < 0.3)) showAnchor()
@@ -627,8 +586,8 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
       const from = phase === 'enter' ? 0 : 1
       run = {
         kind: o.motion?.() ?? 'grow',
-        x: new SpringSimulation(MORPH_OPEN_X, from, { restDelta: 0.0005, restSpeed: 0.005 }),
-        y: new SpringSimulation(MORPH_OPEN_Y, from, { restDelta: 0.0005, restSpeed: 0.005 }),
+        x: new SpringSimulation(MORPH_OPEN_X, from, { restDelta: 0.002, restSpeed: 0.02 }),
+        y: new SpringSimulation(MORPH_OPEN_Y, from, { restDelta: 0.002, restSpeed: 0.02 }),
         t: new SpringSimulation(DROP_OPEN, from, { restDelta: 0.0005, restSpeed: 0.005 }),
         lean: new SpringSimulation(DROP_LEAN, 0, { restDelta: 0.01, restSpeed: 0.1 }),
         glyph: null,
