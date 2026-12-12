@@ -19,7 +19,7 @@
 1. Animate only when it **adds meaning**; avoid decoration that distracts.
 2. **Do not animate large or root elements** (layout and paint cost, and motion sickness).
 3. **Avoid infinite animations** except tiny, essential indicators.
-4. Use `animation-fill-mode: both`.
+4. Use `animation-fill-mode: both`. (waveKit departs here: entrances fill `backwards` and only exits fill `both`; see motion-system.md §8.)
 5. **Honour `prefers-reduced-motion`.**
 
 Gotchas: inline elements need `display: inline-block` for transforms. Use `overflow: hidden` on the parent to avoid scrollbars during slide-ins.

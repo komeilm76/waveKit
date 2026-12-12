@@ -22,6 +22,9 @@
  *  - a feathered edge (`createEdgeMask`) and a highlight that peaks just inside the edge
  *    (`createSpecularMap({ soften })`), for glass whose outline should read soft, like the tab
  *    bar's lifted selection bubble.
+ *
+ * And after the system's own bevel (§13): `bevelBand` and `systemProfile` give the strong, size-aware
+ * rim of iOS 26 surfaces, and `createRimLightMap` its key-and-fill rim light as a white overlay.
  */
 import { clamp, smootherstep } from '../utils/math.ts'
 
@@ -119,6 +122,43 @@ export function refractionProfile(options: RefractionOptions): RefractionProfile
   return { magnitudes, maxDisplacement, samples }
 }
 
+/**
+ * The width of the band that bends on an iOS 26 glass surface, in px: three tenths of its shorter
+ * side, at most 36 px (as Glisse measured the system's `glassEffect`). It grows with the glass —
+ * Apple: larger glass is thicker, with more pronounced lensing — and stays a rim on large panels.
+ */
+export function bevelBand(width: number, height: number): number {
+  return Math.max(0, Math.min(0.3 * Math.min(width, height), 36))
+}
+
+export interface SystemProfileOptions {
+  /** Width of the band that bends, in px (see `bevelBand`). */
+  bezel: number
+  /**
+   * How far in the rim reaches for what it shows, as a share of the band: at 1 (the system's), the
+   * outermost pixel shows what lies a whole band further in. */
+  bend?: number
+  samples?: number
+}
+
+/**
+ * The bend of the system's bevel (the curve Glisse ports from Apple's glass shader): a point a share
+ * x into the band shows what lies `bend × bezel × (1 − √((2 − x)·x))` further in — the whole reach
+ * on the edge, half of it about 1/8 of the way in, almost nothing past the middle. It is far stronger
+ * at the rim than the ray-traced squircle at a moderate thickness, and it folds the outermost pixels
+ * over on purpose: the backdrop squeezed and mirrored into a bright, liquid edge is what makes the
+ * glass read as a thick, convex lens rather than a flat pane.
+ */
+export function systemProfile({ bezel, bend = 1, samples = 127 }: SystemProfileOptions): RefractionProfile {
+  const reach = Math.max(0, bend) * Math.max(0, bezel)
+  const magnitudes: number[] = []
+  for (let i = 0; i < samples; i++) {
+    const x = samples === 1 ? 0 : i / (samples - 1)
+    magnitudes.push(reach * (1 - Math.sqrt(Math.max(0, (2 - x) * x))))
+  }
+  return { magnitudes, maxDisplacement: reach, samples }
+}
+
 export interface MapOptions {
   width: number
   height: number
@@ -126,17 +166,6 @@ export interface MapOptions {
   radius: number
   bezel: number
   profile: RefractionProfile
-  /**
-   * Which way the rim samples. `inward` (default, kube.io): toward the centre, so the rim magnifies
-   * what lies under the glass — a lifted drop, a magnifier. `outward`: away from the centre, so the
-   * rim gathers the backdrop just *outside* the edge and squeezes it in (iOS 26 bars, buttons and
-   * panels: content approaching the glass bends into its rim before it reaches it, and the glass
-   * reads as adhering to its surroundings rather than as a cut-out). Outward sampling never folds
-   * over (the profile is made non-increasing from the edge in), but it reads pixels up to
-   * `maxDisplacement` beyond the shape: apply it to a backdrop layer that much larger than the
-   * shape, with the map placed at that offset (see WGlass).
-   */
-  direction?: 'inward' | 'outward'
 }
 
 /** The profile at a fractional position in the bezel (0 = outer edge … 1 = flat top), linearly
@@ -151,18 +180,6 @@ function profileAt(profile: RefractionProfile, t: number): number {
 }
 
 /**
- * The profile for outward sampling: non-increasing from the edge in. The ray-traced profile is 0 on
- * the very edge (the surface is vertical there) and peaks a pixel or two in; sampled outward, that
- * rise would fold a mirrored sliver into the outermost pixels. Its running maximum from the flat top
- * outward keeps the peak on the edge, so the sample point moves strictly outward with the pixel.
- */
-export function outwardProfile(profile: RefractionProfile): RefractionProfile {
-  const magnitudes = profile.magnitudes.slice()
-  for (let i = magnitudes.length - 2; i >= 0; i--) magnitudes[i] = Math.max(magnitudes[i]!, magnitudes[i + 1]!)
-  return { ...profile, magnitudes }
-}
-
-/**
  * The direction the rim bends at a point: the outward normal of the shape with its corners rounded to
  * at least `soft` px. With the true normal, a corner tighter than the bezel flips from the side's
  * normal to the top's along the diagonal, which prints a seam (an X) through the rim of every corner;
@@ -174,15 +191,11 @@ function softNormal(px: number, py: number, w: number, h: number, radius: number
 
 /** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
  * to a full channel (shared by maps that are meant to be used with one filter scale). */
-function paintMap({ width, height, radius, bezel, profile, direction = 'inward' }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+function paintMap({ width, height, radius, bezel, profile }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const data = new Uint8ClampedArray(w * h * 4)
   const max = norm || 1
-  const outward = direction === 'outward'
-  const prof = outward ? outwardProfile(profile) : profile
-  // Inward: sample toward the centre (the inward normal); outward: away from it.
-  const sign = outward ? 1 : -1
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const i = (py * w + px) * 4
@@ -191,9 +204,10 @@ function paintMap({ width, height, radius, bezel, profile, direction = 'inward' 
       let vy = 0
       if (inset >= 0 && inset < bezel) {
         const { nx, ny } = softNormal(px + 0.5, py + 0.5, w, h, radius, bezel)
-        const m = (profileAt(prof, inset / bezel) * (gain ? gain(inset) : 1)) / max
-        vx = sign * nx * m
-        vy = sign * ny * m
+        // Convex glass keeps its rays inside: the rim shows what lies further in (the inward normal).
+        const m = (profileAt(profile, inset / bezel) * (gain ? gain(inset) : 1)) / max
+        vx = -nx * m
+        vy = -ny * m
       }
       data[i] = 128 + vx * 127
       data[i + 1] = 128 + vy * 127
@@ -394,39 +408,42 @@ export interface RimLightOptions {
   width: number
   height: number
   radius: number
+  /** Width of the band that bends, in px: the light turns round the corners as the bend does (with corners at least this round). */
   bezel: number
-  /** Direction the key light comes from, in degrees (0 = from the right, -90 = from the top). Default -125: above, a little to the left. */
+  /** Direction the key light comes from, in degrees (0 = from the right, −90 = from the top). Default −135: the upper left. */
   angle?: number
-  /** Strength of the fill on the side facing away from the key light, 0 … 1. Default 0.45. */
+  /** Strength of the echo on the opposite rim (the key light leaving through the far side), 0 … 1. Default 0.6. */
   fill?: number
-  /** Width in px of the glow band inside the edge. Default min(bezel × 0.6, 10). */
-  band?: number
-  /** Where the hairline peaks, in px from the edge. Default 0.75 (the first full pixel in). */
+  /** How lit the rim is where it faces neither light, 0 … 1. Default 0.3. */
+  ambient?: number
+  /** Width in px of the line on the edge. Default 1.5. */
+  line?: number
+  /** Width in px of the soft glow inside the line. Default max(1.5, 7 % of the shorter side). */
+  glow?: number
+  /** Where the line peaks, in px from the edge (for a feathered outline). Default 0: on the edge. */
   hairlineAt?: number
   /**
    * Map pixels per px (the device pixel ratio, say). The geometry stays in px; a finer map keeps the
-   * hairline crisp on dense screens, where a 1× map stretched over the glass smears it to a grey line.
+   * line crisp on dense screens, where a 1× map stretched over the glass smears it to a grey band.
    * The map is `round(width × resolution)` × `round(height × resolution)`. Default 1.
    */
   resolution?: number
 }
 
 /**
- * The rim light of iOS 26 glass, as two masks in one opaque map (alpha 255 everywhere, so the 8-bit
- * values survive the canvas' premultiplication):
+ * The rim light of iOS 26 glass, as the system's key and fill highlights draw it: white, with the
+ * alpha of how lit each pixel is, to be laid *over* the glass's tint (`shown × (1 − lit) + lit`).
  *
- * - **R — glow**: a band a few px wide just inside the edge, where the bezel catches the light. It is
- *   meant to lift the refracted backdrop toward white (a lighter version of the colour behind the
- *   rim), never to paint flat white: on iOS the highlight takes the hue of what it sits over.
- * - **G — hairline**: a ~1.5 px Fresnel line on the edge, present all round (it is what separates the
- *   glass from its backdrop, without a dark border or a ring) and brighter where it faces the light.
+ * A fine line along the edge and a soft glow inside it, brightest where the rim faces the key light
+ * (the upper left) and, less, its echo from the opposite side; the rim between is lit at `ambient`:
  *
- * Both are asymmetric: a key lobe on the side facing `angle` and a dimmer fill lobe on the opposite
- * side (light that crossed the glass and leaves through the far rim), fading out along the sides
- * between. Directions come from the softened normal, so tight corners turn smoothly; the bands are
- * gated to the rim, never spread across the face (a broad lobe reads as haze).
+ *     lit = (ambient + (1 − ambient) · max(key, fill · echo)) · max(line², 0.45 · glow²)
+ *
+ * with `line` and `glow` falling linearly from the edge over their widths. The direction is the way
+ * in from the rim turned smoothly round each corner (a corner at least `bezel` round), so the light
+ * sweeps round a corner instead of jumping at its diagonal.
  */
-export function createRimLightMap({ width, height, radius, bezel, angle = -125, fill = 0.45, band, hairlineAt = 0.75, resolution = 1 }: RimLightOptions): Uint8ClampedArray {
+export function createRimLightMap({ width, height, radius, bezel, angle = -135, fill = 0.6, ambient = 0.3, line = 1.5, glow, hairlineAt = 0, resolution = 1 }: RimLightOptions): Uint8ClampedArray {
   const res = Math.max(0.25, resolution)
   const w = Math.max(1, Math.round(width * res))
   const h = Math.max(1, Math.round(height * res))
@@ -437,31 +454,31 @@ export function createRimLightMap({ width, height, radius, bezel, angle = -125, 
   const a = (angle * Math.PI) / 180
   const lx = Math.cos(a)
   const ly = Math.sin(a)
-  const glowBand = Math.max(1, band ?? Math.min(bezel * 0.6, 10))
-  const f = clamp(fill, 0, 1)
-  const soft = Math.max(glowBand * 2, 6)
+  const lineW = Math.max(0.25, line)
+  const glowW = Math.max(lineW, glow ?? Math.max(1.5, 0.07 * Math.min(sw, sh)))
+  const amb = clamp(ambient, 0, 1)
+  const echo = clamp(fill, 0, 1)
+  const reach = Math.max(glowW, lineW + hairlineAt) + 1
+  // White everywhere: only the alpha carries the light (premultiplied, white survives exactly).
+  for (let i = 0; i < data.length; i += 4) data[i] = data[i + 1] = data[i + 2] = 255
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
-      const i = (py * w + px) * 4
       const x = (px + 0.5) / res
       const y = (py + 0.5) / res
       const { inset } = roundedRectBorder(x, y, sw, sh, radius)
-      let glow = 0
-      let line = 0
-      if (inset >= 0 && inset < glowBand + 2) {
-        const { nx, ny } = softNormal(x, y, sw, sh, radius, soft)
-        const d = nx * lx + ny * ly
-        // Lobes: wide (exponent 1.5) so they fade around the corners rather than stop at them.
-        const key = Math.max(0, d) ** 1.5
-        const back = Math.max(0, -d) ** 1.5 * f
-        if (inset < glowBand) glow = (1 - inset / glowBand) ** 1.6 * (key + back * 0.8)
-        const z = (inset - hairlineAt) / 0.6
-        line = Math.exp(-0.5 * z * z) * (0.32 + 0.68 * key + 0.55 * back)
-      }
-      data[i] = Math.round(clamp(glow, 0, 1) * 255)
-      data[i + 1] = Math.round(clamp(line, 0, 1) * 255)
-      data[i + 2] = 0
-      data[i + 3] = 255
+      // Antialiased outline: half a map pixel either side of the edge.
+      const cover = clamp((inset + 0.5 / res) * res, 0, 1)
+      if (cover <= 0 || inset > reach) continue
+      const { nx, ny } = softNormal(x, y, sw, sh, radius, bezel)
+      const facing = nx * lx + ny * ly
+      const key = Math.max(0, facing)
+      const back = Math.max(0, -facing)
+      const strength = amb + (1 - amb) * Math.max(key, echo * back)
+      const depth = Math.max(0, inset)
+      const l = clamp(1 - Math.abs(depth - hairlineAt) / lineW, 0, 1)
+      const g = clamp(1 - depth / glowW, 0, 1)
+      const lit = strength * Math.max(l * l, 0.45 * g * g) * cover
+      data[(py * w + px) * 4 + 3] = Math.round(clamp(lit, 0, 1) * 255)
     }
   }
   return data

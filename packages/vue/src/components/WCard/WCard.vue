@@ -201,7 +201,7 @@ function onKey(e: KeyboardEvent) {
     @pointerleave="pressed = false"
     @pointercancel="pressed = false"
   >
-    <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick" radius="auto" :bezel="20" :thickness="32" :blur="4" :specular="0.5" :tint="glassTint" />
+    <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick wk-glass-layer--clear" radius="auto" bezel="auto" :blur="6" :specular="0.6" :dispersion="0.3" :tint="glassTint" />
     <component
       :is="overlayTag"
       v-if="overlay"

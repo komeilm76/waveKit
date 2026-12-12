@@ -81,10 +81,10 @@ function mountGlass(props: Record<string, unknown> = {}) {
 const el = (w: VueWrapper) => w.element as HTMLElement
 
 describe('WGlass refraction (Chromium)', () => {
-  it('adhering (default): an oversized refraction layer inside a clipping lens, the element itself unfiltered', async () => {
-    const w = mountGlass({ refraction: 0.5, specular: 0.8 })
+  it('bevel (default): a refraction layer inside a clipping lens, larger by the blur’s reach; the element itself unfiltered', async () => {
+    const w = mountGlass({ refraction: 0.5, specular: 0.5 })
     await nextTick()
-    expect(w.classes()).toEqual(expect.arrayContaining(['wk-glass--refraction', 'wk-glass--adhere']))
+    expect(w.classes()).toEqual(expect.arrayContaining(['wk-glass--refraction', 'wk-glass--layered', 'wk-glass--lit']))
     const filter = w.find('filter')
     expect(filter.exists()).toBe(true)
     // The element must not filter: it would be the layer's backdrop root, so the layer would see nothing.
@@ -93,14 +93,12 @@ describe('WGlass refraction (Chromium)', () => {
     expect(lens.attributes('aria-hidden')).toBe('true')
     const layer = lens.find('.wk-glass__backdrop').element as HTMLElement
     expect(layer.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.attributes('id')})`)
-    // It reaches past the glass by the refraction at its strongest (1.5 × the half scale) plus 3 σ of blur.
-    const scale = Number(w.find('feDisplacementMap').attributes('scale')) / 0.5
-    const pad = Math.ceil(scale * 0.75 + 3 * 2) + 1
+    // The bevel samples inward only: the layer reaches past the glass by the blur's 3 σ alone.
+    const pad = Math.ceil(3 * 2) + 1
     expect(layer.style.inset).toBe(`${-pad}px`)
     expect(layer.dataset.pad).toBe(String(pad))
     expect(filter.attributes('width')).toBe(String(200 + 2 * pad))
     expect(filter.attributes('height')).toBe(String(100 + 2 * pad))
-    // The maps cover the glass's own box, at the layer's offset.
     for (const img of w.findAll('feImage')) {
       expect([img.attributes('x'), img.attributes('y'), img.attributes('width'), img.attributes('height')]).toEqual([String(pad), String(pad), '200', '100'])
     }
@@ -108,42 +106,72 @@ describe('WGlass refraction (Chromium)', () => {
     expect(layer.style.maskImage || layer.style.getPropertyValue('mask-image')).toContain('data:image/svg+xml')
     expect(layer.style.maskPosition || layer.style.getPropertyValue('mask-position')).toBe(`${pad}px ${pad}px`)
     expect(layer.style.maskSize || layer.style.getPropertyValue('mask-size')).toBe('200px 100px')
+    // The system bevel reaches a whole band (`bezel`, 18) in at the edge: the filter scale is twice that.
+    const scale = Number(w.find('feDisplacementMap').attributes('scale')) / 0.5
+    expect(scale).toBeCloseTo(36)
     // `refraction` animates cheaply: only the scale changes; the layer does not move.
     await w.setProps({ refraction: 1 })
     expect(Number(w.find('feDisplacementMap').attributes('scale'))).toBeCloseTo(scale)
     expect(layer.style.inset).toBe(`${-pad}px`)
+    // The filter ends in the system's saturation boost; no light is mixed into the backdrop itself.
+    const last = filter.element.lastElementChild!
+    expect([last.tagName, last.getAttribute('type'), last.getAttribute('values')]).toEqual(['feColorMatrix', 'saturate', '1.6'])
+    expect(w.find('feComponentTransfer').exists()).toBe(false)
+  })
+
+  it('`bezel="auto"` is three tenths of the shorter side (at most 36 px); `bend` scales the reach', async () => {
+    const auto = mountGlass({ bezel: 'auto' })
+    const bent = mountGlass({ bezel: 'auto', bend: 0.5 })
+    await nextTick()
+    const sc = (w: VueWrapper) => Number(w.find('feDisplacementMap').attributes('scale'))
+    expect(sc(auto)).toBeCloseTo(2 * 30) // 0.3 × 100
+    expect(sc(bent)).toBeCloseTo(30)
+    rect = { width: 400, height: 300 }
+    const big = mountGlass({ bezel: 'auto' })
+    await nextTick()
+    expect(sc(big)).toBeCloseTo(2 * 36)
   })
 
   it('`edge="magnify"`: the element itself filters, at its own size, and no layer is added', async () => {
     const w = mountGlass({ edge: 'magnify', refraction: 0.5 })
     await nextTick()
     expect(w.classes()).toContain('wk-glass--refraction')
-    expect(w.classes()).not.toContain('wk-glass--adhere')
+    expect(w.classes()).not.toContain('wk-glass--layered')
     expect(w.find('.wk-glass__lens').exists()).toBe(false)
     const filter = w.find('filter')
     expect(el(w).style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.attributes('id')})`)
     expect(filter.attributes('width')).toBe('200')
     expect(w.findAll('feImage').every((i) => i.attributes('x') === '0')).toBe(true)
-    // Magnifying and adhering glass sample opposite ways, so they never share maps.
-    const adhering = mountGlass({ refraction: 0.5 })
+    // The ray-traced profile and the system bevel are different curves: they never share maps.
+    const bevel = mountGlass({ refraction: 0.5 })
     await nextTick()
-    expect(adhering.findAll('feImage')[0]!.attributes('href')).not.toBe(w.findAll('feImage')[0]!.attributes('href'))
+    expect(bevel.findAll('feImage')[0]!.attributes('href')).not.toBe(w.findAll('feImage')[0]!.attributes('href'))
   })
 
-  it('rim light: one map lifts the backdrop toward white (glow, R) and adds a white hairline (G), scaled by `specular`', async () => {
-    const w = mountGlass({ specular: 0.8 })
+  it('rim light: a white map painted over the wash (`.wk-glass__rim`), its opacity the `specular` strength', async () => {
+    const w = mountGlass({ specular: 0.5 })
     await nextTick()
-    const [disp, light] = w.findAll('feImage').map((i) => i.attributes('href'))
-    expect(disp).toMatch(/^data:image\/png/)
-    expect(light).toMatch(/^data:image\/png/)
-    expect(disp).not.toBe(light)
-    const matrix = (result: string) => w.find(`feColorMatrix[result="${result}"]`).attributes('values')!.trim().split(/\s+/).map(Number)
-    expect(matrix('glowMask').slice(15)).toEqual([1.6, 0, 0, 0, 0]) // alpha = R × specular × 2
-    expect(matrix('line').slice(15)).toEqual([0, expect.closeTo(1.36, 5), 0, 0, 0]) // alpha = G × specular × 1.7
-    expect(matrix('line').slice(0, 15).filter((v, i) => i % 5 === 4)).toEqual([1, 1, 1]) // white
-    // The glow is the refracted backdrop itself, lifted: it takes the colour of what is behind the rim.
-    expect(w.find('feComponentTransfer').attributes('in')).toBe('vivid')
-    expect(w.find('feComposite[result="glow"]').attributes()).toMatchObject({ in: 'lifted', in2: 'glowMask', operator: 'in' })
+    const rim = w.find('.wk-glass__rim')
+    expect(rim.attributes('aria-hidden')).toBe('true')
+    const style = (rim.element as HTMLElement).style
+    expect(style.backgroundImage).toMatch(/^url\("?data:image\/png;base64,map\d+-200x100"?\)$/)
+    expect(Number(style.opacity)).toBeCloseTo(0.8) // specular × 1.6
+    // It is not part of the filter, so it lights the fallback alike.
+    expect(w.findAll('feImage').map((i) => i.attributes('href'))).not.toContain(style.backgroundImage.replace(/^url\("?|"?\)$/g, ''))
+    expect(w.findAll('feImage')).toHaveLength(1)
+    await w.setProps({ specular: 1 })
+    expect((w.find('.wk-glass__rim').element as HTMLElement).style.opacity).toBe('1') // capped
+    // Before the content, under it.
+    const kids = [...el(w).children].map((c) => c.className.toString())
+    expect(kids.indexOf('wk-glass__rim')).toBeLessThan(kids.indexOf('wk-glass__content'))
+  })
+
+  it('the rim light is drawn at the screen’s density (up to 2×), so the line stays crisp', async () => {
+    const dpr = vi.spyOn(window, 'devicePixelRatio', 'get').mockReturnValue(3)
+    const w = mountGlass()
+    await nextTick()
+    expect((w.find('.wk-glass__rim').element as HTMLElement).style.backgroundImage).toContain('400x200')
+    dpr.mockRestore()
   })
 
   it('maps are drawn on a CPU canvas (a GPU one stalls toDataURL for hundreds of ms behind the compositor)', async () => {
@@ -163,8 +191,8 @@ describe('WGlass refraction (Chromium)', () => {
     const w = mountGlass({ dispersion: 0.3, refraction: 0.5 })
     await nextTick()
     const images = w.findAll('feImage').map((i) => i.attributes('href'))
-    expect(images).toHaveLength(4) // r, g, b maps + rim light
-    expect(new Set(images).size).toBe(4)
+    expect(images).toHaveLength(3) // r, g, b maps (the rim light is a layer of its own)
+    expect(new Set(images).size).toBe(3)
     const shifts = w.findAll('feDisplacementMap')
     expect(shifts.map((d) => d.attributes('in2'))).toEqual(['map-r', 'map-g', 'map-b'])
     expect(new Set(shifts.map((d) => d.attributes('scale'))).size).toBe(1) // one shared scale
@@ -186,7 +214,7 @@ describe('WGlass refraction (Chromium)', () => {
   })
 
   it('`feather`: a soft outline as a mask image at the layout size; 0 removes it', async () => {
-    // Adhering, it masks the refraction layer, placed over the glass's own box.
+    // Layered (bevel), it masks the refraction layer, placed over the glass's own box.
     const a = mountGlass({ feather: 0.6 })
     await nextTick()
     const layer = a.find('.wk-glass__backdrop').element as HTMLElement
@@ -206,9 +234,9 @@ describe('WGlass refraction (Chromium)', () => {
     expect(el(w).style.maskImage || el(w).style.getPropertyValue('mask-image')).toBe('')
   })
 
-  it('`minScale` reaches the profile: a harder rim (lower minScale) refracts further at the edge', async () => {
-    const soft = mountGlass({ minScale: 0.6 })
-    const hard = mountGlass({ minScale: 0.1 })
+  it('`minScale` reaches the ray-traced profile (magnify): a harder rim (lower minScale) refracts further at the edge', async () => {
+    const soft = mountGlass({ edge: 'magnify', minScale: 0.6 })
+    const hard = mountGlass({ edge: 'magnify', minScale: 0.1 })
     await nextTick()
     const sc = (w: VueWrapper) => Number(w.find('feDisplacementMap').attributes('scale'))
     expect(sc(hard)).toBeGreaterThan(sc(soft))
@@ -340,16 +368,40 @@ describe('WGlass map cache, radius="auto" and markup', () => {
   })
 })
 
-describe('glass CSS contract (edge adhesion)', () => {
+describe('glass CSS contract (bevel and rim light)', () => {
   const css = (name: string) => readFileSync(join(__dirname, '../../../core/src/styles/components', name), 'utf8').replace(/\s+/g, ' ')
   const glass = css('glass.css')
   const card = css('card.css')
+  const styles = (name: string) => readFileSync(join(__dirname, '../../../core/src/styles', name), 'utf8').replace(/\s+/g, ' ')
 
-  it('adhering glass paints nothing under its lens; the shadow comes from ::after, above the refracting layer', () => {
-    expect(glass).toContain('.wk-glass.wk-glass--adhere { background-color: transparent; box-shadow: none; }')
-    expect(glass).toMatch(/\.wk-glass\.wk-glass--adhere::after \{[^}]*z-index: -1;[^}]*box-shadow: var\(--_drop\);/)
+  it('layered glass paints nothing under its lens; the shadow comes from ::after, above the refracting layer', () => {
+    expect(glass).toContain('.wk-glass.wk-glass--layered { background-color: transparent; box-shadow: none; }')
+    expect(glass).toMatch(/\.wk-glass\.wk-glass--layered::after \{[^}]*z-index: -1;[^}]*box-shadow: var\(--_drop\);/)
     expect(glass).toContain('.wk-glass__backdrop { position: absolute; background-color: var(--_wash); }')
     expect(glass).toMatch(/\.wk-glass__lens \{[^}]*overflow: hidden;[^}]*border-radius: inherit;/)
+  })
+
+  it('the rim light replaces the fallback’s inset hairlines; it covers the glass and ignores the pointer', () => {
+    expect(glass).toContain('.wk-glass--lit { box-shadow: var(--_drop); }')
+    expect(glass).toMatch(/\.wk-glass__rim \{[^}]*position: absolute;[^}]*inset: 0;[^}]*border-radius: inherit;[^}]*background-size: 100% 100%;[^}]*pointer-events: none;/)
+    // More contrast drops every decorative layer (the rim light included).
+    expect(styles('preferences.css')).toContain(':is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim) { display: none; }')
+  })
+
+  it('the clear tier (media, cards): a thin wash, light and dark, combinable with a thickness tier', () => {
+    expect(glass).toContain('.wk-glass-layer--clear.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent); }')
+    expect(glass).toContain('.wk-glass-layer--clear.wk-glass--dark { --_wash: var(--wk-glass-dark-clear); }')
+  })
+
+  it('no backdrop roots on glass hosts: the glass card glare blends normally; entrances never fill forwards', () => {
+    // A child with a non-normal blend mode, or a forward-filled opacity animation, makes its parent a
+    // backdrop root in Chromium: glass inside would then see nothing behind the card and stay crisp.
+    expect(card).toMatch(/\.wk-card--glass > \.wk-card__glare \{[^}]*mix-blend-mode: normal;/)
+    const motion = styles('motion.css')
+    expect(motion).toMatch(/\.wk-animate \{[^}]*animation-fill-mode: backwards;/)
+    expect(motion).toContain('.wk-animate:is(.wk-animate--fade-out, .wk-animate--fade-out-up, .wk-animate--fade-out-down, .wk-animate--scale-out, .wk-animate--zoom-out, .wk-animate--blur-out) { animation-fill-mode: both; }')
+    expect(motion).toMatch(/\.wk-reveal--in \{[^}]*backwards;/)
+    expect(motion).not.toMatch(/wk-fade-in-up\) [^;]*\bboth;/)
   })
 
   it('materials set the depth of the shadow: thin is shallower than the default, thick deeper', () => {

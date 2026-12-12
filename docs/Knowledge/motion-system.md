@@ -100,6 +100,8 @@ Entrances and exits: fade (±up/down/left/right), scale, zoom, blur, flip-x/y, r
 Attention: pulse, heartbeat, shake-x/y, head-shake, wobble, jello, rubber-band, tada, bounce, flash.
 Modifiers: `--faster`, `--fast`, `--slow`, `--slower`, `--infinite`, `--delay-1..5` (100 ms steps).
 
+**Fill mode.** Entrances, attention seekers and `.wk-reveal` use `animation-fill-mode: backwards`: the first keyframe holds through the delay, and once the animation ends the element is its own style again (every one of them ends at the natural style). Only the exits (`fade-out`, `fade-out-up`, `fade-out-down`, `scale-out`, `zoom-out`, `blur-out`) fill `both`, so the element stays hidden until it is removed; scroll parallax and shrink fill `both` too, as they are driven by the scroll position. A forward fill would keep the animation applied for good: it pins `transform: none` over the element's own transforms (a card's hover lift), and in Chromium an opacity animation that is still applied makes the element a *backdrop root*, so Liquid Glass inside it refracts nothing (see liquid-glass.md §13).
+
 ## 9. Testing motion
 - `spring.test.ts` checks the analytic solution against numerical integration, settle times, `linear()` monotonic endpoints, and that critically damped springs never overshoot.
 - `tokens-sync.test.ts` checks that the generated CSS equals the TS source of truth.

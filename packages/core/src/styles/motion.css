@@ -100,7 +100,12 @@
     animation-timing-function: var(--wk-animate-easing);
     animation-delay: calc(var(--wk-animate-delay) + var(--wk-stagger-index, 0) * var(--wk-stagger));
     animation-iteration-count: var(--wk-animate-repeat);
-    animation-fill-mode: both;
+    /* Backwards only: the first keyframe holds through the delay, and once the animation ends the
+       element is simply its own style again (every entrance and attention seeker ends there). A
+       forward fill would keep the animation alive for good: it pins `transform: none` over the
+       element's own transforms (a card's hover lift) and keeps an opacity effect on it, which in
+       Chromium makes it a backdrop root — Liquid Glass inside it would refract nothing. */
+    animation-fill-mode: backwards;
   }
   .wk-animate--spring { --wk-animate-easing: var(--wk-spring-default-spatial); --wk-animate-duration: var(--wk-spring-default-spatial-duration); }
   .wk-animate--faster { --wk-animate-duration: var(--wk-duration-short3); }
@@ -135,6 +140,8 @@
   .wk-animate--scale-out { animation-name: wk-scale-out; }
   .wk-animate--zoom-out { animation-name: wk-zoom-out; }
   .wk-animate--blur-out { animation-name: wk-blur-out; }
+  /* Exits end hidden: they keep their last keyframe. */
+  .wk-animate:is(.wk-animate--fade-out, .wk-animate--fade-out-up, .wk-animate--fade-out-down, .wk-animate--scale-out, .wk-animate--zoom-out, .wk-animate--blur-out) { animation-fill-mode: both; }
   .wk-animate--pulse { animation-name: wk-pulse; }
   .wk-animate--heartbeat { animation-name: wk-heartbeat; --wk-animate-duration: 1.3s; animation-timing-function: ease-in-out; }
   .wk-animate--shake-x { animation-name: wk-shake-x; --wk-animate-duration: 600ms; }
@@ -168,12 +175,13 @@
   [data-wk-reveal]:not(.wk-reveal--in, .wk-scroll-reveal) { opacity: 1; }
 }
 .wk-reveal--in {
-  animation: var(--wk-reveal-name, wk-fade-in-up) var(--wk-duration-long2) var(--wk-ease-emphasized-decelerate) both;
+  /* Backwards only (as .wk-animate): a revealed element ends as its own style, with no animation left on it. */
+  animation: var(--wk-reveal-name, wk-fade-in-up) var(--wk-duration-long2) var(--wk-ease-emphasized-decelerate) backwards;
 }
 @supports (animation-timeline: view()) {
   /* Scrubbed by scroll position, on the compositor. */
   .wk-scroll-reveal {
-    animation: var(--wk-reveal-name, wk-fade-in-up) linear both;
+    animation: var(--wk-reveal-name, wk-fade-in-up) linear backwards;
     animation-timeline: view();
     animation-range: entry 0% cover 30%;
   }
@@ -196,11 +204,11 @@
   .wk-scroll-parallax { animation: none; }
   /* Reveals keep their meaning (content arrives) without movement: a short fade, or nothing when
      scrubbed by scroll (a scrubbed fade would hide content that is already on screen). */
-  .wk-reveal--in { animation: wk-fade-in var(--wk-duration-short4) linear both; }
+  .wk-reveal--in { animation: wk-fade-in var(--wk-duration-short4) linear backwards; }
   .wk-scroll-reveal { animation: none; }
 }
 [data-wk-reduced-motion='true'] .wk-scroll-parallax { animation: none; }
-[data-wk-reduced-motion='true'] .wk-reveal--in { animation: wk-fade-in var(--wk-duration-short4) linear both; }
+[data-wk-reduced-motion='true'] .wk-reveal--in { animation: wk-fade-in var(--wk-duration-short4) linear backwards; }
 [data-wk-reduced-motion='true'] .wk-scroll-reveal { animation: none; }
 
 /* Print: content that reveals on scroll must not print invisible (unscrolled parts of the page

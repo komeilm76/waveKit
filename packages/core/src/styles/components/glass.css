@@ -12,10 +12,9 @@
     isolation: isolate;
     color: var(--wk-color-on-surface);
     background-color: var(--_wash);
-    /* Fallback frosted glass: blur + saturation + rim light. The rim is lit from above and a little
-       to the left (as the refracting glass' rim light): a bright top hairline, a fainter leading one,
-       a dim far edge and a faint ring — no dark border. (Physical offsets: light comes from the
-       screen's top-left in either direction.) */
+    /* Fallback frosted glass: blur + saturation. Until its rim light is painted (`.wk-glass__rim`,
+       below) the rim is lit by inset hairlines: brightest at the top, fainter at the left (physical
+       offsets: the light comes from the screen's top-left in either direction), dim at the bottom. */
     backdrop-filter: blur(calc(var(--wk-glass-blur) + 10px)) saturate(180%) brightness(1.05);
     -webkit-backdrop-filter: blur(calc(var(--wk-glass-blur) + 10px)) saturate(180%) brightness(1.05);
     box-shadow:
@@ -28,15 +27,26 @@
   .wk-glass--light { --_wash: rgb(255 255 255 / 0.08); }
   .wk-glass--dark { --_wash: rgb(0 0 0 / 0.18); color: #fff; }
   .wk-glass--refraction { -webkit-backdrop-filter: none; }
+  /* The rim light, painted over the wash in every engine (as the system paints it): a fine line on the
+     edge and a soft glow inside it, from the upper left, echoed on the opposite rim (WGlass builds
+     the map; its opacity is the `specular` strength). It replaces the fallback's inset hairlines. */
+  .wk-glass--lit { box-shadow: var(--_drop); }
+  .wk-glass__rim {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-size: 100% 100%;
+    background-repeat: no-repeat;
+    pointer-events: none;
+  }
 
-  /* Edge adhesion (refraction, edge="adhere"): the backdrop is refracted by an inner layer larger
-     than the glass (so its rim can reach the backdrop around it), clipped back to the shape by the
-     lens. The wash is that layer's background — above its refracted backdrop. The element itself
-     paints nothing under the lens (the layer would refract it in), and its shadow comes from ::after,
-     which paints after the layer, so the rim never gathers its own shadow in as a dark edge. The rim
-     light is in the filter. */
-  .wk-glass.wk-glass--adhere { background-color: transparent; box-shadow: none; }
-  .wk-glass.wk-glass--adhere::after {
+  /* The bevel (refraction, edge="bevel"): the backdrop is refracted by an inner layer larger than the
+     glass by the blur's reach (so the blur at the rim reads the real backdrop), clipped back to the
+     shape by the lens. The wash is that layer's background — above its refracted backdrop. The
+     element itself paints nothing under the lens (the layer would refract it in); its shadow comes
+     from ::after, outside the layer, and the rim light (.wk-glass__rim) paints over both. */
+  .wk-glass.wk-glass--layered { background-color: transparent; box-shadow: none; }
+  .wk-glass.wk-glass--layered::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -81,4 +91,8 @@
   .wk-glass-layer--thin.wk-glass--dark { --_wash: var(--wk-glass-dark-thin); }
   .wk-glass-layer--regular.wk-glass--dark { --_wash: var(--wk-glass-dark-regular); }
   .wk-glass-layer--thick.wk-glass--dark { --_wash: var(--wk-glass-dark-thick); }
+  /* Clear: the lightest wash, for glass over rich content that should show through (a card over a
+     photo); combined with a tier, after it, it keeps the tier's shadow. */
+  .wk-glass-layer--clear.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent); }
+  .wk-glass-layer--clear.wk-glass--dark { --_wash: var(--wk-glass-dark-clear); }
 }

@@ -1,40 +1,39 @@
 /**
- * WGlass — a "Liquid Glass" surface with real refraction.
+ * WGlass — a "Liquid Glass" surface with real refraction (a twin of the Vue WGlass; see its notes and
+ * docs/Knowledge/liquid-glass.md §13).
  *
- * Chromium: a physically-based displacement map (Snell's law, see @wavekit/core/glass) is rendered
- * into an SVG filter and applied with `backdrop-filter: url(#…)`, plus a rim light: a backdrop-tinted
- * glow and a Fresnel hairline, brighter toward the key light (top-left) with a dimmer fill on the far
- * side. Other engines get a high-quality frosted fallback (blur + saturation + a lit rim).
- * Maps rebuild only when the size changes (debounced ResizeObserver).
+ * The rim is a convex bevel: each point of it shows what lies further *in*, the backdrop squeezed
+ * into the edge and bent round the corners. `edge="bevel"` (default): the system's bevel, a band
+ * `bezel` px wide (`auto`: 0.3 × the shorter side, at most 36 px) reaching `bend` × the band in at the
+ * edge, on an inner layer (`.wk-glass__backdrop`, larger by the blur's reach) clipped back to the
+ * shape by `.wk-glass__lens`, with the wash above it. `edge="magnify"`: the ray-traced profile
+ * (`surface`, `thickness`, `minScale`) on the element itself (lifted drops, lenses, thumbs).
  *
- * Edge adhesion (`edge="adhere"`, the default, as in Vue): the rim gathers the backdrop just outside
- * the glass and squeezes it in. A backdrop filter only sees its own box, so the filter runs on an inner
- * layer larger than the glass (`.wk-glass__backdrop`), clipped back to the shape by `.wk-glass__lens`.
- * `edge="magnify"` samples inward on the element itself (lifted drops, lenses).
- *
- * Edge controls (as in Vue): `minScale` (how hard the rim may squeeze the backdrop), `dispersion`
- * (red/blue split in the outer band of the rim) and `feather` (a soft outline instead of a one-pixel
- * cut, with the highlight peaking just inside it).
+ * The rim light (`.wk-glass__rim`, from `createRimLightMap`) is painted over the wash in every engine:
+ * a fine line and a soft glow, brightest toward the key light at the upper left, echoed on the
+ * opposite rim. Other engines get a frosted fallback (blur + saturation) under it.
  */
-import { createDispersionMaps, createDisplacementMap, createEdgeMask, createRimLightMap, refractionProfile, supportsSvgBackdropFilter, type GlassSurface } from '@wavekit/core'
+import { bevelBand, createDispersionMaps, createDisplacementMap, createEdgeMask, createRimLightMap, refractionProfile, supportsSvgBackdropFilter, systemProfile, type GlassSurface } from '@wavekit/core'
 import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ElementType, type ReactNode, type HTMLAttributes } from 'react'
 import { GlassSurface as GlassSurfaceProvider } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
 import { cachedMap } from './cache.ts'
 
-export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'bezel' | 'blur' | 'children' | 'className' | 'dispersion' | 'fallback' | 'feather' | 'minScale' | 'radius' | 'refraction' | 'specular' | 'style' | 'surface' | 'thickness' | 'tint'> {
+export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'bend' | 'bezel' | 'blur' | 'children' | 'className' | 'dispersion' | 'fallback' | 'feather' | 'minScale' | 'radius' | 'refraction' | 'specular' | 'style' | 'surface' | 'thickness' | 'tint'> {
   as?: ElementType
   /** Corner radius in px (a large value for capsules), or `auto`: the element's own computed radius. */
   radius?: number | 'auto'
-  /** Width of the curved bezel in px. */
-  bezel?: number
-  /** Glass thickness in px (strength of the bend). */
+  /** Width of the curved bezel in px, or `auto` (bevel edge): three tenths of the shorter side, at most 36 px. */
+  bezel?: number | 'auto'
+  /** How far the rim reaches for what it shows (bevel edge), as a share of the bezel: 1 is the system's. */
+  bend?: number
+  /** Glass thickness in px (magnify edge: the strength of the ray-traced bend). */
   thickness?: number
   /** 0 … 1.5 multiplier on the physical refraction. */
   refraction?: number
   /** Backdrop blur in px, applied before refraction. */
   blur?: number
-  /** Specular highlight opacity 0 … 1. */
+  /** Rim light strength 0 … 1 (0.6 and up lights the key corner fully). */
   specular?: number
   surface?: GlassSurface
   tint?: 'light' | 'dark' | 'none'
@@ -46,8 +45,8 @@ export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'b
   dispersion?: number
   /** A soft outline, in px (0 = the plain border-radius cut). The highlight then peaks just inside it. */
   feather?: number
-  /** `adhere`: the rim gathers and squeezes in the backdrop just outside the edge (bars, buttons, panels). `magnify`: the rim magnifies what is under the glass (lifted drops, lenses). */
-  edge?: 'adhere' | 'magnify'
+  /** `bevel`: the system's convex bevel, squeezing the backdrop from further in into the rim (bars, buttons, cards, panels). `magnify`: the ray-traced profile on the element itself (lifted drops, lenses, thumbs). */
+  edge?: 'bevel' | 'magnify'
   className?: string
   style?: CSSProperties
   children?: ReactNode
@@ -72,8 +71,6 @@ interface Maps {
   /** Red's and blue's maps (dispersion only). */
   r?: string
   b?: string
-  /** The rim light: R = backdrop-tinted glow, G = white hairline (see createRimLightMap). */
-  light: string
   scale: number
 }
 
@@ -117,6 +114,7 @@ export function WGlass({
   as: Tag = 'div',
   radius = 24,
   bezel = 18,
+  bend = 1,
   thickness = 28,
   refraction = 1,
   blur = 2,
@@ -127,7 +125,7 @@ export function WGlass({
   minScale = 0.25,
   dispersion = 0,
   feather = 0,
-  edge = 'adhere',
+  edge = 'bevel',
   className,
   style,
   children,
@@ -137,16 +135,18 @@ export function WGlass({
   const el = useRef<HTMLElement | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [maps, setMaps] = useState<Maps | null>(null)
+  /** The rim light (white, alpha = light), painted over the wash in every engine. */
+  const [rim, setRim] = useState<string | null>(null)
   /** The feathered outline (a mask image), independent of the refraction path. */
   const [mask, setMask] = useState<string | null>(null)
   /** The plain outline as a mask image for the oversized layer (a rounded overflow clip fails inside 3-D transforms). */
   const [shape, setShape] = useState<string | null>(null)
   const [supported, setSupported] = useState(false)
   const useRefraction = supported && !fallback && maps !== null
-  /** Refraction on an oversized inner layer, so the rim can reach the backdrop outside the glass. */
-  const adhering = useRefraction && edge === 'adhere'
-  /** The layer's reach past the glass: the refraction at its strongest (`refraction` ≤ 1.5) plus 3 σ of blur. */
-  const pad = adhering && maps ? Math.ceil(maps.scale * 0.75 + 3 * Math.max(0, blur)) + 1 : 0
+  /** The bevel's refraction runs on an inner layer (the wash above it, the shadow outside it). */
+  const layered = useRefraction && edge === 'bevel'
+  /** The layer's reach past the glass: the blur's (3 σ); the bevel samples inward, never outside the glass. */
+  const pad = layered ? Math.ceil(3 * Math.max(0, blur)) + 1 : 0
 
   const build = useCallback(
     (w: number, h: number) => {
@@ -158,32 +158,37 @@ export function WGlass({
           ? `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="${rr}" ry="${rr}"/></svg>`)}`
           : null,
       )
-      if (!supportsSvgBackdropFilter() || fallback || w < 4 || h < 4) return setMaps(null)
-      const b = Math.min(bezel, w / 2, h / 2)
-      // A feathered outline fades its outer ~1.5 feather px in: the hairline peaks there, not on the edge pixel.
-      const hairlineAt = feather > 0 ? Math.max(1, feather * 2) : 0.75
-      const direction = edge === 'adhere' ? 'outward' : 'inward'
-      // The rim light at the screen's density (up to 2×): a 1× map smears the hairline on dense screens.
+      const b = Math.max(0, Math.min(bezel === 'auto' ? bevelBand(w, h) : bezel, w / 2, h / 2))
+      // A feathered outline fades its outer ~1.5 feather px in: the light peaks there, not on the edge pixel.
+      const hairlineAt = feather > 0 ? Math.max(1, feather * 2) : 0
+      // The rim light at the screen's density (up to 2×): a 1× map smears the line on dense screens.
       const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
+      setRim(
+        w >= 4 && h >= 4
+          ? cachedMap(`rim|${w}x${h}|${r}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)))
+          : null,
+      )
+      if (!supportsSvgBackdropFilter() || fallback || w < 4 || h < 4) return setMaps(null)
+      const bevel = edge === 'bevel'
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const built = cachedMap(`maps|${w}x${h}|${r}|${b}|${thickness}|${surface}|${minScale}|${dispersion}|${hairlineAt}|${direction}|${res}`, (): Maps | null => {
-        const profile = refractionProfile({ surface, bezel: b, thickness, minScale })
-        const opts = { width: w, height: h, radius: r, bezel: b, profile, direction } as const
-        const light = toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res))
+      const key = bevel ? `maps|bevel|${w}x${h}|${r}|${b}|${bend}|${dispersion}` : `maps|magnify|${w}x${h}|${r}|${b}|${thickness}|${surface}|${minScale}|${dispersion}`
+      const built = cachedMap(key, (): Maps | null => {
+        const profile = bevel ? systemProfile({ bezel: b, bend }) : refractionProfile({ surface, bezel: b, thickness, minScale })
+        const opts = { width: w, height: h, radius: r, bezel: b, profile } as const
         if (dispersion > 0) {
           const d = createDispersionMaps({ ...opts, amount: dispersion })
           const red = toDataUrl(d.r, d.width, d.height)
           const green = toDataUrl(d.g, d.width, d.height)
           const blue = toDataUrl(d.b, d.width, d.height)
-          return red && green && blue && light ? { displacement: green, r: red, b: blue, light, scale: d.scale } : null
+          return red && green && blue ? { displacement: green, r: red, b: blue, scale: d.scale } : null
         }
         const map = createDisplacementMap(opts)
         const displacement = toDataUrl(map.data, map.width, map.height)
-        return displacement && light ? { displacement, light, scale: map.scale } : null
+        return displacement ? { displacement, scale: map.scale } : null
       })
       setMaps(built)
     },
-    [radius, bezel, thickness, surface, fallback, minScale, dispersion, feather, edge],
+    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge],
   )
 
   useEffect(() => {
@@ -214,8 +219,6 @@ export function WGlass({
     return () => clearTimeout(t)
   }, [size.w, size.h, build])
 
-  const glowAlpha = Math.max(0, specular) * 2
-  const lineAlpha = Math.max(0, specular) * 1.7
   const at = pad
   const outline = mask ?? shape
 
@@ -223,20 +226,20 @@ export function WGlass({
     <Tag
       {...rest}
       ref={el}
-      className={cx('wk-glass', `wk-glass--${tint}`, { 'wk-glass--refraction': useRefraction, 'wk-glass--adhere': adhering }, className)}
+      className={cx('wk-glass', `wk-glass--${tint}`, { 'wk-glass--refraction': useRefraction, 'wk-glass--layered': layered, 'wk-glass--lit': rim !== null }, className)}
       style={
         {
           '--wk-glass-radius': radius === 'auto' ? undefined : `${radius}px`,
           '--wk-glass-blur': `${blur}px`,
           '--wk-glass-specular': String(specular),
-          // Adhering, the element itself must not filter: it would be the inner layer's backdrop root.
-          backdropFilter: adhering ? 'none' : useRefraction ? `url(#${filterId})` : undefined,
-          ...(mask && !adhering ? maskStyle(mask, 0) : {}),
+          // Layered, the element itself must not filter: it would be the inner layer's backdrop root.
+          backdropFilter: layered ? 'none' : useRefraction ? `url(#${filterId})` : undefined,
+          ...(mask && !layered ? maskStyle(mask, 0) : {}),
           ...style,
         } as CSSProperties
       }
     >
-      {adhering && (
+      {layered && (
         <span className="wk-glass__lens" aria-hidden="true">
           <span className="wk-glass__backdrop" data-pad={pad} style={{ inset: `${-pad}px`, backdropFilter: `url(#${filterId})`, ...(outline ? maskStyle(outline, pad, size) : {}) } as CSSProperties} />
         </span>
@@ -263,22 +266,11 @@ export function WGlass({
                 <feDisplacementMap in="blurred" in2="map" scale={maps.scale * refraction} xChannelSelector="R" yChannelSelector="G" result="refracted" />
               </>
             )}
-            <feColorMatrix in="refracted" type="saturate" values="1.6" result="vivid" />
-            {/* Rim light: the glow lifts the backdrop's own colour toward white; the hairline is white. */}
-            <feImage href={maps.light} x={at} y={at} width={size.w} height={size.h} result="light" preserveAspectRatio="none" />
-            <feComponentTransfer in="vivid" result="lifted">
-              <feFuncR type="linear" slope="0.5" intercept="0.58" />
-              <feFuncG type="linear" slope="0.5" intercept="0.58" />
-              <feFuncB type="linear" slope="0.5" intercept="0.58" />
-            </feComponentTransfer>
-            <feColorMatrix in="light" type="matrix" values={`0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  ${glowAlpha} 0 0 0 0`} result="glowMask" />
-            <feComposite in="lifted" in2="glowMask" operator="in" result="glow" />
-            <feComposite in="glow" in2="vivid" operator="over" result="lit" />
-            <feColorMatrix in="light" type="matrix" values={`0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 ${lineAlpha} 0 0 0`} result="line" />
-            <feComposite in="line" in2="lit" operator="over" />
+            <feColorMatrix in="refracted" type="saturate" values="1.6" />
           </filter>
         </svg>
       )}
+      {rim && <span className="wk-glass__rim" aria-hidden="true" style={{ backgroundImage: `url(${rim})`, opacity: String(Math.min(1, Math.max(0, specular) * 1.6)) }} />}
       {/* Content on glass does not follow the site-wide glass switch (see GlassSurfaceContext). */}
       <GlassSurfaceProvider on>
         {typeof Tag === 'string' && PHRASING.has(Tag) ? <span className="wk-glass__content">{children}</span> : <div className="wk-glass__content">{children}</div>}

@@ -2827,7 +2827,7 @@
     {
       "name": "WGlass",
       "file": "src/components/WGlass/WGlass.vue",
-      "description": "WGlass — a \"Liquid Glass\" surface with real refraction.\n\nChromium: a physically-based displacement map (Snell's law, see @wavekit/core/glass) is\nrendered into an SVG filter and applied with `backdrop-filter: url(#…)`, plus a rim light: a\nbackdrop-tinted glow and a Fresnel hairline, brighter toward the key light (top-left) with a dimmer\nfill on the far side. Other engines (Safari, Firefox) get a high-quality frosted fallback:\nblur + saturation + a lit rim via box-shadows. Maps rebuild only when the size changes\n(debounced with ResizeObserver); `refraction` animates cheaply via the filter scale.\n\nEdge adhesion (`edge=\"adhere\"`, the default, as iOS 26 bars, buttons and panels): the rim gathers\nthe backdrop just *outside* the glass and squeezes it in, so the glass reads as a lens resting on\nits surroundings rather than a cut-out. A backdrop filter only sees its own box, so the filter runs\non an inner layer larger than the glass by the reach of the refraction (`.wk-glass__backdrop`),\nclipped back to the shape by `.wk-glass__lens`; the wash is that layer's background, above the\nrefracted backdrop. `edge=\"magnify\"` samples inward instead: the rim magnifies what is under the\nglass (a lifted drop, a magnifier), on the element itself.\n\nEdge controls (iOS 26 study, docs/Knowledge/liquid-glass.md): `minScale` (how hard the rim may\nsqueeze the backdrop), `dispersion` (red/blue split in the outer band of the rim) and `feather`\n(a soft outline instead of a one-pixel cut, with the highlight peaking just inside it).\n\n`radius=\"auto\"` reads the element's own computed corner radius when the maps are built, so glass\nused as a component's background layer (`.wk-glass-layer`, `border-radius: inherit`) follows the\ntheme's roundness. Maps are shared between surfaces of the same geometry (a cache of data URLs),\nso a row of identical glass buttons builds them once. Content on this glass does not follow the\nsite-wide glass switch (glass inside glass refracts only the panel).",
+      "description": "WGlass — a \"Liquid Glass\" surface with real refraction.\n\nThe rim is a convex bevel (docs/Knowledge/liquid-glass.md §13): convex glass keeps its rays inside,\nso each point of the rim shows what lies further *in* — the backdrop squeezed into the edge and\nbent round the corners, which is what makes the glass read as a thick lens, not a flat pane.\n\n- `edge=\"bevel\"` (default; iOS 26 bars, buttons, cards and panels): the system's bevel. A band\n  `bezel` px wide (`auto`: three tenths of the shorter side, at most 36 px — larger glass is\n  thicker) whose outermost pixel shows what lies `bend` × the band further in, falling as\n  1 − √((2 − x)·x) across it. Chromium renders it into an SVG filter on an inner layer\n  (`.wk-glass__backdrop`, larger than the glass by the blur's reach so the blur reads the real\n  backdrop at the edge), clipped back to the shape by `.wk-glass__lens`; the wash is that layer's\n  background, above the refracted backdrop.\n- `edge=\"magnify\"` (lifted drops, lenses, thumbs): the ray-traced profile (Snell's law through\n  `surface` of `thickness`, `minScale` against fold-over), filtered on the element itself.\n\nThe rim light is painted *over* the wash, as the system paints it, by `.wk-glass__rim` (a map from\n`createRimLightMap`): a fine line on the edge and a soft glow inside it, brightest where the rim\nfaces the key light at the upper left, less on the opposite rim, dim between. It is the same in\nevery engine: Safari and Firefox get it over a frosted fallback (blur + saturation).\n\nEdge controls: `dispersion` (red/blue split in the outer band of the rim) and `feather` (a soft\noutline instead of a one-pixel cut, with the light peaking just inside it).\n\n`radius=\"auto\"` reads the element's own computed corner radius when the maps are built, so glass\nused as a component's background layer (`.wk-glass-layer`, `border-radius: inherit`) follows the\ntheme's roundness. Maps are shared between surfaces of the same geometry (a cache of data URLs),\nso a row of identical glass buttons builds them once. Content on this glass does not follow the\nsite-wide glass switch (glass inside glass refracts only the panel).",
       "props": [
         {
           "name": "as",
@@ -2845,17 +2845,24 @@
         },
         {
           "name": "bezel",
-          "type": "number",
+          "type": "number | \"auto\"",
           "required": false,
           "default": "18",
-          "description": "Width of the curved bezel in px."
+          "description": "Width of the curved bezel in px, or `auto` (bevel edge): three tenths of the shorter side, at most 36 px."
+        },
+        {
+          "name": "bend",
+          "type": "number",
+          "required": false,
+          "default": "1",
+          "description": "How far the rim reaches for what it shows (bevel edge), as a share of the bezel: 1 is the system's."
         },
         {
           "name": "thickness",
           "type": "number",
           "required": false,
           "default": "28",
-          "description": "Glass thickness in px (strength of the bend)."
+          "description": "Glass thickness in px (magnify edge: the strength of the ray-traced bend)."
         },
         {
           "name": "refraction",
@@ -2876,7 +2883,7 @@
           "type": "number",
           "required": false,
           "default": "0.5",
-          "description": "Specular highlight opacity 0 … 1."
+          "description": "Rim light strength 0 … 1 (0.6 and up lights the key corner fully)."
         },
         {
           "name": "surface",
@@ -2921,10 +2928,10 @@
         },
         {
           "name": "edge",
-          "type": "\"adhere\" | \"magnify\"",
+          "type": "\"bevel\" | \"magnify\"",
           "required": false,
-          "default": "\"adhere\"",
-          "description": "`adhere`: the rim gathers and squeezes in the backdrop just outside the edge (bars, buttons, panels). `magnify`: the rim magnifies what is under the glass (lifted drops, lenses)."
+          "default": "\"bevel\"",
+          "description": "`bevel`: the system's convex bevel, squeezing the backdrop from further in into the rim (bars, buttons, cards, panels). `magnify`: the ray-traced profile on the element itself (lifted drops, lenses, thumbs)."
         }
       ],
       "events": [],

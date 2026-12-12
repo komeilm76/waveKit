@@ -42,26 +42,41 @@ async function renderGlass(props: Record<string, unknown> = {}) {
 }
 
 describe('WGlass refraction (Chromium)', () => {
-  it('adhering (default): an oversized refraction layer inside a clipping lens, the element itself unfiltered', async () => {
-    const el = await renderGlass({ refraction: 0.5, specular: 0.8 })
-    expect(el.classList.contains('wk-glass--refraction')).toBe(true)
-    expect(el.classList.contains('wk-glass--adhere')).toBe(true)
+  it('bevel (default): a refraction layer inside a clipping lens, larger by the blur’s reach; the element itself unfiltered', async () => {
+    const el = await renderGlass({ refraction: 0.5, specular: 0.5 })
+    expect([...el.classList]).toEqual(expect.arrayContaining(['wk-glass--refraction', 'wk-glass--layered', 'wk-glass--lit']))
     expect(el.style.backdropFilter).toBe('none')
     const filter = el.querySelector('filter')!
     const layer = el.querySelector<HTMLElement>('.wk-glass__lens > .wk-glass__backdrop')!
     expect(layer.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.id})`)
-    const pad = Number(layer.dataset.pad)
-    expect(pad).toBeGreaterThan(0)
+    const pad = Math.ceil(3 * 2) + 1 // the blur's 3 σ: the bevel samples inward only
+    expect(layer.dataset.pad).toBe(String(pad))
     expect(layer.style.inset).toBe(`${-pad}px`)
     expect(filter.getAttribute('width')).toBe(String(200 + 2 * pad))
     for (const img of el.querySelectorAll('feImage')) expect([img.getAttribute('x'), img.getAttribute('width')]).toEqual([String(pad), '200'])
     expect(layer.style.maskImage).toContain('data:image/svg+xml')
-    expect(el.querySelector('feColorMatrix[result="glowMask"]')!.getAttribute('values')!.trim().split(/\s+/).slice(15).map(Number)).toEqual([1.6, 0, 0, 0, 0])
+    // The system bevel reaches a whole band (18) in at the edge: scale 36 × refraction.
+    expect(Number(el.querySelector('feDisplacementMap')!.getAttribute('scale'))).toBeCloseTo(18)
+    expect(filter.lastElementChild!.getAttribute('type')).toBe('saturate')
+    // The rim light: a white map over the wash, before the content, at `specular` × 1.6.
+    const rim = el.querySelector<HTMLElement>('.wk-glass__rim')!
+    expect(rim.getAttribute('aria-hidden')).toBe('true')
+    expect(rim.style.backgroundImage).toContain('data:image/png')
+    expect(Number(rim.style.opacity)).toBeCloseTo(0.8)
+    expect(rim.nextElementSibling!.classList.contains('wk-glass__content')).toBe(true)
+  })
+
+  it('`bezel="auto"` is three tenths of the shorter side; `bend` scales the reach', async () => {
+    const auto = await renderGlass({ bezel: 'auto' })
+    const bent = await renderGlass({ bezel: 'auto', bend: 0.5 })
+    const sc = (el: HTMLElement) => Number(el.querySelector('feDisplacementMap')!.getAttribute('scale'))
+    expect(sc(auto)).toBeCloseTo(60)
+    expect(sc(bent)).toBeCloseTo(30)
   })
 
   it('`edge="magnify"`: the element itself filters at its own size, with no layer', async () => {
     const el = await renderGlass({ edge: 'magnify' })
-    expect(el.classList.contains('wk-glass--adhere')).toBe(false)
+    expect(el.classList.contains('wk-glass--layered')).toBe(false)
     expect(el.querySelector('.wk-glass__lens')).toBeNull()
     const filter = el.querySelector('filter')!
     expect(el.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.id})`)

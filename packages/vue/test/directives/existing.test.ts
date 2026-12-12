@@ -159,7 +159,7 @@ describe('v-reveal', () => {
   it('reduced motion: the time-based reveal becomes a short fade and the scrubbed one is off (it kept moving before)', () => {
     const motion = css('motion.css')
     const media = motion.slice(motion.indexOf('@media (prefers-reduced-motion: reduce) {\n  .wk-scroll-parallax'))
-    expect(media).toMatch(/\.wk-reveal--in \{ animation: wk-fade-in var\(--wk-duration-short4\) linear both; \}/)
+    expect(media).toMatch(/\.wk-reveal--in \{ animation: wk-fade-in var\(--wk-duration-short4\) linear backwards; \}/)
     expect(media).toMatch(/\.wk-scroll-reveal \{ animation: none; \}/)
     expect(motion).toContain("[data-wk-reduced-motion='true'] .wk-reveal--in { animation: wk-fade-in")
     expect(motion).toContain("[data-wk-reduced-motion='true'] .wk-scroll-reveal { animation: none; }")

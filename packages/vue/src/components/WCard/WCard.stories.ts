@@ -113,7 +113,7 @@ export const GlassGallery: Story = {
         { h: 320, title: 'Coastline', sub: '3 places · Spring trip', count: '12 photos' },
       ].map((it, i) => ({ ...it, i, img: art(it.h) })),
     }),
-    template: `<div :style="{ minBlockSize: '100vh', display: 'grid', placeItems: 'center', padding: '48px 0', background: backdrop }">
+    template: `<div :style="{ minBlockSize: '100vh', display: 'grid', placeItems: 'center', padding: '22vh 0 48px', background: backdrop }">
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 24px; inline-size: min(1080px, 90vw)">
         <WCard v-for="it in items" :key="it.i" v-bind="args" :title="it.title" :subtitle="it.sub" class="wk-animate wk-animate--fade-in-up" :style="{ '--wk-stagger-index': it.i, '--wk-card-radius': '28px' }">
           <template #media>

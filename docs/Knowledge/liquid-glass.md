@@ -194,6 +194,8 @@ Dialogs and alerts listen for Esc on `document`; modal side sheets and drawers o
 
 ## 12. Edges, adhesion and rim light (2026-12, iOS 26 calibration)
 
+> **Superseded by §13.** The outward "adhere" refraction, the two-channel rim light and the filter graph below were replaced: they contradict Apple's own description and the two reliable references (kube.io, Glisse), and the result read as flat glass. The CSS contract (`--_wash`, `--_drop`), the inner refraction layer, the soft normal, the DPR-sized rim map and the pitfalls still apply; `--adhere` is now `--layered`.
+
 Sources: recreations that measured iOS 26 glass against the device (ALEXalesha/LiquidGlass, anuero/LiquidGlass in Metal, edisonrees/winliqglass, panzerstadt/liquid-glass, a vaneailab write-up, html-in-canvas.dev) and iOS 26 screenshots (Weather, a tab bar over a photo, dark-mode buttons). They agree on one thing: iOS 26 glass is almost clear in the middle, and all the work happens at the rim, in refraction, light and blending. Until this pass, waveKit's rim was cut off from its surroundings: it magnified what was under the glass, a white `screen` highlight sat on top, and a wash and a shadow showed a dark seam at the edge.
 
 ### What changed
@@ -241,3 +243,52 @@ Hosts follow the same rule. **A host must not paint a shadow under its glass lay
 ### Glass Gallery
 
 The story was rebuilt to show glass the way iOS 26 does: over a landscape wallpaper (sky, mountains, a lake, hills) that follows the theme. It has four cards with inset media, a dark glass count pill on each image, and a heart glass button. The rim bends the lake's ripples and the cloud edges, which shows adhesion at a glance.
+
+## 13. The convex lens and the rim light (2026-12, rebuilt from Apple, kube.io and Glisse)
+
+Sources, in order of trust:
+
+- **Apple.** WWDC25 session 219, *Meet Liquid Glass*, and the HIG page *Materials*. Lensing is the primary cue: the material bends, shapes and concentrates light, and it materialises by modulating the lensing, not by fading. Its highlights respond to the geometry, and larger glass is thicker: deeper shadows, more pronounced lensing, softer scattering. Glass belongs to the functional layer (bars, controls, sheets), not the content layer, and is used sparingly. Regular and Clear never mix; Clear suits media.
+- **kube.io**, *Liquid Glass in the Browser*. Snell's law at n = 1.5 over a convex squircle bevel; Apple's glass is convex everywhere (the rays stay inside the shape) except the switch. The rim light depends on the surface normal against a fixed light.
+- **Glisse** (glisse.kelvinzhang.ca, source on GitHub), the most careful port, with values its notes say were measured on iOS 26.1. waveKit's bevel, band, rim light and CSS defaults below follow it.
+
+Recreations that disagree with these (an outward-pulling rim, a light wash over the whole surface) were not used. §12's adhesion came from such sources; it was the reason the cards read as flat glass.
+
+### What the glass is made of
+
+| Layer | What it does | waveKit |
+| --- | --- | --- |
+| Lens | The rim is a convex bevel. Each point of it shows what lies further *in*, squeezed into the edge and bent round the corners; the middle stays exact | `edge="bevel"` (default): `systemProfile` on the inner layer `.wk-glass__backdrop` |
+| Frost | A light blur before the lens; thicker glass scatters more | `blur` (card 6 px, dialog and menu 8, bars 2–3) |
+| Vibrancy | The refracted backdrop is saturated | `saturate(1.6)` at the end of the filter |
+| Wash | A thin tint above the refracted backdrop | `--_wash` (regular 50–62 %, clear 34 %) |
+| Rim light | A fine line and a soft glow on the edge: the key light from the upper left, its reflection on the opposite rim, a dim ambient line all round | `.wk-glass__rim`, a white map over the wash (`createRimLightMap`) |
+| Shadow | A soft drop under the glass, never inside it | `--_drop`, cast by `::after` |
+
+### The math
+
+- **Band.** `bevelBand(w, h) = clamp(0.3 × min(w, h), 0, 36)`; `bezel="auto"` uses it, so larger glass gets a deeper rim.
+- **Bevel.** A point a share x of the way into the band shows what lies `bend × bezel × (1 − √((2 − x)·x))` further in: the whole band at the edge, half of it about 13 % in, almost nothing past the middle (`systemProfile`, after Apple's shader as Glisse ports it). It is much stronger at the rim than the ray-traced squircle at a moderate thickness, and it folds the outermost pixels over: the backdrop squeezed and mirrored into a bright edge is what makes the glass read as a thick convex lens. The maps always sample inward; the edge direction is the soft normal of §12.
+- **Rim light.** `createRimLightMap({ angle = −135°, fill = 0.6, ambient = 0.3, line = 1.5, glow = max(1.5, 0.07 × min side) })`. Per pixel, with `facing = n·l` on the soft normal: `strength = ambient + (1 − ambient) × max(key, fill × back)`, and `alpha = strength × max(line², 0.45 × glow²) × coverage`, where `line` and `glow` fall linearly from the edge (or from `hairlineAt`, `2 × feather`) over 1.5 px and the glow width. The colour is white everywhere; only the alpha carries light, so canvas premultiplication keeps it exact.
+- **Strength.** The rim span's opacity is `min(1, specular × 1.6)`.
+- **Filter.** `blur → displace (or three channels for dispersion) → saturate 1.6`. No light is mixed into the backdrop inside the filter: the rim light is a layer of its own, so it lights the fallback (Safari, Firefox) exactly as it lights Chromium.
+- **Reach.** The bevel samples inward only, so the inner layer is larger than the glass by the blur's reach alone: `pad = ⌈3 σ⌉ + 1`.
+
+`edge="magnify"` keeps the ray-traced profile (`surface`, `thickness`, `minScale`) on the element itself, for glass lifted above its content: the switch and slider thumbs, the glass slider, the tab lens and the magnifier.
+
+### The clear tier
+
+`.wk-glass-layer--clear` is the Clear material for glass over media: a 34 % wash (`--wk-glass-wash-clear`) and, dark, `--wk-glass-dark-clear` (`rgb(20 20 24 / 0.38)`). Combined after a thickness tier, it keeps that tier's shadow. The glass card uses `thick clear`: its own media make it a media surface.
+
+### The card
+
+`WCard variant="glass"` (Vue and React): `radius="auto" bezel="auto" blur=6 specular=0.6 dispersion=0.3`, thick and clear. Its glare under the pointer is plain white (`rgb(255 255 255 / 0.16)` fading out), blended normally: the material lighting up from within, as Apple describes it. HIG reserves glass for the functional layer, so a glass card is a design choice for media and showcase surfaces, not the default for content.
+
+### Pitfalls: backdrop roots
+
+Chromium gives glass inside an element nothing to refract from behind that element (the glass shows a crisp, unbent copy, or nothing) when the element is a *backdrop root*. Two causes were found on the card, both invisible in the CSS of the glass itself:
+
+1. **A child with a non-normal `mix-blend-mode`.** The card's glare used `soft-light`. On glass hosts the glare now blends normally.
+2. **An opacity animation that stays applied.** `.wk-animate` filled `both`, so after `wk-fade-in-up` ended its last keyframe stayed applied for good. Entrances and reveals now fill `backwards` (motion-system.md §8).
+
+Ruled out: `transform`, `transform-style: preserve-3d`, `will-change`, `overflow` and masks on the host. Contract tests guard both causes.

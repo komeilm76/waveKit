@@ -4,11 +4,12 @@ import {
   createDisplacementMap,
   createEdgeMask,
   createRimLightMap,
+  bevelBand,
   createSpecularMap,
-  outwardProfile,
   refractionProfile,
   roundedRectBorder,
   surfaceFunctions,
+  systemProfile,
 } from '../src/glass/displacement.ts'
 
 describe('surface functions', () => {
@@ -201,104 +202,122 @@ describe('specular soften', () => {
   })
 })
 
-describe('outward sampling (edge adhesion)', () => {
-  const profile = refractionProfile({ bezel: 16, thickness: 24 })
+describe('system bevel (the convex rim of Apple’s glass, as ported by Glisse)', () => {
+  it('bevelBand: three tenths of the shorter side, at most 36 px', () => {
+    expect(bevelBand(200, 60)).toBeCloseTo(18, 10)
+    expect(bevelBand(400, 300)).toBe(36)
+    expect(bevelBand(0, 50)).toBe(0)
+  })
+
+  it('reaches a whole band (× bend) in at the edge, half of it ~13 % in, nothing at the flat top', () => {
+    const p = systemProfile({ bezel: 20 })
+    expect(p.maxDisplacement).toBe(20)
+    expect(p.magnitudes[0]).toBeCloseTo(20, 10)
+    expect(p.magnitudes[p.samples - 1]).toBeCloseTo(0, 10)
+    for (let i = 1; i < p.samples; i++) expect(p.magnitudes[i]!).toBeLessThanOrEqual(p.magnitudes[i - 1]!)
+    // 1 − √((2 − x)x) = ½ at x = 1 − √¾ ≈ 0.134.
+    const half = p.magnitudes[Math.round((1 - Math.sqrt(0.75)) * (p.samples - 1))]!
+    expect(half).toBeGreaterThan(9)
+    expect(half).toBeLessThan(11)
+    expect(systemProfile({ bezel: 20, bend: 0.5 }).maxDisplacement).toBe(10)
+    expect(systemProfile({ bezel: 20, bend: -1 }).maxDisplacement).toBe(0)
+  })
+
+  it('is far stronger at the rim than the ray-traced squircle at a moderate thickness (a thick, convex lens)', () => {
+    const traced = refractionProfile({ bezel: 18, thickness: 28 })
+    const system = systemProfile({ bezel: 18 })
+    expect(system.magnitudes[2]!).toBeGreaterThan(traced.magnitudes[2]! * 1.5)
+  })
+
   const W = 120
   const H = 60
-  const map = createDisplacementMap({ width: W, height: H, radius: 30, bezel: 16, profile, direction: 'outward' })
+  const map = createDisplacementMap({ width: W, height: H, radius: 30, bezel: 18, profile: systemProfile({ bezel: 18 }) })
   const px = (x: number, y: number) => {
     const i = (y * W + x) * 4
     return [map.data[i]! - 128, map.data[i + 1]! - 128]
   }
 
-  it('points away from the centre on every side (the rim gathers the backdrop outside the glass)', () => {
-    expect(px(3, 30)[0]).toBeLessThan(0) // left edge → samples further left
-    expect(px(116, 30)[0]).toBeGreaterThan(0)
-    expect(px(60, 2)[1]).toBeLessThan(0)
-    expect(px(60, 57)[1]).toBeGreaterThan(0)
+  it('samples inward on every side: the rim shows the backdrop from further in, squeezed into the edge', () => {
+    expect(px(2, 30)[0]).toBeGreaterThan(0) // left edge → samples further right
+    expect(px(117, 30)[0]).toBeLessThan(0)
+    expect(px(60, 1)[1]).toBeGreaterThan(0)
+    expect(px(60, 58)[1]).toBeLessThan(0)
     expect(px(60, 30)).toEqual([0, 0])
-  })
-
-  it('keeps the same reach (one filter scale for both directions)', () => {
-    const inward = createDisplacementMap({ width: W, height: H, radius: 30, bezel: 16, profile })
-    expect(map.scale).toBe(inward.scale)
-  })
-
-  it('peaks on the edge and never folds: the sample point moves strictly outward with the pixel', () => {
-    const out = outwardProfile(profile)
-    // The raw profile is 0 on the vertical edge; outward it would mirror a sliver into the rim.
-    expect(profile.magnitudes[0]).toBe(0)
-    expect(out.magnitudes[0]).toBeCloseTo(profile.maxDisplacement, 10)
-    for (let i = 1; i < out.samples; i++) expect(out.magnitudes[i]!).toBeLessThanOrEqual(out.magnitudes[i - 1]!)
-    // sample(s) = s − D(s) increases with s across the whole bezel (D' < 1 by the minScale cap).
-    const step = 16 / (out.samples - 1)
-    for (let i = 1; i < out.samples; i++) expect(i * step - out.magnitudes[i]!).toBeGreaterThan((i - 1) * step - out.magnitudes[i - 1]!)
-    expect(outwardProfile(profile).maxDisplacement).toBe(profile.maxDisplacement)
+    expect(map.data[(30 * W + 60) * 4 + 3]).toBe(255)
   })
 
   it('turns smoothly through tight corners (no seam along the diagonal)', () => {
     // radius 4 < bezel 16: the true normal flips from the side's to the top's across the diagonal.
-    const sq = createDisplacementMap({ width: 100, height: 100, radius: 4, bezel: 16, profile, direction: 'outward' })
+    const sq = createDisplacementMap({ width: 100, height: 100, radius: 4, bezel: 16, profile: systemProfile({ bezel: 16 }) })
     const at = (x: number, y: number) => {
       const i = (y * 100 + x) * 4
       return [sq.data[i]! - 128, sq.data[i + 1]! - 128]
     }
-    // Either side of the diagonal, a pixel apart: both components stay close (a flip would swap them).
     const [ax, ay] = at(9, 10)
     const [bx, by] = at(10, 9)
     expect(Math.abs(ax! - bx!)).toBeLessThan(12)
     expect(Math.abs(ay! - by!)).toBeLessThan(12)
-    expect(ax).toBeLessThan(0)
-    expect(ay).toBeLessThan(0)
+    expect(ax).toBeGreaterThan(0)
+    expect(ay).toBeGreaterThan(0)
   })
 })
 
-describe('rim light map', () => {
+describe('rim light map (a white overlay: alpha = light)', () => {
   const W = 200
   const H = 100
   const data = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16 })
-  const at = (x: number, y: number) => {
-    const i = (y * W + x) * 4
-    return { glow: data[i]!, line: data[i + 1]!, b: data[i + 2]!, a: data[i + 3]! }
-  }
+  const a = (x: number, y: number) => data[(y * W + x) * 4 + 3]!
 
-  it('is opaque everywhere (8-bit values survive the canvas premultiplication) and dark in the middle', () => {
-    for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255)
-    expect(at(100, 50)).toEqual({ glow: 0, line: 0, b: 0, a: 255 })
+  it('is white everywhere (premultiplied, the colour survives the canvas exactly); only the alpha carries light', () => {
+    for (let i = 0; i < data.length; i += 4) expect([data[i], data[i + 1], data[i + 2]]).toEqual([255, 255, 255])
+    expect(a(100, 50)).toBe(0) // the middle
+    expect(a(0, 0)).toBe(0) // outside the rounded corner
   })
 
-  it('the key light (top-left by default) is brighter than the fill on the far side, both brighter than the sides between', () => {
-    const top = at(100, 0).glow
-    const bottom = at(100, H - 1).glow
-    expect(top).toBeGreaterThan(150)
+  it('the key light (upper left) outshines its echo on the opposite rim; the echo outshines the ambient', () => {
+    const top = a(100, 0)
+    const bottom = a(100, H - 1)
+    expect(top).toBeGreaterThan(60)
     expect(bottom).toBeGreaterThan(0)
-    expect(bottom).toBeLessThan(top * 0.6)
-    expect(at(0, 50).glow).toBeLessThan(top) // the leading side catches less of a light from above
-    expect(at(0, 50).glow).toBeGreaterThan(at(W - 1, 50).glow) // …but more than the trailing side
+    expect(bottom).toBeLessThan(top)
+    expect(a(0, 50)).toBe(top) // left and top face the upper-left light alike
+    expect(a(W - 1, 50)).toBe(bottom)
+    // The corner facing the light head-on is the brightest point of the rim (equal depth, square corners).
+    const sq = createRimLightMap({ width: W, height: H, radius: 0, bezel: 16 })
+    const sa = (x: number, y: number) => sq[(y * W + x) * 4 + 3]!
+    expect(sa(4, 4)).toBeGreaterThan(sa(100, 4))
+    expect(sa(W - 5, H - 5)).toBeLessThan(sa(4, 4))
+    // Ambient: the corners across the light (upper right, lower left) still keep a dim line.
+    const across = Math.max(...[...Array(12).keys()].map((i) => a(W - 10 - i, 9 + i)))
+    expect(across).toBeGreaterThan(0)
+    expect(across).toBeLessThan(bottom)
   })
 
-  it('the glow fades inward across its band; the hairline is a thin line on the edge, present all round', () => {
-    const band = Math.min(16 * 0.6, 10)
-    expect(at(100, 3).glow).toBeLessThan(at(100, 0).glow)
-    expect(at(100, Math.ceil(band)).glow).toBe(0)
-    expect(at(100, 0).line).toBeGreaterThan(at(100, 2).line)
-    expect(at(100, 4).line).toBe(0)
-    // On the dim sides the hairline remains (it separates the glass from its backdrop, no dark border).
-    expect(at(W - 1, 50).line).toBeGreaterThan(40)
+  it('a fine line on the edge over a soft glow fading inward (7 % of the shorter side)', () => {
+    expect(a(100, 0)).toBeGreaterThan(a(100, 3))
+    expect(a(100, 3)).toBeGreaterThan(0)
+    expect(a(100, 3)).toBeGreaterThan(a(100, 5))
+    expect(a(100, 8)).toBe(0) // past the glow (7 px)
   })
 
-  it('`resolution` renders a finer map of the same shape (a crisp hairline on dense screens)', () => {
+  it('`hairlineAt` moves the line in (a feathered outline), so the light peaks just inside the edge', () => {
+    const f = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16, hairlineAt: 2, glow: 1.5 })
+    const fa = (x: number, y: number) => f[(y * W + x) * 4 + 3]!
+    expect(fa(100, 2)).toBeGreaterThan(fa(100, 0))
+  })
+
+  it('`resolution` renders a finer map of the same shape (a crisp line on dense screens)', () => {
     const hi = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16, resolution: 2 })
     expect(hi.length).toBe(W * 2 * H * 2 * 4)
-    const hiAt = (x: number, y: number) => hi[(y * W * 2 + x) * 4]!
-    expect(hiAt(200, 0)).toBeGreaterThan(150) // the top edge, still the brightest
-    expect(hiAt(200, 100)).toBe(0) // the middle
+    const hiA = (x: number, y: number) => hi[(y * W * 2 + x) * 4 + 3]!
+    expect(hiA(200, 0)).toBeGreaterThan(60)
+    expect(hiA(200, 100)).toBe(0)
   })
 
-  it('`angle` moves the key light; `fill` 0 leaves the far side unlit', () => {
-    const fromBelow = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16, angle: 90, fill: 0 })
-    const g = (x: number, y: number) => fromBelow[(y * W + x) * 4]!
-    expect(g(100, H - 1)).toBeGreaterThan(150)
+  it('`angle` moves the key light; `fill` 0 and `ambient` 0 leave the far side unlit', () => {
+    const fromBelow = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16, angle: 90, fill: 0, ambient: 0 })
+    const g = (x: number, y: number) => fromBelow[(y * W + x) * 4 + 3]!
+    expect(g(100, H - 1)).toBeGreaterThan(60)
     expect(g(100, 0)).toBe(0)
   })
 })

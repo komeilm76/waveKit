@@ -148,9 +148,11 @@ export const perspective = {
  *   resolves where it is declared (`:root`): a colour here would ignore a nested dark provider. Use
  *   it as `color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent)`.
  * - `--wk-glass-dark-*` is the dark-tint wash, a colour: it carries white text in either mode.
+ * - `clear` is the lightest: glass over rich content that should show through it, bent at the rim
+ *   (cards over photos and wallpapers). It pairs with a thick glass's depth and shadow.
  */
-export const glassWash = { thin: '50%', regular: '56%', thick: '62%' } as const
-export const glassDark = { thin: 'rgb(0 0 0 / 0.32)', regular: 'rgb(20 20 24 / 0.48)', thick: 'rgb(20 20 24 / 0.54)' } as const
+export const glassWash = { thin: '50%', regular: '56%', thick: '62%', clear: '34%' } as const
+export const glassDark = { thin: 'rgb(0 0 0 / 0.32)', regular: 'rgb(20 20 24 / 0.48)', thick: 'rgb(20 20 24 / 0.54)', clear: 'rgb(20 20 24 / 0.38)' } as const
 
 /** Blur radii used by glass & scrim surfaces. */
 export const blur = {
