@@ -158,7 +158,7 @@
     }
 
     /* Decorative effects carry no information. */
-    :is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim) {
+    :is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) {
       display: none;
     }
   }

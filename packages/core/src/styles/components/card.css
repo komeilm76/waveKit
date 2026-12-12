@@ -41,6 +41,9 @@
   }
   /* A soft, wide shadow (iOS 26): the rim light, not a dark edge, separates the glass. */
   .wk-card--glass > .wk-glass-layer { --_drop: 0 12px 32px -16px rgb(0 0 0 / 0.32); }
+  /* Material thickness: thin glass sits lower, thick glass higher (a deeper, softer shadow). */
+  .wk-card--glass > .wk-glass-layer.wk-glass--depth-thin { --_drop: 0 6px 18px -10px rgb(0 0 0 / 0.26); }
+  .wk-card--glass > .wk-glass-layer.wk-glass--depth-thick { --_drop: 0 22px 48px -18px rgb(0 0 0 / 0.4); }
   .wk-card--glass > .wk-glass-layer::after { transition: box-shadow var(--wk-duration-short4) var(--wk-ease-standard); }
   /* Media sits inside the glass, not over its edge: inset on three sides (two when horizontal) with
      concentric corners (the card's radius minus the inset), so the rim — where the glass refracts and
@@ -118,6 +121,8 @@
     .wk-card--interactive:not(.wk-card--tilt):hover { transform: translateY(-2px); }
     .wk-card--interactive:hover { box-shadow: var(--_shadow-hover); }
     .wk-card--glass.wk-card--interactive:hover > .wk-glass-layer { --_drop: 0 18px 40px -16px rgb(0 0 0 / 0.38); }
+    .wk-card--glass.wk-card--interactive:hover > .wk-glass-layer.wk-glass--depth-thin { --_drop: 0 10px 26px -12px rgb(0 0 0 / 0.32); }
+    .wk-card--glass.wk-card--interactive:hover > .wk-glass-layer.wk-glass--depth-thick { --_drop: 0 28px 56px -18px rgb(0 0 0 / 0.44); }
     .wk-card--interactive:hover::before { opacity: var(--wk-state-hover); }
   }
   .wk-card--interactive:not(.wk-card--tilt)[data-pressed] { transform: scale(0.985); }

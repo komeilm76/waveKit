@@ -151,8 +151,8 @@ export const perspective = {
  * - `clear` is the lightest: glass over rich content that should show through it, bent at the rim
  *   (cards over photos and wallpapers). It pairs with a thick glass's depth and shadow.
  */
-export const glassWash = { thin: '50%', regular: '56%', thick: '62%', clear: '34%' } as const
-export const glassDark = { thin: 'rgb(0 0 0 / 0.32)', regular: 'rgb(20 20 24 / 0.48)', thick: 'rgb(20 20 24 / 0.54)', clear: 'rgb(20 20 24 / 0.38)' } as const
+export const glassWash = { thin: '50%', regular: '56%', thick: '62%', clear: '34%', dense: '78%' } as const
+export const glassDark = { thin: 'rgb(0 0 0 / 0.32)', regular: 'rgb(20 20 24 / 0.48)', thick: 'rgb(20 20 24 / 0.54)', clear: 'rgb(20 20 24 / 0.38)', dense: 'rgb(20 20 24 / 0.72)' } as const
 
 /** Blur radii used by glass & scrim surfaces. */
 export const blur = {

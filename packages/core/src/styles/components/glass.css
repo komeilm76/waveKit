@@ -95,4 +95,52 @@
      photo); combined with a tier, after it, it keeps the tier's shadow. */
   .wk-glass-layer--clear.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent); }
   .wk-glass-layer--clear.wk-glass--dark { --_wash: var(--wk-glass-dark-clear); }
+
+  /* Materials (WGlass `material`: named settings, see core glass/material.ts). Clarity sets the
+     wash and thickness the shadow; the finish paints the sheen and the grain, at the opacities WGlass
+     animates. The wash and the shadow cross-fade when the material changes. */
+  .wk-glass--clarity-clear.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent); }
+  .wk-glass--clarity-regular.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); }
+  .wk-glass--clarity-dense.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-dense), transparent); }
+  .wk-glass--clarity-clear.wk-glass--dark { --_wash: var(--wk-glass-dark-clear); }
+  .wk-glass--clarity-regular.wk-glass--dark { --_wash: var(--wk-glass-dark-regular); }
+  .wk-glass--clarity-dense.wk-glass--dark { --_wash: var(--wk-glass-dark-dense); }
+  .wk-glass--depth-thin { --_drop: 0 4px 14px -6px rgb(0 0 0 / 0.22); }
+  .wk-glass--depth-thick { --_drop: 0 18px 44px -18px rgb(0 0 0 / 0.36); }
+  /* Glossy: the broad reflection of the sky on the upper surface, from the upper left (where the
+     rim light's key comes from), fading out before the middle. Physical directions on purpose: the
+     light belongs to the screen, not to the reading direction. */
+  .wk-glass__sheen {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      radial-gradient(130% 60% at 18% -8%, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.05) 55%, transparent 72%),
+      linear-gradient(165deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.03) 32%, transparent 48%);
+  }
+  .wk-glass--dark > .wk-glass__sheen {
+    background:
+      radial-gradient(130% 60% at 18% -8%, rgb(255 255 255 / 0.11), rgb(255 255 255 / 0.03) 55%, transparent 72%),
+      linear-gradient(165deg, rgb(255 255 255 / 0.08), transparent 40%);
+  }
+  /* Matte: a fine grain (the etched surface; WGlass sets the tile) and the diffuse light it scatters
+     inward from the rim. Plain alpha, no blend mode: a blending child would make the glass a
+     backdrop root, and its refraction layer would see nothing. */
+  .wk-glass__grain {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background-size: 96px 96px;
+    box-shadow: inset 0 1px 20px rgb(255 255 255 / 0.22);
+  }
+  .wk-glass--dark > .wk-glass__grain { box-shadow: inset 0 1px 20px rgb(255 255 255 / 0.1); }
+  @media (prefers-reduced-motion: no-preference) {
+    .wk-glass--material,
+    .wk-glass--material > .wk-glass__lens > .wk-glass__backdrop {
+      transition: background-color var(--wk-duration-medium4) var(--wk-ease-emphasized-decelerate), box-shadow var(--wk-duration-medium4) var(--wk-ease-emphasized-decelerate);
+    }
+    .wk-glass--material::after { transition: box-shadow var(--wk-duration-medium4) var(--wk-ease-emphasized-decelerate); }
+  }
 }

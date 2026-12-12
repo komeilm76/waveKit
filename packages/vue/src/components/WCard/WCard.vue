@@ -7,6 +7,12 @@
  *   is kept as an alias. Content on a glass card does not follow the site-wide setting (no glass
  *   inside glass); give a control its own `glass` prop to force it. On glass, media sit inset 6 px
  *   with concentric corners, so the glass's rim runs unbroken (`padding="none"`: edge to edge).
+ * - `glassMaterial`: how the glass looks, in named settings — a preset (`clear`, the default;
+ *   `regular`, `frosted`, `satin`, `crystal`) or `{ preset?, finish: glossy | satin | matte,
+ *   curvature: convex | flat | concave, thickness: thin | regular | thick, frost: none | light |
+ *   medium | heavy, clarity: clear | regular | dense, dispersion: none | subtle | prism }`. Changing
+ *   it morphs the glass. A live (clickable) glass card energises under the pointer and the finger:
+ *   the lens deepens and the light brightens.
  * - `--wk-card-radius` (a CSS custom property, opt-in): the card's corner radius; glass media follow it.
  * - `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.
  *   Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.
@@ -32,6 +38,7 @@ import { computed, ref, useId, useSlots } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
 import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
 import { useWaveKit, type GlassPreference } from '../../context.ts'
+import type { GlassMaterialInput } from '@wavekit/core'
 import WGlass from '../WGlass/WGlass.vue'
 import { useTilt } from '../../composables/useTilt.ts'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
@@ -68,6 +75,8 @@ const props = withDefaults(
     loadingLabel?: string
     /** Liquid Glass surface: `true` adaptive, `'dark'` (white text), `false` to opt out of the site-wide setting. */
     glass?: GlassPreference
+    /** The glass's look in named settings: a preset (`clear` default, `regular`, `frosted`, `satin`, `crystal`) or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`. Changes morph. */
+    glassMaterial?: GlassMaterialInput
   }>(),
   {
     variant: 'elevated',
@@ -84,6 +93,7 @@ const props = withDefaults(
     orientation: 'vertical',
     loadingLabel: 'Loading',
     glass: undefined,
+    glassMaterial: 'clear',
   },
 )
 const emit = defineEmits<{ click: [e: MouseEvent] }>()
@@ -100,6 +110,15 @@ defineSlots<{
 
 const el = ref<HTMLElement | null>(null)
 const pressed = ref(false)
+/** A mouse or pen over the card (touch has no hover: pressing lights it instead). */
+const hovered = ref(false)
+function onEnter(e: PointerEvent) {
+  hovered.value = e.pointerType !== 'touch'
+}
+function onLeave() {
+  pressed.value = false
+  hovered.value = false
+}
 const slots = useSlots()
 const uid = useId()
 const routerLink = resolveRouterLink()
@@ -198,10 +217,11 @@ function onKey(e: KeyboardEvent) {
     @keydown="onKey"
     @pointerdown="pressed = live"
     @pointerup="pressed = false"
-    @pointerleave="pressed = false"
+    @pointerenter="onEnter"
+    @pointerleave="onLeave"
     @pointercancel="pressed = false"
   >
-    <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick wk-glass-layer--clear" radius="auto" bezel="auto" :blur="6" :specular="0.6" :dispersion="0.3" :tint="glassTint" />
+    <WGlass v-if="glassTint" as="span" class="wk-glass-layer" radius="auto" bezel="auto" :material="glassMaterial" :energized="live && (hovered || pressed)" :tint="glassTint" />
     <component
       :is="overlayTag"
       v-if="overlay"

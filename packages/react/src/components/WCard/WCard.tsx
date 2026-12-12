@@ -12,6 +12,9 @@
  * - `mediaRatio`: reserves the media box (no layout shift).
  * - `disabled`: the primary action stops responding and is announced as disabled; the content
  *   dims. Buttons passed in `actions` are the app's to disable.
+ * - `glassMaterial` (as in Vue): the glass's look in named settings, a preset (`clear` default,
+ *   `regular`, `frosted`, `satin`, `crystal`) or `{ preset?, finish, curvature, thickness, frost,
+ *   clarity, dispersion }`. Changes morph; a live glass card energises under the pointer.
  */
 import { useId, useState, type ElementType, type KeyboardEvent, type MouseEvent, type ReactNode, type Ref, type HTMLAttributes } from 'react'
 import { useRipple } from '../../hooks/useRipple.ts'
@@ -23,11 +26,14 @@ import { WAspectRatio } from '../WAspectRatio/WAspectRatio.tsx'
 import { WGlass } from '../WGlass/WGlass.tsx'
 import { GlassSurface, useGlass } from '../../hooks/useGlass.tsx'
 import { useWaveKit } from '../../context.tsx'
+import type { GlassMaterialInput } from '@wavekit/core'
 
 export interface WCardProps extends Omit<HTMLAttributes<HTMLElement>, 'actions' | 'as' | 'children' | 'className' | 'disabled' | 'glare' | 'header' | 'href' | 'interactive' | 'media' | 'mediaRatio' | 'onClick' | 'padding' | 'ref' | 'tilt' | 'tiltMax' | 'variant'> {
   variant?: 'elevated' | 'filled' | 'outlined' | 'glass'
   /** Liquid Glass surface (`true` adaptive, `'dark'`): a thick glass layer behind the content. `variant="glass"` is an alias. */
   glass?: boolean | 'light' | 'dark'
+  /** The glass's look in named settings: a preset (`clear` default, `regular`, `frosted`, `satin`, `crystal`) or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`. Changes morph. */
+  glassMaterial?: GlassMaterialInput
   interactive?: boolean
   tilt?: boolean
   tiltMax?: number
@@ -58,6 +64,7 @@ export function WCard({
   padding = 'md',
   mediaRatio = '16 / 9',
   disabled = false,
+  glassMaterial = 'clear',
   media,
   header,
   actions,
@@ -68,6 +75,8 @@ export function WCard({
   ...rest
 }: WCardProps) {
   const [pressed, setPressed] = useState(false)
+  /** A mouse or pen over the card (touch has no hover: pressing lights it instead). */
+  const [hovered, setHovered] = useState(false)
   const clickable = interactive || Boolean(href)
   const live = clickable && !disabled
   const overlay = clickable && actions != null
@@ -123,10 +132,14 @@ export function WCard({
       onKeyDown={chain(onKeyDown, rest.onKeyDown)}
       onPointerDown={chain(() => setPressed(live), rest.onPointerDown)}
       onPointerUp={chain(() => setPressed(false), rest.onPointerUp)}
-      onPointerLeave={chain(() => setPressed(false), rest.onPointerLeave)}
+      onPointerEnter={chain((e: { pointerType: string }) => setHovered(e.pointerType !== 'touch'), rest.onPointerEnter)}
+      onPointerLeave={chain(() => {
+        setPressed(false)
+        setHovered(false)
+      }, rest.onPointerLeave)}
       onPointerCancel={chain(() => setPressed(false), rest.onPointerCancel)}
     >
-      {glassTint && <WGlass as="span" className="wk-glass-layer wk-glass-layer--thick wk-glass-layer--clear" radius="auto" bezel="auto" blur={6} specular={0.6} dispersion={0.3} tint={glassTint} />}
+      {glassTint && <WGlass as="span" className="wk-glass-layer" radius="auto" bezel="auto" material={glassMaterial} energized={live && (hovered || pressed)} tint={glassTint} />}
       {overlay &&
         (href ? (
           <a className="wk-card__overlay" {...linkAttrs} aria-labelledby={labelledBy} />

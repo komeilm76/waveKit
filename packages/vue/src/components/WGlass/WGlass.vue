@@ -24,6 +24,16 @@
  * Edge controls: `dispersion` (red/blue split in the outer band of the rim) and `feather` (a soft
  * outline instead of a one-pixel cut, with the light peaking just inside it).
  *
+ * **Materials** (`material`, liquid-glass.md §14): named settings instead of numbers — a preset
+ * (`regular`, `clear`, `frosted`, `satin`, `crystal`) or `{ preset?, finish, curvature, thickness,
+ * frost, clarity, dispersion }`. A material takes over the bevel's strength, the blur, the
+ * saturation and the rim light, adds the whole-surface lens (convex magnifies, concave minifies, a
+ * second displacement pass) and the finish's layers (`.wk-glass__sheen`, `.wk-glass__grain`), and sets
+ * the wash and the shadow by class. Changing it morphs: every value animates (curvature is a signed
+ * scale on one map, so convex → flat → concave builds nothing new); only a new dispersion rebuilds
+ * the maps. `energized` (pointer over or pressing) deepens the lens and brightens the light, as
+ * Apple's glass energises under the finger. Reduced motion: changes apply at once.
+ *
  * `radius="auto"` reads the element's own computed corner radius when the maps are built, so glass
  * used as a component's background layer (`.wk-glass-layer`, `border-radius: inherit`) follows the
  * theme's roundness. Maps are shared between surfaces of the same geometry (a cache of data URLs),
@@ -36,13 +46,25 @@ import {
   createEdgeMask,
   bevelBand,
   createRimLightMap,
+  createGrainTexture,
+  createLensMap,
+  animateGlassOptics,
+  energizeGlassOptics,
+  lensScale,
+  resolveGlassMaterial,
+  sameGlassOptics,
+  GLASS_MAX_OUTWARD,
+  GLASS_MIN_ZOOM,
   refractionProfile,
   systemProfile,
   supportsSvgBackdropFilter,
+  type GlassMaterialInput,
+  type GlassOptics,
   type GlassSurface,
 } from '@wavekit/core'
-import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useId, watch } from 'vue'
 import { provideGlassSurface } from '../../composables/useGlass.ts'
+import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { cachedMap } from './cache.ts'
 
 defineOptions({ name: 'WGlass' })
@@ -76,6 +98,10 @@ const props = withDefaults(
     feather?: number
     /** `bevel`: the system's convex bevel, squeezing the backdrop from further in into the rim (bars, buttons, cards, panels). `magnify`: the ray-traced profile on the element itself (lifted drops, lenses, thumbs). */
     edge?: 'bevel' | 'magnify'
+    /** Named glass settings (a preset, or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`); they replace `bend`, `blur`, `specular` and `dispersion`, and changes morph. */
+    material?: GlassMaterialInput
+    /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
+    energized?: boolean
   }>(),
   {
     as: 'div',
@@ -92,6 +118,8 @@ const props = withDefaults(
     dispersion: 0,
     feather: 0,
     edge: 'bevel',
+    material: undefined,
+    energized: false,
   },
 )
 defineSlots<{ default?: () => unknown }>()
@@ -125,14 +153,73 @@ const mask = ref<string | null>(null)
 const shape = ref<string | null>(null)
 const supported = ref(false)
 const useRefraction = computed(() => supported.value && !props.fallback && maps.value !== null)
+/* ---- Material: named settings resolved to optics, animated between changes. */
+const reduced = useReducedMotion()
+const resolved = computed(() => (props.material !== undefined ? resolveGlassMaterial(props.material) : null))
+/** The optics the surface heads for (null: no material, the numeric props apply). */
+const target = computed<GlassOptics | null>(() => {
+  const r = resolved.value
+  return r ? (props.energized ? energizeGlassOptics(r.optics) : r.optics) : null
+})
+/** The optics on screen this frame. */
+const live = shallowRef<GlassOptics | null>(null)
+/** The largest blur of the running change: the layer's reach stays put while the blur animates. */
+const padBlur = ref(0)
+let heading: GlassOptics | null = null
+let lastSpec = ''
+let stopTween = () => {}
+watch(
+  target,
+  (to) => {
+    if (!to) {
+      stopTween()
+      heading = null
+      live.value = null
+      return
+    }
+    if (heading && sameGlassOptics(heading, to)) return // a re-render with the same material
+    stopTween()
+    heading = to
+    const from = live.value ?? to
+    const spec = JSON.stringify(resolved.value?.spec)
+    // A new material morphs; touch alone answers faster.
+    const duration = reduced.value || !live.value ? 0 : spec === lastSpec ? 280 : 520
+    lastSpec = spec
+    padBlur.value = Math.max(from.blur, to.blur)
+    stopTween = animateGlassOptics(from, to, {
+      duration,
+      onUpdate: (o) => (live.value = o),
+      onDone: () => (padBlur.value = to.blur),
+    })
+  },
+  { immediate: true },
+)
+/** This frame's blur, rim strength and saturation (the material's, or the props'). */
+const blurNow = computed(() => live.value?.blur ?? props.blur)
+const rimNow = computed(() => (live.value ? live.value.rim : Math.min(1, Math.max(0, props.specular) * 1.6)))
+const saturateNow = computed(() => (live.value ? Math.round(live.value.saturate * 1000) / 1000 : 1.6))
+/** The whole-surface lens map (materials): a linear ramp, zoomed by the filter scale. */
+const lens = ref<{ url: string; extent: number } | null>(null)
+/** The matte grain tile (materials). */
+const grain = ref<string | null>(null)
+
 /** The bevel's refraction runs on an inner layer (the wash above it, the shadow outside it). */
-const layered = computed(() => useRefraction.value && props.edge === 'bevel')
+const layered = computed(() => useRefraction.value && (resolved.value !== null || props.edge === 'bevel'))
 /**
  * How far the inner layer reaches past the glass (px): the blur's reach (3 σ), so the blur near the
  * edge reads the real backdrop instead of transparent pixels (a dark, washed-out fringe). The bevel
- * samples inward, so the refraction itself never reads outside the glass.
+ * samples inward, so the refraction itself never reads outside the glass — except with a material,
+ * whose concave rim and minifying lens reach outside it: then their furthest reach is added (for
+ * any curvature, so a morph never moves the layer).
  */
-const pad = computed(() => (layered.value ? Math.ceil(3 * Math.max(0, props.blur)) + 1 : 0))
+const pad = computed(() => {
+  if (!layered.value) return 0
+  if (!resolved.value) return Math.ceil(3 * Math.max(0, props.blur)) + 1
+  const { w, h } = size.value
+  const band = Math.min(props.bezel === 'auto' ? bevelBand(w, h) : props.bezel, w / 2, h / 2)
+  const outward = band * GLASS_MAX_OUTWARD + (Math.max(w, h) / 2) * (1 / GLASS_MIN_ZOOM - 1)
+  return Math.ceil(outward + 3 * Math.max(0, padBlur.value)) + 1
+})
 
 let ro: ResizeObserver | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -196,15 +283,26 @@ function build() {
     maps.value = null // drop stale (large) data-URL maps — they no longer match the surface
     return
   }
-  const bevel = props.edge === 'bevel'
+  const mat = resolved.value
+  // A material's bend is the filter scale's sign and size (animated), so its map is the unit bevel.
+  const bevel = mat !== null || props.edge === 'bevel'
+  const bend = mat ? 1 : props.bend
+  const dispersion = mat ? mat.dispersion : props.dispersion
+  lens.value = mat
+    ? cachedMap(`lens|${w}x${h}`, () => {
+        const m = createLensMap({ width: w, height: h })
+        const url = toDataUrl(m.data, m.width, m.height)
+        return url ? { url, extent: m.extent } : null
+      })
+    : null
   const key = bevel
-    ? `maps|bevel|${w}x${h}|${radius}|${bezel}|${props.bend}|${props.dispersion}`
-    : `maps|magnify|${w}x${h}|${radius}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${props.dispersion}`
+    ? `maps|bevel|${w}x${h}|${radius}|${bezel}|${bend}|${dispersion}`
+    : `maps|magnify|${w}x${h}|${radius}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
   maps.value = cachedMap(key, (): Maps | null => {
-    const profile = bevel ? systemProfile({ bezel, bend: props.bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
+    const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
     const opts = { width: w, height: h, radius, bezel, profile } as const
-    if (props.dispersion > 0) {
-      const d = createDispersionMaps({ ...opts, amount: props.dispersion })
+    if (dispersion > 0) {
+      const d = createDispersionMaps({ ...opts, amount: dispersion })
       const r = toDataUrl(d.r, d.width, d.height)
       const g = toDataUrl(d.g, d.width, d.height)
       const b = toDataUrl(d.b, d.width, d.height)
@@ -223,6 +321,7 @@ function schedule() {
 
 onMounted(() => {
   supported.value = supportsSvgBackdropFilter()
+  grain.value = cachedMap('grain|96', () => toDataUrl(createGrainTexture(96), 96, 96))
   if (!el.value) return
   // Layout size, not getBoundingClientRect(): that includes transforms, so glass inside a scaling
   // popover, a lifted lens or a tilted card would build its map at the transformed size.
@@ -244,8 +343,12 @@ onMounted(() => {
 onBeforeUnmount(() => {
   ro?.disconnect()
   if (timer) clearTimeout(timer)
+  stopTween()
 })
-watch(() => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge], schedule)
+watch(
+  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, resolved.value === null, resolved.value?.dispersion],
+  schedule,
+)
 
 /** The feathered outline as mask declarations, `size` px at `at` px from the masked box's corner. */
 function maskStyle(url: string, at: number, size?: { w: number; h: number }) {
@@ -266,8 +369,8 @@ function maskStyle(url: string, at: number, size?: { w: number; h: number }) {
 const style = computed(() => ({
   // `auto`: the element's own border-radius (a glass layer inherits its host's) is left alone.
   '--wk-glass-radius': props.radius === 'auto' ? undefined : `${props.radius}px`,
-  '--wk-glass-blur': `${props.blur}px`,
-  '--wk-glass-specular': String(props.specular),
+  '--wk-glass-blur': `${blurNow.value}px`,
+  '--wk-glass-specular': String(live.value ? live.value.rim * 0.6 : props.specular),
   // Layered, the element itself must not filter: a backdrop filter makes it the backdrop root of the
   // inner layer, which would then see nothing behind the glass.
   backdropFilter: layered.value ? 'none' : useRefraction.value ? `url(#${filterId})` : undefined,
@@ -283,7 +386,20 @@ const backdropStyle = computed(() => ({
 /** Where the glass's own box starts inside the filter region. */
 const offset = computed(() => pad.value)
 /** The rim light over the wash: its map, at the strength `specular` asks for. */
-const rimStyle = computed(() => (rim.value ? { backgroundImage: `url(${rim.value})`, opacity: String(Math.min(1, Math.max(0, props.specular) * 1.6)) } : undefined))
+const rimStyle = computed(() => (rim.value ? { backgroundImage: `url(${rim.value})`, opacity: String(Math.round(rimNow.value * 1000) / 1000) } : undefined))
+/** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
+const bevelScale = computed(() => (maps.value ? maps.value.scale * (live.value ? live.value.bend : 1) * props.refraction : 0))
+/** The lens's filter scale this frame (materials): magnifies above zoom 1, minifies below. */
+const lensScaleNow = computed(() => (lens.value && live.value ? lensScale(lens.value.extent, live.value.zoom) * props.refraction : 0))
+/** The material's classes: finish, curvature, thickness (the shadow) and clarity (the wash). */
+const materialClasses = computed(() => {
+  const spec = resolved.value?.spec
+  return spec
+    ? ['wk-glass--material', `wk-glass--finish-${spec.finish}`, `wk-glass--curve-${spec.curvature}`, `wk-glass--depth-${spec.thickness}`, `wk-glass--clarity-${spec.clarity}`]
+    : []
+})
+const sheenStyle = computed(() => ({ opacity: String(Math.round((live.value?.sheen ?? 0) * 1000) / 1000) }))
+const grainStyle = computed(() => ({ opacity: String(Math.round((live.value?.grain ?? 0) * 1000) / 1000), backgroundImage: grain.value ? `url(${grain.value})` : undefined }))
 
 /* Dispersion: one displacement per channel, each kept to its own channel, then added back up. */
 const channels = [
@@ -297,13 +413,18 @@ const channels = [
   <component
     :is="as"
     ref="el"
-    :class="['wk-glass', `wk-glass--${tint}`, { 'wk-glass--refraction': useRefraction, 'wk-glass--layered': layered, 'wk-glass--lit': rim !== null }]"
+    :class="['wk-glass', `wk-glass--${tint}`, { 'wk-glass--refraction': useRefraction, 'wk-glass--layered': layered, 'wk-glass--lit': rim !== null }, materialClasses]"
     :style="style"
   >
     <span v-if="layered" class="wk-glass__lens" aria-hidden="true"><span class="wk-glass__backdrop" :data-pad="pad" :style="backdropStyle" /></span>
     <svg v-if="useRefraction && maps" class="wk-glass__defs" aria-hidden="true" focusable="false" color-interpolation-filters="sRGB">
       <filter :id="filterId" x="0" y="0" :width="size.w + 2 * offset" :height="size.h + 2 * offset" filterUnits="userSpaceOnUse">
-        <feGaussianBlur in="SourceGraphic" :stdDeviation="blur" result="blurred" />
+        <feGaussianBlur in="SourceGraphic" :stdDeviation="blurNow" result="blurred" />
+        <!-- The whole-surface lens (materials): zooms the frosted backdrop about the centre. -->
+        <template v-if="lens">
+          <feImage :href="lens.url" :x="offset" :y="offset" :width="size.w" :height="size.h" result="lens" preserveAspectRatio="none" />
+          <feDisplacementMap in="blurred" in2="lens" :scale="lensScaleNow" xChannelSelector="R" yChannelSelector="G" result="zoomed" />
+        </template>
         <template v-if="maps.r && maps.b">
           <template v-for="c in channels" :key="c.key">
             <feImage
@@ -315,7 +436,7 @@ const channels = [
               :result="`map-${c.key}`"
               preserveAspectRatio="none"
             />
-            <feDisplacementMap in="blurred" :in2="`map-${c.key}`" :scale="maps.scale * refraction" xChannelSelector="R" yChannelSelector="G" :result="`shift-${c.key}`" />
+            <feDisplacementMap :in="lens ? 'zoomed' : 'blurred'" :in2="`map-${c.key}`" :scale="bevelScale" xChannelSelector="R" yChannelSelector="G" :result="`shift-${c.key}`" />
             <feColorMatrix :in="`shift-${c.key}`" type="matrix" :values="c.matrix" :result="`only-${c.key}`" />
           </template>
           <feComposite in="only-r" in2="only-g" operator="arithmetic" k2="1" k3="1" result="rg" />
@@ -323,11 +444,15 @@ const channels = [
         </template>
         <template v-else>
           <feImage :href="maps.displacement" :x="offset" :y="offset" :width="size.w" :height="size.h" result="map" preserveAspectRatio="none" />
-          <feDisplacementMap in="blurred" in2="map" :scale="maps.scale * refraction" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+          <feDisplacementMap :in="lens ? 'zoomed' : 'blurred'" in2="map" :scale="bevelScale" xChannelSelector="R" yChannelSelector="G" result="refracted" />
         </template>
-        <feColorMatrix in="refracted" type="saturate" values="1.6" />
+        <feColorMatrix in="refracted" type="saturate" :values="String(saturateNow)" />
       </filter>
     </svg>
+    <template v-if="resolved">
+      <span class="wk-glass__sheen" aria-hidden="true" :style="sheenStyle" />
+      <span class="wk-glass__grain" aria-hidden="true" :style="grainStyle" />
+    </template>
     <span v-if="rimStyle" class="wk-glass__rim" aria-hidden="true" :style="rimStyle" />
     <component :is="contentTag" class="wk-glass__content"><slot /></component>
   </component>

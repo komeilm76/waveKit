@@ -282,7 +282,7 @@ Recreations that disagree with these (an outward-pulling rim, a light wash over 
 
 ### The card
 
-`WCard variant="glass"` (Vue and React): `radius="auto" bezel="auto" blur=6 specular=0.6 dispersion=0.3`, thick and clear. Its glare under the pointer is plain white (`rgb(255 255 255 / 0.16)` fading out), blended normally: the material lighting up from within, as Apple describes it. HIG reserves glass for the functional layer, so a glass card is a design choice for media and showcase surfaces, not the default for content.
+`WCard variant="glass"` (Vue and React): `radius="auto" bezel="auto"`, thick and clear. *Since §14 the card's look is its `glassMaterial` (default `clear`), which replaces these numbers.* Its glare under the pointer is plain white (`rgb(255 255 255 / 0.16)` fading out), blended normally: the material lighting up from within, as Apple describes it. HIG reserves glass for the functional layer, so a glass card is a design choice for media and showcase surfaces, not the default for content.
 
 ### Pitfalls: backdrop roots
 
@@ -292,3 +292,66 @@ Chromium gives glass inside an element nothing to refract from behind that eleme
 2. **An opacity animation that stays applied.** `.wk-animate` filled `both`, so after `wk-fade-in-up` ended its last keyframe stayed applied for good. Entrances and reveals now fill `backwards` (motion-system.md §8).
 
 Ruled out: `transform`, `transform-style: preserve-3d`, `will-change`, `overflow` and masks on the host. Contract tests guard both causes.
+
+## 14. Glass materials: named settings, morphing (2026-12)
+
+Glass is set by **name**, not by numbers: `WGlass material` and `WCard glassMaterial` (Vue and React) take a preset or a set of named settings on top of one. The numbers live in one place, `core/src/glass/material.ts`, and each one is either measured (Glisse's iOS 26.1 values, §13) or follows a rule Apple states (WWDC25 219: "larger glass is thicker, with deeper shadows and more lensing").
+
+```vue
+<WCard glass glass-material="frosted" />
+<WCard glass :glass-material="{ preset: 'clear', curvature: 'concave', thickness: 'thick' }" />
+<WGlass material="crystal" :energized="hover" />
+```
+
+### Settings
+
+| Setting | Values | What it is | Drives |
+| --- | --- | --- | --- |
+| `finish` | `glossy` · `satin` · `matte` | The surface polish | Saturation 1.7 / 1.45 / 1.2; rim light 1 / 0.7 / 0.4; sheen 1 / 0.45 / 0; grain 0 / 0.35 / 1 |
+| `curvature` | `convex` · `flat` · `concave` | The surface's shape | Bevel sign and the whole-surface lens: convex bends in and magnifies (5 %), concave bends out (0.85 ×) and minifies (6 %), flat does neither |
+| `thickness` | `thin` · `regular` · `thick` | The slab's depth | Lensing × 0.65 / 1 / 1.35 either way; the shadow (`--depth-*`) |
+| `frost` | `none` · `light` · `medium` · `heavy` | The blur | 0.5 / 3 / 7 / 16 px (Glisse: clear 0.5, default 3, regular 16) |
+| `clarity` | `clear` · `regular` · `dense` | The tint's opacity | Wash 34 % / 56 % / 78 % (dark: `glass-dark-clear/regular/dense`) |
+| `dispersion` | `none` · `subtle` · `prism` | Colour split on the rim | Channel spread 0 / 0.3 / 0.75 (green keeps the base bend; red and blue fan out in the band's outer third) |
+
+### Presets
+
+| Preset | finish | curvature | thickness | frost | clarity | dispersion | For |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `regular` | glossy | convex | regular | medium | regular | none | iOS 26 Regular: legible over anything (the default of `WGlass material`) |
+| `clear` | glossy | convex | regular | light | clear | subtle | iOS 26 Clear: glass over media (the default of the glass card) |
+| `frosted` | matte | convex | thin | heavy | regular | none | Etched glass: diffuse light, fine grain |
+| `satin` | satin | convex | regular | light | regular | none | Softened highlights |
+| `crystal` | glossy | convex | thick | none | clear | prism | Thick polished glass, prismatic rim |
+
+Unknown values fall back to the preset's (`resolveGlassSpec`), so a typo never breaks a surface.
+
+### Optics
+
+`resolveGlassMaterial(input)` returns `{ spec, optics, dispersion }`, where `optics = { bend, zoom, blur, saturate, rim, sheen, grain }` are plain numbers. Everything a change can morph is in `optics`; only `dispersion` (the map's channel count) and the geometry rebuild maps.
+
+- **Bend** is the bevel's filter-scale multiplier: `k` convex, `−0.85 k` concave, `0` flat (`k` the thickness). A material always uses the unit bevel map (`systemProfile({ bend: 1 })`), so curvature and thickness morph by animating one number, and **concave mirrors the same map** rather than building another: the rim then samples outward, so the backdrop beyond the edge is drawn into the glass and the surface reads as a dish.
+- **Zoom** is a second, whole-surface displacement before the bevel: a linear R/G ramp about the centre (`createLensMap`), scaled by `lensScale(extent, zoom) = extent × (1/zoom − 1)`. A linear ramp is an exact uniform zoom (straight lines stay straight), and its 8-bit steps are under 0.1 px at card sizes.
+- **Filter.** `blur → lens (zoomed) → bevel (one or three channels) → saturate`. The rim light, the sheen and the grain are layers over the wash, so a fallback engine (Safari, Firefox) still shows the finish and the frost.
+- **Reach.** A concave rim and a minifying lens sample outside the glass, so a material's inner layer is padded by the most any material can reach: `pad = ⌈band × 0.85 × 1.35 + (max(w, h)/2) × (1/GLASS_MIN_ZOOM − 1) + 3 σ⌉ + 1`, for every curvature, so a morph never moves the layer.
+
+### Morphing
+
+A material change tweens the optics (`animateGlassOptics`: 520 ms on the emphasized-decelerate curve, rAF-driven); the CSS-side changes (`--clarity-*` wash, `--depth-*` shadow) transition over `medium4` on the same curve. Convex → concave passes smoothly through flat. While the blur grows, the layer keeps the larger pad until the change lands. An equal material passed as a new object literal does not restart anything (compared by value), and reduced motion applies a change at once. Measured in Chrome: 17 ms frames throughout, one 33–83 ms frame when a heavier frost enlarges the layer.
+
+### Energised glass
+
+`energized` lights the glass up under touch: the lens deepens (bend × 1.15, zoom offset × 1.4) and the rim and sheen brighten (+0.2), in 280 ms. A live glass card energises under a mouse or pen and while pressed (touch has no hover). Apple describes the same response: glass "lights up from within" at the touch point.
+
+### Classes
+
+`wk-glass--material` plus `--finish-*`, `--curve-*`, `--depth-*`, `--clarity-*`; the layers `.wk-glass__sheen` (a soft top-left specular sweep) and `.wk-glass__grain` (a 96 px deterministic tile, normal blending: a blend mode would make the host a backdrop root). Reduced transparency and increased contrast hide the sheen and grain with the other decorative layers.
+
+### Choosing
+
+- **Content cards over photos or video:** `clear` (add `dense` clarity if text must stay legible over busy media).
+- **Cards over UI or text:** `regular` or `frosted`; avoid `none` frost over text, since sharp text behind the glass competes with text on it.
+- **Showcases and hero surfaces:** `crystal`, or `concave` for a pressed-in tile.
+- **Never** glass on glass (HIG), and keep glass to the functional layer: a page of glass cards loses the effect.
+
+Stories: *Components / Card / Glass Materials* (eight configurations side by side) and *Glass Material Lab* (every setting live, a tour, and the code to copy).

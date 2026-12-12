@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { glassMaterialOptions, glassPresets, type GlassMaterialSpec, type GlassPreset } from '@wavekit/core'
+import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
 import WButton from '../WButton/WButton.vue'
+import WButtonGroup from '../WButtonGroup/WButtonGroup.vue'
 import WGlass from '../WGlass/WGlass.vue'
 import WCard from './WCard.vue'
 
@@ -15,6 +18,7 @@ const meta = {
     variant: { control: 'inline-radio', options: ['elevated', 'filled', 'outlined', 'glass'] },
     padding: { control: 'inline-radio', options: ['none', 'sm', 'md', 'lg'] },
     orientation: { control: 'inline-radio', options: ['vertical', 'horizontal'] },
+    glassMaterial: { control: 'select', options: Object.keys(glassPresets) },
   },
   parameters: {
     docs: {
@@ -123,6 +127,154 @@ export const GlassGallery: Story = {
           <template #trailing><WButton icon variant="text" color="neutral" :aria-label="'Favourite ' + it.title"><template #leading><span v-html="heart" /></template></WButton></template>
         </WCard>
       </div></div>`,
+  }),
+}
+
+/* ---------------------------------------------------------------- Glass materials */
+
+/**
+ * A backdrop made to show what glass does to it: fine diagonal lines (lensing bends them at the
+ * rim and scales them across the surface), bold type (magnified or minified), and saturated colour
+ * fields with hard edges (frost, vibrancy and the prism split show on them).
+ */
+const scene = (dark: boolean) =>
+  [
+    `repeating-linear-gradient(135deg, ${dark ? 'rgb(255 255 255 / 0.1)' : 'rgb(255 255 255 / 0.32)'} 0 2px, transparent 2px 18px)`,
+    'radial-gradient(circle at 12% 22%, #ff7a59 0 9%, transparent 9.2%)',
+    'radial-gradient(circle at 86% 16%, #ffd166 0 7%, transparent 7.2%)',
+    'radial-gradient(circle at 64% 78%, #06d6a0 0 11%, transparent 11.2%)',
+    'radial-gradient(circle at 30% 88%, #7b5cff 0 8%, transparent 8.2%)',
+    dark ? 'linear-gradient(160deg, #0d1030, #2a1650 55%, #0f2a3e)' : 'linear-gradient(160deg, #4f7cff, #a46bff 50%, #ff8fb1)',
+  ].join(', ')
+
+const WORDS = ['Refraction', 'Lensing', 'Light', 'Depth', 'Clarity', 'Frost', 'Prism', 'Liquid']
+/** Rows of large type behind the glass (decorative, hidden from assistive technology). */
+const typeLayer = `<div aria-hidden="true" style="position: absolute; inset: 0; overflow: hidden; pointer-events: none; display: grid; align-content: space-around; font: 800 clamp(40px, 7vw, 96px)/1 var(--wk-font-sans); letter-spacing: -0.02em; white-space: nowrap; color: rgb(255 255 255 / 0.28)">
+  <div v-for="r in 6" :key="r" :style="{ transform: 'translateX(' + (r % 2 ? -4 : -12) + '%)' }">{{ words.slice(r % 4).concat(words).join(' · ') }}</div>
+</div>`
+
+const describe = (m: GlassMaterialSpec) => [m.finish, m.curvature, m.thickness, m.frost === 'none' ? 'no frost' : `${m.frost} frost`, `${m.clarity} tint`, m.dispersion === 'none' ? 'no dispersion' : `${m.dispersion} dispersion`]
+const chip = 'display: inline-block; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); font: 500 11px/16px var(--wk-font-sans)'
+
+/**
+ * **Glass materials.** `glass-material` sets how the glass looks in named settings, not numbers:
+ * a preset, or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`. Each card
+ * is one material over the same backdrop — watch the lines bend at the rim (convex pulls the
+ * backdrop in from further inside, concave reaches out past the edge), the type grow or shrink
+ * under the glass, the frost, the rim light and the glossy sheen or matte grain. Hover a card: the
+ * glass energises (a deeper lens, brighter light), as Apple's does under the finger.
+ */
+export const GlassMaterials: Story = {
+  args: { glass: true, interactive: true },
+  parameters: { layout: 'fullscreen' },
+  render: (args, ctx) => ({
+    components: { WCard },
+    setup: () => {
+      const cards: { title: string; note: string; material: GlassPreset | (Partial<GlassMaterialSpec> & { preset?: GlassPreset }) }[] = [
+        { title: 'Regular', note: 'iOS 26 Regular: legible over anything.', material: 'regular' },
+        { title: 'Clear', note: 'iOS 26 Clear: for glass over media.', material: 'clear' },
+        { title: 'Crystal', note: 'Thick, polished, prismatic.', material: 'crystal' },
+        { title: 'Frosted', note: 'Etched: diffuse light, fine grain.', material: 'frosted' },
+        { title: 'Satin', note: 'Softened highlights, light frost.', material: 'satin' },
+        { title: 'Concave', note: 'The rim reaches outside; minifies.', material: { preset: 'clear', curvature: 'concave', thickness: 'thick' } },
+        { title: 'Flat', note: 'No lensing: frost, tint and light only.', material: { preset: 'regular', curvature: 'flat', frost: 'light', clarity: 'clear' } },
+        { title: 'Dense matte', note: 'Quiet, opaque, for busy backdrops.', material: { preset: 'frosted', clarity: 'dense', thickness: 'thick' } },
+      ]
+      const resolve = (m: (typeof cards)[number]['material']) => {
+        const base = glassPresets[typeof m === 'string' ? m : (m.preset ?? 'regular')]
+        return typeof m === 'string' ? base : { ...base, ...m }
+      }
+      return { args, cards: cards.map((c) => ({ ...c, spec: describe(resolve(c.material)) })), backdrop: scene(ctx.globals.theme === 'dark'), words: WORDS, chip }
+    },
+    template: `<div :style="{ position: 'relative', minBlockSize: '100vh', padding: '48px 0', background: backdrop, display: 'grid', placeItems: 'center' }">
+      ${typeLayer}
+      <div style="position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 28px; inline-size: min(1140px, 92vw)">
+        <WCard v-for="c in cards" :key="c.title" v-bind="args" :glass-material="c.material" :title="c.title" :subtitle="c.note" :style="{ '--wk-card-radius': '30px', minBlockSize: '210px' }">
+          <div style="display: flex; flex-wrap: wrap; gap: 6px"><span v-for="s in c.spec" :key="s" :style="chip">{{ s }}</span></div>
+        </WCard>
+      </div>
+    </div>`,
+  }),
+}
+
+/**
+ * **Material lab.** Change any setting and the glass morphs into it: curvature, frost, finish and
+ * lensing animate (convex → flat → concave is one continuous bend), the tint and the shadow
+ * cross-fade. "Tour" walks through the presets. Under reduced motion changes apply at once.
+ */
+export const GlassMaterialLab: Story = {
+  args: { glass: true, interactive: true },
+  parameters: { layout: 'fullscreen' },
+  render: (args, ctx) => ({
+    components: { WCard, WButton, WButtonGroup },
+    setup: () => {
+      const spec = reactive<GlassMaterialSpec>({ ...glassPresets.clear })
+      const preset = ref<GlassPreset | null>('clear')
+      const presets = Object.keys(glassPresets) as GlassPreset[]
+      const groups = (Object.keys(glassMaterialOptions) as (keyof GlassMaterialSpec)[]).map((key) => ({
+        key,
+        items: glassMaterialOptions[key].map((v) => ({ value: v, label: v })),
+      }))
+      const applyPreset = (p: GlassPreset | null) => {
+        if (!p) return
+        preset.value = p
+        Object.assign(spec, glassPresets[p])
+      }
+      const setField = (key: keyof GlassMaterialSpec, v: unknown) => {
+        if (typeof v !== 'string') return
+        ;(spec as Record<string, string>)[key] = v
+        // Still a preset? Name it, else it is a custom material.
+        preset.value = presets.find((p) => (Object.keys(spec) as (keyof GlassMaterialSpec)[]).every((k) => glassPresets[p][k] === spec[k])) ?? null
+      }
+      const material = computed(() => ({ ...spec }))
+      let timer: ReturnType<typeof setInterval> | null = null
+      const touring = ref(false)
+      const tour = () => {
+        if (timer) {
+          clearInterval(timer)
+          timer = null
+          touring.value = false
+          return
+        }
+        touring.value = true
+        let i = presets.indexOf(preset.value ?? 'clear')
+        const tours: (() => void)[] = [
+          ...presets.map((p) => () => applyPreset(p)),
+          () => setField('curvature', 'concave'),
+          () => setField('curvature', 'flat'),
+          () => setField('curvature', 'convex'),
+        ]
+        timer = setInterval(() => {
+          i = (i + 1) % tours.length
+          tours[i]!()
+        }, 1800)
+      }
+      onBeforeUnmount(() => timer && clearInterval(timer))
+      const code = computed(() => {
+        if (preset.value) return `glass-material="${preset.value}"`
+        const base = glassPresets.clear
+        const diff = (Object.keys(spec) as (keyof GlassMaterialSpec)[]).filter((k) => spec[k] !== base[k]).map((k) => `${k}: '${spec[k]}'`)
+        return `:glass-material="{ preset: 'clear'${diff.length ? ', ' + diff.join(', ') : ''} }"`
+      })
+      return { args, spec, preset, presets: presets.map((p) => ({ value: p, label: p })), groups, applyPreset, setField, material, tour, touring, code, backdrop: scene(ctx.globals.theme === 'dark'), words: WORDS }
+    },
+    template: `<div :style="{ position: 'relative', minBlockSize: '100vh', background: backdrop, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '40px', padding: '40px 16px' }">
+      ${typeLayer}
+      <WCard v-bind="args" :glass-material="material" title="Liquid Glass" subtitle="Change a setting: the glass morphs" :style="{ position: 'relative', inlineSize: 'min(420px, 92vw)', minBlockSize: '300px', '--wk-card-radius': '36px' }">
+        <code style="display: block; font: 500 12px/18px ui-monospace, monospace; word-break: break-word">{{ code }}</code>
+      </WCard>
+      <section aria-label="Glass material" style="position: relative; display: grid; gap: 14px; padding: 20px; border-radius: 24px; background: var(--wk-color-surface); color: var(--wk-color-on-surface); box-shadow: 0 10px 40px rgb(0 0 0 / .25); max-inline-size: min(520px, 92vw)">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <strong style="font: 600 15px/20px var(--wk-font-sans)">Preset</strong>
+          <WButton size="sm" :variant="touring ? 'filled' : 'tonal'" @click="tour">{{ touring ? 'Stop tour' : 'Tour' }}</WButton>
+        </div>
+        <WButtonGroup :model-value="preset" @update:model-value="applyPreset" :items="presets" select="single" variant="connected" size="xs" label="Preset" />
+        <div v-for="g in groups" :key="g.key" style="display: grid; gap: 6px">
+          <span style="font: 500 12px/16px var(--wk-font-sans); color: var(--wk-color-on-surface-variant); text-transform: capitalize">{{ g.key }}</span>
+          <WButtonGroup :model-value="spec[g.key]" @update:model-value="(v) => setField(g.key, v)" :items="g.items" select="single" mandatory variant="connected" size="xs" :label="g.key" block />
+        </div>
+      </section>
+    </div>`,
   }),
 }
 

@@ -174,6 +174,8 @@ export const contracts: Contract[] = [
       { name: 'link with tilt', props: { href: '/x', tilt: true, mediaRatio: '1:1' }, slots: { media: ['img', { src: 'p.jpg', alt: '' }] } },
       { name: 'glass without glare', props: { variant: 'glass', tilt: true, glare: false, as: 'article' }, slots: { default: 'Glass' } },
       { name: 'outlined + dark glass prop', props: { variant: 'outlined', glass: 'dark' }, slots: { default: 'Glass' } },
+      { name: 'glass material preset', props: { glass: true, glassMaterial: 'frosted' }, slots: { default: 'Frosted' } },
+      { name: 'glass material settings', props: { glass: 'dark', interactive: true, glassMaterial: { preset: 'crystal', curvature: 'concave', finish: 'satin' } }, slots: { default: 'Concave' } },
       { name: 'clickable with actions uses an overlay', props: { interactive: true }, slots: { header: 'Title', default: 'Body', actions: ['button', {}, ['Act']] } },
       { name: 'link with actions: overlay link named by the body', props: { href: '/x' }, slots: { default: 'Body', actions: ['button', {}, ['Act']] } },
       { name: 'disabled interactive', props: { interactive: true, disabled: true, tilt: true }, slots: { default: 'Off' } },
@@ -193,6 +195,8 @@ export const contracts: Contract[] = [
       { name: 'custom geometry', props: { radius: 40, blur: 6, specular: 0.8, tint: 'dark', as: 'section', fallback: true }, slots: { default: 'Dark' } },
       { name: 'phrasing layer, auto radius', props: { as: 'span', radius: 'auto' }, slots: { default: 'Layer' } },
       { name: 'edge controls', props: { minScale: 0.5, dispersion: 0.3, feather: 2, tint: 'none' }, slots: { default: 'Edge' } },
+      { name: 'material preset', props: { material: 'satin' }, slots: { default: 'Satin' } },
+      { name: 'material settings, energized', props: { material: { finish: 'matte', curvature: 'flat', thickness: 'thick', clarity: 'dense' }, energized: true }, slots: { default: 'Matte' } },
     ],
   },
   {

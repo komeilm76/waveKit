@@ -12,14 +12,41 @@
  * The rim light (`.wk-glass__rim`, from `createRimLightMap`) is painted over the wash in every engine:
  * a fine line and a soft glow, brightest toward the key light at the upper left, echoed on the
  * opposite rim. Other engines get a frosted fallback (blur + saturation) under it.
+ *
+ * Materials (`material`, as in Vue; liquid-glass.md §14): named settings instead of numbers, a preset
+ * or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`. They drive the bevel's
+ * signed strength, the whole-surface lens, the blur, the saturation, the rim light and the finish's
+ * sheen and grain, and changes morph. `energized` lights the glass up under the pointer.
  */
-import { bevelBand, createDispersionMaps, createDisplacementMap, createEdgeMask, createRimLightMap, refractionProfile, supportsSvgBackdropFilter, systemProfile, type GlassSurface } from '@wavekit/core'
-import { Fragment, useCallback, useEffect, useId, useRef, useState, type CSSProperties, type ElementType, type ReactNode, type HTMLAttributes } from 'react'
+import {
+  animateGlassOptics,
+  bevelBand,
+  createDispersionMaps,
+  createDisplacementMap,
+  createEdgeMask,
+  createGrainTexture,
+  createLensMap,
+  createRimLightMap,
+  energizeGlassOptics,
+  GLASS_MAX_OUTWARD,
+  GLASS_MIN_ZOOM,
+  lensScale,
+  refractionProfile,
+  resolveGlassMaterial,
+  sameGlassOptics,
+  supportsSvgBackdropFilter,
+  systemProfile,
+  type GlassMaterialInput,
+  type GlassOptics,
+  type GlassSurface,
+} from '@wavekit/core'
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ElementType, type ReactNode, type HTMLAttributes } from 'react'
 import { GlassSurface as GlassSurfaceProvider } from '../../hooks/useGlass.tsx'
+import { useReducedMotion } from '../../hooks/useReducedMotion.ts'
 import { cx } from '../../internal/cx.ts'
 import { cachedMap } from './cache.ts'
 
-export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'bend' | 'bezel' | 'blur' | 'children' | 'className' | 'dispersion' | 'fallback' | 'feather' | 'minScale' | 'radius' | 'refraction' | 'specular' | 'style' | 'surface' | 'thickness' | 'tint'> {
+export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'bend' | 'bezel' | 'blur' | 'energized' | 'material' | 'children' | 'className' | 'dispersion' | 'fallback' | 'feather' | 'minScale' | 'radius' | 'refraction' | 'specular' | 'style' | 'surface' | 'thickness' | 'tint'> {
   as?: ElementType
   /** Corner radius in px (a large value for capsules), or `auto`: the element's own computed radius. */
   radius?: number | 'auto'
@@ -47,6 +74,10 @@ export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'b
   feather?: number
   /** `bevel`: the system's convex bevel, squeezing the backdrop from further in into the rim (bars, buttons, cards, panels). `magnify`: the ray-traced profile on the element itself (lifted drops, lenses, thumbs). */
   edge?: 'bevel' | 'magnify'
+  /** Named glass settings (a preset, or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`); they replace `bend`, `blur`, `specular` and `dispersion`, and changes morph. */
+  material?: GlassMaterialInput
+  /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
+  energized?: boolean
   className?: string
   style?: CSSProperties
   children?: ReactNode
@@ -126,6 +157,8 @@ export function WGlass({
   dispersion = 0,
   feather = 0,
   edge = 'bevel',
+  material,
+  energized = false,
   className,
   style,
   children,
@@ -142,11 +175,71 @@ export function WGlass({
   /** The plain outline as a mask image for the oversized layer (a rounded overflow clip fails inside 3-D transforms). */
   const [shape, setShape] = useState<string | null>(null)
   const [supported, setSupported] = useState(false)
+
+  /* ---- Material: named settings resolved to optics, animated between changes. */
+  const reduced = useReducedMotion()
+  // Keyed by value: an inline object literal is a new object on every render.
+  const materialKey = material === undefined ? '' : JSON.stringify(material)
+  const resolved = useMemo(() => (material === undefined ? null : resolveGlassMaterial(material)), [materialKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const target = useMemo(() => (resolved ? (energized ? energizeGlassOptics(resolved.optics) : resolved.optics) : null), [resolved, energized])
+  /** The optics on screen this frame (null: no material, the numeric props apply). */
+  const [live, setLive] = useState<GlassOptics | null>(target)
+  /** The largest blur of the running change: the layer's reach stays put while the blur animates. */
+  const [padBlur, setPadBlur] = useState(target?.blur ?? 0)
+  const tween = useRef<{ heading: GlassOptics | null; spec: string; stop: () => void; live: GlassOptics | null }>({ heading: target, spec: JSON.stringify(resolved?.spec), stop: () => {}, live: target })
+  useEffect(() => {
+    const t = tween.current
+    if (!target) {
+      t.stop()
+      t.heading = null
+      t.live = null
+      setLive(null)
+      return
+    }
+    if (t.heading && sameGlassOptics(t.heading, target)) return
+    t.stop()
+    t.heading = target
+    const from = t.live ?? target
+    const spec = JSON.stringify(resolved?.spec)
+    // A new material morphs; touch alone answers faster.
+    const duration = reduced || !t.live ? 0 : spec === t.spec ? 280 : 520
+    t.spec = spec
+    setPadBlur(Math.max(from.blur, target.blur))
+    t.stop = animateGlassOptics(from, target, {
+      duration,
+      onUpdate: (o) => {
+        t.live = o
+        setLive(o)
+      },
+      onDone: () => setPadBlur(target.blur),
+    })
+  }, [target, resolved, reduced])
+  useEffect(() => () => tween.current.stop(), [])
+  const blurNow = live?.blur ?? blur
+  const rimNow = live ? live.rim : Math.min(1, Math.max(0, specular) * 1.6)
+  const saturateNow = live ? Math.round(live.saturate * 1000) / 1000 : 1.6
+  /** The whole-surface lens map (materials) and the matte grain tile. */
+  const [lens, setLens] = useState<{ url: string; extent: number } | null>(null)
+  const [grain, setGrain] = useState<string | null>(null)
+
   const useRefraction = supported && !fallback && maps !== null
   /** The bevel's refraction runs on an inner layer (the wash above it, the shadow outside it). */
-  const layered = useRefraction && edge === 'bevel'
-  /** The layer's reach past the glass: the blur's (3 σ); the bevel samples inward, never outside the glass. */
-  const pad = layered ? Math.ceil(3 * Math.max(0, blur)) + 1 : 0
+  const layered = useRefraction && (resolved !== null || edge === 'bevel')
+  /**
+   * The layer's reach past the glass: the blur's (3 σ); the bevel samples inward, never outside the
+   * glass — except with a material, whose concave rim and minifying lens reach out (any curvature,
+   * so a morph never moves the layer).
+   */
+  const pad = !layered
+    ? 0
+    : !resolved
+      ? Math.ceil(3 * Math.max(0, blur)) + 1
+      : Math.ceil(
+          Math.min(bezel === 'auto' ? bevelBand(size.w, size.h) : bezel, size.w / 2, size.h / 2) * GLASS_MAX_OUTWARD +
+            (Math.max(size.w, size.h) / 2) * (1 / GLASS_MIN_ZOOM - 1) +
+            3 * Math.max(0, padBlur),
+        ) + 1
+  const matDispersion = resolved ? resolved.dispersion : null
 
   const build = useCallback(
     (w: number, h: number) => {
@@ -169,14 +262,27 @@ export function WGlass({
           : null,
       )
       if (!supportsSvgBackdropFilter() || fallback || w < 4 || h < 4) return setMaps(null)
-      const bevel = edge === 'bevel'
+      // A material's bend is the filter scale's sign and size (animated), so its map is the unit bevel.
+      const mat = matDispersion !== null
+      const bevel = mat || edge === 'bevel'
+      const bnd = mat ? 1 : bend
+      const disp = mat ? matDispersion : dispersion
+      setLens(
+        mat
+          ? cachedMap(`lens|${w}x${h}`, () => {
+              const m = createLensMap({ width: w, height: h })
+              const url = toDataUrl(m.data, m.width, m.height)
+              return url ? { url, extent: m.extent } : null
+            })
+          : null,
+      )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const key = bevel ? `maps|bevel|${w}x${h}|${r}|${b}|${bend}|${dispersion}` : `maps|magnify|${w}x${h}|${r}|${b}|${thickness}|${surface}|${minScale}|${dispersion}`
+      const key = bevel ? `maps|bevel|${w}x${h}|${r}|${b}|${bnd}|${disp}` : `maps|magnify|${w}x${h}|${r}|${b}|${thickness}|${surface}|${minScale}|${disp}`
       const built = cachedMap(key, (): Maps | null => {
-        const profile = bevel ? systemProfile({ bezel: b, bend }) : refractionProfile({ surface, bezel: b, thickness, minScale })
+        const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
         const opts = { width: w, height: h, radius: r, bezel: b, profile } as const
-        if (dispersion > 0) {
-          const d = createDispersionMaps({ ...opts, amount: dispersion })
+        if (disp > 0) {
+          const d = createDispersionMaps({ ...opts, amount: disp })
           const red = toDataUrl(d.r, d.width, d.height)
           const green = toDataUrl(d.g, d.width, d.height)
           const blue = toDataUrl(d.b, d.width, d.height)
@@ -188,11 +294,12 @@ export function WGlass({
       })
       setMaps(built)
     },
-    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge],
+    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, matDispersion],
   )
 
   useEffect(() => {
     setSupported(supportsSvgBackdropFilter())
+    setGrain(cachedMap('grain|96', () => toDataUrl(createGrainTexture(96), 96, 96)))
     const node = el.current
     if (!node) return
     // Layout size, not getBoundingClientRect(): glass often mounts mid-transform (a scaling popover).
@@ -220,18 +327,20 @@ export function WGlass({
   }, [size.w, size.h, build])
 
   const at = pad
+  /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
+  const bevelScale = maps ? maps.scale * (live ? live.bend : 1) * refraction : 0
   const outline = mask ?? shape
 
   return (
     <Tag
       {...rest}
       ref={el}
-      className={cx('wk-glass', `wk-glass--${tint}`, { 'wk-glass--refraction': useRefraction, 'wk-glass--layered': layered, 'wk-glass--lit': rim !== null }, className)}
+      className={cx('wk-glass', `wk-glass--${tint}`, { 'wk-glass--refraction': useRefraction, 'wk-glass--layered': layered, 'wk-glass--lit': rim !== null }, resolved && ['wk-glass--material', `wk-glass--finish-${resolved.spec.finish}`, `wk-glass--curve-${resolved.spec.curvature}`, `wk-glass--depth-${resolved.spec.thickness}`, `wk-glass--clarity-${resolved.spec.clarity}`], className)}
       style={
         {
           '--wk-glass-radius': radius === 'auto' ? undefined : `${radius}px`,
-          '--wk-glass-blur': `${blur}px`,
-          '--wk-glass-specular': String(specular),
+          '--wk-glass-blur': `${blurNow}px`,
+          '--wk-glass-specular': String(live ? live.rim * 0.6 : specular),
           // Layered, the element itself must not filter: it would be the inner layer's backdrop root.
           backdropFilter: layered ? 'none' : useRefraction ? `url(#${filterId})` : undefined,
           ...(mask && !layered ? maskStyle(mask, 0) : {}),
@@ -247,13 +356,20 @@ export function WGlass({
       {useRefraction && maps && (
         <svg className="wk-glass__defs" aria-hidden="true" focusable="false" colorInterpolationFilters="sRGB">
           <filter id={filterId} x="0" y="0" width={size.w + 2 * at} height={size.h + 2 * at} filterUnits="userSpaceOnUse">
-            <feGaussianBlur in="SourceGraphic" stdDeviation={blur} result="blurred" />
+            <feGaussianBlur in="SourceGraphic" stdDeviation={blurNow} result="blurred" />
+            {/* The whole-surface lens (materials): zooms the frosted backdrop about the centre. */}
+            {lens && (
+              <>
+                <feImage href={lens.url} x={at} y={at} width={size.w} height={size.h} result="lens" preserveAspectRatio="none" />
+                <feDisplacementMap in="blurred" in2="lens" scale={live ? lensScale(lens.extent, live.zoom) * refraction : 0} xChannelSelector="R" yChannelSelector="G" result="zoomed" />
+              </>
+            )}
             {maps.r && maps.b ? (
               <>
                 {CHANNELS.map((c) => (
                   <Fragment key={c.key}>
                     <feImage href={c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement} x={at} y={at} width={size.w} height={size.h} result={`map-${c.key}`} preserveAspectRatio="none" />
-                    <feDisplacementMap in="blurred" in2={`map-${c.key}`} scale={maps.scale * refraction} xChannelSelector="R" yChannelSelector="G" result={`shift-${c.key}`} />
+                    <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2={`map-${c.key}`} scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result={`shift-${c.key}`} />
                     <feColorMatrix in={`shift-${c.key}`} type="matrix" values={c.matrix} result={`only-${c.key}`} />
                   </Fragment>
                 ))}
@@ -263,14 +379,20 @@ export function WGlass({
             ) : (
               <>
                 <feImage href={maps.displacement} x={at} y={at} width={size.w} height={size.h} result="map" preserveAspectRatio="none" />
-                <feDisplacementMap in="blurred" in2="map" scale={maps.scale * refraction} xChannelSelector="R" yChannelSelector="G" result="refracted" />
+                <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2="map" scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result="refracted" />
               </>
             )}
-            <feColorMatrix in="refracted" type="saturate" values="1.6" />
+            <feColorMatrix in="refracted" type="saturate" values={String(saturateNow)} />
           </filter>
         </svg>
       )}
-      {rim && <span className="wk-glass__rim" aria-hidden="true" style={{ backgroundImage: `url(${rim})`, opacity: String(Math.min(1, Math.max(0, specular) * 1.6)) }} />}
+      {resolved && (
+        <>
+          <span className="wk-glass__sheen" aria-hidden="true" style={{ opacity: String(Math.round((live?.sheen ?? 0) * 1000) / 1000) }} />
+          <span className="wk-glass__grain" aria-hidden="true" style={{ opacity: String(Math.round((live?.grain ?? 0) * 1000) / 1000), backgroundImage: grain ? `url(${grain})` : undefined }} />
+        </>
+      )}
+      {rim && <span className="wk-glass__rim" aria-hidden="true" style={{ backgroundImage: `url(${rim})`, opacity: String(Math.round(rimNow * 1000) / 1000) }} />}
       {/* Content on glass does not follow the site-wide glass switch (see GlassSurfaceContext). */}
       <GlassSurfaceProvider on>
         {typeof Tag === 'string' && PHRASING.has(Tag) ? <span className="wk-glass__content">{children}</span> : <div className="wk-glass__content">{children}</div>}

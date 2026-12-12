@@ -8,6 +8,8 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import WGlass from '../../src/components/WGlass/WGlass.vue'
+import WCard from '../../src/components/WCard/WCard.vue'
+import { createWaveKit } from '../../src/plugin.ts'
 import { clearGlassMapCache } from '../../src/components/WGlass/cache.ts'
 
 const CHROME_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -385,7 +387,7 @@ describe('glass CSS contract (bevel and rim light)', () => {
     expect(glass).toContain('.wk-glass--lit { box-shadow: var(--_drop); }')
     expect(glass).toMatch(/\.wk-glass__rim \{[^}]*position: absolute;[^}]*inset: 0;[^}]*border-radius: inherit;[^}]*background-size: 100% 100%;[^}]*pointer-events: none;/)
     // More contrast drops every decorative layer (the rim light included).
-    expect(styles('preferences.css')).toContain(':is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim) { display: none; }')
+    expect(styles('preferences.css')).toContain(':is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { display: none; }')
   })
 
   it('the clear tier (media, cards): a thin wash, light and dark, combinable with a thickness tier', () => {
@@ -419,5 +421,166 @@ describe('glass CSS contract (bevel and rim light)', () => {
     expect(card).toMatch(/\.wk-card--glass:not\(\.wk-card--pad-none\) > \.wk-card__media \{ margin: var\(--_inset\) var\(--_inset\) 0; border-radius: max\(0px, calc\(var\(--wk-card-radius, var\(--wk-radius-lg\)\) - var\(--_inset\)\)\);/)
     expect(card).toContain('.wk-card--glass.wk-card--horizontal:not(.wk-card--pad-none) > .wk-card__media { margin: var(--_inset); margin-inline-end: 0; }')
     expect(card).toContain('border-radius: var(--wk-card-radius, var(--wk-radius-lg));')
+  })
+})
+
+describe('WGlass materials (named settings, morphing)', () => {
+  const scaleOf = (w: VueWrapper, i: number) => Number(w.findAll('feDisplacementMap')[i]!.attributes('scale'))
+  const opacity = (w: VueWrapper, cls: string) => Number((w.find(cls).element as HTMLElement).style.opacity)
+
+  it('a material sets classes, a lens pass before the bevel, and the finish’s layers', async () => {
+    const w = mountGlass({ material: 'regular' })
+    await nextTick()
+    expect(w.classes()).toEqual(
+      expect.arrayContaining(['wk-glass--material', 'wk-glass--finish-glossy', 'wk-glass--curve-convex', 'wk-glass--depth-regular', 'wk-glass--clarity-regular', 'wk-glass--layered']),
+    )
+    const [lensImg, bevelImg] = w.findAll('feImage')
+    expect(lensImg!.attributes('result')).toBe('lens')
+    expect(bevelImg!.attributes('result')).toBe('map')
+    const [lens, bevel] = w.findAll('feDisplacementMap')
+    expect(lens!.attributes()).toMatchObject({ in: 'blurred', in2: 'lens', result: 'zoomed' })
+    expect(bevel!.attributes()).toMatchObject({ in: 'zoomed', in2: 'map' })
+    // Regular: medium frost (7 px), the system bevel (bend 1: scale 2 × 18), magnified 5 % about the centre.
+    expect(w.find('feGaussianBlur').attributes('stdDeviation')).toBe('7')
+    expect(scaleOf(w, 1)).toBeCloseTo(36)
+    expect(scaleOf(w, 0)).toBeCloseTo(200 * (1 / 1.05 - 1))
+    expect(w.find('feColorMatrix[type="saturate"]').attributes('values')).toBe('1.7')
+    expect(el(w).style.getPropertyValue('--wk-glass-blur')).toBe('7px')
+    // Glossy: full rim and sheen, no grain; the layers sit under the rim light, before the content.
+    expect(opacity(w, '.wk-glass__rim')).toBe(1)
+    expect(opacity(w, '.wk-glass__sheen')).toBe(1)
+    expect(opacity(w, '.wk-glass__grain')).toBe(0)
+    expect(w.find('.wk-glass__grain').attributes('style')).toContain('data:image/png')
+    const kids = [...el(w).children].map((c) => c.className.toString())
+    expect(kids.slice(-4)).toEqual(['wk-glass__sheen', 'wk-glass__grain', 'wk-glass__rim', 'wk-glass__content'])
+  })
+
+  it('concave reuses the convex map with a negative scale (no rebuild) and minifies; flat does neither', async () => {
+    const convex = mountGlass({ material: { preset: 'regular', curvature: 'convex' } })
+    const concave = mountGlass({ material: { preset: 'regular', curvature: 'concave' } })
+    const flat = mountGlass({ material: { preset: 'regular', curvature: 'flat' } })
+    await nextTick()
+    expect(concave.findAll('feImage')[1]!.attributes('href')).toBe(convex.findAll('feImage')[1]!.attributes('href'))
+    expect(scaleOf(concave, 1)).toBeCloseTo(-0.85 * 36)
+    expect(scaleOf(concave, 0)).toBeGreaterThan(0) // minify: sample away from the centre
+    expect([scaleOf(flat, 0), scaleOf(flat, 1)]).toEqual([0, 0])
+    expect(concave.classes()).toContain('wk-glass--curve-concave')
+  })
+
+  it('the layer reaches past the glass by the furthest a concave rim and a minifying lens may sample, plus the blur', async () => {
+    const w = mountGlass({ material: 'clear' })
+    await nextTick()
+    // band 18 (min(bezel, …)) × 1.1475 + 100 × (1 / 0.919 − 1) + 3 × 3 px of blur.
+    const pad = Math.ceil(18 * 0.85 * 1.35 + 100 * (1 / (1 - 0.06 * 1.35) - 1) + 9) + 1
+    expect((w.find('.wk-glass__backdrop').element as HTMLElement).dataset.pad).toBe(String(pad))
+    expect(w.find('filter').attributes('width')).toBe(String(200 + 2 * pad))
+  })
+
+  it('changing the material morphs: values pass through the way between, then land; the classes switch at once', async () => {
+    const w = mountGlass({ material: 'clear' })
+    await nextTick()
+    const from = scaleOf(w, 1)
+    await w.setProps({ material: { preset: 'clear', curvature: 'concave' } })
+    expect(w.classes()).toContain('wk-glass--curve-concave')
+    vi.advanceTimersByTime(48)
+    await nextTick()
+    const mid = scaleOf(w, 1)
+    expect(mid).toBeLessThan(from)
+    expect(mid).toBeGreaterThan(-0.85 * from)
+    vi.advanceTimersByTime(800)
+    await nextTick()
+    expect(scaleOf(w, 1)).toBeCloseTo(-0.85 * from) // the same map, its scale mirrored and shortened
+    // Finish: the sheen fades out while the grain fades in.
+    await w.setProps({ material: { preset: 'clear', curvature: 'concave', finish: 'matte' } })
+    vi.advanceTimersByTime(48)
+    await nextTick()
+    expect(opacity(w, '.wk-glass__sheen')).toBeGreaterThan(0)
+    expect(opacity(w, '.wk-glass__sheen')).toBeLessThan(1)
+    vi.advanceTimersByTime(800)
+    await nextTick()
+    expect([opacity(w, '.wk-glass__sheen'), opacity(w, '.wk-glass__grain'), opacity(w, '.wk-glass__rim')]).toEqual([0, 1, 0.4])
+  })
+
+  it('a re-render with an equal material (a new object literal) does not restart anything', async () => {
+    const w = mountGlass({ material: { preset: 'clear' } })
+    await nextTick()
+    const raf = vi.spyOn(window, 'requestAnimationFrame')
+    await w.setProps({ material: { preset: 'clear' } })
+    expect(raf).not.toHaveBeenCalled()
+  })
+
+  it('energized deepens the lens and brightens the light, faster than a material change', async () => {
+    const w = mountGlass({ material: 'satin' })
+    await nextTick()
+    const rest = scaleOf(w, 1)
+    await w.setProps({ energized: true })
+    vi.advanceTimersByTime(400)
+    await nextTick()
+    expect(scaleOf(w, 1)).toBeCloseTo(rest * 1.15)
+    expect(opacity(w, '.wk-glass__rim')).toBeCloseTo(0.9)
+  })
+
+  it('a new dispersion rebuilds the maps: three channels after the lens', async () => {
+    const w = mountGlass({ material: { preset: 'regular' } })
+    await nextTick()
+    expect(w.findAll('feImage')).toHaveLength(2)
+    await w.setProps({ material: { preset: 'regular', dispersion: 'prism' } })
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('feImage').map((i) => i.attributes('result'))).toEqual(['lens', 'map-r', 'map-g', 'map-b'])
+    expect(w.findAll('feDisplacementMap').slice(1).every((d) => d.attributes('in') === 'zoomed')).toBe(true)
+  })
+
+  it('reduced motion applies a new material at once', async () => {
+    const w = mount(WGlass, { props: { material: 'clear' }, slots: { default: 'Hi' }, attachTo: document.body, global: { plugins: [createWaveKit({ reducedMotion: 'always' })] } })
+    mounted.push(w)
+    await nextTick()
+    await w.setProps({ material: 'frosted' })
+    await nextTick()
+    expect(w.find('feGaussianBlur').attributes('stdDeviation')).toBe('16')
+  })
+
+  it('without SVG backdrop filters the material still sets the frost, the light and the finish', async () => {
+    setUA('Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15')
+    const w = mountGlass({ material: 'frosted' })
+    await nextTick()
+    expect(w.find('filter').exists()).toBe(false)
+    expect(el(w).style.getPropertyValue('--wk-glass-blur')).toBe('16px')
+    expect(opacity(w, '.wk-glass__grain')).toBe(1)
+    expect(w.classes()).toEqual(expect.arrayContaining(['wk-glass--finish-matte', 'wk-glass--clarity-regular', 'wk-glass--depth-thin']))
+  })
+})
+
+describe('WCard glassMaterial', () => {
+  const card = (props: Record<string, unknown>) => {
+    const w = mount(WCard, { props: { glass: true, ...props }, slots: { default: 'Body' }, attachTo: document.body })
+    mounted.push(w)
+    return w
+  }
+
+  it('a glass card defaults to the clear material; glassMaterial sets another', async () => {
+    const w = card({})
+    await nextTick()
+    const layer = w.find('.wk-glass-layer')
+    expect(layer.classes()).toEqual(expect.arrayContaining(['wk-glass--material', 'wk-glass--clarity-clear', 'wk-glass--depth-regular']))
+    await w.setProps({ glassMaterial: { preset: 'crystal', curvature: 'concave' } })
+    expect(w.find('.wk-glass-layer').classes()).toEqual(expect.arrayContaining(['wk-glass--curve-concave', 'wk-glass--depth-thick', 'wk-glass--finish-glossy']))
+  })
+
+  it('a live card energises its glass under a mouse and while pressed; a static card does not', async () => {
+    const w = card({ interactive: true })
+    const glass = () => w.findComponent(WGlass)
+    expect(glass().props('energized')).toBe(false)
+    await w.trigger('pointerenter', { pointerType: 'mouse' })
+    expect(glass().props('energized')).toBe(true)
+    await w.trigger('pointerleave')
+    expect(glass().props('energized')).toBe(false)
+    await w.trigger('pointerenter', { pointerType: 'touch' })
+    expect(glass().props('energized')).toBe(false) // touch: no hover
+    await w.trigger('pointerdown', { isPrimary: true, pointerType: 'touch' })
+    expect(glass().props('energized')).toBe(true)
+    const still = card({})
+    await still.trigger('pointerenter', { pointerType: 'mouse' })
+    expect(still.findComponent(WGlass).props('energized')).toBe(false)
   })
 })

@@ -1,0 +1,268 @@
+/**
+ * Glass materials — named, practical settings for a Liquid Glass surface instead of raw numbers.
+ *
+ * A material is a preset (`'regular'`, `'clear'`, `'frosted'`, `'satin'`, `'crystal'`) or an object
+ * of named settings, optionally on top of a preset:
+ *
+ *   { preset: 'clear', curvature: 'concave', finish: 'matte' }
+ *
+ * | Setting      | Values                                  | What it changes |
+ * | ------------ | --------------------------------------- | --------------- |
+ * | `finish`     | `glossy` · `satin` · `matte`            | Highlights: a sharp rim line and a broad sheen (glossy) … a soft, diffuse glow and a fine grain (matte); the backdrop's vibrancy |
+ * | `curvature`  | `convex` · `flat` · `concave`           | Convex: the rim pulls the backdrop in from further inside and the surface magnifies. Concave: the rim reaches outside the glass and the surface minifies. Flat: no lensing |
+ * | `thickness`  | `thin` · `regular` · `thick`            | How strong the lensing is and how deep the shadow (Apple: larger, thicker glass bends more) |
+ * | `frost`      | `none` · `light` · `medium` · `heavy`   | The blur of the backdrop |
+ * | `clarity`    | `clear` · `regular` · `dense`           | How much tint lies over the backdrop |
+ * | `dispersion` | `none` · `subtle` · `prism`             | The red/blue split where the backdrop crosses the rim |
+ *
+ * `resolveGlassMaterial` turns a material into `GlassOptics`: plain numbers that all interpolate, so
+ * one material can morph into another (`mixGlassOptics`, `animateGlassOptics`). Curvature is a
+ * signed bend on one shared displacement map, so convex → flat → concave needs no new map.
+ */
+import { cubicBezier } from '../motion/easing.ts'
+import { clamp } from '../utils/math.ts'
+
+export type GlassFinish = 'glossy' | 'satin' | 'matte'
+export type GlassCurvature = 'convex' | 'flat' | 'concave'
+export type GlassThickness = 'thin' | 'regular' | 'thick'
+export type GlassFrost = 'none' | 'light' | 'medium' | 'heavy'
+export type GlassClarity = 'clear' | 'regular' | 'dense'
+export type GlassDispersion = 'none' | 'subtle' | 'prism'
+export type GlassPreset = 'regular' | 'clear' | 'frosted' | 'satin' | 'crystal'
+
+/** Every setting of a material, resolved. */
+export interface GlassMaterialSpec {
+  finish: GlassFinish
+  curvature: GlassCurvature
+  thickness: GlassThickness
+  frost: GlassFrost
+  clarity: GlassClarity
+  dispersion: GlassDispersion
+}
+
+/** Named settings, each optional, on top of `preset` (default `'regular'`). */
+export interface GlassMaterial extends Partial<GlassMaterialSpec> {
+  preset?: GlassPreset
+}
+
+/** A preset name, or named settings. */
+export type GlassMaterialInput = GlassPreset | GlassMaterial
+
+export const glassPresets: Readonly<Record<GlassPreset, Readonly<GlassMaterialSpec>>> = {
+  /** iOS 26 Regular: legible over anything, a lightly frosted, glossy convex lens. */
+  regular: { finish: 'glossy', curvature: 'convex', thickness: 'regular', frost: 'medium', clarity: 'regular', dispersion: 'none' },
+  /** iOS 26 Clear: for glass over media, the backdrop shows through, lensed and faintly split at the rim. */
+  clear: { finish: 'glossy', curvature: 'convex', thickness: 'regular', frost: 'light', clarity: 'clear', dispersion: 'subtle' },
+  /** Etched glass: heavily frosted, diffuse light, a fine grain, a gentle rim. */
+  frosted: { finish: 'matte', curvature: 'convex', thickness: 'thin', frost: 'heavy', clarity: 'regular', dispersion: 'none' },
+  /** Between the two: softened highlights over a light frost. */
+  satin: { finish: 'satin', curvature: 'convex', thickness: 'regular', frost: 'light', clarity: 'regular', dispersion: 'none' },
+  /** A thick, polished lens: no frost, strong magnification and a prismatic rim. */
+  crystal: { finish: 'glossy', curvature: 'convex', thickness: 'thick', frost: 'none', clarity: 'clear', dispersion: 'prism' },
+}
+
+const OPTIONS: { [K in keyof GlassMaterialSpec]: readonly GlassMaterialSpec[K][] } = {
+  finish: ['glossy', 'satin', 'matte'],
+  curvature: ['convex', 'flat', 'concave'],
+  thickness: ['thin', 'regular', 'thick'],
+  frost: ['none', 'light', 'medium', 'heavy'],
+  clarity: ['clear', 'regular', 'dense'],
+  dispersion: ['none', 'subtle', 'prism'],
+}
+/** The values each setting accepts (for docs, controls and validation). */
+export const glassMaterialOptions: Readonly<typeof OPTIONS> = OPTIONS
+
+/** The numbers behind a material. Every field interpolates linearly. */
+export interface GlassOptics {
+  /** How far the rim reaches, as a share of the bevel band: positive = in (convex), negative = out (concave). */
+  bend: number
+  /** The whole surface as a lens: above 1 magnifies (convex), below 1 minifies (concave). */
+  zoom: number
+  /** Backdrop blur in px. */
+  blur: number
+  /** Backdrop saturation (1 = unchanged). */
+  saturate: number
+  /** Rim light opacity, 0 … 1. */
+  rim: number
+  /** The broad glossy reflection across the upper surface, 0 … 1. */
+  sheen: number
+  /** The matte grain and its diffuse inner glow, 0 … 1. */
+  grain: number
+}
+
+export interface ResolvedGlassMaterial {
+  spec: GlassMaterialSpec
+  optics: GlassOptics
+  /** Dispersion amount for `createDispersionMaps` (0 = none: a single map). */
+  dispersion: number
+}
+
+/** Lensing strength per thickness (Apple: thicker glass, more pronounced lensing). */
+const THICKNESS = { thin: 0.65, regular: 1, thick: 1.35 } as const
+/** Backdrop blur per frost, px (Glisse's measured values: clear 0.5, default 3, regular 16). */
+const FROST = { none: 0.5, light: 3, medium: 7, heavy: 16 } as const
+const FINISH = {
+  glossy: { saturate: 1.7, rim: 1, sheen: 1, grain: 0 },
+  satin: { saturate: 1.45, rim: 0.7, sheen: 0.45, grain: 0.35 },
+  matte: { saturate: 1.2, rim: 0.4, sheen: 0, grain: 1 },
+} as const
+const DISPERSION = { none: 0, subtle: 0.3, prism: 0.75 } as const
+/** Concave glass reaches outward a little less far than convex reaches in: further, the rim smears. */
+const CONCAVE_REACH = 0.85
+/** Zoom per unit of thickness: convex magnifies, concave minifies. */
+const MAGNIFY = 0.05
+const MINIFY = 0.06
+/** The furthest the surface may minify (for padding the refraction layer). */
+export const GLASS_MIN_ZOOM = 1 - MINIFY * THICKNESS.thick
+/** The furthest a concave rim may reach outward, in bands. */
+export const GLASS_MAX_OUTWARD = CONCAVE_REACH * THICKNESS.thick
+
+function pick<K extends keyof GlassMaterialSpec>(key: K, value: unknown, fallback: GlassMaterialSpec[K]): GlassMaterialSpec[K] {
+  return (OPTIONS[key] as readonly unknown[]).includes(value) ? (value as GlassMaterialSpec[K]) : fallback
+}
+
+/** Every setting of a material, filled in from its preset (unknown values fall back to the preset's). */
+export function resolveGlassSpec(input: GlassMaterialInput = 'regular'): GlassMaterialSpec {
+  const m: GlassMaterial = typeof input === 'string' ? { preset: input } : (input ?? {})
+  const base = glassPresets[m.preset && m.preset in glassPresets ? m.preset : 'regular']
+  return {
+    finish: pick('finish', m.finish, base.finish),
+    curvature: pick('curvature', m.curvature, base.curvature),
+    thickness: pick('thickness', m.thickness, base.thickness),
+    frost: pick('frost', m.frost, base.frost),
+    clarity: pick('clarity', m.clarity, base.clarity),
+    dispersion: pick('dispersion', m.dispersion, base.dispersion),
+  }
+}
+
+/** The optics of a material: the numbers WGlass renders. */
+export function resolveGlassMaterial(input: GlassMaterialInput = 'regular'): ResolvedGlassMaterial {
+  const spec = resolveGlassSpec(input)
+  const k = THICKNESS[spec.thickness]
+  const f = FINISH[spec.finish]
+  const bend = spec.curvature === 'convex' ? k : spec.curvature === 'concave' ? -CONCAVE_REACH * k : 0
+  const zoom = spec.curvature === 'convex' ? 1 + MAGNIFY * k : spec.curvature === 'concave' ? 1 - MINIFY * k : 1
+  return {
+    spec,
+    optics: { bend, zoom, blur: FROST[spec.frost], saturate: f.saturate, rim: f.rim, sheen: f.sheen, grain: f.grain },
+    dispersion: DISPERSION[spec.dispersion],
+  }
+}
+
+/**
+ * Optics lit up by touch (Apple: the glass flexes and energises with light under the finger):
+ * `amount` 0 … 1 deepens the lensing and brightens the rim and the sheen.
+ */
+export function energizeGlassOptics(o: GlassOptics, amount = 1): GlassOptics {
+  const a = clamp(amount, 0, 1)
+  return {
+    ...o,
+    bend: o.bend * (1 + 0.15 * a),
+    zoom: 1 + (o.zoom - 1) * (1 + 0.4 * a),
+    rim: clamp(o.rim + 0.2 * a, 0, 1),
+    sheen: clamp(o.sheen + 0.2 * a, 0, 1),
+  }
+}
+
+/** `a` at t = 0 … `b` at t = 1. */
+export function mixGlassOptics(a: GlassOptics, b: GlassOptics, t: number): GlassOptics {
+  const m = (x: number, y: number) => x + (y - x) * t
+  return { bend: m(a.bend, b.bend), zoom: m(a.zoom, b.zoom), blur: m(a.blur, b.blur), saturate: m(a.saturate, b.saturate), rim: m(a.rim, b.rim), sheen: m(a.sheen, b.sheen), grain: m(a.grain, b.grain) }
+}
+
+export function sameGlassOptics(a: GlassOptics, b: GlassOptics, eps = 1e-4): boolean {
+  return (Object.keys(a) as (keyof GlassOptics)[]).every((key) => Math.abs(a[key] - b[key]) < eps)
+}
+
+export interface AnimateGlassOpticsOptions {
+  /** ms (default 520). 0 jumps. */
+  duration?: number
+  easing?: (t: number) => number
+  onUpdate: (o: GlassOptics) => void
+  onDone?: () => void
+}
+
+/** M3's emphasized decelerate: the change lands quickly and settles softly. */
+const SETTLE = cubicBezier(0.05, 0.7, 0.1, 1)
+
+/** Animate optics from `from` to `to`, one value per frame. Returns a function that stops it. */
+export function animateGlassOptics(from: GlassOptics, to: GlassOptics, { duration = 520, easing = SETTLE, onUpdate, onDone }: AnimateGlassOpticsOptions): () => void {
+  const raf = typeof requestAnimationFrame === 'function' ? requestAnimationFrame : (cb: FrameRequestCallback) => setTimeout(() => cb(Date.now()), 16) as unknown as number
+  const caf = typeof cancelAnimationFrame === 'function' ? cancelAnimationFrame : (id: number) => clearTimeout(id)
+  if (duration <= 0 || sameGlassOptics(from, to)) {
+    onUpdate(to)
+    onDone?.()
+    return () => {}
+  }
+  let start: number | null = null
+  let id = 0
+  let stopped = false
+  const step = (now: number) => {
+    if (stopped) return
+    start ??= now
+    const t = clamp((now - start) / duration, 0, 1)
+    onUpdate(t >= 1 ? to : mixGlassOptics(from, to, easing(t)))
+    if (t < 1) id = raf(step)
+    else onDone?.()
+  }
+  id = raf(step)
+  return () => {
+    stopped = true
+    caf(id)
+  }
+}
+
+/**
+ * The whole-surface lens map: R and G rise linearly across the glass (128 at its centre), so one
+ * `feDisplacementMap` scale magnifies or minifies about the centre. Both axes share the longer
+ * side's extent, so the zoom is uniform: with `scale = extent × (1 / zoom − 1)` a point p shows the
+ * backdrop at c + (p − c) / zoom.
+ */
+export function createLensMap({ width, height }: { width: number; height: number }): { data: Uint8ClampedArray; width: number; height: number; extent: number } {
+  const w = Math.max(1, Math.round(width))
+  const h = Math.max(1, Math.round(height))
+  const extent = Math.max(w, h)
+  const data = new Uint8ClampedArray(w * h * 4)
+  for (let y = 0; y < h; y++) {
+    const g = Math.round(128 + ((y + 0.5 - h / 2) / extent) * 255)
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4
+      data[i] = clamp(Math.round(128 + ((x + 0.5 - w / 2) / extent) * 255), 0, 255)
+      data[i + 1] = clamp(g, 0, 255)
+      data[i + 2] = 128
+      data[i + 3] = 255
+    }
+  }
+  return { data, width: w, height: h, extent }
+}
+
+/** The filter scale that zooms the lens map by `zoom` (1 = none). */
+export function lensScale(extent: number, zoom: number): number {
+  return extent * (1 / Math.max(0.5, zoom) - 1)
+}
+
+/**
+ * A tileable grain for matte glass: fine white and dark specks on transparent, deterministic (the
+ * same texture on every render and in tests). `size` px square.
+ */
+export function createGrainTexture(size = 96, seed = 7): Uint8ClampedArray {
+  const n = Math.max(1, Math.round(size))
+  const data = new Uint8ClampedArray(n * n * 4)
+  let s = seed >>> 0 || 1
+  const rand = () => {
+    // xorshift32
+    s ^= s << 13
+    s ^= s >>> 17
+    s ^= s << 5
+    return (s >>> 0) / 4294967296
+  }
+  for (let i = 0; i < data.length; i += 4) {
+    const v = rand()
+    const light = v > 0.5
+    const c = light ? 255 : 0
+    data[i] = data[i + 1] = data[i + 2] = c
+    // Light specks a little stronger than dark: etched glass scatters light, it does not darken.
+    data[i + 3] = Math.round((light ? 0.16 : 0.1) * 255 * rand())
+  }
+  return data
+}
