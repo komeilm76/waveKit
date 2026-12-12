@@ -9,7 +9,7 @@ import WMenu from '../../src/components/WMenu/WMenu.vue'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { SpringSimulation } from '@wavekit/core'
-import { createGlassMorph, cornerRadius, DROP_LEAN, DROP_OPEN, DROP_TILT, dropFrame, sampleCurve, type DropGeometry } from '../../src/components/WMenu/morph.ts'
+import { createGlassMorph, cornerRadius, DROP_LEAN, DROP_OPEN, DROP_TILT, dropFrame, dropTilt, LANDED_AT, sampleCurve, type DropGeometry } from '../../src/components/WMenu/morph.ts'
 import { setMedia } from '../helpers.ts'
 
 const items = [
@@ -417,19 +417,22 @@ describe('the drop frame (glassMotion="drop", after Glisse’s measured iOS menu
   })
 
   it('draws in, falls below the button leaning back towards it, as an egg narrow at its head', () => {
+    expect(dropFrame(0.15, geo()).width).toBeLessThan(92) // drawn in as it lets go
     const f = dropFrame(0.25, geo())
-    expect(f.width).toBeLessThan(100) // drawn in
     expect(f.top).toBeGreaterThan(0) // fallen
     expect(f.height).toBeGreaterThan(f.width) // taller than wide while it falls
-    expect(Math.abs(f.lean)).toBeCloseTo(sampleCurve(DROP_TILT, 0.25), 6)
+    expect(Math.abs(f.lean)).toBeCloseTo(dropTilt(0.25), 6)
+    expect(dropTilt(0.25)).toBeCloseTo(sampleCurve(DROP_TILT, 0.25) * 0.7, 9) // the measured tilt, softened
     expect(f.lean).toBeLessThan(0) // held by its left edge: it turns anticlockwise, back towards the button
     expect(f.head).toBeGreaterThan(f.foot)
     expect(f.landed).toBe(0) // a capsule, not yet the card's corners
     expect(f.corner).toBeCloseTo(Math.min(f.width, f.height) / 2, 6)
-    // The fall comes back up: it lands at the panel's top.
-    const falls = [0.1, 0.3, 0.5, 0.7, 0.85, 0.95].map((t) => dropFrame(t, geo()).top)
-    expect(Math.max(...falls)).toBeGreaterThan(40)
-    expect(falls.at(-1)!).toBeLessThan(Math.max(...falls))
+    // A short fall that comes back up smoothly, long before the end: the top is home by 75 %, so
+    // nothing creeps up (or is taken back under the menu) while the card is all but open.
+    const falls = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7].map((t) => dropFrame(t, geo()).top)
+    expect(Math.max(...falls)).toBeGreaterThan(10)
+    expect(Math.max(...falls)).toBeLessThanOrEqual(20)
+    for (const t of [0.75, 0.8, 0.9, 0.95]) expect(dropFrame(t, geo()).top).toBeCloseTo(0, 9)
   })
 
   it('a wide button grows tall gradually: no jump on the first frames', () => {
@@ -471,7 +474,7 @@ describe('the drop frame (glassMotion="drop", after Glisse’s measured iOS menu
     const early = dropFrame(0.2, geo())
     expect(early.content.opacity).toBe(0)
     const mid = dropFrame(0.5, geo())
-    expect(mid.content.scale).toBeCloseTo(Math.min(1, (1.3 * mid.width) / 180), 9)
+    expect(mid.content.scale).toBeCloseTo(Math.min(1, (1.2 * mid.width) / 180), 9)
     expect(mid.content.blur).toBeGreaterThan(0)
     expect(mid.content.left + (180 * mid.content.scale) / 2).toBeCloseTo(mid.left + mid.width / 2, 6) // about its middle
     expect(mid.content.top).toBeCloseTo(mid.top, 9) // from its top
@@ -499,7 +502,7 @@ describe('WMenu glass — the drop in the menu', () => {
     expect(glyph.getAttribute('aria-hidden')).toBe('true')
     expect(trigger.style.transition).toBe('none')
     const leans: number[] = []
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 8; i++) {
       await frames(16)
       leans.push(parseFloat(surface()!.style.rotate) || 0)
     }
@@ -626,7 +629,7 @@ describe('WMenu glass — frame pacing and cost', () => {
     t.setTarget(1)
     for (const dt of dts) {
       t.step(dt)
-      lean.setTarget(sampleCurve(DROP_TILT, t.position))
+      lean.setTarget(dropTilt(t.position))
       lean.step(dt)
     }
     return dropFrame(t.position, { width: MENU.w, height: MENU.h, anchor: { left: 0, top: 0, right: 100, bottom: 40 }, anchorRadius: 20, radius: 24, leaving: false }, lean.position)
@@ -703,7 +706,7 @@ describe('WMenu glass — frame pacing and cost', () => {
     for (const k of ['t', 'r', 'b', 'l']) expect(rule).toContain(`calc(-1 * (var(--_reach, 0px) + var(--_clip-${k}, 0px)))`)
   })
 
-  it('the lean builds and settles on its own spring: never more than 4° in a frame, still about 8° at its peak', () => {
+  it('the lean builds and settles on its own spring: never more than 2.5° in a frame, a soft 4.5–8° at its peak', () => {
     const { el, m, tick, pending } = rig('drop')
     m.enter(el, () => {})
     const leans = [0]
@@ -712,9 +715,59 @@ describe('WMenu glass — frame pacing and cost', () => {
       leans.push(parseFloat(el.style.rotate) || 0)
     }
     const steps = leans.slice(1).map((v, i) => Math.abs(v - leans[i]!))
-    expect(Math.max(...steps)).toBeLessThanOrEqual(4)
-    expect(Math.max(...leans.map(Math.abs))).toBeGreaterThan(7) // still a lean worth the name
+    expect(Math.max(...steps)).toBeLessThanOrEqual(2.5)
+    const peak = Math.max(...leans.map(Math.abs))
+    expect(peak).toBeGreaterThan(4.5) // still a lean worth the name…
+    expect(peak).toBeLessThanOrEqual(8) // …but a soft one
     expect(leans.at(-1)).toBe(0) // at rest: no rotation left
+  })
+
+  /** Each frame's visible box (from the rim, which takes the shape's geometry) until the run ends. */
+  function boxes(motion: 'drop' | 'grow') {
+    const { el, m, tick, pending } = rig(motion)
+    const rim = el.querySelector<HTMLElement>('.wk-menu__rim')!
+    let done = 0
+    m.enter(el, () => done++)
+    const out: { top: number; right: number; bottom: number; left: number; scale: string }[] = []
+    let i = 1
+    for (; i <= 90 && pending(); i++) {
+      tick(1000 + (1000 / 60) * i)
+      const [t, r, b, l] = (rim.style.inset || '0px 0px 0px 0px').split(' ').map((v) => parseFloat(v))
+      out.push({ top: t!, right: MENU.w - r!, bottom: MENU.h - b!, left: l!, scale: el.style.scale })
+    }
+    return { out, frames: i - 1, done, rim, el }
+  }
+
+  it.each(['drop', 'grow'] as const)('%s: arrives without passing the card, and nothing jumps as it lands', (motion) => {
+    const { out, frames, done, rim, el } = boxes(motion)
+    expect(done).toBe(1)
+    // Soft: it takes its time (≈ 0.4–0.6 s at 60 Hz)…
+    expect(frames).toBeGreaterThanOrEqual(24)
+    expect(frames).toBeLessThanOrEqual(40)
+    // …never reaches past the card (no extra height under the menu to be taken back) or stretches it…
+    for (const f of out) {
+      expect(f.bottom).toBeLessThanOrEqual(MENU.h + 1e-6)
+      expect(f.right).toBeLessThanOrEqual(MENU.w + 1e-6)
+      expect(f.scale).toBe('')
+    }
+    // …its foot only ever moves down (no bounce back up) and slows into place…
+    const feet = out.map((f) => f.bottom)
+    for (let k = 1; k < feet.length; k++) expect(feet[k]!).toBeGreaterThanOrEqual(feet[k - 1]! - 1e-6)
+    const steps = feet.slice(1).map((v, k) => v - feet[k]!)
+    expect(steps.at(-1)!).toBeLessThan(2)
+    // …and the run ends the moment it lands: its last painted frame is the card, so clearing the
+    // motion's styles changes nothing on screen (no last step, no extra height vanishing).
+    const last = out.at(-1)!
+    expect([last.top, last.right, last.bottom, last.left].map((v) => Math.round(v * 100) / 100)).toEqual([0, MENU.w, MENU.h, 0])
+    expect(rim.style.inset).toBe('')
+    expect(el.style.getPropertyValue('--_fade')).toBe('')
+  })
+
+  it('the drop’s shape is all there by LANDED_AT (the spring’s slow last 2 % changes nothing)', () => {
+    const g: DropGeometry = { width: 180, height: 270, anchor: { left: 0, top: 0, right: 40, bottom: 40 }, anchorRadius: 20, radius: 24, leaving: false }
+    const at = dropFrame(LANDED_AT, g, 0)
+    expect(at).toEqual(dropFrame(1, g, 0))
+    expect(dropFrame(LANDED_AT - 0.01, g, 0).height).toBeLessThan(270)
   })
 
   it('samples its curves smoothly: through every sample, never past its neighbours', () => {

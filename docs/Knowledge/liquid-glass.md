@@ -109,7 +109,7 @@ Implementation notes:
 | Aspect | iOS 26 | WaveKit |
 | --- | --- | --- |
 | Where | Over the button, not beside it | `computePosition({ cover: true })`: `bottom-start` puts the panel's top-start corner on the button's, `bottom-end` its top-end corner. Near the bottom of the screen it flips and its bottom edge lines up with the button's. `offset` is ignored; flip, shift and the scroll height still apply |
-| Open | The button's glass grows into the panel (a liquid shape morph, not a scale) | The panel starts as the button: its rect and corner radius. Width and height ride two springs (0.36 s, ζ 0.72 and 0.44 s, ζ 0.76), so the glass flows open, wider first. An overshoot becomes a stretch of at most a few percent about the button's centre, never a gap |
+| Open | The button's glass grows into the panel (a liquid shape morph, not a scale) | The panel starts as the button: its rect and corner radius. Width and height ride two critically damped springs (0.5 s, ζ 0.94 and 0.54 s, ζ 1), so the glass flows open as a capsule, wider first, and arrives without passing its size (§17) |
 | Source | Hidden while the menu is up | The activator fades to `opacity: 0` (still focusable, so focus can return to it). An external `anchor` (a context-menu target) is not hidden |
 | Content | Rows appear as the glass opens | The rows fade in from 40 % to 85 % of the morph, and out before it folds away |
 | Close | Folds back into the button, which reappears | A critically damped spring (0.3 s). The button fades back in once the glass is under 30 % open, so the two cross over at the button's place. The closing panel takes no pointer input |
@@ -362,6 +362,8 @@ Stories: *Components / Card / Glass Materials* (eight configurations side by sid
 
 ### What happens
 
+> The steps below are the first version, as Glisse measured it. §17 reshaped the fall, the draw-in, the corners and every fade, and replaced the springs. Its table is the current shape; the order of events below still holds.
+
 The button's glass **becomes a drop**:
 
 1. It draws in to about two thirds (width × 0.68, height × 0.8 at the deepest, a `sin²` dip over the first 40 % of the spring's run).
@@ -377,8 +379,8 @@ Closing runs it back. When leaving, the rows go first (they are fully shown only
 
 | | stiffness | damping | ζ | Reads as |
 | --- | --- | --- | --- | --- |
-| Open (`DROP_OPEN`) | 380 | 36 | 0.92 | Falls over ~7 frames, arrives in ~300 ms (was Glisse's 600 / 46, see §16) |
-| Lean (`DROP_LEAN`) | 3600 | 78 | 0.65 | Follows the measured tilt: builds over ~4 frames, peaks at ~8°, sways back ~0.4° |
+| Open (`DROP_OPEN`) | 170 | 26 | 1.0 | Eases out of the button, lands in ~450 ms (was Glisse's 600 / 46, then 380 / 36 in §16; see §17) |
+| Lean (`DROP_LEAN`) | 1600 | 60 | 0.75 | Follows the measured tilt × 0.7: builds over ~6 frames, peaks at ~5.4° (§17) |
 | Close (`DROP_CLOSE`) | 121 | 15.4 | 0.70 | Slower and springier; **over as it first passes its start** (~270 ms), so the glass is gone at once rather than settling about the button |
 
 Interrupting either way continues from where the glass is.
@@ -418,3 +420,44 @@ The first drop was reported as jumpy. Measured in Chrome frame by frame (real-ti
 Also, invisible rows are no longer blurred.
 
 After the fix, a warm open paints a frame every 16–17 ms. The refraction layer matches the lens on every frame. The lean reads 0.1, 1.3, 5.2, 8.0, 7.0, 3.9, 1.3, −0.1, −0.4, 0. A cold open still pays once for building the maps and compiling the GPU filter, but it now slows down instead of skipping. In headless Chrome (software GL) that cost was 300 ms of raster; on hardware it is far less.
+
+## 17. A softer opening, landing without a step, and a nicer card (2026-12, review)
+
+Reported after §16: the opening was still fast and not soft. Just after it opened, some extra height under the menu vanished with a jump. The closed and open states were fine. Every intermediate frame of both motions was measured in Chrome by stepping a virtual clock and diffing each frame against the previous one (the changed pixels and their box, plus the shape's geometry). The changed box was then checked against the card's final rectangle.
+
+### What the frames showed
+
+| # | Motion | What was seen | Cause |
+| --- | --- | --- | --- |
+| 1 | grow (default) | The foot went 3 px past the card (rim 300 against 297) and was taken back over ~20 frames, then the last of it went in one step as the motion's styles came off | The height spring overshot (ζ 0.76), and the overshoot was shown as a stretch of the whole panel (`scale` up to 1.019 × 1.013) |
+| 2 | both | The edges crept for 10–20 frames after the menu looked open, then the run cleared what was left in one step | A spring eases into its target exponentially: its last 2 % takes as long as its first half. The run waited for it to rest before clearing |
+| 3 | drop | The card's top fell 70 px. Its foot reached the card's bottom at frame 10, but the top then crept back up for 12 frames (94 → 24 px), sliding the rows with it | Glisse's measured fall comes back only in the last fifth of the run, the slowest part of the spring |
+| 4 | drop | The fall itself took 8 frames and the lean 8° in 4 | Springs of ω 19.5/s (open) and 60/s (lean) |
+| 5 | grow | It grew as a rounded box with the button's 20 px corners, and the rows appeared in 6 frames without coming into focus | The radius was interpolated linearly from the button's to the card's |
+
+The changes below the card at frames 9–10 of the bottom-start drop (to y 314) were its shadow moving with the rim. They are not a shape.
+
+### Fixes
+
+- **Neither motion passes the card.** The grow springs are critically damped, width a little ahead of height: `MORPH_OPEN_X` uikit(0.5, 0.94) and `MORPH_OPEN_Y` uikit(0.54, 1). There is no stretch. The drop spring is critically damped too: `DROP_OPEN` (170, 26).
+- **The shape finishes at `LANDED_AT` = 98 % of the spring, still moving (about 1 px a frame), and the run ends there.** The motion's last painted frame is the card, so clearing its styles changes nothing on screen. A drop lands in about 27 frames and a grow in about 30, after which zero pixels change.
+- **The drop's fall is a smooth hump** (`sin²` over the first 75 %), at most `min(0.5 × button height, 0.08 × (panel − button), 20 px)`. It is home long before the card is all there, so nothing creeps up while it fills out. The draw-in of the outer edge is a hump over the first 60 % (0.25 × button width), and the dip is 16 % over the first 32 %.
+- **Softer lean:** the measured tilt × 0.7, followed by a spring of ω 40/s and ζ 0.75. It peaks at about 5.4° and moves at most 2.5° in a frame.
+- **Everything eases (smoothstep), not linear:** the glass fading in (over 15 %), the button's icon going (3–23 %), the rows coming in (30–80 %, blur 5 px → 0 as the width fills), and the corners squaring up (over the second half).
+- **The grow is a liquid blob:** the button's corners become a capsule over the first 15 %, then the card's corners over the second half (as the drop does). The rows come into focus (blur 4 px → 0) from 35 %.
+
+| Frame (60 Hz, 40 px button, 181 × 273 card) | 1 | 3 | 5 | 7 | 9 | 11 | 15 | 20 | 27 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| drop: top / foot (px) | 0 / 40 | 6 / 54 | 17 / 102 | 17 / 132 | 8 / 151 | 1 / 174 | 0 / 222 | 0 / 255 | 0 / 273 |
+| drop: lean (°) | 0 | −0.5 | −3.9 | −5.4 | −3.5 | −1.2 | 0.1 | 0 | 0 |
+| grow: foot (px, 265 card; lands at frame 30) | 44 | 67 | 98 | 130 | 160 | 184 | 221 | 246 | 262 |
+
+### The open card
+
+- Rows sit 6 px in from the glass. Their highlight has **concentric corners** (24 − 6 = 18 px), so it reads as a smaller copy of the card. It has a faint top hairline.
+- Icons are 20 px, the gap is 10 px, the padding is 12/16 px, and the letter spacing is −0.01 em.
+- The divider is a hairline inset 18 px from both sides, drawn in the text colour at 16 %, not a full-width outline line.
+- The shadow is three layers (contact, 10/24 px, 28/56 px) instead of one heavy one.
+
+Tests (`WMenu.morph.test.ts`): for both motions, the foot never goes past the card and only ever moves down, there is no `scale`, the run ends within 24–40 frames, and its last frame is the card. The drop's shape at `LANDED_AT` equals its shape at 1. The fall is at most 20 px and home by 75 %. The lean's peak is 4.5–8° at no more than 2.5° per frame.
+
