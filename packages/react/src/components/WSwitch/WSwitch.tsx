@@ -6,13 +6,19 @@
  *   spring (no overshoot): the Material 3 Expressive motion recipe.
  * - Optional subtle haptic tick on touch devices that support `navigator.vibrate`.
  * - Native forms (`name`): submits "on" only while on and enabled — like a checkbox, an off switch sends nothing.
+ * - `glass` (or the site-wide setting): Liquid Glass. The track loses its outline and the handle is
+ *   a white knob; while pressed or dragged it swells into a clear convex bubble the track colour
+ *   refracts through (laid out at its swollen size and scaled down at rest, so it is drawn 1:1).
  */
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
+import type { GlassPreference } from '@wavekit/core'
+import { useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
 import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
+import { WGlass } from '../WGlass/WGlass.tsx'
 
-export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
+export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'glass' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
   checked?: boolean
   defaultChecked?: boolean
   onCheckedChange?: (checked: boolean) => void
@@ -24,6 +30,8 @@ export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked
   labelPosition?: 'start' | 'end'
   name?: string
   haptics?: boolean
+  /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
+  glass?: GlassPreference
   id?: string
   className?: string
   style?: CSSProperties
@@ -41,6 +49,7 @@ export function WSwitch({
   labelPosition = 'end',
   name,
   haptics = true,
+  glass,
   id,
   className,
   style,
@@ -55,6 +64,9 @@ export function WSwitch({
   const drag = useRef<{ x: number; offset: number; travel: number; pointerType: string; moved: number | null } | null>(null)
   const suppressClick = useRef(false)
   const lastPointer = useRef('mouse')
+  const glassTint = useGlass(glass)
+  /** The nominal knob box (px, as in switch.css): the bubble's bezel and depth scale with it. */
+  const knob = size === 'sm' ? 24 : 32
 
   const setValue = (next: boolean, pointerType?: string) => {
     if (disabled || next === on) return
@@ -114,7 +126,7 @@ export function WSwitch({
     // Like Vue (`inheritAttrs: false`): className/style style the wrapper, every other prop
     // (aria-*, data-*, handlers…) belongs to the actual control.
     <label
-      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start' }, className)}
+      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark' }, className)}
       style={style}
       htmlFor={switchId}
     >
@@ -141,6 +153,22 @@ export function WSwitch({
               </svg>
             )}
           </span>
+          {/* The pressed bubble: convex, clear (no wash), a slight red/blue split at its rim. */}
+          {glassTint && (
+            <WGlass
+              as="span"
+              className="wk-switch__bubble"
+              surface="convex-circle"
+              radius="auto"
+              bezel={Math.round(knob * 0.44)}
+              thickness={Math.round(knob * 0.375)}
+              minScale={0.5}
+              blur={0}
+              specular={0.7}
+              dispersion={0.3}
+              tint="none"
+            />
+          )}
         </span>
       </button>
       {(label || children) && <span className="wk-switch__label">{children ?? label}</span>}

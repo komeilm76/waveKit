@@ -11,6 +11,12 @@
  * Edge controls (iOS 26 study, docs/Knowledge/liquid-glass.md): `minScale` (how hard the rim may
  * squeeze the backdrop), `dispersion` (red/blue split in the outer band of the rim) and `feather`
  * (a soft outline instead of a one-pixel cut, with the highlight peaking just inside it).
+ *
+ * `radius="auto"` reads the element's own computed corner radius when the maps are built, so glass
+ * used as a component's background layer (`.wk-glass-layer`, `border-radius: inherit`) follows the
+ * theme's roundness. Maps are shared between surfaces of the same geometry (a cache of data URLs),
+ * so a row of identical glass buttons builds them once. Content on this glass does not follow the
+ * site-wide glass switch (glass inside glass refracts only the panel).
  */
 import {
   createDispersionMaps,
@@ -22,14 +28,16 @@ import {
   type GlassSurface,
 } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { provideGlassSurface } from '../../composables/useGlass.ts'
+import { cachedMap } from './cache.ts'
 
 defineOptions({ name: 'WGlass' })
 
 const props = withDefaults(
   defineProps<{
     as?: string
-    /** Corner radius in px. Use a large value for capsules. */
-    radius?: number
+    /** Corner radius in px (a large value for capsules), or `auto`: the element's own computed radius. */
+    radius?: number | 'auto'
     /** Width of the curved bezel in px. */
     bezel?: number
     /** Glass thickness in px (strength of the bend). */
@@ -67,6 +75,11 @@ const props = withDefaults(
   },
 )
 defineSlots<{ default?: () => unknown }>()
+provideGlassSurface(() => true)
+
+/** Phrasing elements (e.g. a glass layer inside a `<button>`) cannot hold a `<div>`. */
+const PHRASING = new Set(['span', 'a', 'button', 'label', 'em', 'strong', 'small', 'b', 'i', 'q', 'abbr', 'cite', 'code', 'mark', 's', 'u', 'sub', 'sup', 'time', 'output'])
+const contentTag = computed(() => (PHRASING.has(props.as) ? 'span' : 'div'))
 
 const filterId = `wk-glass-${useId()}`
 const el = ref<HTMLElement | null>(null)
@@ -104,40 +117,53 @@ function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null
   return canvas.toDataURL()
 }
 
-function buildMask(w: number, h: number) {
+/** The corner radius in px: the prop, or (`auto`) the element's computed top-start corner. */
+function radiusPx(w: number, h: number): number {
+  if (props.radius !== 'auto') return props.radius
+  const raw = el.value ? getComputedStyle(el.value).borderStartStartRadius || getComputedStyle(el.value).borderTopLeftRadius : ''
+  const first = raw.split(' ')[0] ?? ''
+  const n = parseFloat(first)
+  if (!Number.isFinite(n)) return 0
+  return first.endsWith('%') ? (n / 100) * Math.min(w, h) : n
+}
+
+function buildMask(w: number, h: number, r: number) {
   if (props.feather <= 0 || w < 4 || h < 4) {
     mask.value = null
     return
   }
-  const radius = Math.min(props.radius, w / 2, h / 2)
-  mask.value = toDataUrl(createEdgeMask({ width: w, height: h, radius, feather: props.feather }), Math.round(w), Math.round(h))
+  const radius = Math.min(r, w / 2, h / 2)
+  mask.value = cachedMap(`mask|${w}x${h}|${radius}|${props.feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius, feather: props.feather }), Math.round(w), Math.round(h)))
 }
 
 function build() {
   const { w, h } = size.value
-  buildMask(w, h)
+  const r = radiusPx(w, h)
+  buildMask(w, h, r)
   if (!supported.value || props.fallback || w < 4 || h < 4) {
     maps.value = null // drop stale (large) data-URL maps — they no longer match the surface
     return
   }
-  const radius = Math.min(props.radius, w / 2, h / 2)
+  const radius = Math.min(r, w / 2, h / 2)
   const bezel = Math.min(props.bezel, w / 2, h / 2)
-  const profile = refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
-  const opts = { width: w, height: h, radius, bezel, profile }
   // A feathered outline fades its outer ~1.5 feather px in: the highlight peaks there, not on the edge pixel.
   const soften = props.feather > 0 ? Math.max(1, props.feather * 2) : 0
-  const specular = toDataUrl(createSpecularMap({ width: w, height: h, radius, bezel, intensity: 1, soften }), Math.round(w), Math.round(h))
-  if (props.dispersion > 0) {
-    const d = createDispersionMaps({ ...opts, amount: props.dispersion })
-    const r = toDataUrl(d.r, d.width, d.height)
-    const g = toDataUrl(d.g, d.width, d.height)
-    const b = toDataUrl(d.b, d.width, d.height)
-    maps.value = r && g && b && specular ? { displacement: g, r, b, specular, scale: d.scale } : null
-    return
-  }
-  const map = createDisplacementMap(opts)
-  const displacement = toDataUrl(map.data, map.width, map.height)
-  maps.value = displacement && specular ? { displacement, specular, scale: map.scale } : null
+  const key = `maps|${w}x${h}|${radius}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${props.dispersion}|${soften}`
+  maps.value = cachedMap(key, (): Maps | null => {
+    const profile = refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
+    const opts = { width: w, height: h, radius, bezel, profile }
+    const specular = toDataUrl(createSpecularMap({ width: w, height: h, radius, bezel, intensity: 1, soften }), Math.round(w), Math.round(h))
+    if (props.dispersion > 0) {
+      const d = createDispersionMaps({ ...opts, amount: props.dispersion })
+      const r = toDataUrl(d.r, d.width, d.height)
+      const g = toDataUrl(d.g, d.width, d.height)
+      const b = toDataUrl(d.b, d.width, d.height)
+      return r && g && b && specular ? { displacement: g, r, b, specular, scale: d.scale } : null
+    }
+    const map = createDisplacementMap(opts)
+    const displacement = toDataUrl(map.data, map.width, map.height)
+    return displacement && specular ? { displacement, specular, scale: map.scale } : null
+  })
 }
 
 function schedule() {
@@ -172,7 +198,8 @@ onBeforeUnmount(() => {
 watch(() => [props.radius, props.bezel, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather], schedule)
 
 const style = computed(() => ({
-  '--wk-glass-radius': `${props.radius}px`,
+  // `auto`: the element's own border-radius (a glass layer inherits its host's) is left alone.
+  '--wk-glass-radius': props.radius === 'auto' ? undefined : `${props.radius}px`,
   '--wk-glass-blur': `${props.blur}px`,
   '--wk-glass-specular': String(props.specular),
   backdropFilter: useRefraction.value ? `url(#${filterId})` : undefined,
@@ -228,6 +255,6 @@ const channels = [
         <feBlend in="specFaded" in2="vivid" mode="screen" />
       </filter>
     </svg>
-    <div class="wk-glass__content"><slot /></div>
+    <component :is="contentTag" class="wk-glass__content"><slot /></component>
   </component>
 </template>

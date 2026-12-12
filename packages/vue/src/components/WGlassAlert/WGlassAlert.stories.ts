@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, ref } from 'vue'
 import WButton from '../WButton/WButton.vue'
-import WGlassField from '../WGlassField/WGlassField.vue'
+import WTextField from '../WTextField/WTextField.vue'
 import WGlassAlert, { type GlassAlertAction } from './WGlassAlert.vue'
 
 const meta = {
@@ -100,7 +100,7 @@ export const LongLabels: Story = {
 export const WithField: Story = {
   args: { title: 'Rename album', message: 'Enter a new name for this album.', actions: undefined },
   render: (args) => ({
-    components: { WGlassAlert, WGlassField, WButton },
+    components: { WGlassAlert, WTextField, WButton },
     setup: () => {
       const name = ref('Summer 2026')
       const actions = computed<GlassAlertAction[]>(() => [
@@ -112,7 +112,7 @@ export const WithField: Story = {
     template: scene(`<WButton @click="open = true">Rename album</WButton>
       <output aria-live="polite" style="min-block-size: 1.5em">{{ last }}</output>
       <WGlassAlert v-bind="args" :actions="actions" v-model:open="open" @action="(a) => a.preferred && (last = 'Renamed to ' + name)">
-        <WGlassField v-model="name" label="Album name" />
+        <WTextField v-model="name" label="Album name" />
       </WGlassAlert>`),
   }),
 }

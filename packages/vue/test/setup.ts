@@ -1,4 +1,5 @@
 import { afterEach, beforeEach } from 'vitest'
+import { clearGlassMapCache } from '../src/components/WGlass/cache.ts'
 
 // jsdom polyfills only apply to DOM environments; `// @vitest-environment node` files (the DOM-less
 // SSR audit) must run without them.
@@ -9,6 +10,10 @@ if (typeof window !== 'undefined') await import('../../../test/support/jsdom.ts'
  * an invalid prop value is a contract bug, and it used to scroll by silently in stderr. A test that
  * provokes a warning on purpose declares it with `allowVueWarnings(/pattern/)` from `./helpers.ts`.
  */
+// WGlass caches displacement maps by size and shape at module level (a real app wants that); tests
+// start from an empty cache so no test sees maps that an earlier one built.
+beforeEach(() => clearGlassMapCache())
+
 const vueWarnings: string[] = []
 const originalWarn = console.warn
 beforeEach(() => {

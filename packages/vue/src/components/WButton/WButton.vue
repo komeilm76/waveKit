@@ -18,11 +18,19 @@
  * - Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.
  * - Full width: `block` always, `block="compact"` only in compact windows (below 600 px), where
  *   stacked full-width actions are easier to hit with a thumb.
+ * - **Liquid Glass** (`glass`, or the site-wide `glass` setting): the surface becomes a glass layer
+ *   behind the content. It composes with the variant: `filled` is tinted glass (iOS 26's prominent
+ *   glass), `tonal` / `outlined` / `elevated` are clear glass. A `text` button has no surface and
+ *   follows only its own `glass` prop. `variant="glass"` (clear glass) is kept as an alias. Inside
+ *   another glass surface (a glass toolbar, card or dialog) the site-wide setting does not apply.
  * - Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink when the app registers
  *   one, otherwise `<a href>` for a string `to`). A disabled link loses its target.
  */
 import { computed, inject, onBeforeUnmount, ref, useAttrs } from 'vue'
 import { useRipple } from '../../composables/useRipple.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import { useWaveKit, type GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import { BUTTON_GROUP_KEY } from '../WButtonGroup/context.ts'
@@ -56,6 +64,11 @@ const props = withDefaults(
     width?: 'narrow' | 'default' | 'wide'
     /** Inside a selectable WButtonGroup: this button's value in the group's selection. */
     value?: ButtonGroupValue
+    /**
+     * Liquid Glass surface: `true` adaptive, `'dark'` (white text, for photos), `false` to opt out of
+     * the site-wide setting. Unset follows the nearest provider (`text` buttons: only their own prop).
+     */
+    glass?: GlassPreference
   }>(),
   {
     variant: 'filled',
@@ -70,6 +83,7 @@ const props = withDefaults(
     as: undefined,
     width: 'default',
     value: undefined,
+    glass: undefined,
   },
 )
 /** Toggle state. `undefined` (the default) = a plain button; a boolean makes it a toggle button. */
@@ -146,6 +160,17 @@ function onKeyUp(e: KeyboardEvent) {
   if (e.key === ' ' && tag.value !== 'button' && !inactive.value) (e.currentTarget as HTMLElement).click()
 }
 
+const config = useWaveKit()
+const inherited = useGlass(() => props.glass)
+/** The glass tint, or null. `variant="glass"` is always glass (dark when the site's glass is dark). */
+const glassTint = computed(() => {
+  if (props.variant === 'glass') return props.glass === 'dark' || (props.glass !== 'light' && config.glass === 'dark') ? 'dark' : 'light'
+  if (props.variant === 'text' && props.glass === undefined) return null
+  return inherited.value
+})
+/** Thin glass, its bend kept in the rim (a third of the height) and clear of the label. */
+const glassBezel = computed(() => ({ xs: 8, sm: 10, md: 12, lg: 14, xl: 16 })[props.size])
+
 const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[props.size])
 </script>
 
@@ -168,6 +193,8 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
         'wk-button--loading': loading,
         'wk-button--toggle': isToggle,
         'wk-button--selected': isSelected,
+        'wk-button--glass': glassTint && variant !== 'glass',
+        'wk-button--glass-dark': glassTint === 'dark',
       },
     ]"
     :value="value"
@@ -184,6 +211,17 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
     @keyup="onKeyUp"
     @blur="press(false)"
   >
+    <WGlass
+      v-if="glassTint"
+      as="span"
+      class="wk-glass-layer wk-glass-layer--thin"
+      radius="auto"
+      :bezel="glassBezel"
+      :thickness="glassBezel * 1.5"
+      :blur="2"
+      :specular="0.55"
+      :tint="glassTint"
+    />
     <span class="wk-button__content">
       <span v-if="$slots.leading" class="wk-button__icon"><slot name="leading" /></span>
       <span v-if="$slots.default" class="wk-button__label"><slot /></span>

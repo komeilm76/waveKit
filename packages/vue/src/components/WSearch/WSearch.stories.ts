@@ -107,3 +107,18 @@ export const RecentSearches: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the docked bar is a glass capsule (iOS 26's
+ * search field); the suggestions float under it on a frosted panel. The full-screen view on compact
+ * windows stays opaque.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSearch },
+    setup: () => ({ args, q: ref(''), cities: ['Amsterdam', 'Barcelona', 'Berlin', 'Lisbon', 'London', 'Paris', 'Prague', 'Vienna'] }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><WSearch v-bind="args" v-model="q" view="docked" label="Search cities" placeholder="Search cities" :suggestions="cities" /></div>`,
+  }),
+}

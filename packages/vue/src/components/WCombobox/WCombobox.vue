@@ -28,7 +28,9 @@ import WPopover from '../WPopover/WPopover.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
 import { joinIds } from '../../utils/ids.ts'
-import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WCombobox', inheritAttrs: false })
 
@@ -38,6 +40,8 @@ const props = withDefaults(
     label?: string
     placeholder?: string
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
+    glass?: GlassPreference
     variant?: FieldVariant
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
@@ -71,6 +75,7 @@ const props = withDefaults(
   }>(),
   {
     variant: 'filled',
+    glass: undefined,
     size: 'md',
     filter: true,
     clearable: true,
@@ -91,6 +96,7 @@ const props = withDefaults(
   },
 )
 const model = defineModel<M>({ default: null as never })
+const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const query = defineModel<string>('query', { default: '' })
 const emit = defineEmits<{ change: [value: M]; search: [query: string] }>()
 defineSlots<{ option?: (p: { option: SelectOption; match: TextMatch | null }) => unknown; leading?: () => unknown }>()
@@ -393,7 +399,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
     :class="[
       'wk-field',
       'wk-combobox',
-      `wk-field--${variant}`,
+      ...fieldGlass.classes.value,
       { [`wk-field--${size}`]: size !== 'md' },
       {
         'wk-field--focused': focused,
@@ -422,6 +428,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
     >
       <template #activator>
         <div class="wk-field__container" @click="onContainerClick">
+          <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
           <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
           <div class="wk-field__body">
             <label v-if="label" class="wk-field__label" :for="($attrs.id as string | undefined) || ids.input">
@@ -479,7 +486,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
           <span class="wk-field__icon wk-field__icon--trailing wk-select__chevron" aria-hidden="true" @pointerdown.prevent @click.stop="popupOpen ? closeList() : (input?.focus(), openList())">
             <svg viewBox="0 0 24 24"><path d="m12 15.4-6-6L7.4 8l4.6 4.6L16.6 8 18 9.4Z" fill="currentColor" /></svg>
           </span>
-          <fieldset v-if="variant === 'outlined'" class="wk-field__outline" aria-hidden="true">
+          <fieldset v-if="fieldGlass.outlined.value" class="wk-field__outline" aria-hidden="true">
             <legend class="wk-field__notch"><span v-if="label">{{ label }}{{ required ? ' *' : '' }}</span></legend>
           </fieldset>
         </div>

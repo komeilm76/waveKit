@@ -115,4 +115,34 @@
     border-block-end: 1px solid var(--wk-color-outline-variant);
   }
   .wk-search__view .wk-search__list { padding-block: 8px; }
+
+  /* Liquid Glass (`glass`, or the site-wide setting): the bar is a glass capsule (.wk-glass-layer, the
+     regular material of bars); open, it keeps its shape and the suggestions float 8 px under it on a
+     frosted panel (a list is dense content: blurred, not refracted). */
+  .wk-search--glass .wk-search__bar { isolation: isolate; position: relative; background-color: transparent; outline: 2px solid transparent; outline-offset: 2px; }
+  .wk-search--glass.wk-search--focused .wk-search__bar { box-shadow: none; outline-color: var(--wk-color-primary); }
+  .wk-search--glass.wk-search--open .wk-search__bar { border-radius: 28px; }
+  @media (hover: hover) {
+    .wk-search--glass:not(.wk-search--open) .wk-search__bar:hover { background-image: none; }
+    .wk-search--glass:not(.wk-search--open) .wk-search__bar:hover > .wk-glass-layer.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-regular) + 12%), transparent); }
+    .wk-search--glass:not(.wk-search--open) .wk-search__bar:hover > .wk-glass-layer.wk-glass--dark { background-color: rgb(20 20 24 / 0.66); }
+  }
+  .wk-search__popover--glass {
+    padding-block: 8px;
+    border: none;
+    border-radius: var(--wk-radius-xl);
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent);
+    backdrop-filter: blur(24px) saturate(1.6);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: var(--wk-elevation-2);
+  }
+  .wk-search__popover--glass-dark { background-color: var(--wk-glass-dark-thick); color: #fff; }
+  .wk-search--glass-dark { color: #fff; }
+  .wk-search--glass-dark :is(.wk-search__input, .wk-search__trigger) { color: #fff; }
+  .wk-search--glass-dark :is(.wk-search__leading, .wk-search__action, .wk-search__input::placeholder, .wk-search__placeholder) { color: rgb(255 255 255 / 0.78); }
+  /* Disabled: dim the content and the glass, never the search (opacity on a glass ancestor stops the
+     glass refracting). */
+  .wk-search--glass.wk-search--disabled { opacity: 1; }
+  .wk-search--glass.wk-search--disabled .wk-search__bar > :not(.wk-glass-layer) { opacity: 0.38; }
+  .wk-search--glass.wk-search--disabled .wk-search__bar > .wk-glass-layer { opacity: 0.7; }
 }

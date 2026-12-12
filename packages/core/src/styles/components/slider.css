@@ -210,8 +210,72 @@
   .wk-slider--vertical.wk-slider--xl .wk-slider__icon { margin-inline-start: -16px; }
   .wk-slider--vertical .wk-slider__icon--outside { inset-block-end: calc(var(--_p) + 12px); }
 
+  /* ── Liquid Glass (`glass`, or the site-wide setting): a translucent track and a knob centred on
+     the value (the track keeps half a knob of room at each end) that swells into a clear lens while
+     dragged. The lens (.wk-slider__lens, a WGlass) is laid out at its swollen size and scaled down
+     at rest, so its refraction map is drawn 1:1 when it shows. Disabled may dim the whole slider:
+     a disabled knob never turns to glass. ── */
+  .wk-slider--glass {
+    --_knob-l: calc(var(--_track) * 1.5 + 12px); /* along the track */
+    --_knob-t: calc(var(--_track) + 8px); /* across it */
+  }
+  .wk-slider--glass-dark { color: #fff; }
+  .wk-slider--glass-dark .wk-slider__label { color: rgb(255 255 255 / 0.78); }
+  .wk-slider--glass .wk-slider__hit { margin-inline: calc(var(--_knob-l) / 2); }
+  .wk-slider--glass .wk-slider__track { background-color: color-mix(in oklch, var(--wk-color-on-surface) 16%, transparent); }
+  .wk-slider--glass-dark .wk-slider__track { background-color: rgb(255 255 255 / 0.28); }
+  .wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__track { box-shadow: inset 0 0 0 1px var(--wk-color-error); }
+  .wk-slider.wk-slider--glass .wk-slider__thumb,
+  .wk-slider.wk-slider--glass.wk-slider--active .wk-slider__thumb {
+    inline-size: var(--_knob-l);
+    block-size: var(--_knob-t);
+    margin: 0;
+    margin-inline-start: calc(var(--_knob-l) / -2);
+    background-color: transparent;
+    box-shadow: none;
+  }
+  .wk-slider--glass .wk-slider__thumb:focus-visible { box-shadow: none; outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 3px; }
+  .wk-slider__lens.wk-glass {
+    position: absolute;
+    inset-block: calc(var(--_knob-t) * -0.29);
+    inset-inline: calc(var(--_knob-l) * -0.25);
+    border-radius: var(--wk-radius-full);
+    background-color: #fff;
+    box-shadow: 0 1.5px 6px rgb(0 0 0 / 0.3); /* 0 1px 4px once scaled down */
+    scale: calc(1 / 1.5) calc(1 / 1.58);
+    pointer-events: none;
+    transition:
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__lens.wk-glass { box-shadow: 0 1.5px 6px rgb(0 0 0 / 0.3), inset 0 0 0 3px var(--wk-color-error); }
+  .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass {
+    scale: 1;
+    background-color: rgb(255 255 255 / 0.06);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 2px rgb(255 255 255 / 0.7), 0 4px 14px rgb(0 0 0 / 0.22);
+  }
+  .wk-slider--glass.wk-slider--vertical { --_knob-l: calc(var(--_track) + 8px); --_knob-t: calc(var(--_track) * 1.5 + 12px); }
+  .wk-slider--glass.wk-slider--vertical .wk-slider__hit { margin-inline: 0; margin-block: calc(var(--_knob-t) / 2); }
+  .wk-slider.wk-slider--glass.wk-slider--vertical .wk-slider__thumb,
+  .wk-slider.wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__thumb { margin: 0 0 calc(var(--_knob-t) / -2); }
+  .wk-slider--glass.wk-slider--vertical .wk-slider__lens.wk-glass {
+    inset-block: calc(var(--_knob-t) * -0.25);
+    inset-inline: calc(var(--_knob-l) * -0.29);
+    scale: calc(1 / 1.58) calc(1 / 1.5);
+  }
+  .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    /* The lens clears in place instead of swelling. */
+    .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }
+    .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.58) calc(1 / 1.5); }
+  }
+  [data-wk-reduced-motion='true'] .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }
+  [data-wk-reduced-motion='true'] .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.58) calc(1 / 1.5); }
+
   .wk-slider--disabled { opacity: 0.38; }
   .wk-slider--disabled .wk-slider__hit { cursor: not-allowed; }
   /* Error (form validation): fill and thumb take the error colour; the message sits below. */
   .wk-slider--error:not(.wk-slider--disabled) :is(.wk-slider__fill, .wk-slider__thumb) { background-color: var(--wk-color-error); }
+  /* A glass knob shows its error as a ring on the lens; the thumb box behind the clear lens stays empty. */
+  .wk-slider--glass.wk-slider--error .wk-slider__thumb { background-color: transparent; }
 }

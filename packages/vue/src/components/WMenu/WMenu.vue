@@ -27,6 +27,8 @@ import { createTypeahead, dragSlop, findEnabledIndex, getDirection, isTypeaheadK
 import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch, type FunctionalComponent } from 'vue'
 import { vRipple } from '../../directives/ripple.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 import WPopover, { type PopoverCloseReason } from '../WPopover/WPopover.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { createGlassMorph } from './morph.ts'
@@ -47,12 +49,16 @@ const props = withDefaults(
     anchor?: HTMLElement | null
     /** @internal rendered as a submenu of another WMenu. */
     submenu?: boolean
-    /** Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with press-and-slide selection. */
-    glass?: boolean | 'light' | 'dark'
+    /**
+     * Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with
+     * press-and-slide selection. Unset follows the site-wide `glass` setting (a menu is a layer of its
+     * own, so also when opened from inside another glass surface); `false` opts out.
+     */
+    glass?: GlassPreference
     /** Where the menu is teleported (a selector), or `false` to render it in place. Submenus go to the same target (to `body` when rendered in place: inside the parent surface they would be clipped). */
     teleport?: string | false
   }>(),
-  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: false, teleport: 'body' },
+  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: undefined, teleport: 'body' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{
@@ -94,7 +100,9 @@ onBeforeUnmount(() => clearTimeout(hoverTimer))
 const subPlacement = computed<Placement>(() => (rtl.value ? 'left-start' : 'right-start'))
 /** Renders its children only: the plain menu keeps its DOM (`<component :is="Fragment">` can't take slots). */
 const Bare: FunctionalComponent = (_, { slots }) => slots.default?.()
-const glassTint = computed(() => (props.glass === 'dark' ? 'dark' : props.glass ? 'light' : null))
+const glassTint = useGlass(() => props.glass, { layer: true })
+// The menu is a layer of its own: its content follows the menu's material, not the activator's surface.
+provideGlassSurface(() => glassTint.value !== null)
 /** Thicker glass than small controls: a larger panel bends more light (deeper bezel, stronger lensing). */
 const glassProps = computed<Record<string, unknown>>(() =>
   glassTint.value
@@ -436,7 +444,7 @@ defineExpose({
           :anchor="itemEls[i] ?? null"
           :placement="subPlacement"
           :keep-open="keepOpen"
-          :glass="glass"
+          :glass="glassTint ?? false"
           :teleport="teleport === false ? 'body' : teleport"
           :open="openSub === i"
           @update:open="(v: boolean) => setSub(i, v)"

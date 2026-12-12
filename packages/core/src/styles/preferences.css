@@ -165,7 +165,7 @@
 
   /* ---------------------------------------------------- 2. reduced transparency */
   @media (prefers-reduced-transparency: reduce) {
-    :is(.wk-glass, .wk-dialog__panel--glass, .wk-card--glass, .wk-button--glass, .wk-glass-toolbar) {
+    :is(.wk-glass, .wk-glass-toolbar) {
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: var(--wk-color-surface-container-high) !important;
@@ -174,12 +174,35 @@
     .wk-glass.wk-glass--dark {
       background-color: rgb(28 28 30) !important;
     }
+    /* Tinted glass (a filled or selected glass button) keeps its on-colour text: a solid tint. */
+    :is(.wk-button--glass.wk-button--filled:not(.wk-button--toggle), .wk-button--toggle.wk-button--glass.wk-button--selected):not([aria-disabled='true']) > .wk-glass-layer {
+      background-color: var(--_c) !important;
+    }
+    .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer {
+      background-color: var(--wk-color-primary-container) !important;
+    }
     .wk-glass-field:not(.wk-glass-field--flat) :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       background-color: var(--wk-color-surface-container-high);
     }
     .wk-glass-field--dark :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) {
+      background-color: rgb(28 28 30);
+    }
+    .wk-field--glass :is(.wk-field__support-text:not(:empty), .wk-field__counter) {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--wk-color-surface-container-high);
+    }
+    .wk-field--glass-dark :is(.wk-field__support-text:not(:empty), .wk-field__counter) {
+      background-color: rgb(28 28 30);
+    }
+    .wk-search__popover--glass {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--wk-color-surface-container-high);
+    }
+    .wk-search__popover--glass-dark {
       background-color: rgb(28 28 30);
     }
     .wk-dialog__scrim {
@@ -194,8 +217,21 @@
     .wk-theme-provider {
       --wk-color-outline-variant: var(--wk-color-outline);
     }
-    :is(.wk-glass, .wk-dialog__panel--glass, .wk-card--glass, .wk-button--glass, .wk-glass-toolbar) {
-      background-color: color-mix(in oklab, var(--wk-color-surface) 88%, transparent);
+    /* !important: each glass surface sets its wash with a more specific rule (the field, menu and
+       alert panels, the layer thicknesses, hover washes), and every one of them must give way here. */
+    :is(.wk-glass, .wk-glass-toolbar, .wk-search__popover--glass) {
+      background-color: color-mix(in oklab, var(--wk-color-surface) 88%, transparent) !important;
+    }
+    /* Dark glass keeps white text: it needs a dark surface here too, not the (light) theme surface. */
+    :is(.wk-glass.wk-glass--dark, .wk-search__popover--glass-dark) {
+      background-color: rgb(28 28 30 / 0.92) !important;
+    }
+    /* Tinted glass (a filled or selected glass button) keeps its on-colour text: a solid tint. */
+    :is(.wk-button--glass.wk-button--filled:not(.wk-button--toggle), .wk-button--toggle.wk-button--glass.wk-button--selected):not([aria-disabled='true']) > .wk-glass-layer {
+      background-color: var(--_c) !important;
+    }
+    .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer {
+      background-color: var(--wk-color-primary-container) !important;
     }
   }
 }

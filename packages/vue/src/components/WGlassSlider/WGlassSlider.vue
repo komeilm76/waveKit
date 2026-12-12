@@ -7,14 +7,19 @@
  * Interaction is a real `<input type="range">` stretched over the control (transparent): every
  * platform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form
  * behaviour comes for free, and RTL flips automatically.
+ *
+ * @deprecated Use `<WSlider glass>`. Removed in the next major release.
  */
+import { clamp } from '@wavekit/core'
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
 import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { warnDeprecated } from '../../utils/deprecate.ts'
 
 // Attributes (aria-*, data-*, name, listeners) go to the range input; class/style to the wrapper.
 defineOptions({ name: 'WGlassSlider', inheritAttrs: false })
+warnDeprecated('WGlassSlider', '<WSlider glass>')
 
 const model = defineModel<number>({ default: 0 })
 const props = withDefaults(
@@ -34,7 +39,8 @@ const emit = defineEmits<{ change: [value: number] }>()
 
 const pressed = ref(false)
 const errorId = `wk-glass-slider-error-${useId()}`
-const ratio = computed(() => (props.max === props.min ? 0 : (model.value - props.min) / (props.max - props.min)))
+// Clamped: a model outside min…max (the native input clamps its own value) must not push the thumb off the track.
+const ratio = computed(() => (props.max === props.min ? 0 : clamp((model.value - props.min) / (props.max - props.min), 0, 1)))
 function onInput(e: Event) {
   model.value = Number((e.target as HTMLInputElement).value)
 }

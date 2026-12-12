@@ -219,7 +219,8 @@
   .wk-switch--outset.wk-switch--on .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-primary) 50%, transparent); }
   .wk-switch.wk-switch--outset.wk-switch--on .wk-switch__handle { background-color: var(--wk-color-primary); color: var(--wk-color-on-primary); }
   .wk-switch--outset.wk-switch--error:not(.wk-switch--on):not(.wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-error) 50%, transparent); }
-  .wk-switch--outset.wk-switch--readonly .wk-switch__track { outline: 1px dashed var(--wk-color-outline); outline-offset: 2px; }
+  /* :not(:focus-visible): the dashed outline must not replace the focus ring. */
+  .wk-switch--outset.wk-switch--readonly .wk-switch__track:not(:focus-visible) { outline: 1px dashed var(--wk-color-outline); outline-offset: 2px; }
   /* square outset: the thin track and the overhanging knob get corners of their own scale */
   .wk-switch--outset.wk-switch--square { --_track-r: calc(var(--_h) * 0.3); --_handle-r: calc(var(--_knob) * 0.2); }
   /* mixed outset: smaller, flat (not raised), neutral */
@@ -245,6 +246,59 @@
   .wk-switch.wk-switch--outset.wk-switch--disabled .wk-switch__handle { background-color: var(--wk-color-surface-container-high); color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); box-shadow: none; }
   .wk-switch.wk-switch--disabled.wk-switch--indeterminate .wk-switch__track .wk-switch__handle { background-color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); color: var(--wk-color-surface); }
 
+  /* ── Liquid Glass (`glass`, or the site-wide setting): no outline on the track, a white knob, and
+     while pressed or dragged a clear convex bubble (.wk-switch__bubble, a WGlass) in its place. The
+     bubble is laid out at its swollen size (--_bubble-*) and scaled down at rest, so its refraction
+     map is drawn 1:1 when it shows (scaling glass up stretches the map). ── */
+  .wk-switch--glass {
+    --_bubble-w: calc(var(--_knob) * 1.44);
+    --_bubble-h: calc(var(--_knob) * 1.125);
+  }
+  .wk-switch--glass.wk-switch--vertical { --_bubble-w: calc(var(--_knob) * 1.125); --_bubble-h: calc(var(--_knob) * 1.44); }
+  .wk-switch--glass-dark { color: #fff; }
+  .wk-switch--glass .wk-switch__track { border-color: transparent; }
+  .wk-switch--glass:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklch, var(--wk-color-on-surface) 18%, transparent); }
+  .wk-switch--glass-dark:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: rgb(255 255 255 / 0.28); }
+  .wk-switch--glass.wk-switch--readonly:not(.wk-switch--on) .wk-switch__track { border-color: var(--wk-color-outline); }
+  /* The knob: white with a soft shadow (it reads on any backdrop), the on-size from the start. */
+  .wk-switch--glass:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {
+    inline-size: var(--_dot-on);
+    block-size: var(--_dot-on);
+    background-color: #fff;
+    color: var(--wk-color-on-surface-variant);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    transition:
+      inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-switch--glass.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { color: var(--wk-color-primary); }
+  .wk-switch--glass.wk-switch--outset:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { inline-size: var(--_knob); block-size: var(--_knob); }
+  .wk-switch__bubble.wk-glass {
+    position: absolute;
+    inset-block: calc((var(--_knob) - var(--_bubble-h)) / 2);
+    inset-inline: calc((var(--_knob) - var(--_bubble-w)) / 2);
+    border-radius: var(--wk-radius-full);
+    background-color: rgb(255 255 255 / 0.08);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.5),
+      inset 0 1px 2px rgb(255 255 255 / 0.7),
+      0 4px 12px rgb(0 0 0 / 0.2);
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-switch--glass.wk-switch--square .wk-switch__bubble.wk-glass { border-radius: calc(var(--_handle-r) * 2); }
+  .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass { opacity: 1; scale: 1; }
+  /* Pressed: the knob gives way to the bubble, and the halo would only cloud the glass. */
+  .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__handle { opacity: 0; }
+  .wk-switch--glass .wk-switch__track[data-pressed] .wk-switch__thumb::before { opacity: 0; }
+
   /* Hint under a start-labelled switch lines up with the label, not past the track */
   .wk-switch--start > .wk-support-text { padding-inline: 0 calc(var(--_w) + 12px); }
   .wk-switch--start.wk-switch--vertical > .wk-support-text { padding-inline: 0 calc(var(--_h) + 12px); }
@@ -256,6 +310,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     .wk-switch__thumb, .wk-switch__handle, .wk-switch__icon > path { transition-duration: 0ms; }
+    /* The bubble cross-fades in place instead of swelling. */
+    .wk-switch__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
     /* busy must stay visible: slower, not stopped */
     .wk-switch__spinner { animation-duration: 2.4s; }
   }
@@ -263,4 +319,5 @@
   [data-wk-reduced-motion='true'] .wk-switch__handle,
   [data-wk-reduced-motion='true'] .wk-switch__icon > path { transition-duration: 0ms; }
   [data-wk-reduced-motion='true'] .wk-switch__spinner { animation-duration: 2.4s; }
+  [data-wk-reduced-motion='true'] .wk-switch__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
 }

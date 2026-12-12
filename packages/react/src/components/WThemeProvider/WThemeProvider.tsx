@@ -28,6 +28,8 @@ export interface WThemeProviderProps extends Omit<HTMLAttributes<HTMLElement>, '
   motion?: MotionScheme
   reducedMotion?: ReducedMotionPolicy
   ripple?: boolean
+  /** Liquid Glass for the components inside that have a glass surface (`true`, `'dark'`, or `false` to turn it off). */
+  glass?: boolean | 'light' | 'dark'
   /** Custom seed colours; full palettes are generated in OKLCH. */
   seeds?: Partial<ThemeSeeds>
   /** Built-in preset id (`ocean`, `sunset`, `graphite`…); individual props override it. */
@@ -48,6 +50,7 @@ export function WThemeProvider({
   motion,
   reducedMotion,
   ripple,
+  glass,
   seeds,
   preset,
   roundness,
@@ -65,9 +68,9 @@ export function WThemeProvider({
   const seedsKey = JSON.stringify(seeds ?? null)
   const fontsKey = JSON.stringify(fonts ?? null)
   const resolved = useMemo(
-    () => resolveProviderConfig(parent, { theme, motion, reducedMotion, ripple, seeds, preset, roundness, fonts }),
+    () => resolveProviderConfig(parent, { theme, motion, reducedMotion, ripple, glass, seeds, preset, roundness, fonts }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [parent, theme, motion, reducedMotion, ripple, seedsKey, preset, roundness, fontsKey],
+    [parent, theme, motion, reducedMotion, ripple, glass, seedsKey, preset, roundness, fontsKey],
   )
   const { config, own } = resolved
   const mode = useColorMode(config.theme)

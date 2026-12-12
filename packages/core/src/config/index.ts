@@ -10,6 +10,13 @@ import { getPreset } from '../theming/index.ts'
 
 export type ThemeMode = 'light' | 'dark' | 'auto'
 export type ReducedMotionPolicy = 'user' | 'always' | 'never'
+/**
+ * Liquid Glass preference: `true` (or `'light'`) = adaptive glass that keeps the theme's text colour,
+ * `'dark'` = dark glass with white text (for photos and video), `false` = no glass.
+ */
+export type GlassPreference = boolean | 'light' | 'dark'
+/** A resolved glass tint, or `null` when the surface is not glass. */
+export type GlassTint = 'light' | 'dark'
 
 export interface WaveKitConfig {
   /** Colour mode. `auto` follows the OS. */
@@ -23,6 +30,12 @@ export interface WaveKitConfig {
   reducedMotion: ReducedMotionPolicy
   /** Global ripple switch. */
   ripple: boolean
+  /**
+   * Site-wide Liquid Glass: every component with a glass surface (buttons with a container, cards,
+   * fields, switches, sliders, toolbars, tabs, menus, dialogs) renders it unless its own `glass`
+   * prop says otherwise. Nestable through providers (`false` turns it off for a dense region).
+   */
+  glass?: GlassPreference
   /**
    * Custom seed colours of the nearest provider. Carried in context so surfaces rendered
    * outside the provider's DOM subtree (dialogs, menus, tooltips) keep the same brand colours.
@@ -51,12 +64,22 @@ export function resolveReducedMotion(policy: ReducedMotionPolicy, osReduced: boo
   return policy === 'always' ? true : policy === 'never' ? false : osReduced
 }
 
+/**
+ * A component's glass tint: its own `glass` prop wins (`false` turns glass off inside a glass site),
+ * `undefined` inherits the provider's preference.
+ */
+export function resolveGlass(local: GlassPreference | undefined, inherited: GlassPreference | undefined): GlassTint | null {
+  const pref = local ?? inherited
+  return pref === 'dark' ? 'dark' : pref ? 'light' : null
+}
+
 /** Props a theme provider accepts; every field is optional and falls back to the parent. */
 export interface ThemeProviderInput {
   theme?: ThemeMode
   motion?: MotionScheme
   reducedMotion?: ReducedMotionPolicy
   ripple?: boolean
+  glass?: GlassPreference
   seeds?: Partial<ThemeSeeds>
   preset?: string
   roundness?: number
@@ -88,6 +111,7 @@ export function resolveProviderConfig(parent: WaveKitConfig, input: ThemeProvide
       motion: input.motion ?? preset?.motion ?? parent.motion,
       reducedMotion: input.reducedMotion ?? parent.reducedMotion,
       ripple: input.ripple ?? parent.ripple,
+      glass: input.glass ?? parent.glass,
       seeds: own.seeds ?? parent.seeds,
       roundness: own.roundness ?? parent.roundness,
       fonts: own.fonts ?? parent.fonts,

@@ -113,3 +113,18 @@ export const Vertical: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): horizontal tabs render WGlassTabs, the glass
+ * tab bar with its draggable lens. Items, label, activation, icon layout, slots and events carry
+ * over; vertical tabs stay opaque.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => ({ args, tab: ref('recent') }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><WTabs v-bind="args" v-model="tab" label="Library" :items="[{ value: 'recent', label: 'Recent' }, { value: 'shared', label: 'Shared' }, { value: 'browse', label: 'Browse' }]" /></div>`,
+  }),
+}

@@ -8,14 +8,20 @@
  * - Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.
  * - Haptic tick on step changes for touch (where supported).
  * - `onValueChange` fires live; `onValueCommit` once per gesture or key press, only when the value changed.
+ * - `glass` (or the site-wide setting): Liquid Glass. The handle is a white knob that swells into a
+ *   clear lens while dragged, so the fill refracts through it (laid out at its swollen size and scaled
+ *   down at rest, so it is drawn 1:1); the track is translucent and leaves half a knob at each end.
  */
 import { clamp, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type HTMLAttributes } from 'react'
+import type { GlassPreference } from '@wavekit/core'
+import { useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
 import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
+import { WGlass } from '../WGlass/WGlass.tsx'
 
-export interface WSliderProps extends Omit<HTMLAttributes<HTMLElement>, 'bubble' | 'children' | 'className' | 'defaultValue' | 'disabled' | 'format' | 'label' | 'max' | 'min' | 'name' | 'onValueChange' | 'onValueCommit' | 'step' | 'ticks' | 'value'> {
+export interface WSliderProps extends Omit<HTMLAttributes<HTMLElement>, 'bubble' | 'children' | 'className' | 'defaultValue' | 'disabled' | 'format' | 'glass' | 'label' | 'max' | 'min' | 'name' | 'onValueChange' | 'onValueCommit' | 'step' | 'ticks' | 'value'> {
   value?: number
   defaultValue?: number
   onValueChange?: (value: number) => void
@@ -32,8 +38,13 @@ export interface WSliderProps extends Omit<HTMLAttributes<HTMLElement>, 'bubble'
   ticks?: boolean
   format?: (value: number) => string
   name?: string
+  /** Liquid Glass knob (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
+  glass?: GlassPreference
   className?: string
 }
+
+/** The knob's thickness (track + 8 px, as in slider.css): the lens's bezel and depth scale with it. */
+const KNOB = 24
 
 export function WSlider({
   value: valueProp,
@@ -49,6 +60,7 @@ export function WSlider({
   ticks = false,
   format,
   name,
+  glass,
   className,
   style,
   ...rest
@@ -57,6 +69,7 @@ export function WSlider({
   const uid = useId()
   const track = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState(false)
+  const glassTint = useGlass(glass)
   const [focused, setFocused] = useState(false)
   const pointerType = useRef('')
   // The latest value within one event loop (several pointer moves can arrive before a render).
@@ -124,7 +137,7 @@ export function WSlider({
   return (
     // className/style style the wrapper; every other prop (aria-*, data-*, handlers…) goes to the
     // focusable thumb — the element assistive tech actually announces. Mirrors Vue.
-    <div className={cx('wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused }, className)} style={style}>
+    <div className={cx('wk-slider', { 'wk-slider--disabled': disabled, 'wk-slider--active': dragging, 'wk-slider--focused': focused, 'wk-slider--glass': glassTint, 'wk-slider--glass-dark': glassTint === 'dark' }, className)} style={style}>
       {label && (
         <span id={`wk-slider-label-${uid}`} className="wk-slider__label">
           {label}
@@ -162,6 +175,21 @@ export function WSlider({
           aria-disabled={disabled ? 'true' : undefined}
           aria-orientation="horizontal"
         >
+          {glassTint && (
+            <WGlass
+              as="span"
+              className="wk-slider__lens"
+              surface="convex-circle"
+              radius="auto"
+              bezel={Math.round(KNOB * 0.67)}
+              thickness={Math.round(KNOB * 0.58)}
+              minScale={0.5}
+              blur={0}
+              specular={0.7}
+              dispersion={0.3}
+              tint="none"
+            />
+          )}
           {bubble && (
             <span className="wk-slider__bubble" aria-hidden="true">
               {display}

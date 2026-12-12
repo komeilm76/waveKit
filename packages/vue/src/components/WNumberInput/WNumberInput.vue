@@ -21,7 +21,9 @@
 import { parseNumberText } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
-import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WNumberInput', inheritAttrs: false })
 
@@ -29,6 +31,8 @@ const props = withDefaults(
   defineProps<{
     label?: string
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
+    glass?: GlassPreference
     variant?: FieldVariant
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
@@ -54,6 +58,7 @@ const props = withDefaults(
   {
     label: undefined,
     variant: 'filled',
+    glass: undefined,
     size: 'md',
     min: undefined,
     max: undefined,
@@ -72,6 +77,7 @@ const props = withDefaults(
   },
 )
 const model = defineModel<number | null>({ default: null })
+const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const emit = defineEmits<{ focus: [e: FocusEvent]; blur: [e: FocusEvent] }>()
 
 const attrs = useAttrs()
@@ -218,7 +224,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     v-bind="rootAttrs"
     :class="[
       'wk-field',
-      `wk-field--${variant}`,
+      ...fieldGlass.classes.value,
       { [`wk-field--${size}`]: size !== 'md' },
       'wk-number-input',
       `wk-number-input--${controls}`,
@@ -232,6 +238,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     ]"
   >
     <div class="wk-field__container" @click="control?.focus()">
+      <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
       <button
         v-if="controls === 'split'"
         type="button"
@@ -316,7 +323,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M11 19v-6H5v-2h6V5h2v6h6v2h-6v6Z" /></svg>
       </button>
-      <fieldset v-if="variant === 'outlined'" class="wk-field__outline" aria-hidden="true">
+      <fieldset v-if="fieldGlass.outlined.value" class="wk-field__outline" aria-hidden="true">
         <legend class="wk-field__notch"><span v-if="label">{{ label }}{{ required ? ' *' : '' }}</span></legend>
       </fieldset>
     </div>

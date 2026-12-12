@@ -19,7 +19,9 @@ import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import type { SelectOption, SelectValue } from './types.ts'
-import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 // Attributes (aria-*, data-*, listeners) belong to the combobox trigger; class/style to the field root.
 defineOptions({ name: 'WSelect', inheritAttrs: false })
@@ -30,6 +32,8 @@ const props = withDefaults(
     label?: string
     placeholder?: string
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
+    glass?: GlassPreference
     variant?: FieldVariant
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
@@ -49,9 +53,10 @@ const props = withDefaults(
     /** UI strings (localise them): `done` closes the phone sheet in `multiple` mode. */
     labels?: { done?: string }
   }>(),
-  { variant: 'filled', size: 'md', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined, labels: () => ({}) },
+  { variant: 'filled', glass: undefined, size: 'md', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined, labels: () => ({}) },
 )
 const model = defineModel<SelectValue | SelectValue[] | null>({ default: null })
+const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const emit = defineEmits<{ change: [value: SelectValue | SelectValue[] | null] }>()
 defineSlots<{ option?: (p: { option: SelectOption; selected: boolean }) => unknown; leading?: () => unknown }>()
 
@@ -250,7 +255,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
     :class="[
       'wk-field',
       'wk-select',
-      `wk-field--${variant}`,
+      ...fieldGlass.classes.value,
       { [`wk-field--${size}`]: size !== 'md' },
       {
         'wk-field--focused': focused || open,
@@ -285,6 +290,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
           @focus="focused = true"
           @blur="focused = false"
         >
+          <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
           <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
           <div class="wk-field__body">
             <span v-if="label" :id="ids.label" class="wk-field__label">
@@ -302,7 +308,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
           <span class="wk-field__icon wk-field__icon--trailing wk-select__chevron" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="m12 15.4-6-6L7.4 8l4.6 4.6L16.6 8 18 9.4Z" fill="currentColor" /></svg>
           </span>
-          <fieldset v-if="variant === 'outlined'" class="wk-field__outline" aria-hidden="true">
+          <fieldset v-if="fieldGlass.outlined.value" class="wk-field__outline" aria-hidden="true">
             <legend class="wk-field__notch"><span v-if="label">{{ label }}{{ required ? ' *' : '' }}</span></legend>
           </fieldset>
         </div>

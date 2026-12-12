@@ -3,12 +3,16 @@
  * WGlassToolbar — a floating Liquid Glass capsule for actions (editor bars, media controls,
  * bottom toolbars on phones). Implements the WAI-ARIA toolbar pattern: one tab stop, arrow
  * keys move between items (RTL-aware), Home/End jump; disabled items are skipped.
+ *
+ * @deprecated Use `<WToolbar glass>`. Removed in the next major release.
  */
 import { ref } from 'vue'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { warnDeprecated } from '../../utils/deprecate.ts'
 
 defineOptions({ name: 'WGlassToolbar' })
+warnDeprecated('WGlassToolbar', '<WToolbar glass>')
 
 const props = withDefaults(
   defineProps<{

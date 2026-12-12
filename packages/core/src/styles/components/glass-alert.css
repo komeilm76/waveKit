@@ -30,8 +30,8 @@
   }
   /* Legible over anything: the light glass carries the theme's surface tint, so it follows the
      colour mode and never flips with what is behind it. */
-  .wk-glass-alert__panel.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) 70%, transparent); color: var(--wk-color-on-surface); }
-  .wk-glass-alert__panel.wk-glass--dark { background-color: rgb(20 20 24 / 0.6); }
+  .wk-glass-alert__panel.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent); color: var(--wk-color-on-surface); }
+  .wk-glass-alert__panel.wk-glass--dark { background-color: var(--wk-glass-dark-thick); }
   .wk-glass-alert__panel > .wk-glass__content {
     display: flex;
     flex-direction: column;

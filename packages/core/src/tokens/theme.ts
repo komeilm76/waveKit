@@ -6,6 +6,8 @@
 import { tonalPalette, type TonalPalette } from './color.ts'
 import {
   blur,
+  glassDark,
+  glassWash,
   elevation,
   fontFamily,
   perspective,
@@ -159,6 +161,8 @@ export function scaleCssVars(options: Pick<ThemeOptions, 'roundness' | 'fonts'> 
   for (const [k, v] of Object.entries(touchTarget)) vars[`--wk-target-${k}`] = v
   for (const [k, v] of Object.entries(perspective)) vars[`--wk-perspective-${k}`] = v
   for (const [k, v] of Object.entries(blur)) vars[`--wk-blur-${k}`] = v
+  for (const [k, v] of Object.entries(glassWash)) vars[`--wk-glass-wash-${k}`] = v
+  for (const [k, v] of Object.entries(glassDark)) vars[`--wk-glass-dark-${k}`] = v
   return vars
 }
 

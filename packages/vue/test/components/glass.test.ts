@@ -6,6 +6,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import WGlass from '../../src/components/WGlass/WGlass.vue'
+import { clearGlassMapCache } from '../../src/components/WGlass/cache.ts'
 
 const CHROME_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const originalUA = navigator.userAgent
@@ -30,6 +31,7 @@ function resize(w: number, h: number, withBorderBox = true) {
 }
 
 beforeEach(() => {
+  clearGlassMapCache()
   vi.useFakeTimers({ shouldAdvanceTime: true })
   setUA(CHROME_UA)
   rect = { width: 200, height: 100 }
@@ -223,5 +225,63 @@ describe('WGlass refraction (Chromium)', () => {
     vi.advanceTimersByTime(100)
     expect(build).not.toHaveBeenCalled()
     expect(disconnect).toHaveBeenCalled()
+  })
+})
+
+describe('WGlass map cache, radius="auto" and markup', () => {
+  it('surfaces of the same geometry share their maps; a different size builds its own', async () => {
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    const a = mountGlass()
+    await nextTick()
+    const built = toDataURL.mock.calls.length
+    expect(built).toBeGreaterThan(0)
+    const b = mountGlass()
+    await nextTick()
+    expect(toDataURL.mock.calls.length).toBe(built) // nothing rebuilt
+    expect(b.find('feImage').attributes('href')).toBe(a.find('feImage').attributes('href'))
+    rect = { width: 120, height: 40 }
+    mountGlass()
+    await nextTick()
+    expect(toDataURL.mock.calls.length).toBeGreaterThan(built)
+  })
+
+  it('a failed build (no 2D canvas) is not cached', async () => {
+    HTMLCanvasElement.prototype.getContext = (() => null) as unknown as HTMLCanvasElement['getContext']
+    const first = mountGlass()
+    await nextTick()
+    expect(first.classes()).not.toContain('wk-glass--refraction')
+    HTMLCanvasElement.prototype.getContext = (() => ({
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: () => {},
+    })) as unknown as HTMLCanvasElement['getContext']
+    const second = mountGlass()
+    await nextTick()
+    expect(second.classes()).toContain('wk-glass--refraction')
+  })
+
+  it('radius="auto" reads the computed corner radius (px or %) and sets no --wk-glass-radius', async () => {
+    const style = vi.spyOn(window, 'getComputedStyle')
+    style.mockImplementation(() => ({ borderStartStartRadius: '12px', borderTopLeftRadius: '12px' }) as unknown as CSSStyleDeclaration)
+    const w = mountGlass({ radius: 'auto' })
+    await nextTick()
+    expect(el(w).style.getPropertyValue('--wk-glass-radius')).toBe('')
+    expect(w.classes()).toContain('wk-glass--refraction')
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    // the same geometry with an explicit 12 px radius hits the cache: auto resolved to 12
+    mountGlass({ radius: 12 })
+    await nextTick()
+    expect(toDataURL).not.toHaveBeenCalled()
+    style.mockImplementation(() => ({ borderStartStartRadius: '50%', borderTopLeftRadius: '50%' }) as unknown as CSSStyleDeclaration)
+    mountGlass({ radius: 'auto' })
+    await nextTick()
+    const before = toDataURL.mock.calls.length
+    mountGlass({ radius: 50 }) // 50 % of min(200, 100) = 50 px
+    await nextTick()
+    expect(toDataURL.mock.calls.length).toBe(before)
+  })
+
+  it('wraps its content in a span when rendered as a phrasing element (a div cannot sit in a button)', () => {
+    expect(mountGlass({ as: 'span' }).find('.wk-glass__content').element.tagName).toBe('SPAN')
+    expect(mountGlass().find('.wk-glass__content').element.tagName).toBe('DIV')
   })
 })

@@ -32,6 +32,8 @@ import { useIsoLayoutEffect } from '../../internal/env.ts'
 import { Portal } from '../../internal/Portal.tsx'
 import { useControllable } from '../../internal/useControllable.ts'
 import { WButton } from '../WButton/WButton.tsx'
+import { WGlass } from '../WGlass/WGlass.tsx'
+import { GlassSurface, useGlass } from '../../hooks/useGlass.tsx'
 
 export type DialogCloseReason = 'esc' | 'backdrop' | 'drag' | 'close-button' | 'action'
 type Close = (reason?: DialogCloseReason) => void
@@ -61,7 +63,8 @@ export interface WDialogProps extends Omit<HTMLAttributes<HTMLDivElement>, 'titl
   closeOnBackdrop?: boolean
   hideClose?: boolean
   closeLabel?: string
-  glass?: boolean
+  /** Liquid Glass panel: `true` adaptive, `'dark'` (white text), `false` to opt out of the provider's `glass`. */
+  glass?: boolean | 'light' | 'dark'
   /** Portal target. `false` renders in place. */
   teleport?: string | false
   /** Renders the trigger: `activator={(props) => <WButton {...props}>Open</WButton>}`. */
@@ -96,7 +99,7 @@ export function WDialog({
   closeOnBackdrop = true,
   hideClose = false,
   closeLabel = 'Close',
-  glass = false,
+  glass,
   teleport = 'body',
   activator,
   children,
@@ -106,6 +109,8 @@ export function WDialog({
 }: WDialogProps) {
   const [open, setOpen] = useControllable(openProp, defaultOpen, onOpenChange)
   const config = useWaveKit()
+  // A floating layer: follows the site-wide glass even when opened from inside a glass surface.
+  const glassTint = useGlass(glass, { layer: true })
   const reduced = useReducedMotion()
   const sizeClass = useWindowSizeClass()
   const scope = useThemeScope()
@@ -275,7 +280,7 @@ export function WDialog({
             <div
               ref={panelRef}
               {...panelAttrs}
-              className={cx('wk-dialog__panel', `wk-dialog__panel--${size}`, { 'wk-dialog__panel--glass': glass, 'wk-dialog__panel--bounce': bouncing }, className)}
+              className={cx('wk-dialog__panel', `wk-dialog__panel--${size}`, { 'wk-dialog__panel--glass': glassTint !== null, 'wk-dialog__panel--glass-dark': glassTint === 'dark', 'wk-dialog__panel--bounce': bouncing }, className)}
               role="dialog"
               aria-modal="true"
               aria-labelledby={title ? titleId : undefined}
@@ -283,6 +288,8 @@ export function WDialog({
               tabIndex={-1}
               onAnimationEnd={() => setBouncing(false)}
             >
+              {glassTint && <WGlass as="span" className="wk-glass-layer wk-glass-layer--thick" radius="auto" bezel={24} thickness={40} blur={8} specular={0.6} tint={glassTint} />}
+              <GlassSurface on={glassTint !== null}>
               {asSheet && (
                 <div className="wk-dialog__grabber" aria-hidden="true" {...dragHandlers}>
                   <span />
@@ -320,6 +327,7 @@ export function WDialog({
               )}
               {body != null && <div className="wk-dialog__body">{body}</div>}
               {footer != null && <footer className="wk-dialog__actions">{footer}</footer>}
+              </GlassSurface>
             </div>
           </div>
         </CssTransition>

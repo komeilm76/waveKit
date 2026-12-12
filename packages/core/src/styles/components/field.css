@@ -223,4 +223,69 @@
   .wk-field__spinner { flex: none; color: var(--_accent); }
 
   .wk-field--disabled { opacity: 0.38; pointer-events: none; }
+
+  /* Liquid Glass (`glass`, or the site-wide setting): the filled layout (label inside, floating) on a
+     rounded glass container (.wk-glass-layer in .wk-field__container). The fill and the bottom line
+     give way to a rim that lights up in the accent on focus and stays red in error, as WGlassField's. */
+  .wk-field--glass .wk-field__container {
+    isolation: isolate;
+    background-color: transparent;
+    border-radius: var(--wk-radius-lg);
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color var(--wk-duration-short3) linear;
+  }
+  .wk-field--glass .wk-field__container::after { display: none; }
+  .wk-field--glass.wk-field--focused .wk-field__container { outline-color: var(--_accent); }
+  .wk-field--glass.wk-field--error .wk-field__container { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
+  .wk-field--glass.wk-field--error.wk-field--focused .wk-field__container { outline-color: var(--wk-color-error); outline-width: 3px; }
+  @media (hover: hover) {
+    .wk-field--glass:not(.wk-field--disabled) .wk-field__container:hover { background-color: transparent; }
+    .wk-field--glass:not(.wk-field--disabled) .wk-field__container:hover > .wk-glass-layer.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-thin) + 15%), transparent); }
+    .wk-field--glass:not(.wk-field--disabled) .wk-field__container:hover > .wk-glass-layer.wk-glass--dark { background-color: rgb(0 0 0 / 0.48); }
+  }
+  /* Dark glass carries white text in either colour mode. */
+  .wk-field--glass-dark { --_label-color: rgb(255 255 255 / 0.78); color: #fff; }
+  .wk-field--glass-dark.wk-field--focused { --_label-color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); }
+  .wk-field--glass-dark.wk-field--error { --_accent: #ffb4ab; --_label-color: #ffb4ab; }
+  .wk-field--glass-dark :is(.wk-field__icon, .wk-field__action, .wk-field__affix) { color: rgb(255 255 255 / 0.78); }
+  .wk-field--glass-dark .wk-field__input::placeholder { color: rgb(255 255 255 / 0.6); opacity: 1; }
+  /* Support text sits outside the glass, over whatever is behind the field: a small tinted backing. */
+  .wk-field--glass .wk-field__support { padding-inline: calc(var(--_px) - 8px); }
+  .wk-field--glass :is(.wk-field__support-text:not(:empty), .wk-field__counter) {
+    padding: 2px 8px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) 80%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .wk-field--glass-dark :is(.wk-field__support-text:not(:empty), .wk-field__counter) { background-color: rgb(0 0 0 / 0.55); color: #fff; }
+  .wk-field--glass-dark.wk-field--error .wk-field__support-text { color: #ffb4ab; }
+  /* Disabled: dim the content and the glass itself, never the field (an ancestor with opacity below 1
+     would stop the glass refracting). */
+  .wk-field--glass.wk-field--disabled { opacity: 1; }
+  .wk-field--glass.wk-field--disabled :is(.wk-field__container > :not(.wk-glass-layer), .wk-field__support) { opacity: 0.38; }
+  .wk-field--glass.wk-field--disabled .wk-field__container > .wk-glass-layer { opacity: 0.7; }
+
+  /* Inside a WGlassAlert: flat on the panel (glass inside glass only sees the panel), a faint fill
+     of the text colour with rounded corners, as iOS draws an alert's text field; focus lights the rim. */
+  .wk-field--in-alert .wk-field__container {
+    background-color: color-mix(in srgb, currentColor 10%, transparent);
+    border-radius: var(--wk-radius-md);
+    outline: 2px solid transparent;
+    outline-offset: 0;
+    transition: outline-color var(--wk-duration-short3) linear;
+  }
+  .wk-field--in-alert .wk-field__container::after { display: none; }
+  .wk-field--in-alert.wk-field--focused .wk-field__container { outline-color: var(--_accent); }
+  .wk-field--in-alert.wk-field--error .wk-field__container { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
+  @media (hover: hover) {
+    .wk-field--in-alert:not(.wk-field--disabled) .wk-field__container:hover { background-color: color-mix(in srgb, currentColor 14%, transparent); }
+  }
+  /* The panel's text colour (white on the dark alert). */
+  .wk-field--in-alert { color: inherit; }
+  .wk-glass--dark .wk-field--in-alert { --_label-color: rgb(255 255 255 / 0.78); }
+  .wk-glass--dark .wk-field--in-alert :is(.wk-field__icon, .wk-field__action, .wk-field__affix, .wk-field__support) { color: rgb(255 255 255 / 0.78); }
+  .wk-glass--dark .wk-field--in-alert .wk-field__input::placeholder { color: rgb(255 255 255 / 0.6); opacity: 1; }
+  .wk-glass--dark .wk-field--in-alert.wk-field--error { --_label-color: #ffb4ab; --_accent: #ffb4ab; }
 }

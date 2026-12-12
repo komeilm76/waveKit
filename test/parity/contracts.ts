@@ -36,6 +36,9 @@ export const contracts: Contract[] = [
       { name: 'disabled link', props: { href: '/docs', disabled: true }, slots: { default: 'Docs' } },
       { name: 'custom element', props: { as: 'div' }, slots: { default: 'Div' } },
       { name: 'submit with attrs', props: { type: 'submit', 'data-testid': 'go', class: 'mine' }, slots: { default: 'Send' } },
+      { name: 'filled glass (tinted)', props: { glass: true }, slots: { default: 'Done' } },
+      { name: 'outlined, dark glass, large', props: { variant: 'outlined', glass: 'dark', size: 'lg' }, slots: { default: 'Share' } },
+      { name: 'text button with its own glass', props: { variant: 'text', glass: true }, slots: { default: 'More' } },
     ],
   },
   {
@@ -65,6 +68,8 @@ export const contracts: Contract[] = [
       { name: 'on with icons', model: true, props: { label: 'Wi-Fi', icons: true, size: 'sm', labelPosition: 'start' } },
       { name: 'disabled with name', model: true, props: { label: 'Locked', disabled: true, name: 'lock', id: 'sw' } },
       { name: 'toggles on click', props: { label: 'Wi-Fi', icons: true }, act: click('[role="switch"]') },
+      { name: 'glass bubble', model: true, props: { label: 'Wi-Fi', glass: true } },
+      { name: 'dark glass, small', props: { label: 'Wi-Fi', glass: 'dark', size: 'sm' } },
     ],
   },
   {
@@ -123,6 +128,8 @@ export const contracts: Contract[] = [
       { name: 'clearable with affixes', model: '42', props: { label: 'Price', clearable: true, prefix: '$', suffix: 'USD' } },
       { name: 'multiline', model: 'Hello', props: { label: 'Bio', multiline: true, rows: 4 } },
       { name: 'date type keeps the label floated over the native mask', props: { label: 'Birthday', type: 'date' } },
+      { name: 'glass', model: 'Ada', props: { label: 'Name', glass: true, helper: 'Your full name' } },
+      { name: 'outlined + dark glass drops the outline', props: { label: 'Search', variant: 'outlined', glass: 'dark' } },
       { name: 'leading and trailing', props: { label: 'Search', placeholder: 'Type…', id: 'q', name: 'q' }, vue: { autocomplete: 'off' }, react: { autoComplete: 'off' }, slots: { leading: icon, trailing: icon } },
       { name: 'disabled readonly', model: 'locked', props: { label: 'ID', disabled: true }, vue: { readonly: true }, react: { readOnly: true } },
     ],
@@ -139,6 +146,8 @@ export const contracts: Contract[] = [
       { name: 'formatted value text', model: 20, props: { label: 'Temp', format: (v: number) => `${v} °C` } },
       { name: 'disabled', model: 10, props: { disabled: true } },
       { name: 'keyboard End', props: { label: 'Volume' }, act: key('[role="slider"]', 'End') },
+      { name: 'glass lens', model: 40, props: { label: 'Volume', glass: true } },
+      { name: 'dark glass', model: 40, props: { label: 'Volume', glass: 'dark' } },
     ],
   },
   {
@@ -164,6 +173,7 @@ export const contracts: Contract[] = [
       { name: 'interactive outlined', props: { interactive: true, variant: 'outlined', padding: 'lg' }, slots: { default: 'Tap me' } },
       { name: 'link with tilt', props: { href: '/x', tilt: true, mediaRatio: '1:1' }, slots: { media: ['img', { src: 'p.jpg', alt: '' }] } },
       { name: 'glass without glare', props: { variant: 'glass', tilt: true, glare: false, as: 'article' }, slots: { default: 'Glass' } },
+      { name: 'outlined + dark glass prop', props: { variant: 'outlined', glass: 'dark' }, slots: { default: 'Glass' } },
       { name: 'clickable with actions uses an overlay', props: { interactive: true }, slots: { header: 'Title', default: 'Body', actions: ['button', {}, ['Act']] } },
       { name: 'link with actions: overlay link named by the body', props: { href: '/x' }, slots: { default: 'Body', actions: ['button', {}, ['Act']] } },
       { name: 'disabled interactive', props: { interactive: true, disabled: true, tilt: true }, slots: { default: 'Off' } },
@@ -181,6 +191,8 @@ export const contracts: Contract[] = [
       { name: 'fallthrough attrs', props: passthrough, slots: { default: 'A' } },
       { name: 'default', slots: { default: 'Content' } },
       { name: 'custom geometry', props: { radius: 40, blur: 6, specular: 0.8, tint: 'dark', as: 'section', fallback: true }, slots: { default: 'Dark' } },
+      { name: 'phrasing layer, auto radius', props: { as: 'span', radius: 'auto' }, slots: { default: 'Layer' } },
+      { name: 'edge controls', props: { minScale: 0.5, dispersion: 0.3, feather: 2, tint: 'none' }, slots: { default: 'Edge' } },
     ],
   },
   {
@@ -282,6 +294,7 @@ export const contracts: Contract[] = [
       { name: 'closed renders nothing', model: false, props: { title: 'Hi' } },
       { name: 'open sheet (phone)', model: true, props: { title: 'Delete file?', description: 'This cannot be undone.' }, slots: { default: 'Body', actions: ['button', {}, ['OK']] }, root: '.wk-dialog' },
       { name: 'open centred, glass, no close', model: true, props: { title: 'Hello', sheet: 'never', glass: true, hideClose: true, size: 'lg', 'aria-label': 'Greeting' }, root: '.wk-dialog' },
+      { name: 'open, dark glass', model: true, props: { title: 'Hello', sheet: 'never', glass: 'dark', hideClose: true }, root: '.wk-dialog' },
     ],
   },
 ]

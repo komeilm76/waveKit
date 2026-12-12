@@ -76,6 +76,19 @@
   [dir='rtl'] .wk-toolbar--floating.wk-toolbar--vertical.wk-toolbar--fixed.wk-toolbar--hidden,
   [dir='rtl'].wk-toolbar--floating.wk-toolbar--vertical.wk-toolbar--fixed.wk-toolbar--hidden { transform: translate3d(calc(-100% - 16px), -50%, 0); }
 
+  /* Liquid Glass (`glass`, or the site-wide setting): the bar is clear glass (.wk-glass-layer, the
+     regular material of bars), `vibrant` tints it with the primary container. Its actions take the
+     bar's content colour, a stronger one than on the opaque bar (the backdrop moves under it). */
+  .wk-toolbar--glass { --_fg: var(--wk-color-on-surface); }
+  .wk-toolbar--glass-dark { --_fg: #fff; }
+  .wk-toolbar--glass.wk-toolbar--vibrant { --_fg: var(--wk-color-on-primary-container); }
+  .wk-toolbar--glass .wk-toolbar__bar { position: relative; isolation: isolate; background-color: transparent; box-shadow: none; overflow: visible; }
+  .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer { background-color: color-mix(in srgb, var(--wk-color-primary-container) 72%, transparent); }
+  /* Text buttons take the glass foreground instead of the theme primary, which is unreadable on a
+     refracted backdrop (as on WGlassToolbar); disabled dims that colour. */
+  .wk-toolbar--glass .wk-toolbar__bar .wk-button--text { --_fg: currentColor; }
+  .wk-toolbar--glass .wk-toolbar__bar .wk-button--text[aria-disabled='true']:not(.wk-button--loading) { color: color-mix(in oklab, currentColor 38%, transparent); }
+
   @media (prefers-reduced-motion: reduce) { .wk-toolbar { transition: none; } }
   [data-wk-reduced-motion='true'] .wk-toolbar { transition: none; }
 }

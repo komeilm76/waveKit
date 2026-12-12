@@ -19,6 +19,10 @@ const entries = Object.entries(modules).flatMap(([file, mod]) => {
 
 beforeAll(() => setProjectAnnotations(preview))
 
+/** Deprecated components (removed in the next major) and the notice `warnDeprecated` prints. */
+const DEPRECATED_STORY = /^components\/WGlass(Field|Toolbar|Switch|Slider)\//
+const DEPRECATION = /^\[wavekit\] <WGlass(Field|Toolbar|Switch|Slider)> is deprecated/
+
 it('really runs without DOM globals', () => {
   expect(typeof window).toBe('undefined')
   expect(typeof document).toBe('undefined')
@@ -36,7 +40,12 @@ describe.each(entries)('%s', (id, Story) => {
     } catch (e) {
       problems.push(`threw: ${(e as Error).message}`)
     }
-    problems.push(...[...warn.mock.calls, ...error.mock.calls].map((c) => String(c[0]).split('\n')[0]!.slice(0, 300)))
+    problems.push(
+      ...[...warn.mock.calls, ...error.mock.calls]
+        .map((c) => String(c[0]).split('\n')[0]!.slice(0, 300))
+        // A deprecated component's own stories may announce its deprecation (once per process).
+        .filter((m) => !(DEPRECATED_STORY.test(id) && DEPRECATION.test(m))),
+    )
     warn.mockRestore()
     error.mockRestore()
     expect(problems, id).toEqual([])

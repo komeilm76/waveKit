@@ -139,6 +139,19 @@ export const perspective = {
   far: '1600px',
 } as const
 
+/**
+ * Liquid Glass legibility washes: what text on glass sits on. Larger glass is a thicker material
+ * (Apple, iOS 26): `thin` for controls (fields, buttons, thumbs), `regular` for bars and menus,
+ * `thick` for dialogs, alerts and cards.
+ * - `--wk-glass-wash-*` is the share of the theme's `surface-container` in the adaptive (light-tint)
+ *   wash. It is a percentage, not a colour, because a custom property that references another one
+ *   resolves where it is declared (`:root`): a colour here would ignore a nested dark provider. Use
+ *   it as `color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent)`.
+ * - `--wk-glass-dark-*` is the dark-tint wash, a colour: it carries white text in either mode.
+ */
+export const glassWash = { thin: '55%', regular: '62%', thick: '70%' } as const
+export const glassDark = { thin: 'rgb(0 0 0 / 0.38)', regular: 'rgb(20 20 24 / 0.55)', thick: 'rgb(20 20 24 / 0.6)' } as const
+
 /** Blur radii used by glass & scrim surfaces. */
 export const blur = {
   sm: '8px',

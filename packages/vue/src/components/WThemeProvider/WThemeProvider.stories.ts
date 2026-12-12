@@ -2,7 +2,12 @@ import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { reactive } from 'vue'
 import WButton from '../WButton/WButton.vue'
 import WCard from '../WCard/WCard.vue'
+import WSelect from '../WSelect/WSelect.vue'
+import WSlider from '../WSlider/WSlider.vue'
 import WSwitch from '../WSwitch/WSwitch.vue'
+import WTabs from '../WTabs/WTabs.vue'
+import WTextField from '../WTextField/WTextField.vue'
+import WToolbar from '../WToolbar/WToolbar.vue'
 import WThemeProvider from './WThemeProvider.vue'
 
 const meta = {
@@ -84,6 +89,44 @@ export const NestedModes: Story = {
       <WThemeProvider theme="dark" motion="standard" reduced-motion="always" style="padding: 16px; border-radius: var(--wk-radius-lg); background: var(--wk-color-surface); color: var(--wk-color-on-surface)">
         <WCard variant="outlined"><template #header><strong>Nested dark</strong></template>dark · standard · reduced motion: always</WCard>
         <div class="sb-row" style="margin-block-start: 12px"><WButton>Press me</WButton><WButton variant="tonal">Tonal</WButton></div>
+      </WThemeProvider>
+    </div>`,
+  }),
+}
+
+/**
+ * **Site-wide Liquid Glass.** One setting turns every glass-capable component into glass: buttons
+ * with a container, cards, fields, switches, sliders, toolbars, tabs, menus and dialogs
+ * (`createWaveKit({ glass: true })` app-wide, or `<WThemeProvider glass>` for a subtree; `'dark'`
+ * for white text over photos). A component's own `glass` prop wins, so `:glass="false"` keeps one
+ * opaque, and a nested `<WThemeProvider :glass="false">` turns a dense region off (glass costs
+ * about three blurs per surface: keep about 20 refracting surfaces in view). Content of a glass
+ * surface (the card's button here) stays plain: glass inside glass only sees the panel.
+ * Glass shows what is behind it: here `:app="false"` keeps the provider from painting the page
+ * background over the backdrop.
+ */
+export const SiteWideGlass: Story = {
+  name: 'Site-wide Liquid Glass',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WThemeProvider, WButton, WCard, WSwitch, WSlider, WSelect, WTabs, WTextField, WToolbar },
+    setup: () => ({ args, s: reactive({ name: 'Ada', on: true, vol: 40, fruit: 'pear', tab: 'all' }) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="place-items: stretch; align-content: center">
+      <WThemeProvider :glass="args.glass" :app="false" style="display: grid; gap: 16px; inline-size: min(560px, 100%); margin-inline: auto">
+        <WTabs v-model="s.tab" label="Filter" :items="[{ value: 'all', label: 'All' }, { value: 'photos', label: 'Photos' }, { value: 'people', label: 'People' }]" />
+        <div class="sb-row">
+          <WTextField v-model="s.name" label="Name" style="flex: 1 1 200px" />
+          <WSelect v-model="s.fruit" label="Fruit" :options="['apple', 'pear', 'plum']" style="flex: 1 1 160px" />
+        </div>
+        <div class="sb-row"><WSwitch v-model="s.on" label="Sync" /><WSlider v-model="s.vol" label="Volume" style="flex: 1 1 200px" /></div>
+        <WCard>
+          <template #header><strong>A glass card</strong></template>
+          Its button sits on the glass, so it stays plain.
+          <template #actions><WButton variant="tonal">Open</WButton></template>
+        </WCard>
+        <div class="sb-row"><WButton>Filled: tinted glass</WButton><WButton variant="tonal">Tonal: clear glass</WButton><WButton variant="outlined" :glass="false">Opted out</WButton></div>
+        <WToolbar label="Actions" style="justify-self: center"><WButton variant="text">Copy</WButton><WButton variant="text">Share</WButton><WButton variant="text">Delete</WButton></WToolbar>
       </WThemeProvider>
     </div>`,
   }),

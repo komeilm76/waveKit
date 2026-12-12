@@ -298,8 +298,15 @@ Theme editor and presets, Figma variables export generated from TS tokens, `llms
 - **One modal stack for Esc:** modal WSideSheet and WNavigationDrawer joined WDialog and WGlassAlert on a shared stack. A dialog declared inside a sheet or drawer (teleport off) no longer closes the sheet instead of itself, and a drawer opened from a dialog no longer closes both.
 - **Preferences:** under reduced transparency, dark-tinted glass becomes opaque near-black instead of the light theme surface, which had left its white text unreadable.
 
+**Liquid Glass unification (2026-12)** (see [Liquid Glass unification](./Knowledge/liquid-glass-unification.md)):
+- **One material, one switch:** `glass?: boolean | 'light' | 'dark'` on WButton, WCard, WDialog, WMenu, WTextField, WSelect, WCombobox, WNumberInput, WSearch, WToolbar, WSwitch, WSlider and WTabs, set site-wide with `createWaveKit({ glass })` or `<WThemeProvider glass>`. A component's own prop wins (`:glass="false"` opts out), and content on a glass surface stays plain. Every component draws the same refractive layer (`WGlass radius="auto"` behind its content), with wash tokens (`--wk-glass-wash-{thin,regular,thick}`, `-dark-*`).
+- **Deprecated** (removed in the next major): WGlassToolbar, WGlassSwitch, WGlassSlider and WGlassField. They warn once in development and name their replacement.
+- **Fixed on the way:** dark glass under `prefers-contrast: more` was white text on near-white; WGlassSlider's invisible native thumb set the geometry, so presses near the glass thumb's edge jumped the value; `WGlass as="span"` wrapped its slot in a `div`; WMenu `glass` defaulted to `false`, so it could not inherit; dialog reduced motion ignored the provider's `data-wk-reduced-motion`; repeated glass surfaces each built their own maps (now cached by geometry, in Vue and React).
+- **React:** the same config, `useGlass` and `<GlassSurface>`. WGlass gained `minScale`, `dispersion` and `feather`; glass on WButton, WCard, WDialog, WTextField, WSwitch and WSlider, each with a parity case.
+
 **Vue gaps still open:**
 - `useVirtualList` supports fixed row heights only.
+- `WRangeSlider glass` (the lens on two thumbs) is not built yet.
 - React ports of WSwitch `shape`/`indeterminate`, WSnackbar, WConfirmEdit, WTimeInput (with its picker and format hint), the toggle group and the roving groups.
 - Candidates from the cross-library comparison, now being built in order (see [New components](./Knowledge/new-components.md)): ColorPicker, MaskInput, CommandPalette, Splitter, Tour, a drag-to-reorder list. Not scheduled: PullToRefresh, QRCode.
 - A headless-Chrome state/geometry job in CI (the §2c scripts), ideally alongside the Playwright visual-regression job.

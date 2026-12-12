@@ -7,15 +7,19 @@
  *
  * Native `<button role="switch">`: Space/Enter, focus ring, labels and form semantics work.
  * Touch: tap toggles; dragging the thumb past halfway decides the value on release.
+ *
+ * @deprecated Use `<WSwitch glass>`. Removed in the next major release.
  */
 import { clamp, dragSlop, getDirection } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
 import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { warnDeprecated } from '../../utils/deprecate.ts'
 
 // Attributes (aria-*, data-*, listeners) belong to the switch button; class/style to the wrapper.
 defineOptions({ name: 'WGlassSwitch', inheritAttrs: false })
+warnDeprecated('WGlassSwitch', '<WSwitch glass>')
 
 const model = defineModel<boolean>({ default: false })
 const props = withDefaults(

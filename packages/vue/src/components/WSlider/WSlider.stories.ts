@@ -111,3 +111,24 @@ export const Variants: Story = {
   }),
 }
 
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): a translucent track and a white knob that
+ * swells into a clear lens while dragged, so the fill refracts through it. The knob is centred on
+ * the value, so the track keeps half a knob of room at each end. Keyboard, marks, the value bubble
+ * and the vertical orientation work as on the standard slider.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSlider },
+    setup: () => ({ args, a: ref(40), b: ref(70), c: ref(25) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-row" style="align-items: center; gap: 40px">
+      <div class="sb-col" style="inline-size: min(300px, 60vw)">
+        <WSlider v-bind="args" v-model="a" label="Volume" />
+        <WSlider v-bind="args" v-model="b" label="Brightness" size="sm" :marks="[0, 50, 100]" />
+      </div>
+      <WSlider v-bind="args" v-model="c" label="Level" orientation="vertical" />
+    </div></div>`,
+  }),
+}

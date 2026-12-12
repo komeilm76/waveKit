@@ -22,11 +22,18 @@
  * - Haptic tick on step changes for touch (where supported).
  * - `change` fires on commit (release / key press) and only when the value actually changed,
  *   like a native range input; `update:modelValue` tracks every step while dragging.
+ * - `glass` (or the site-wide setting): Liquid Glass. The handle is a white knob that swells into a
+ *   clear lens while dragged, so the fill refracts through it (the lens is laid out at its swollen
+ *   size and scaled down at rest, so the glass is drawn 1:1); the track is translucent. The knob
+ *   is centred on the value, so the track leaves room for half a knob at each end.
  */
 import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import { normalizeMarks, type SliderMark } from './marks.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
@@ -56,8 +63,10 @@ const props = withDefaults(
     marks?: SliderMark[]
     /** Inset icon (SVG markup, trusted strings only) at the start of the active track; md / lg / xl sizes only. */
     icon?: string
+    /** Liquid Glass knob (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal', error: undefined, marks: undefined, icon: undefined },
+  { min: 0, max: 100, step: 1, bubble: true, label: undefined, format: undefined, name: undefined, size: 'xs', centered: false, orientation: 'horizontal', error: undefined, marks: undefined, icon: undefined, glass: undefined },
 )
 const model = defineModel<number>({ default: 0 })
 const emit = defineEmits<{ change: [value: number] }>()
@@ -89,6 +98,10 @@ const tickCount = computed(() => {
 })
 
 const vertical = computed(() => props.orientation === 'vertical')
+const glassTint = useGlass(() => props.glass)
+/** Knob thickness (track + 8 px, as in slider.css) per size: the lens's bezel and depth scale with it. */
+const KNOB = { xs: 24, sm: 32, md: 48, lg: 64, xl: 104 } as const
+const lens = computed(() => ({ bezel: Math.round(KNOB[props.size] * 0.67), thickness: Math.round(KNOB[props.size] * 0.58) }))
 
 /* Inset icon: only on tracks thick enough to hold it, and not for centred sliders (no single start). */
 const showIcon = computed(() => !!props.icon && !props.centered && (props.size === 'md' || props.size === 'lg' || props.size === 'xl'))
@@ -265,6 +278,8 @@ defineExpose({ focus: useExposedFocus() })
         'wk-slider--vertical': vertical,
         'wk-slider--error': !!error,
         'wk-slider--marks': hasLabels,
+        'wk-slider--glass': glassTint,
+        'wk-slider--glass-dark': glassTint === 'dark',
       },
       $attrs.class,
     ]"
@@ -315,6 +330,20 @@ defineExpose({ focus: useExposedFocus() })
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `wk-slider-error-${uid}` : undefined)"
       >
+        <WGlass
+          v-if="glassTint"
+          as="span"
+          class="wk-slider__lens"
+          surface="convex-circle"
+          radius="auto"
+          :bezel="lens.bezel"
+          :thickness="lens.thickness"
+          :min-scale="0.5"
+          :blur="0"
+          :specular="0.7"
+          :dispersion="0.3"
+          tint="none"
+        />
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display }}</span>
       </span>
       <span v-if="hasLabels" class="wk-slider__marks" aria-hidden="true">

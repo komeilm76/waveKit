@@ -1,7 +1,7 @@
 import { defaultConfig, type WaveKitConfig } from '@wavekit/core'
 import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
-export type { ReducedMotionPolicy, ThemeMode, WaveKitConfig } from '@wavekit/core'
+export type { GlassPreference, GlassTint, ReducedMotionPolicy, ThemeMode, WaveKitConfig } from '@wavekit/core'
 
 export const WaveKitContext = createContext<WaveKitConfig>(defaultConfig)
 WaveKitContext.displayName = 'WaveKit'
@@ -19,7 +19,7 @@ export interface WaveKitProviderProps extends Partial<WaveKitConfig> {
  * App-level configuration without a DOM element, the counterpart of Vue's `createWaveKit()`
  * plugin. Use `WThemeProvider` when you also want the theme applied to a wrapper element.
  */
-export function WaveKitProvider({ children, theme, motion, reducedMotion, ripple, seeds, roundness, fonts }: WaveKitProviderProps) {
+export function WaveKitProvider({ children, theme, motion, reducedMotion, ripple, seeds, roundness, fonts, glass }: WaveKitProviderProps) {
   const parent = useWaveKit()
   const value = useMemo<WaveKitConfig>(
     () => ({
@@ -30,8 +30,10 @@ export function WaveKitProvider({ children, theme, motion, reducedMotion, ripple
       seeds: seeds ?? parent.seeds,
       roundness: roundness ?? parent.roundness,
       fonts: fonts ?? parent.fonts,
+      // Site-wide Liquid Glass: `glass` on every glass-capable component that does not set its own.
+      glass: glass ?? parent.glass,
     }),
-    [parent, theme, motion, reducedMotion, ripple, seeds, roundness, fonts],
+    [parent, theme, motion, reducedMotion, ripple, seeds, roundness, fonts, glass],
   )
   return <WaveKitContext.Provider value={value}>{children}</WaveKitContext.Provider>
 }

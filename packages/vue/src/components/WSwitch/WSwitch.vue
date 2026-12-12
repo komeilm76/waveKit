@@ -24,11 +24,18 @@
  *   mixed the control is announced as a checkbox with `aria-checked="mixed"` (like Vuetify's native
  *   checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits
  *   `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.
+ * - `glass` (or the site-wide setting): Liquid Glass. The track loses its outline and the handle is
+ *   a white knob; while pressed or dragged it swells into a clear convex bubble the track colour
+ *   refracts through (the bubble is laid out at its swollen size and scaled down at rest, so the
+ *   glass is drawn 1:1). Every size, variant, shape and state keeps working.
  */
 import { dragSlop } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 // class/style go on the root; everything else (aria-*, data-*, listeners) on the switch itself,
 // so e.g. `aria-label` names the control instead of being ignored on the <label>.
@@ -64,6 +71,8 @@ const props = withDefaults(
     readonly?: boolean
     /** Busy: spinner in the thumb, no toggling. */
     loading?: boolean
+    /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
   {
     size: 'md',
@@ -80,6 +89,7 @@ const props = withDefaults(
     value: 'on',
     trueValue: undefined,
     falseValue: undefined,
+    glass: undefined,
   },
 )
 // `as never`: vue-tsc can't resolve DefineModelDefault<T> for an unbound generic
@@ -98,6 +108,13 @@ const supportId = computed(() => `${switchId.value}-${errorText.value ? 'error' 
 const isOn = (v: unknown) => (props.trueValue !== undefined ? v === props.trueValue : Boolean(v))
 const on = computed(() => isOn(model.value))
 const locked = computed(() => props.disabled || props.readonly || props.loading)
+const glassTint = useGlass(() => props.glass)
+/** Nominal knob box (px) per variant and size, as in switch.css: the bubble's bezel and depth scale with it. */
+const KNOB = { inset: { xs: 20, sm: 24, md: 32, lg: 40, xl: 48 }, outset: { xs: 14, sm: 16, md: 20, lg: 26, xl: 30 } } as const
+const bubble = computed(() => {
+  const knob = KNOB[props.variant][props.size]
+  return { bezel: Math.round(knob * 0.44), thickness: Math.round(knob * 0.375) }
+})
 const track = ref<HTMLElement | null>(null)
 const pressed = ref(false)
 /** Thumb offset (px from the off end) while dragging. */
@@ -237,6 +254,8 @@ defineExpose({ focus: useExposedFocus() })
         'wk-switch--outset': variant === 'outset',
         'wk-switch--square': shape === 'square',
         'wk-switch--indeterminate': indeterminate,
+        'wk-switch--glass': glassTint,
+        'wk-switch--glass-dark': glassTint === 'dark',
       },
       $attrs.class,
     ]"
@@ -278,6 +297,21 @@ defineExpose({ focus: useExposedFocus() })
             <path v-else d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" />
           </svg>
         </span>
+        <!-- The pressed bubble: convex, clear (no wash), a slight red/blue split at its rim. -->
+        <WGlass
+          v-if="glassTint"
+          as="span"
+          class="wk-switch__bubble"
+          surface="convex-circle"
+          radius="auto"
+          :bezel="bubble.bezel"
+          :thickness="bubble.thickness"
+          :min-scale="0.5"
+          :blur="0"
+          :specular="0.7"
+          :dispersion="0.3"
+          tint="none"
+        />
       </span>
     </button>
     <span v-if="label || $slots.default" class="wk-switch__label"><slot>{{ label }}</slot></span>

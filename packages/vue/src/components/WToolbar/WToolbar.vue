@@ -14,13 +14,19 @@
  *    the user reads and brings it back on scroll up.
  *  - WAI-ARIA toolbar pattern: one tab stop, arrow keys (RTL-aware), Home/End, disabled items are
  *    skipped, text fields keep their caret keys. The paired FAB is its own tab stop.
+ *  - `glass` (or the site-wide setting): the bar is Liquid Glass (the regular material of bars);
+ *    `vibrant` tints it. Its actions sit on the glass and do not become glass themselves. A glass
+ *    bar does not scroll its overflow (keep its actions few, as a glass capsule's are).
  *
  * Don't show a toolbar and a navigation bar at the same time (M3): use the navigation bar on
  * primary pages and a toolbar on pages with actions.
  */
 import { computed, ref } from 'vue'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WToolbar' })
 
@@ -35,8 +41,10 @@ const props = withDefaults(
     scrollTarget?: ScrollTarget
     /** Accessible name — a toolbar should always have one. */
     label?: string
+    /** Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { type: 'floating', color: 'standard', orientation: 'horizontal', position: 'static', scrollTarget: undefined, label: undefined },
+  { type: 'floating', color: 'standard', orientation: 'horizontal', position: 'static', scrollTarget: undefined, label: undefined, glass: undefined },
 )
 defineSlots<{ default?: () => unknown; fab?: () => unknown }>()
 
@@ -45,6 +53,8 @@ const axis = computed(() => (props.type === 'docked' ? 'horizontal' : props.orie
 const { sync, onKeydown, onFocusIn } = useRovingFocus(bar, { orientation: axis, exclude: '.wk-toolbar__nested' })
 const scroll = useScrollBehavior(() => props.scrollTarget)
 const hidden = computed(() => props.hideOnScroll && scroll.value.hidden)
+const glassTint = useGlass(() => props.glass)
+provideGlassSurface(() => glassTint.value !== null)
 defineExpose({ sync })
 </script>
 
@@ -57,6 +67,7 @@ defineExpose({ sync })
       `wk-toolbar--${axis}`,
       `wk-toolbar--${position}`,
       { 'wk-toolbar--hidden': hidden, 'wk-toolbar--with-fab': $slots.fab },
+      { 'wk-toolbar--glass': glassTint, 'wk-toolbar--glass-dark': glassTint === 'dark' },
     ]"
   >
     <div
@@ -68,6 +79,17 @@ defineExpose({ sync })
       @keydown="onKeydown"
       @focusin="onFocusIn"
     >
+      <WGlass
+        v-if="glassTint"
+        as="span"
+        class="wk-glass-layer wk-glass-layer--regular"
+        radius="auto"
+        :bezel="14"
+        :thickness="22"
+        :blur="2"
+        :specular="0.5"
+        :tint="glassTint"
+      />
       <slot />
     </div>
     <div v-if="$slots.fab" class="wk-toolbar__fab"><slot name="fab" /></div>

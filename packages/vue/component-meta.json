@@ -267,11 +267,11 @@
     {
       "name": "WButton",
       "file": "src/components/WButton/WButton.vue",
-      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns\n  its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.\n- Full width: `block` always, `block=\"compact\"` only in compact windows (below 600 px), where\n  stacked full-width actions are easier to hit with a thumb.\n- Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink when the app registers\n  one, otherwise `<a href>` for a string `to`). A disabled link loses its target.",
+      "description": "WButton — the primary action primitive.\n\n- 6 variants × 6 colours × 5 sizes, round or square shape, icon-only mode\n- Press feedback: spring scale + shape morph (corners tighten on press, M3 Expressive style)\n  + touch-aware ripple. Hover state layer only on hover-capable devices (no sticky hover).\n- Disabled uses `aria-disabled` so the control stays discoverable by keyboard/screen readers.\n- Loading keeps the button width stable (no layout shift) and announces `aria-busy`.\n- Small sizes get an invisible 48 px hit area (WCAG 2.5.8 target size).\n- **Toggle buttons** (M3 Expressive): bind `v-model:selected` (or pass `selected`) and the button\n  becomes a toggle with `aria-pressed`. Each variant has its own unselected / selected colours\n  (filled: surface container → primary; tonal: secondary container → secondary; outlined:\n  outline → inverse surface; elevated → primary; text: on-surface-variant → primary) and the\n  shape morphs on selection (round → square, square → round).\n- **In a toggle group**: give it a `value` inside a selectable `WButtonGroup` and the group owns\n  its selected state (`v-model` on the group; single or multiple, `mandatory`, `max`).\n- Icon buttons come in three widths (`width`: narrow / default / wide), as in M3.\n- Full width: `block` always, `block=\"compact\"` only in compact windows (below 600 px), where\n  stacked full-width actions are easier to hit with a thumb.\n- **Liquid Glass** (`glass`, or the site-wide `glass` setting): the surface becomes a glass layer\n  behind the content. It composes with the variant: `filled` is tinted glass (iOS 26's prominent\n  glass), `tonal` / `outlined` / `elevated` are clear glass. A `text` button has no surface and\n  follows only its own `glass` prop. `variant=\"glass\"` (clear glass) is kept as an alias. Inside\n  another glass surface (a glass toolbar, card or dialog) the site-wide setting does not apply.\n- Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink when the app registers\n  one, otherwise `<a href>` for a string `to`). A disabled link loses its target.",
       "props": [
         {
           "name": "variant",
-          "type": "\"filled\" | \"tonal\" | \"outlined\" | \"text\" | \"elevated\" | \"glass\"",
+          "type": "\"filled\" | \"glass\" | \"tonal\" | \"outlined\" | \"text\" | \"elevated\"",
           "required": false,
           "default": "\"filled\"",
           "description": ""
@@ -378,6 +378,13 @@
           "description": "Inside a selectable WButtonGroup: this button's value in the group's selection."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass surface: `true` adaptive, `'dark'` (white text, for photos), `false` to opt out of\nthe site-wide setting. Unset follows the nearest provider (`text` buttons: only their own prop)."
+        },
+        {
           "name": "selected",
           "type": "boolean",
           "required": false,
@@ -437,7 +444,7 @@
         },
         {
           "name": "buttonVariant",
-          "type": "\"filled\" | \"tonal\" | \"outlined\" | \"text\" | \"elevated\" | \"glass\"",
+          "type": "\"filled\" | \"glass\" | \"tonal\" | \"outlined\" | \"text\" | \"elevated\"",
           "required": false,
           "default": "\"tonal\"",
           "description": "Button style for unselected items. Selected items use `filled`."
@@ -725,11 +732,11 @@
     {
       "name": "WCard",
       "file": "src/components/WCard/WCard.vue",
-      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined, glass.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).\n- `disabled`: the primary action (whole card, link or overlay) stops responding and is\n  announced as disabled; the content dims to the M3 38 %. Buttons in the `actions` slot belong\n  to the app: disable them yourself (they are left undimmed so they don't fade twice).\n- Header: `title` / `subtitle` (a real heading, `headingLevel`), with `leading` (avatar, icon)\n  and `trailing` (a menu button) slots — the M3 card header. The `header` slot replaces it all.\n  A `trailing` control counts as a nested action, like `actions` (overlay primary action).\n- `orientation=\"horizontal\"`: the media beside the content (inline-start, RTL aware), as wide as\n  `--wk-card-media-size` (default 40 %), and at least as tall as `mediaRatio` asks for.\n- `loading`: an indeterminate bar along the top edge and `aria-busy`.\n- Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink, else `<a href>`).",
+      "description": "WCard — a surface for related content.\n\n- Variants: elevated, filled, outlined. **Liquid Glass**: `glass` (or the site-wide `glass`\n  setting) turns any of them into thick glass, a glass layer behind the content; `variant=\"glass\"`\n  is kept as an alias. Content on a glass card does not follow the site-wide setting (no glass\n  inside glass); give a control its own `glass` prop to force it.\n- `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.\n  Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.\n  With an `actions` slot the card cannot itself be a button/link (interactive controls must not\n  be nested, and an <a> may not contain <button>s): the root stays a plain container and a\n  full-size overlay <button>/<a> — named by the header — is the primary action, with the\n  actions stacked above it (the \"stretched primary action\" pattern).\n- `tilt`: spring-driven 3D perspective tilt with a moving glare highlight and parallax\n  depth on the media layer. Mouse/pen only; disabled under reduced motion.\n- `mediaRatio`: reserves the media box (no layout shift).\n- `disabled`: the primary action (whole card, link or overlay) stops responding and is\n  announced as disabled; the content dims to the M3 38 %. Buttons in the `actions` slot belong\n  to the app: disable them yourself (they are left undimmed so they don't fade twice).\n- Header: `title` / `subtitle` (a real heading, `headingLevel`), with `leading` (avatar, icon)\n  and `trailing` (a menu button) slots — the M3 card header. The `header` slot replaces it all.\n  A `trailing` control counts as a nested action, like `actions` (overlay primary action).\n- `orientation=\"horizontal\"`: the media beside the content (inline-start, RTL aware), as wide as\n  `--wk-card-media-size` (default 40 %), and at least as tall as `mediaRatio` asks for.\n- `loading`: an indeterminate bar along the top edge and `aria-busy`.\n- Links: `href`, or `to` for client-side routing (NuxtLink / RouterLink, else `<a href>`).",
       "props": [
         {
           "name": "variant",
-          "type": "\"filled\" | \"outlined\" | \"elevated\" | \"glass\"",
+          "type": "\"filled\" | \"glass\" | \"outlined\" | \"elevated\"",
           "required": false,
           "default": "\"elevated\"",
           "description": ""
@@ -841,6 +848,13 @@
           "required": false,
           "default": "\"Loading\"",
           "description": "Accessible label of the loading bar."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass surface: `true` adaptive, `'dark'` (white text), `false` to opt out of the site-wide setting."
         }
       ],
       "events": [
@@ -1513,11 +1527,18 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
+        },
+        {
           "name": "variant",
           "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+          "description": ""
         },
         {
           "name": "size",
@@ -2232,7 +2253,7 @@
     {
       "name": "WDialog",
       "file": "src/components/WDialog/WDialog.vue",
-      "description": "WDialog — modal dialog that adapts to the device.\n\n- expanded/medium windows: centred dialog that grows *from the point the user tapped*\n  (spatial continuity), with a spatial spring.\n- compact windows (phones): bottom sheet with a grab handle and drag-to-dismiss\n  (distance OR flick velocity), rubber-banding when dragged upward.\n- WAI-ARIA dialog pattern: role=\"dialog\", aria-modal, labelled/described, focus trap,\n  focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.\n- `persistent`: outside click / Esc gives a gentle \"nope\" pulse instead of closing.\n- `fullscreen` (M3 full-screen dialog, for tasks with forms): fills the window edge to edge, no\n  corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the\n  title and the `confirm` slot (e.g. \"Save\") at the end. The header tints when the body scrolls.\n  `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);\n  there the `confirm` slot moves to the end of the actions row. A full-screen dialog has no\n  bottom actions row in M3 (its close icon is the cancel): the `actions` slot gets `fullscreen`,\n  so a dismiss-only \"Cancel\" can render `v-if=\"!fullscreen\"` and appear in the basic layout only.\n- `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask\n  \"Discard changes?\" in a nested dialog first.",
+      "description": "WDialog — modal dialog that adapts to the device.\n\n- expanded/medium windows: centred dialog that grows *from the point the user tapped*\n  (spatial continuity), with a spatial spring.\n- compact windows (phones): bottom sheet with a grab handle and drag-to-dismiss\n  (distance OR flick velocity), rubber-banding when dragged upward.\n- WAI-ARIA dialog pattern: role=\"dialog\", aria-modal, labelled/described, focus trap,\n  focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.\n- `persistent`: outside click / Esc gives a gentle \"nope\" pulse instead of closing.\n- `fullscreen` (M3 full-screen dialog, for tasks with forms): fills the window edge to edge, no\n  corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the\n  title and the `confirm` slot (e.g. \"Save\") at the end. The header tints when the body scrolls.\n  `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);\n  there the `confirm` slot moves to the end of the actions row. A full-screen dialog has no\n  bottom actions row in M3 (its close icon is the cancel): the `actions` slot gets `fullscreen`,\n  so a dismiss-only \"Cancel\" can render `v-if=\"!fullscreen\"` and appear in the basic layout only.\n- **Liquid Glass** (`glass`, or the site-wide `glass` setting): a thick glass layer behind the\n  panel's content (`'dark'`: white text). The dialog is a layer of its own, so it follows the\n  site-wide setting even when opened from inside another glass surface; its content does not\n  (no glass inside glass). The panel fades its children, not itself: an ancestor with opacity\n  below 1 would stop the glass refracting.\n- `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask\n  \"Discard changes?\" in a nested dialog first.",
       "props": [
         {
           "name": "title",
@@ -2297,9 +2318,10 @@
         },
         {
           "name": "glass",
-          "type": "boolean",
+          "type": "\"light\" | \"dark\" | boolean",
           "required": false,
-          "description": ""
+          "default": "undefined",
+          "description": "Liquid Glass panel: `true` adaptive, `'dark'` (white text), `false` to opt out of the site-wide setting."
         },
         {
           "name": "teleport",
@@ -2768,7 +2790,7 @@
     {
       "name": "WGlass",
       "file": "src/components/WGlass/WGlass.vue",
-      "description": "WGlass — a \"Liquid Glass\" surface with real refraction.\n\nChromium: a physically-based displacement map (Snell's law, see @wavekit/core/glass) is\nrendered into an SVG filter and applied with `backdrop-filter: url(#…)`, plus a rim-light\nspecular highlight. Other engines (Safari, Firefox) get a high-quality frosted fallback:\nblur + saturation + specular rim via box-shadows. Maps rebuild only when the size changes\n(debounced with ResizeObserver); `refraction` animates cheaply via the filter scale.\n\nEdge controls (iOS 26 study, docs/Knowledge/liquid-glass.md): `minScale` (how hard the rim may\nsqueeze the backdrop), `dispersion` (red/blue split in the outer band of the rim) and `feather`\n(a soft outline instead of a one-pixel cut, with the highlight peaking just inside it).",
+      "description": "WGlass — a \"Liquid Glass\" surface with real refraction.\n\nChromium: a physically-based displacement map (Snell's law, see @wavekit/core/glass) is\nrendered into an SVG filter and applied with `backdrop-filter: url(#…)`, plus a rim-light\nspecular highlight. Other engines (Safari, Firefox) get a high-quality frosted fallback:\nblur + saturation + specular rim via box-shadows. Maps rebuild only when the size changes\n(debounced with ResizeObserver); `refraction` animates cheaply via the filter scale.\n\nEdge controls (iOS 26 study, docs/Knowledge/liquid-glass.md): `minScale` (how hard the rim may\nsqueeze the backdrop), `dispersion` (red/blue split in the outer band of the rim) and `feather`\n(a soft outline instead of a one-pixel cut, with the highlight peaking just inside it).\n\n`radius=\"auto\"` reads the element's own computed corner radius when the maps are built, so glass\nused as a component's background layer (`.wk-glass-layer`, `border-radius: inherit`) follows the\ntheme's roundness. Maps are shared between surfaces of the same geometry (a cache of data URLs),\nso a row of identical glass buttons builds them once. Content on this glass does not follow the\nsite-wide glass switch (glass inside glass refracts only the panel).",
       "props": [
         {
           "name": "as",
@@ -2779,10 +2801,10 @@
         },
         {
           "name": "radius",
-          "type": "number",
+          "type": "number | \"auto\"",
           "required": false,
           "default": "24",
-          "description": "Corner radius in px. Use a large value for capsules."
+          "description": "Corner radius in px (a large value for capsules), or `auto`: the element's own computed radius."
         },
         {
           "name": "bezel",
@@ -2924,7 +2946,7 @@
     {
       "name": "WGlassSlider",
       "file": "src/components/WGlassSlider/WGlassSlider.vue",
-      "description": "WGlassSlider — a slider with a glass thumb that swells into a clear lens while dragged, so\nthe fill underneath refracts through it. The thumb is laid out at its swollen size and scaled\ndown at rest, so the glass is drawn 1:1 when it shows.\n\nInteraction is a real `<input type=\"range\">` stretched over the control (transparent): every\nplatform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form\nbehaviour comes for free, and RTL flips automatically.",
+      "description": "WGlassSlider — a slider with a glass thumb that swells into a clear lens while dragged, so\nthe fill underneath refracts through it. The thumb is laid out at its swollen size and scaled\ndown at rest, so the glass is drawn 1:1 when it shows.\n\nInteraction is a real `<input type=\"range\">` stretched over the control (transparent): every\nplatform's keyboard (arrows, PageUp/Down, Home/End), touch, screen-reader and form\nbehaviour comes for free, and RTL flips automatically.\n\n@deprecated Use `<WSlider glass>`. Removed in the next major release.",
       "props": [
         {
           "name": "min",
@@ -3003,7 +3025,7 @@
     {
       "name": "WGlassSwitch",
       "file": "src/components/WGlassSwitch/WGlassSwitch.vue",
-      "description": "WGlassSwitch — a switch whose thumb is a drop of glass. At rest the thumb is a solid pill;\nwhile pressed or dragged it swells into a clear convex bubble, so the track colour refracts\nthrough it: the \"liquid\" moment that makes the control feel physical. The thumb is laid out at\nits swollen size and scaled down at rest, so the glass is drawn 1:1 when it shows.\n\nNative `<button role=\"switch\">`: Space/Enter, focus ring, labels and form semantics work.\nTouch: tap toggles; dragging the thumb past halfway decides the value on release.",
+      "description": "WGlassSwitch — a switch whose thumb is a drop of glass. At rest the thumb is a solid pill;\nwhile pressed or dragged it swells into a clear convex bubble, so the track colour refracts\nthrough it: the \"liquid\" moment that makes the control feel physical. The thumb is laid out at\nits swollen size and scaled down at rest, so the glass is drawn 1:1 when it shows.\n\nNative `<button role=\"switch\">`: Space/Enter, focus ring, labels and form semantics work.\nTouch: tap toggles; dragging the thumb past halfway decides the value on release.\n\n@deprecated Use `<WSwitch glass>`. Removed in the next major release.",
       "props": [
         {
           "name": "disabled",
@@ -3067,7 +3089,7 @@
     {
       "name": "WGlassToolbar",
       "file": "src/components/WGlassToolbar/WGlassToolbar.vue",
-      "description": "WGlassToolbar — a floating Liquid Glass capsule for actions (editor bars, media controls,\nbottom toolbars on phones). Implements the WAI-ARIA toolbar pattern: one tab stop, arrow\nkeys move between items (RTL-aware), Home/End jump; disabled items are skipped.",
+      "description": "WGlassToolbar — a floating Liquid Glass capsule for actions (editor bars, media controls,\nbottom toolbars on phones). Implements the WAI-ARIA toolbar pattern: one tab stop, arrow\nkeys move between items (RTL-aware), Home/End jump; disabled items are skipped.\n\n@deprecated Use `<WToolbar glass>`. Removed in the next major release.",
       "props": [
         {
           "name": "orientation",
@@ -3186,7 +3208,7 @@
     {
       "name": "WGlassAlert",
       "file": "src/components/WGlassAlert/WGlassAlert.vue",
-      "description": "WGlassAlert — the iOS 26 alert on Liquid Glass: a title, a message and up to a few capsule\nbuttons on a thick glass panel, over a dimmed (not blurred) page.\n\n- Geometry (measured on a native `UIAlertController`): a 320 px panel with 40 px corners,\n  concentric with 48 px capsules inset 16 px, 8 px apart. Title (17 px, semibold) and message\n  (15 px) sit on the leading side, as iOS 26 sets them.\n- Buttons: two side by side, three or more stacked; two whose labels do not fit stack too. The\n  `cancel` action goes first in a row and last in a stack. The `preferred` action is filled and\n  Enter triggers it; Esc triggers `cancel` (or the only action of a one-button alert).\n- Press and slide: press a button, slide onto another and let go to choose it, as on iOS.\n- Motion: shrinks into place from 1.15× as it fades in, and only fades as it goes. Reduced\n  motion fades only. The opacity is animated on the glass itself, never on an ancestor: an\n  element with opacity below 1 is a backdrop root, and glass inside one has nothing to refract.\n- WAI-ARIA `alertdialog`: labelled by the title, described by the message, focus trapped and\n  returned. Initial focus goes to a field in the content, else the least destructive action.\n  A tap outside does nothing (an alert asks for a decision). Fields in the default slot\n  (WGlassField) draw flat on the panel, and Enter in them triggers the preferred action.",
+      "description": "WGlassAlert — the iOS 26 alert on Liquid Glass: a title, a message and up to a few capsule\nbuttons on a thick glass panel, over a dimmed (not blurred) page.\n\n- Geometry (measured on a native `UIAlertController`): a 320 px panel with 40 px corners,\n  concentric with 48 px capsules inset 16 px, 8 px apart. Title (17 px, semibold) and message\n  (15 px) sit on the leading side, as iOS 26 sets them.\n- Buttons: two side by side, three or more stacked; two whose labels do not fit stack too. The\n  `cancel` action goes first in a row and last in a stack. The `preferred` action is filled and\n  Enter triggers it; Esc triggers `cancel` (or the only action of a one-button alert).\n- Press and slide: press a button, slide onto another and let go to choose it, as on iOS.\n- Motion: shrinks into place from 1.15× as it fades in, and only fades as it goes. Reduced\n  motion fades only. The opacity is animated on the glass itself, never on an ancestor: an\n  element with opacity below 1 is a backdrop root, and glass inside one has nothing to refract.\n- WAI-ARIA `alertdialog`: labelled by the title, described by the message, focus trapped and\n  returned. Initial focus goes to a field in the content, else the least destructive action.\n  A tap outside does nothing (an alert asks for a decision). Fields in the default slot\n  (WTextField and the other fields) draw flat on the panel, and Enter in them triggers the\n  preferred action.",
       "props": [
         {
           "name": "title",
@@ -3278,7 +3300,7 @@
         {
           "name": "default",
           "type": "any",
-          "description": "Extra content under the message, usually one or two WGlassFields."
+          "description": "Extra content under the message, usually one or two WTextFields."
         }
       ],
       "exposed": [
@@ -3288,7 +3310,7 @@
     {
       "name": "WGlassField",
       "file": "src/components/WGlassField/WGlassField.vue",
-      "description": "WGlassField — a text field on Liquid Glass: the iOS 26 search and text field (a glass capsule\nwith a leading icon, the text and a clear button), for fields that float over content, such as\na search field in a bottom toolbar or over a map or photo.\n\n- Sizes: `md` 48 px (iOS 26's toolbar search field), `sm` 36 px. Input text is 17 px (16 px in\n  `sm`), never below 16 px, so iOS Safari does not zoom the page on focus.\n- `type=\"search\"` adds the magnifier, Esc clears the text first (then reaches the dialog or\n  alert), and Enter emits `submit`. The native cancel button is replaced by the clear button.\n- Accessible name: `label` is a real `<label for>` (visually hidden unless `showLabel`; a\n  placeholder is no label). Helper and error text are linked with `aria-describedby`; the\n  error is announced politely and sets `aria-invalid`.\n- Glass on glass refracts only the panel under it, so a field inside a WGlassAlert (or with\n  `flat`) draws a faint fill instead, as iOS draws an alert's text field.",
+      "description": "WGlassField — a text field on Liquid Glass: the iOS 26 search and text field (a glass capsule\nwith a leading icon, the text and a clear button), for fields that float over content, such as\na search field in a bottom toolbar or over a map or photo.\n\n- Sizes: `md` 48 px (iOS 26's toolbar search field), `sm` 36 px. Input text is 17 px (16 px in\n  `sm`), never below 16 px, so iOS Safari does not zoom the page on focus.\n- `type=\"search\"` adds the magnifier, Esc clears the text first (then reaches the dialog or\n  alert), and Enter emits `submit`. The native cancel button is replaced by the clear button.\n- Accessible name: `label` is a real `<label for>` (visually hidden unless `showLabel`; a\n  placeholder is no label). Helper and error text are linked with `aria-describedby`; the\n  error is announced politely and sets `aria-invalid`.\n- Glass on glass refracts only the panel under it, so a field inside a WGlassAlert (or with\n  `flat`) draws a faint fill instead, as iOS draws an alert's text field.\n\n@deprecated Use `<WTextField glass>` (every field built on the field styles takes `glass`), or\n`<WSearch glass>` for the search capsule. Removed in the next major release.",
       "props": [
         {
           "name": "label",
@@ -3474,7 +3496,7 @@
     {
       "name": "WToolbar",
       "file": "src/components/WToolbar/WToolbar.vue",
-      "description": "WToolbar — M3 Expressive toolbar for the actions of the current page.\n\n - `type=\"docked\"`: spans the full width at the bottom of the window (it replaces the\n   deprecated bottom app bar) — for global actions that stay the same across pages.\n - `type=\"floating\"` (default): a capsule that floats above the content — for contextual\n   actions. It can be `vertical` (larger windows) and paired with a FAB (`fab` slot).\n - `color`: `standard` (low emphasis, surface container) or `vibrant` (primary container — draws\n   attention to the controls, e.g. while in an edit mode). Neutral icon/text buttons inside\n   pick up the toolbar's content colour automatically.\n - `position=\"fixed\"` pins it: docked to the bottom edge, floating to the bottom centre (or the\n   inline-end edge when vertical), above the safe area. `hide-on-scroll` slides it away while\n   the user reads and brings it back on scroll up.\n - WAI-ARIA toolbar pattern: one tab stop, arrow keys (RTL-aware), Home/End, disabled items are\n   skipped, text fields keep their caret keys. The paired FAB is its own tab stop.\n\nDon't show a toolbar and a navigation bar at the same time (M3): use the navigation bar on\nprimary pages and a toolbar on pages with actions.",
+      "description": "WToolbar — M3 Expressive toolbar for the actions of the current page.\n\n - `type=\"docked\"`: spans the full width at the bottom of the window (it replaces the\n   deprecated bottom app bar) — for global actions that stay the same across pages.\n - `type=\"floating\"` (default): a capsule that floats above the content — for contextual\n   actions. It can be `vertical` (larger windows) and paired with a FAB (`fab` slot).\n - `color`: `standard` (low emphasis, surface container) or `vibrant` (primary container — draws\n   attention to the controls, e.g. while in an edit mode). Neutral icon/text buttons inside\n   pick up the toolbar's content colour automatically.\n - `position=\"fixed\"` pins it: docked to the bottom edge, floating to the bottom centre (or the\n   inline-end edge when vertical), above the safe area. `hide-on-scroll` slides it away while\n   the user reads and brings it back on scroll up.\n - WAI-ARIA toolbar pattern: one tab stop, arrow keys (RTL-aware), Home/End, disabled items are\n   skipped, text fields keep their caret keys. The paired FAB is its own tab stop.\n - `glass` (or the site-wide setting): the bar is Liquid Glass (the regular material of bars);\n   `vibrant` tints it. Its actions sit on the glass and do not become glass themselves. A glass\n   bar does not scroll its overflow (keep its actions few, as a glass capsule's are).\n\nDon't show a toolbar and a navigation bar at the same time (M3): use the navigation bar on\nprimary pages and a toolbar on pages with actions.",
       "props": [
         {
           "name": "type",
@@ -3523,6 +3545,13 @@
           "required": false,
           "default": "undefined",
           "description": "Accessible name — a toolbar should always have one."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         }
       ],
       "events": [],
@@ -3765,8 +3794,8 @@
           "name": "glass",
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
-          "default": "false",
-          "description": "Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with press-and-slide selection."
+          "default": "undefined",
+          "description": "Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with\npress-and-slide selection. Unset follows the site-wide `glass` setting (a menu is a layer of its\nown, so also when opened from inside another glass surface); `false` opts out."
         },
         {
           "name": "teleport",
@@ -5199,7 +5228,7 @@
     {
       "name": "WSearch",
       "file": "src/components/WSearch/WSearch.vue",
-      "description": "WSearch — M3 search bar + search view.\n\n - The bar is a `role=\"search\"` landmark: a pill with a leading icon, the field and optional\n   trailing actions (avatar, voice…).\n - **Docked view** (medium windows and up): the bar holds a real input with combobox semantics\n   (APG \"list autocomplete with manual selection\"); suggestions drop down attached to the bar.\n - **Full-screen view** (compact windows): the bar is a button that opens a full-screen dialog\n   whose header has a back button and the focused input — M3's mobile search. Focus is trapped,\n   the page does not scroll, and closing returns focus to the bar.\n - ↓/↑ highlight suggestions (the input keeps focus, `aria-activedescendant`), Enter submits the\n   text or picks the highlighted suggestion, Esc closes the suggestions, then clears the text.\n - Suggestions filter accent-/case-insensitively with the match in bold (`:filter=\"false\"` for\n   server results). The default slot adds anything below them: recent searches, results…\n - `search` fires debounced while typing (server suggestions); the count is announced politely.",
+      "description": "WSearch — M3 search bar + search view.\n\n - The bar is a `role=\"search\"` landmark: a pill with a leading icon, the field and optional\n   trailing actions (avatar, voice…).\n - **Docked view** (medium windows and up): the bar holds a real input with combobox semantics\n   (APG \"list autocomplete with manual selection\"); suggestions drop down attached to the bar.\n - **Full-screen view** (compact windows): the bar is a button that opens a full-screen dialog\n   whose header has a back button and the focused input — M3's mobile search. Focus is trapped,\n   the page does not scroll, and closing returns focus to the bar.\n - ↓/↑ highlight suggestions (the input keeps focus, `aria-activedescendant`), Enter submits the\n   text or picks the highlighted suggestion, Esc closes the suggestions, then clears the text.\n - Suggestions filter accent-/case-insensitively with the match in bold (`:filter=\"false\"` for\n   server results). The default slot adds anything below them: recent searches, results…\n - `search` fires debounced while typing (server suggestions); the count is announced politely.\n - `glass` (or the site-wide setting) puts the docked bar on Liquid Glass, the iOS 26 search\n   capsule; the suggestions float under it on a frosted panel. The full-screen view stays opaque.",
       "props": [
         {
           "name": "placeholder",
@@ -5303,6 +5332,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -5974,11 +6010,18 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
+        },
+        {
           "name": "variant",
           "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+          "description": ""
         },
         {
           "name": "size",
@@ -7059,11 +7102,18 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
+        },
+        {
           "name": "variant",
           "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+          "description": ""
         },
         {
           "name": "size",
@@ -7380,7 +7430,7 @@
     {
       "name": "WSlider",
       "file": "src/components/WSlider/WSlider.vue",
-      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- `marks`: stop dots on the track (filled where the track is active) with optional labels under it\n  (beside it when vertical). Pressing a label jumps there. A labelled mark is also the\n  `aria-valuetext` when the value sits on it (unless `format` is given).\n- `icon` (md / lg / xl): an inset icon at the start of the active track (M3 Expressive). When the\n  active part gets too short for it, it moves past the handle onto the inactive track.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.",
+      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- `marks`: stop dots on the track (filled where the track is active) with optional labels under it\n  (beside it when vertical). Pressing a label jumps there. A labelled mark is also the\n  `aria-valuetext` when the value sits on it (unless `format` is given).\n- `icon` (md / lg / xl): an inset icon at the start of the active track (M3 Expressive). When the\n  active part gets too short for it, it moves past the handle onto the inactive track.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.\n- `glass` (or the site-wide setting): Liquid Glass. The handle is a white knob that swells into a\n  clear lens while dragged, so the fill refracts through it (the lens is laid out at its swollen\n  size and scaled down at rest, so the glass is drawn 1:1); the track is translucent. The knob\n  is centred on the value, so the track leaves room for half a knob at each end.",
       "props": [
         {
           "name": "min",
@@ -7484,6 +7534,13 @@
           "required": false,
           "default": "undefined",
           "description": "Inset icon (SVG markup, trusted strings only) at the start of the active track; md / lg / xl sizes only."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass knob (`true`, `'dark'` for white text); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -8063,7 +8120,7 @@
     {
       "name": "WSwitch",
       "file": "src/components/WSwitch/WSwitch.vue",
-      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it). `shape=\"square\"`: rounded-square\n  track and thumb (Vuetify's `inset=\"square\"`), for both variants and every size.\n- `indeterminate` (also `v-model:indeterminate`): neither on nor off — the thumb rests in the\n  middle of the track, smaller and flat, with a dash. ARIA has no \"mixed\" switch, so while\n  mixed the control is announced as a checkbox with `aria-checked=\"mixed\"` (like Vuetify's native\n  checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits\n  `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.",
+      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it). `shape=\"square\"`: rounded-square\n  track and thumb (Vuetify's `inset=\"square\"`), for both variants and every size.\n- `indeterminate` (also `v-model:indeterminate`): neither on nor off — the thumb rests in the\n  middle of the track, smaller and flat, with a dash. ARIA has no \"mixed\" switch, so while\n  mixed the control is announced as a checkbox with `aria-checked=\"mixed\"` (like Vuetify's native\n  checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits\n  `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.\n- `glass` (or the site-wide setting): Liquid Glass. The track loses its outline and the handle is\n  a white knob; while pressed or dragged it swells into a clear convex bubble the track colour\n  refracts through (the bubble is laid out at its swollen size and scaled down at rest, so the\n  glass is drawn 1:1). Every size, variant, shape and state keeps working.",
       "props": [
         {
           "name": "label",
@@ -8188,6 +8245,13 @@
           "description": "Busy: spinner in the thumb, no toggling."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting."
+        },
+        {
           "name": "modelValue",
           "type": "T",
           "required": false,
@@ -8233,7 +8297,7 @@
     {
       "name": "WTabs",
       "file": "src/components/WTabs/WTabs.vue",
-      "description": "WTabs — WAI-ARIA tabs with an *elastic* sliding indicator.\n\n- Indicator edges move on different springs (the leading edge is faster than the trailing\n  edge), so it stretches toward the destination and contracts on arrival.\n- Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation=\"manual\"` requires\n  Enter/Space to select (for panels that are expensive to render).\n- `orientation=\"vertical\"`: the tabs stack beside the panel (`aria-orientation=\"vertical\"`), ↑/↓\n  move between them (never mirrored), the indicator runs along the edge next to the panel\n  (inline-end, so it mirrors in RTL) and panels slide vertically.\n- `size`: `sm` / `md` / `lg` (default, the M3 spec) — tab height 32 / 40 / 48 px, or 48 / 56 / 64 px\n  with stacked icons; padding and icon size scale with it.\n- Overflowing tab bars scroll (sideways, or up/down when vertical) with snap; the active tab is kept in view.\n- `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical\n  scrolling stays native (`touch-action: pan-y`).\n- Direction-aware panel transitions (content slides in from the side you navigated to).",
+      "description": "WTabs — WAI-ARIA tabs with an *elastic* sliding indicator.\n\n- Indicator edges move on different springs (the leading edge is faster than the trailing\n  edge), so it stretches toward the destination and contracts on arrival.\n- Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation=\"manual\"` requires\n  Enter/Space to select (for panels that are expensive to render).\n- `orientation=\"vertical\"`: the tabs stack beside the panel (`aria-orientation=\"vertical\"`), ↑/↓\n  move between them (never mirrored), the indicator runs along the edge next to the panel\n  (inline-end, so it mirrors in RTL) and panels slide vertically.\n- `size`: `sm` / `md` / `lg` (default, the M3 spec) — tab height 32 / 40 / 48 px, or 48 / 56 / 64 px\n  with stacked icons; padding and icon size scale with it.\n- Overflowing tab bars scroll (sideways, or up/down when vertical) with snap; the active tab is kept in view.\n- `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical\n  scrolling stays native (`touch-action: pan-y`).\n- Direction-aware panel transitions (content slides in from the side you navigated to).\n- `glass` (or the site-wide setting): horizontal tabs render WGlassTabs, the Liquid Glass tab bar\n  with its draggable lens (items, label, activation, icon layout, slots and events carry over;\n  variant, align, size and swipeable are the opaque bar's). Vertical tabs stay opaque.",
       "props": [
         {
           "name": "items",
@@ -8298,6 +8362,13 @@
           "description": "Tab height: `sm` 32 px, `md` 40 px, `lg` 48 px (M3 default); +16 px with stacked icons."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass tab bar (WGlassTabs; horizontal only): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting."
+        },
+        {
           "name": "modelValue",
           "type": "string | number",
           "required": false,
@@ -8344,11 +8415,18 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
+        },
+        {
           "name": "variant",
           "type": "\"filled\" | \"outlined\" | \"underlined\"",
           "required": false,
           "default": "\"filled\"",
-          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+          "description": ""
         },
         {
           "name": "size",
@@ -8641,11 +8719,11 @@
     {
       "name": "WThemeProvider",
       "file": "src/components/WThemeProvider/WThemeProvider.vue",
-      "description": "Scopes a theme to a subtree: colour mode, motion scheme, reduced-motion policy, seed\ncolours, corner roundness and fonts — or a whole built-in `preset`. Nestable (e.g. a dark\npromo band inside a light page) and carried into teleported dialogs/menus via context.\n\nPrecedence: explicit props > preset > parent provider.",
+      "description": "Scopes a theme to a subtree: colour mode, motion scheme, reduced-motion policy, seed\ncolours, corner roundness, fonts and Liquid Glass — or a whole built-in `preset`. Nestable (e.g. a dark\npromo band inside a light page) and carried into teleported dialogs/menus via context.\n\nPrecedence: explicit props > preset > parent provider.",
       "props": [
         {
           "name": "theme",
-          "type": "\"auto\" | \"light\" | \"dark\"",
+          "type": "\"light\" | \"dark\" | \"auto\"",
           "required": false,
           "default": "undefined",
           "description": ""
@@ -8670,6 +8748,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass for every component with a glass surface inside (`true` adaptive, `'dark'`, or\n`false` to turn an inherited glass site off for a dense region). A component's own `glass` prop wins."
         },
         {
           "name": "seeds",
@@ -9239,6 +9324,10 @@
     {
       "name": "useForm",
       "description": "Form state with WaveKit's error-timing policy (see docs/Knowledge/data-and-forms.md):\n\n 1. Don't shout while the user is still typing: errors appear after a field is **blurred**\n    (or on submit), never on the first keystroke.\n 2. Once an error is visible, re-validate **on every input**, so the user sees it clear\n    the moment the value is fixed (no blur needed to find out).\n 3. On submit, validate everything, show all errors and **focus the first invalid field**.\n 4. Async rules (e.g. \"username taken\") are race-safe: only the latest run counts.\n\n```ts\nconst form = useForm({\n  initialValues: { email: '', password: '' },\n  rules: { email: [rules.required(), rules.email()], password: [rules.minLength(8)] },\n  onSubmit: async (values) => api.signUp(values),\n})\n// <form @submit=\"form.handleSubmit\"> <WTextField v-bind=\"form.field('email')\" label=\"Email\" />\n```"
+    },
+    {
+      "name": "useGlass",
+      "description": "A component's resolved Liquid Glass tint (`'light'` adaptive, `'dark'`), or `null` when it is not\nglass. Precedence: the component's own `glass` prop → (not inside another glass surface) the\nnearest provider's `glass` (`WThemeProvider glass`, `createWaveKit({ glass })`).\n/"
     },
     {
       "name": "useInView",

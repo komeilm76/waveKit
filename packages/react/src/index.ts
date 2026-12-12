@@ -5,7 +5,7 @@
 import './styles.css'
 
 export { WaveKitContext, WaveKitProvider, useWaveKit, type WaveKitProviderProps } from './context.tsx'
-export type { ReducedMotionPolicy, ThemeMode, WaveKitConfig } from './context.tsx'
+export type { GlassPreference, GlassTint, ReducedMotionPolicy, ThemeMode, WaveKitConfig } from './context.tsx'
 
 export { useMediaQuery } from './hooks/useMediaQuery.ts'
 export { useColorMode } from './hooks/useColorMode.ts'
@@ -14,6 +14,7 @@ export { useWindowSizeClass } from './hooks/useWindowSizeClass.ts'
 export { usePointerModality, type Modality } from './hooks/usePointerModality.ts'
 export { useRipple, type UseRippleOptions } from './hooks/useRipple.ts'
 export { useTilt } from './hooks/useTilt.ts'
+export { GlassSurface, GlassSurfaceContext, useGlass, type UseGlassOptions } from './hooks/useGlass.tsx'
 export { useThemeScope, type ThemeScope } from './hooks/useThemeScope.ts'
 
 export { CssTransition, SwitchTransition, type CssTransitionProps, type TransitionHooks } from './internal/CssTransition.tsx'

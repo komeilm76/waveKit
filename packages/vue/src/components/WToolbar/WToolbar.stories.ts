@@ -137,3 +137,28 @@ export const FixedWithHideOnScroll: Story = {
   }),
   parameters: { docs: { description: { story: '`position="fixed"` pins a floating toolbar to the bottom centre above the safe area; `hide-on-scroll` slides it away while reading. (The frame uses `transform` so the fixed toolbar stays inside it.)' } } },
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the bar is glass, the regular material of
+ * bars; `vibrant` tints it with the primary container. Its actions sit on the glass and stay plain.
+ * WGlassToolbar is a deprecated alias of this.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WToolbar, WButton },
+    setup: () => ({ args, icons: { edit: iconSvg(icons.edit), del: iconSvg(icons.delete), share: iconSvg(icons.share) } }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-col" style="align-items: center">
+      <WToolbar :glass="args.glass" label="Photo">
+        <WButton variant="text" icon aria-label="Edit"><template #leading><span v-html="icons.edit" /></template></WButton>
+        <WButton variant="text" icon aria-label="Delete"><template #leading><span v-html="icons.del" /></template></WButton>
+        <WButton variant="text">Done</WButton>
+      </WToolbar>
+      <WToolbar :glass="args.glass" color="vibrant" label="Selection">
+        <WButton variant="text" icon aria-label="Share"><template #leading><span v-html="icons.share" /></template></WButton>
+        <WButton variant="text">Select all</WButton>
+      </WToolbar>
+    </div></div>`,
+  }),
+}

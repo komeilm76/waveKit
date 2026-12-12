@@ -13,14 +13,19 @@
  *   error is announced politely and sets `aria-invalid`.
  * - Glass on glass refracts only the panel under it, so a field inside a WGlassAlert (or with
  *   `flat`) draws a faint fill instead, as iOS draws an alert's text field.
+ *
+ * @deprecated Use `<WTextField glass>` (every field built on the field styles takes `glass`), or
+ * `<WSearch glass>` for the search capsule. Removed in the next major release.
  */
 import { computed, inject, ref, useAttrs, useId } from 'vue'
+import { warnDeprecated } from '../../utils/deprecate.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { GLASS_ALERT_KEY } from '../WGlassAlert/WGlassAlert.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 
 defineOptions({ name: 'WGlassField', inheritAttrs: false })
+warnDeprecated('WGlassField', '<WTextField glass>, or <WSearch glass> for search')
 
 const props = withDefaults(
   defineProps<{

@@ -8,10 +8,15 @@
  *   appears (removed under reduced motion).
  * - Input font-size is ≥ 16 px so iOS Safari never zooms the page on focus.
  * - Outlined variant uses a notched outline so the floating label never overlaps the border.
+ * - Liquid Glass (`glass`, or the site-wide `glass` setting): the filled layout on a rounded glass
+ *   container; the variant's own container gives way, so `variant` only matters with glass off.
  * - Multi-line grows with content (`field-sizing: content`, graceful fallback).
  */
 import { useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type FocusEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
+import type { GlassPreference } from '../../context.tsx'
+import { GlassSurface, useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
+import { WGlass } from '../WGlass/WGlass.tsx'
 import { useControllable } from '../../internal/useControllable.ts'
 
 export interface WTextFieldHandle {
@@ -26,6 +31,8 @@ export interface WTextFieldProps extends Omit<InputHTMLAttributes<HTMLInputEleme
   onValueChange?: (value: string) => void
   label?: string
   variant?: 'filled' | 'outlined'
+  /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
+  glass?: GlassPreference
   helper?: string
   /** `true` for an error state, or a message string. */
   error?: string | boolean
@@ -56,6 +63,7 @@ export function WTextField({
   onValueChange,
   label,
   variant = 'filled',
+  glass,
   type = 'text',
   placeholder,
   helper,
@@ -89,6 +97,7 @@ export function WTextField({
   const supportId = `${inputId}-support`
   const control = useRef<HTMLInputElement & HTMLTextAreaElement>(null)
   const [focused, setFocused] = useState(false)
+  const glassTint = useGlass(glass)
   const [revealed, setRevealed] = useState(false)
   const [shaking, setShaking] = useState(false)
 
@@ -151,10 +160,12 @@ export function WTextField({
   }
 
   return (
+    // Slot content (a trailing button) sits on the glass: it does not follow the site-wide setting.
+    <GlassSurface on={glassTint !== null}>
     <div
       className={cx(
         'wk-field',
-        `wk-field--${variant}`,
+        ...(glassTint ? ['wk-field--filled', 'wk-field--glass', ...(glassTint === 'dark' ? ['wk-field--glass-dark'] : [])] : [`wk-field--${variant}`]),
         {
           'wk-field--focused': focused,
           'wk-field--floated': floated,
@@ -178,6 +189,8 @@ export function WTextField({
           control.current?.focus()
         }}
       >
+        {/* Thin glass with its bend kept in the rim, clear of the label and the value (as Vue's md field). */}
+        {glassTint && <WGlass as="span" className="wk-glass-layer wk-glass-layer--thin" radius="auto" bezel={14} thickness={21} blur={2} specular={0.55} tint={glassTint} />}
         {leading != null && <span className="wk-field__icon wk-field__icon--leading">{leading}</span>}
         <div className="wk-field__body">
           {label && (
@@ -236,7 +249,7 @@ export function WTextField({
           </button>
         )}
         {trailing != null && <span className="wk-field__icon wk-field__icon--trailing">{trailing}</span>}
-        {variant === 'outlined' && (
+        {!glassTint && variant === 'outlined' && (
           <fieldset className="wk-field__outline" aria-hidden="true">
             <legend className="wk-field__notch">{label && <span>{`${label}${required ? ' *' : ''}`}</span>}</legend>
           </fieldset>
@@ -256,5 +269,6 @@ export function WTextField({
         </div>
       )}
     </div>
+    </GlassSurface>
   )
 }

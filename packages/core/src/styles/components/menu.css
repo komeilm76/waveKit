@@ -69,8 +69,8 @@
   }
   /* Menus stay legible over anything: the light glass carries the theme's surface tint (so it adapts
      to the theme, and never flips with the content behind it). */
-  .wk-menu__glass.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) 62%, transparent); color: var(--wk-color-on-surface); }
-  .wk-menu__glass.wk-glass--dark { background-color: rgb(20 20 24 / 0.55); }
+  .wk-menu__glass.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); color: var(--wk-color-on-surface); }
+  .wk-menu__glass.wk-glass--dark { background-color: var(--wk-glass-dark-regular); }
   .wk-menu__glass > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain; padding-block: 8px; border-radius: inherit; }
   .wk-menu--glass .wk-menu__list { position: relative; }
   .wk-menu--glass .wk-menu__item { margin-inline: 8px; border-radius: 12px; }

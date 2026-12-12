@@ -19,4 +19,26 @@
   .wk-glass--refraction { -webkit-backdrop-filter: none; }
   .wk-glass__defs { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
   .wk-glass__content { position: relative; z-index: 1; }
+  /* Inside a phrasing element (a layer in a <button>) the wrapper is a span. */
+  .wk-glass__content:is(span) { display: block; }
+
+  /* The glass layer: the Liquid Glass surface of a standard component (its `glass` prop, or the
+     site-wide `glass` setting). A WGlass behind the host's content: the host keeps its own DOM,
+     states and focus ring, sets `isolation: isolate` and `position: relative`, and paints no
+     background of its own (the layer would refract it). The host must not become a backdrop root
+     (opacity < 1, filter, mask, clip-path) while the glass shows.
+     Washes: thin for controls, regular for bars, thick for dialogs and cards (see tokens). */
+  .wk-glass-layer.wk-glass {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .wk-glass-layer--thin.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent); }
+  .wk-glass-layer--regular.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); }
+  .wk-glass-layer--thick.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent); }
+  .wk-glass-layer--thin.wk-glass--dark { background-color: var(--wk-glass-dark-thin); }
+  .wk-glass-layer--regular.wk-glass--dark { background-color: var(--wk-glass-dark-regular); }
+  .wk-glass-layer--thick.wk-glass--dark { background-color: var(--wk-glass-dark-thick); }
 }

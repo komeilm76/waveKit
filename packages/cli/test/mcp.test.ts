@@ -94,7 +94,10 @@ describe('MCP tools', () => {
     }
     const btn = (await tool('get_component', { name: 'WButton' })).text
     expect(btn).toContain('| `variant` |')
-    expect(btn).toContain('"filled" \\| "tonal" \\| "outlined"')
+    // The real union from the type checker. TypeScript prints a union in the order it first created
+    // each literal type (a `glass` prop elsewhere creates "glass" early), so check members, not order.
+    const variantRow = btn.split('\n').find((line) => line.startsWith('| `variant` |')) ?? ''
+    for (const v of ['filled', 'tonal', 'outlined', 'text', 'elevated', 'glass']) expect(variantRow).toContain(`"${v}"`)
     expect(btn).toContain('## Events')
     expect(btn).toContain('`click`')
     expect(btn).toContain('## Slots')

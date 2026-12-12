@@ -131,3 +131,25 @@ export const Loading: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the filled layout on a rounded glass
+ * container whose rim lights up on focus (red in error); the variant's own container gives way.
+ * `glass="dark"` carries white text over photos. Support text gets a small backing, as it sits
+ * over whatever is behind the field. Every field built on the field styles (WSelect, WCombobox,
+ * WNumberInput, the pickers) takes the same prop.
+ */
+export const Glass: Story = {
+  args: { label: 'Search', glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WTextField },
+    setup: () => ({ args, q: ref('Lisbon'), email: ref('ada@'), search: iconSvg(icons.search) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-col" style="inline-size: min(360px, 100%)">
+      <WTextField v-bind="args" v-model="q" clearable><template #leading><span v-html="search" /></template></WTextField>
+      <WTextField :glass="args.glass" v-model="email" label="E-mail" error="Enter a valid e-mail address" />
+      <WTextField :glass="args.glass" label="Notes" helper="Shown to your team" />
+      <WTextField :glass="args.glass" label="Disabled" model-value="Read me" disabled />
+    </div></div>`,
+  }),
+}

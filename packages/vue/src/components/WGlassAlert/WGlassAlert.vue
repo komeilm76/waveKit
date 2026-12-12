@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { InjectionKey } from 'vue'
+import { GLASS_ALERT_KEY } from '../../utils/glass-alert.ts'
 
 /** One button of a WGlassAlert (UIAlertAction). */
 export interface GlassAlertAction {
@@ -16,7 +16,7 @@ export interface GlassAlertAction {
 export type GlassAlertCloseReason = 'action' | 'esc'
 
 /** Fields inside an alert sit on its glass: they draw flat (glass inside glass only sees the panel). */
-export const GLASS_ALERT_KEY: InjectionKey<{ flat: true }> = Symbol('wk-glass-alert')
+export { GLASS_ALERT_KEY }
 </script>
 
 <script setup lang="ts">
@@ -37,7 +37,8 @@ export const GLASS_ALERT_KEY: InjectionKey<{ flat: true }> = Symbol('wk-glass-al
  * - WAI-ARIA `alertdialog`: labelled by the title, described by the message, focus trapped and
  *   returned. Initial focus goes to a field in the content, else the least destructive action.
  *   A tap outside does nothing (an alert asks for a decision). Fields in the default slot
- *   (WGlassField) draw flat on the panel, and Enter in them triggers the preferred action.
+ *   (WTextField and the other fields) draw flat on the panel, and Enter in them triggers the
+ *   preferred action.
  */
 import { createFocusTrap, getDirection, lockScroll, type FocusTrap } from '@wavekit/core'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, provide, ref, useId, useSlots, watch } from 'vue'
@@ -74,7 +75,7 @@ const emit = defineEmits<{
 defineSlots<{
   title?: () => unknown
   message?: () => unknown
-  /** Extra content under the message, usually one or two WGlassFields. */
+  /** Extra content under the message, usually one or two WTextFields. */
   default?: () => unknown
 }>()
 

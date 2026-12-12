@@ -14,12 +14,17 @@
  *  - Suggestions filter accent-/case-insensitively with the match in bold (`:filter="false"` for
  *    server results). The default slot adds anything below them: recent searches, results…
  *  - `search` fires debounced while typing (server suggestions); the count is announced politely.
+ *  - `glass` (or the site-wide setting) puts the docked bar on Liquid Glass, the iOS 26 search
+ *    capsule; the suggestions float under it on a frosted panel. The full-screen view stays opaque.
  */
 import { filterByText, findEnabledIndex, type TextMatch } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import type { GlassPreference } from '../../context.ts'
 import { useExposedFocus } from '../../utils/focus.ts'
 import WDialog from '../WDialog/WDialog.vue'
+import WGlass from '../WGlass/WGlass.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
@@ -51,6 +56,8 @@ const props = withDefaults(
     /** Close the suggestions / the full-screen view on submit. `false` for views that show results inline. */
     closeOnSubmit?: boolean
     name?: string
+    /** Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
   {
     placeholder: 'Search',
@@ -66,9 +73,12 @@ const props = withDefaults(
     resultsText: (n: number) => (n === 1 ? '1 suggestion' : `${n} suggestions`),
     closeOnSubmit: true,
     name: undefined,
+    glass: undefined,
   },
 )
 const query = defineModel<string>({ default: '' })
+const glassTint = useGlass(() => props.glass)
+provideGlassSurface(() => glassTint.value !== null)
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{ search: [query: string]; submit: [query: string]; select: [value: SelectValue, option: SelectOption] }>()
 const slots = defineSlots<{
@@ -236,6 +246,7 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
     :class="[
       'wk-search',
       { 'wk-search--open': popupOpen, 'wk-search--focused': focused, 'wk-search--disabled': disabled, 'wk-search--fullscreen': fullscreen },
+      { 'wk-search--glass': glassTint, 'wk-search--glass-dark': glassTint === 'dark' },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
@@ -246,16 +257,27 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
       :open="popupOpen"
       role="presentation"
       placement="bottom-start"
-      :offset="0"
+      :offset="glassTint ? 8 : 0"
       match-width
       :auto-focus="false"
-      surface-class="wk-search__popover"
+      :surface-class="['wk-search__popover', { 'wk-search__popover--glass': glassTint, 'wk-search__popover--glass-dark': glassTint === 'dark' }]"
       @close="close"
     >
       <template #activator>
         <!-- A div, not a <form>: WSearch may sit inside the app's own form (nested forms are invalid
              and dropped by the HTML parser, which would break hydration). Enter is handled in onKeydown. -->
         <div role="search" class="wk-search__bar" :aria-label="a11yName">
+          <WGlass
+            v-if="glassTint"
+            as="span"
+            class="wk-glass-layer wk-glass-layer--regular"
+            radius="auto"
+            :bezel="16"
+            :thickness="24"
+            :blur="3"
+            :specular="0.55"
+            :tint="glassTint"
+          />
           <span class="wk-search__leading" aria-hidden="true">
             <slot name="leading">
               <svg viewBox="0 0 24 24" focusable="false"><path d="m19.6 21-6.3-6.3q-.75.6-1.73.95T9.5 16q-2.73 0-4.61-1.89T3 9.5q0-2.73 1.89-4.61T9.5 3q2.73 0 4.61 1.89T16 9.5q0 1.1-.35 2.08t-.95 1.72l6.3 6.3ZM9.5 14q1.88 0 3.19-1.31T14 9.5q0-1.88-1.31-3.19T9.5 5Q7.63 5 6.31 6.31T5 9.5q0 1.88 1.31 3.19T9.5 14Z" fill="currentColor" /></svg>
@@ -328,6 +350,7 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
       v-model:open="open"
       size="full"
       sheet="never"
+      :glass="false"
       hide-close
       class="wk-search__view"
       :aria-label="a11yName"

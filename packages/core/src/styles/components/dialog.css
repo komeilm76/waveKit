@@ -34,12 +34,6 @@
   .wk-dialog__panel--sm { --_w: 400px; }
   .wk-dialog__panel--lg { --_w: 800px; }
   .wk-dialog__panel--full { --_w: 100%; block-size: 100%; max-block-size: 100%; border-radius: var(--wk-radius-lg); }
-  .wk-dialog__panel--glass {
-    background-color: color-mix(in oklab, var(--wk-color-surface-container-high) 55%, transparent);
-    backdrop-filter: blur(var(--wk-blur-lg)) saturate(180%);
-    -webkit-backdrop-filter: blur(var(--wk-blur-lg)) saturate(180%);
-    border: 1px solid color-mix(in oklab, white 30%, transparent);
-  }
   .wk-dialog__header {
     display: flex;
     align-items: center;
@@ -154,8 +148,6 @@
     padding-block: env(safe-area-inset-top) env(safe-area-inset-bottom);
     padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   }
-  /* The glass variant keeps its translucency, without a frame. */
-  .wk-dialog__panel--fullscreen.wk-dialog__panel--glass { border: 0; }
   /* 56 px header, top-app-bar alignment: the close icon 16 px from the edge, the title at 56 px. */
   .wk-dialog__panel--fullscreen .wk-dialog__header {
     position: relative;
@@ -199,5 +191,30 @@
     .wk-dialog-sheet-enter-active .wk-dialog__panel, .wk-dialog-sheet-leave-active .wk-dialog__panel { transition: opacity 150ms linear; }
     .wk-dialog__panel--bounce { animation: none; }
   }
+  /* The app-level reduced-motion switch (WThemeProvider / createWaveKit `reducedMotion`) mirrors the media query. */
+  :is([data-wk-reduced-motion='true'] .wk-dialog-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-leave-to, [data-wk-reduced-motion='true'] .wk-dialog-sheet-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-sheet-leave-to, [data-wk-reduced-motion='true'] .wk-dialog-full-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-full-leave-to) .wk-dialog__panel { transform: none; opacity: 0; }
+  :is([data-wk-reduced-motion='true'] .wk-dialog-full-enter-active, [data-wk-reduced-motion='true'] .wk-dialog-full-leave-active, [data-wk-reduced-motion='true'] .wk-dialog-sheet-enter-active, [data-wk-reduced-motion='true'] .wk-dialog-sheet-leave-active) .wk-dialog__panel { transition: opacity 150ms linear; }
   [data-wk-reduced-motion='true'] .wk-dialog__panel--bounce { animation: none; }
+
+  /* Liquid Glass (`glass`, or the site-wide setting): a thick glass layer behind the content
+     (.wk-glass-layer, also in the full-screen and sheet layouts); the panel paints nothing itself. */
+  .wk-dialog__panel.wk-dialog__panel--glass { isolation: isolate; background-color: transparent; box-shadow: none; }
+  .wk-dialog__panel--glass-dark { color: #fff; }
+  .wk-dialog__panel--glass-dark .wk-dialog__description { color: rgb(255 255 255 / 0.78); }
+  /* Text actions take the glass's text colour: the theme primary is not legible on dark glass. */
+  .wk-dialog__panel--glass-dark .wk-button--text { --_fg: currentColor; }
+  /* A glass panel fades its children (the glass layer, the content), never itself: an ancestor with
+     opacity below 1 becomes a backdrop root, and the glass would refract nothing until the fade ends. */
+  :is(.wk-dialog-enter-from, .wk-dialog-leave-to, .wk-dialog-full-enter-from, .wk-dialog-full-leave-to, .wk-dialog-sheet-enter-from, .wk-dialog-sheet-leave-to) .wk-dialog__panel.wk-dialog__panel--glass { opacity: 1; }
+  :is(.wk-dialog-enter-from, .wk-dialog-leave-to, .wk-dialog-full-enter-from, .wk-dialog-full-leave-to) .wk-dialog__panel.wk-dialog__panel--glass > * { opacity: 0; }
+  :is(.wk-dialog-enter-active, .wk-dialog-full-enter-active) .wk-dialog__panel--glass > * { transition: opacity var(--wk-duration-short3) linear; }
+  :is(.wk-dialog-leave-active, .wk-dialog-full-leave-active) .wk-dialog__panel--glass > * { transition: opacity var(--_leave) var(--wk-ease-emphasized-accelerate); }
+  @media (prefers-reduced-motion: reduce) {
+    /* Reduced motion: every layout cross-fades, the glass panel through its children. */
+    :is(.wk-dialog-sheet-enter-from, .wk-dialog-sheet-leave-to) .wk-dialog__panel.wk-dialog__panel--glass > * { opacity: 0; }
+    :is(.wk-dialog-enter-active, .wk-dialog-leave-active, .wk-dialog-full-enter-active, .wk-dialog-full-leave-active, .wk-dialog-sheet-enter-active, .wk-dialog-sheet-leave-active) .wk-dialog__panel--glass > * { transition: opacity 150ms linear; }
+  }
+  :is([data-wk-reduced-motion='true'] .wk-dialog-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-leave-to, [data-wk-reduced-motion='true'] .wk-dialog-full-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-full-leave-to, [data-wk-reduced-motion='true'] .wk-dialog-sheet-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-sheet-leave-to) .wk-dialog__panel.wk-dialog__panel--glass { opacity: 1; }
+  :is([data-wk-reduced-motion='true'] .wk-dialog-sheet-enter-from, [data-wk-reduced-motion='true'] .wk-dialog-sheet-leave-to) .wk-dialog__panel.wk-dialog__panel--glass > * { opacity: 0; }
+  :is([data-wk-reduced-motion='true'] .wk-dialog-enter-active, [data-wk-reduced-motion='true'] .wk-dialog-leave-active, [data-wk-reduced-motion='true'] .wk-dialog-full-enter-active, [data-wk-reduced-motion='true'] .wk-dialog-full-leave-active, [data-wk-reduced-motion='true'] .wk-dialog-sheet-enter-active, [data-wk-reduced-motion='true'] .wk-dialog-sheet-leave-active) .wk-dialog__panel--glass > * { transition: opacity 150ms linear; }
 }

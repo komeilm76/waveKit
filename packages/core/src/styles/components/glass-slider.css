@@ -59,6 +59,11 @@
     touch-action: pan-y pinch-zoom;
   }
   .wk-glass-slider__input:disabled { cursor: default; }
+  /* The native thumb is as wide as the drawn one, so the browser maps the pointer to the value over
+     the same travel the thumb is drawn on: the thumb stays under the finger from end to end. */
+  .wk-glass-slider__input { appearance: none; -webkit-appearance: none; background: transparent; }
+  .wk-glass-slider__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; inline-size: var(--_thumb-w); block-size: var(--_thumb-h); }
+  .wk-glass-slider__input::-moz-range-thumb { inline-size: var(--_thumb-w); block-size: var(--_thumb-h); border: 0; }
   /* 3 px ring, 3 px off the resting thumb, drawn on the scaled-down layout box. */
   .wk-glass-slider:has(.wk-glass-slider__input:focus-visible) .wk-glass-slider__thumb.wk-glass {
     outline: 4.6px solid var(--wk-color-primary);

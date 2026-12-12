@@ -179,3 +179,24 @@ export const Indeterminate: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): an outline-free track and a white knob that
+ * swells into a clear convex bubble while pressed or dragged, so the track colour refracts through
+ * it. Press and hold a switch to see it. Every size, variant, shape and state keeps working.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSwitch },
+    setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: false }) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-col">
+      <WSwitch v-bind="args" v-model="s.a" label="Wi-Fi" size="lg" />
+      <WSwitch v-bind="args" v-model="s.b" label="Bluetooth" icons />
+      <WSwitch v-bind="args" v-model="s.c" label="Outset" variant="outset" />
+      <WSwitch v-bind="args" v-model="s.d" label="Read-only" readonly />
+      <WSwitch v-bind="args" :model-value="true" label="Disabled" disabled />
+    </div></div>`,
+  }),
+}

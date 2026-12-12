@@ -16,6 +16,11 @@
  *   there the `confirm` slot moves to the end of the actions row. A full-screen dialog has no
  *   bottom actions row in M3 (its close icon is the cancel): the `actions` slot gets `fullscreen`,
  *   so a dismiss-only "Cancel" can render `v-if="!fullscreen"` and appear in the basic layout only.
+ * - **Liquid Glass** (`glass`, or the site-wide `glass` setting): a thick glass layer behind the
+ *   panel's content (`'dark'`: white text). The dialog is a layer of its own, so it follows the
+ *   site-wide setting even when opened from inside another glass surface; its content does not
+ *   (no glass inside glass). The panel fades its children, not itself: an ancestor with opacity
+ *   below 1 would stop the glass refracting.
  * - `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask
  *   "Discard changes?" in a nested dialog first.
  */
@@ -47,7 +52,9 @@ import {
   type FocusTrap,
 } from '@wavekit/core'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
-import { useWaveKit } from '../../context.ts'
+import { useWaveKit, type GlassPreference } from '../../context.ts'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
@@ -72,7 +79,8 @@ const props = withDefaults(
     closeOnBackdrop?: boolean
     hideClose?: boolean
     closeLabel?: string
-    glass?: boolean
+    /** Liquid Glass panel: `true` adaptive, `'dark'` (white text), `false` to opt out of the site-wide setting. */
+    glass?: GlassPreference
     /** Teleport target. `false` renders in place. */
     teleport?: string | false
     /** M3 full-screen dialog: `true` always, `'compact'` only in compact windows (a basic dialog elsewhere). */
@@ -91,6 +99,7 @@ const props = withDefaults(
     description: undefined,
     fullscreen: false,
     beforeClose: undefined,
+    glass: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -106,6 +115,8 @@ defineSlots<{
 }>()
 
 const config = useWaveKit()
+const glassTint = useGlass(() => props.glass, { layer: true })
+provideGlassSurface(() => glassTint.value !== null)
 const reduced = useReducedMotion()
 const sizeClass = useWindowSizeClass()
 const scope = useThemeScope()
@@ -314,7 +325,8 @@ const activatorProps = computed(() => ({
             'wk-dialog__panel',
             `wk-dialog__panel--${size}`,
             {
-              'wk-dialog__panel--glass': glass,
+              'wk-dialog__panel--glass': glassTint,
+              'wk-dialog__panel--glass-dark': glassTint === 'dark',
               'wk-dialog__panel--bounce': bouncing,
               'wk-dialog__panel--fullscreen': isFull,
               'wk-dialog__panel--scrolled': isFull && scrolled,
@@ -327,6 +339,7 @@ const activatorProps = computed(() => ({
           tabindex="-1"
           @animationend="bouncing = false"
         >
+          <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick" radius="auto" :bezel="24" :thickness="40" :blur="8" :specular="0.6" :tint="glassTint" />
           <div
             v-if="asSheet"
             class="wk-dialog__grabber"

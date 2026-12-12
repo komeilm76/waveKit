@@ -13,7 +13,9 @@
  */
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
-import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 
 defineOptions({ name: 'WTextField', inheritAttrs: false })
@@ -22,6 +24,8 @@ const props = withDefaults(
   defineProps<{
     label?: string
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
+    glass?: GlassPreference
     variant?: FieldVariant
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
@@ -48,6 +52,7 @@ const props = withDefaults(
   }>(),
   {
     variant: 'filled',
+    glass: undefined,
     size: 'md',
     type: 'text',
     rows: 3,
@@ -64,6 +69,7 @@ const props = withDefaults(
   },
 )
 const model = defineModel<string>({ default: '' })
+const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const emit = defineEmits<{ clear: []; focus: [e: FocusEvent]; blur: [e: FocusEvent] }>()
 defineSlots<{ leading?: () => unknown; trailing?: () => unknown }>()
 
@@ -129,7 +135,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     v-bind="rootAttrs"
     :class="[
       'wk-field',
-      `wk-field--${variant}`,
+      ...fieldGlass.classes.value,
       { [`wk-field--${size}`]: size !== 'md' },
       {
         'wk-field--focused': focused,
@@ -144,6 +150,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     @animationend="shaking = false"
   >
     <div class="wk-field__container" @click="onContainerClick">
+      <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
       <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
       <div class="wk-field__body">
         <label v-if="label" class="wk-field__label" :for="inputId">
@@ -222,7 +229,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         </svg>
       </button>
       <span v-if="$slots.trailing" class="wk-field__icon wk-field__icon--trailing"><slot name="trailing" /></span>
-      <fieldset v-if="variant === 'outlined'" class="wk-field__outline" aria-hidden="true">
+      <fieldset v-if="fieldGlass.outlined.value" class="wk-field__outline" aria-hidden="true">
         <legend class="wk-field__notch"><span v-if="label">{{ label }}{{ required ? ' *' : '' }}</span></legend>
       </fieldset>
     </div>

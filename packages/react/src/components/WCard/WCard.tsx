@@ -20,9 +20,14 @@ import { cx } from '../../internal/cx.ts'
 import { chain } from '../../internal/events.ts'
 import { useMergedRefs } from '../../internal/refs.ts'
 import { WAspectRatio } from '../WAspectRatio/WAspectRatio.tsx'
+import { WGlass } from '../WGlass/WGlass.tsx'
+import { GlassSurface, useGlass } from '../../hooks/useGlass.tsx'
+import { useWaveKit } from '../../context.tsx'
 
 export interface WCardProps extends Omit<HTMLAttributes<HTMLElement>, 'actions' | 'as' | 'children' | 'className' | 'disabled' | 'glare' | 'header' | 'href' | 'interactive' | 'media' | 'mediaRatio' | 'onClick' | 'padding' | 'ref' | 'tilt' | 'tiltMax' | 'variant'> {
   variant?: 'elevated' | 'filled' | 'outlined' | 'glass'
+  /** Liquid Glass surface (`true` adaptive, `'dark'`): a thick glass layer behind the content. `variant="glass"` is an alias. */
+  glass?: boolean | 'light' | 'dark'
   interactive?: boolean
   tilt?: boolean
   tiltMax?: number
@@ -43,6 +48,7 @@ export interface WCardProps extends Omit<HTMLAttributes<HTMLElement>, 'actions' 
 
 export function WCard({
   variant = 'elevated',
+  glass,
   interactive = false,
   tilt = false,
   tiltMax = 8,
@@ -65,6 +71,11 @@ export function WCard({
   const clickable = interactive || Boolean(href)
   const live = clickable && !disabled
   const overlay = clickable && actions != null
+  const config = useWaveKit()
+  const inherited = useGlass(glass)
+  // `variant="glass"` is always glass (its tint from the prop, then the site-wide setting); otherwise
+  // the `glass` prop, then the site-wide setting (not inside another glass surface).
+  const glassTint = variant === 'glass' ? (glass === 'dark' || (glass !== 'light' && config.glass === 'dark') ? 'dark' : 'light') : inherited
   const Tag: ElementType = as ?? (href && !overlay ? 'a' : 'div')
   const uid = useId()
   const headerId = `wk-card-header-${uid}`
@@ -98,7 +109,13 @@ export function WCard({
         'wk-card',
         `wk-card--${variant}`,
         `wk-card--pad-${padding}`,
-        { 'wk-card--interactive': live, 'wk-card--disabled': disabled, 'wk-card--tilt': tilt && !disabled },
+        {
+          'wk-card--interactive': live,
+          'wk-card--disabled': disabled,
+          'wk-card--tilt': tilt && !disabled,
+          'wk-card--glass': glassTint !== null && variant !== 'glass',
+          'wk-card--glass-dark': glassTint === 'dark',
+        },
         className,
       )}
       data-pressed={pressed ? '' : undefined}
@@ -109,12 +126,14 @@ export function WCard({
       onPointerLeave={chain(() => setPressed(false), rest.onPointerLeave)}
       onPointerCancel={chain(() => setPressed(false), rest.onPointerCancel)}
     >
+      {glassTint && <WGlass as="span" className="wk-glass-layer wk-glass-layer--thick" radius="auto" bezel={20} thickness={32} blur={6} specular={0.5} tint={glassTint} />}
       {overlay &&
         (href ? (
           <a className="wk-card__overlay" {...linkAttrs} aria-labelledby={labelledBy} />
         ) : (
           <button className="wk-card__overlay" type="button" disabled={disabled || undefined} aria-labelledby={labelledBy} />
         ))}
+      <GlassSurface on={glassTint !== null}>
       {media != null && (
         <div className="wk-card__media">
           <WAspectRatio ratio={mediaRatio}>{media}</WAspectRatio>
@@ -135,6 +154,7 @@ export function WCard({
           {actions}
         </div>
       )}
+      </GlassSurface>
       {tilt && glare && !disabled && <span className="wk-card__glare" aria-hidden="true" />}
     </Tag>
   )

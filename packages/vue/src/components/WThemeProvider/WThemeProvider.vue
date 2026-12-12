@@ -1,14 +1,14 @@
 <script setup lang="ts">
 /**
  * Scopes a theme to a subtree: colour mode, motion scheme, reduced-motion policy, seed
- * colours, corner roundness and fonts — or a whole built-in `preset`. Nestable (e.g. a dark
+ * colours, corner roundness, fonts and Liquid Glass — or a whole built-in `preset`. Nestable (e.g. a dark
  * promo band inside a light page) and carried into teleported dialogs/menus via context.
  *
  * Precedence: explicit props > preset > parent provider.
  */
 import { providerThemeAttr, resolveProviderConfig, themeStyle, type ColorMode, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watchEffect } from 'vue'
-import { WAVEKIT_KEY, providerRoots, useWaveKit, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
+import { WAVEKIT_KEY, providerRoots, useWaveKit, type GlassPreference, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
 import { useColorMode } from '../../composables/useColorMode.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 
@@ -20,6 +20,11 @@ const props = withDefaults(
     motion?: MotionScheme
     reducedMotion?: ReducedMotionPolicy
     ripple?: boolean
+    /**
+     * Liquid Glass for every component with a glass surface inside (`true` adaptive, `'dark'`, or
+     * `false` to turn an inherited glass site off for a dense region). A component's own `glass` prop wins.
+     */
+    glass?: GlassPreference
     /** Custom seed colours; full palettes are generated in OKLCH. */
     seeds?: Partial<ThemeSeeds>
     /** Built-in preset id (`ocean`, `sunset`, `graphite`…); individual props override it. */
@@ -40,6 +45,7 @@ const props = withDefaults(
     motion: undefined,
     reducedMotion: undefined,
     ripple: undefined,
+    glass: undefined,
     seeds: undefined,
     preset: undefined,
     roundness: undefined,

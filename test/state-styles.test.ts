@@ -102,7 +102,6 @@ describe('state styles — completeness', () => {
   // Hover targets whose focus/pressed feedback lives on another element (or that cannot be focused
   // or pressed at all). Everything else that reacts to hover must react to focus and press too.
   const allow: Record<string, string> = {
-    '.wk-switch': 'focus and press live on .wk-switch__track (the focusable control)',
     '.wk-glass-switch': 'focus on .wk-glass-switch__track; press is the JS --pressed modifier on the root',
     '.wk-field__container': 'the input inside is focused (:focus-within / --focused); fields are not pressable',
     '.wk-search__bar': 'hosts a text input like a field: pressing focuses it (--focused), no pressed layer',

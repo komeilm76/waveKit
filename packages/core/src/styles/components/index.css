@@ -2,6 +2,7 @@
    renders, so its overrides win at equal specificity. Import à la carte from
    `@wavekit/core/styles/components/<name>.css`, keeping dependencies first. */
 @import './icon-slot.css';
+@import './glass.css';
 @import './field.css';
 @import './support-text.css';
 @import './app-bar.css';
@@ -27,7 +28,6 @@
 @import './divider.css';
 @import './fab.css';
 @import './fab-menu.css';
-@import './glass.css';
 @import './glass-magnifier.css';
 @import './glass-slider.css';
 @import './glass-switch.css';
