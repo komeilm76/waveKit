@@ -63,7 +63,18 @@
     border-radius: inherit;
     pointer-events: none;
   }
-  .wk-glass__backdrop { position: absolute; background-color: var(--_wash); }
+  /* Larger than the lens by its reach (--_reach, from WGlass). A shape cut out of the lens (the lens's
+     inset, as WMenu's morph does) sets the same insets as --_clip-* on the lens, so the layer stays
+     where it was and its filter keeps its geometry. */
+  .wk-glass__backdrop {
+    position: absolute;
+    inset:
+      calc(-1 * (var(--_reach, 0px) + var(--_clip-t, 0px)))
+      calc(-1 * (var(--_reach, 0px) + var(--_clip-r, 0px)))
+      calc(-1 * (var(--_reach, 0px) + var(--_clip-b, 0px)))
+      calc(-1 * (var(--_reach, 0px) + var(--_clip-l, 0px)));
+    background-color: var(--_wash);
+  }
   .wk-glass__defs { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
   .wk-glass__content { position: relative; z-index: 1; }
   /* Inside a phrasing element (a layer in a <button>) the wrapper is a span. */

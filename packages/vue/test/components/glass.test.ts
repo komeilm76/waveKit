@@ -97,7 +97,7 @@ describe('WGlass refraction (Chromium)', () => {
     expect(layer.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.attributes('id')})`)
     // The bevel samples inward only: the layer reaches past the glass by the blur's 3 σ alone.
     const pad = Math.ceil(3 * 2) + 1
-    expect(layer.style.inset).toBe(`${-pad}px`)
+    expect(layer.style.getPropertyValue('--_reach')).toBe(`${pad}px`)
     expect(layer.dataset.pad).toBe(String(pad))
     expect(filter.attributes('width')).toBe(String(200 + 2 * pad))
     expect(filter.attributes('height')).toBe(String(100 + 2 * pad))
@@ -114,7 +114,7 @@ describe('WGlass refraction (Chromium)', () => {
     // `refraction` animates cheaply: only the scale changes; the layer does not move.
     await w.setProps({ refraction: 1 })
     expect(Number(w.find('feDisplacementMap').attributes('scale'))).toBeCloseTo(scale)
-    expect(layer.style.inset).toBe(`${-pad}px`)
+    expect(layer.style.getPropertyValue('--_reach')).toBe(`${pad}px`)
     // The filter ends in the system's saturation boost; no light is mixed into the backdrop itself.
     const last = filter.element.lastElementChild!
     expect([last.tagName, last.getAttribute('type'), last.getAttribute('values')]).toEqual(['feColorMatrix', 'saturate', '1.6'])
@@ -379,7 +379,8 @@ describe('glass CSS contract (bevel and rim light)', () => {
   it('layered glass paints nothing under its lens; the shadow comes from ::after, above the refracting layer', () => {
     expect(glass).toContain('.wk-glass.wk-glass--layered { background-color: transparent; box-shadow: none; }')
     expect(glass).toMatch(/\.wk-glass\.wk-glass--layered::after \{[^}]*z-index: -1;[^}]*box-shadow: var\(--_drop\);/)
-    expect(glass).toContain('.wk-glass__backdrop { position: absolute; background-color: var(--_wash); }')
+    // Larger than the lens by its reach on every side, less any shape the lens is cut to (the morph's insets).
+    expect(glass).toMatch(/\.wk-glass__backdrop \{ position: absolute; inset: calc\(-1 \* \(var\(--_reach, 0px\) \+ var\(--_clip-t, 0px\)\)\)[^}]*background-color: var\(--_wash\); \}/)
     expect(glass).toMatch(/\.wk-glass__lens \{[^}]*overflow: hidden;[^}]*border-radius: inherit;/)
   })
 

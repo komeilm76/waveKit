@@ -43,8 +43,19 @@ export const MORPH_OPEN_Y = uikit(0.44, 0.76)
 export const MORPH_CLOSE = uikit(0.3, 1)
 
 
-/** The drop's spring, opening: Glisse's (stiffness 600, damping 46; ζ ≈ 0.94, read as settled in ≈ 250 ms). */
-export const DROP_OPEN: SpringConfig = { stiffness: 600, damping: 46, mass: 1 }
+/**
+ * The drop's spring, opening (ζ ≈ 0.92; arrives in ≈ 300 ms, at rest by ≈ 450 ms). Glisse's (600, 46)
+ * runs the whole fall — the part the curves below shape — in four frames at 60 Hz: the lean went
+ * 0.5° → 9.6° in one frame. This one gives the fall seven.
+ */
+export const DROP_OPEN: SpringConfig = { stiffness: 380, damping: 36, mass: 1 }
+/**
+ * The lean follows the measured tilt on a spring of its own (ω = 60 /s, ζ = 0.65): the liquid's
+ * inertia. Read straight off the curve, the lean would snap through most of its 11° in a frame or two
+ * (the curve rises from 0.8° to 9.5° within a tenth of the motion); followed, it builds over four
+ * frames (≤ 4° a frame), peaks at about 8° as the drop fills out and settles with a slight sway back.
+ */
+export const DROP_LEAN: SpringConfig = { stiffness: 3600, damping: 78, mass: 1 }
 /** Closing: slower and springier (ζ ≈ 0.7), and over as it first passes its start (≈ 300 ms): gone at once. */
 export const DROP_CLOSE: SpringConfig = { stiffness: 121, damping: 15.4, mass: 1 }
 
@@ -58,11 +69,28 @@ export const DROP_INSET = [0, 0.07, 0.24, 0.46, 0.69, 0.88, 1, 0.98, 0.89, 0.8, 
 export const DROP_TILT = [0, 0.4, 0.8, 4.5, 9.5, 11.1, 10.1, 8.4, 6.8, 4.9, 2.9, 1.9, 1.1, 0.2, 0, 0, 0, 0, 0, 0, 0]
 const LEAN = Math.max(...DROP_TILT)
 
-/** A sampled curve at `at` (0 … 1), linear between samples. */
+/**
+ * A sampled curve at `at` (0 … 1): through every sample, smooth between them (a monotone cubic: no
+ * overshoot past its neighbours, flat where the curve turns). Linear steps would show as kinks — a
+ * lean that changes speed abruptly every twentieth of the motion.
+ */
 export function sampleCurve(points: readonly number[], at: number): number {
-  const x = Math.min(1, Math.max(0, at)) * (points.length - 1)
-  const i = Math.min(points.length - 2, Math.floor(x))
-  return points[i]! + (points[i + 1]! - points[i]!) * (x - i)
+  const n = points.length - 1
+  const x = Math.min(1, Math.max(0, at)) * n
+  const i = Math.min(n - 1, Math.floor(x))
+  const u = x - i
+  const p = (k: number) => points[Math.min(n, Math.max(0, k))]!
+  // Fritsch–Butland tangents: the harmonic mean of the neighbouring slopes, 0 at a turn.
+  const slope = (k: number) => {
+    if (k <= 0) return p(1) - p(0)
+    if (k >= n) return p(n) - p(n - 1)
+    const d0 = p(k) - p(k - 1)
+    const d1 = p(k + 1) - p(k)
+    return d0 * d1 <= 0 ? 0 : (2 * d0 * d1) / (d0 + d1)
+  }
+  const u2 = u * u
+  const u3 = u2 * u
+  return (2 * u3 - 3 * u2 + 1) * p(i) + (u3 - 2 * u2 + u) * slope(i) + (-2 * u3 + 3 * u2) * p(i + 1) + (u3 - u2) * slope(i + 1)
 }
 
 export interface DropGeometry {
@@ -107,9 +135,10 @@ export interface DropFrame {
  * the curve says, leaning back towards the button; taller than it is wide while it falls (an egg,
  * narrow at its head, towards the button); a capsule whose corners tighten to the card's only as it
  * lands. Held by the button edge the panel is aligned to, so it works for either alignment, either
- * direction and a panel that rises from the button's foot.
+ * direction and a panel that rises from the button's foot. `lean` (degrees) overrides the measured
+ * tilt (the menu passes its lean spring's value); the egg's shape goes with it.
  */
-export function dropFrame(value: number, g: DropGeometry): DropFrame {
+export function dropFrame(value: number, g: DropGeometry, lean?: number): DropFrame {
   const t = clamp01(value)
   const W = g.width
   const H = g.height
@@ -135,13 +164,14 @@ export function dropFrame(value: number, g: DropGeometry): DropFrame {
   const top = clamp(up ? riseFoot - height : fallTop, 0, H - height)
   const pull = 0.41 * aw * sampleCurve(DROP_INSET, t)
   const left = clamp(heldRight ? a.right + (W - a.right) * grown - pull - width : a.left * (1 - grown) + pull, 0, W - width)
-  const tilt = sampleCurve(DROP_TILT, t)
+  // The lean (degrees, towards the button): the measured curve, or the run's spring following it.
+  const tilt = lean ?? sampleCurve(DROP_TILT, t)
   // From the button's own corners to a capsule at once, to the card's as it lands.
   const capsule = Math.min(width, height) / 2
   const start = Math.min(capsule, g.anchorRadius + (capsule - g.anchorRadius) * clamp01(t / 0.12))
   const landed = clamp01((t - 0.9) / 0.09) ** 2
   const corner = Math.min(start + (g.radius - start) * landed, width / 2, height / 2)
-  const egg = tilt / LEAN
+  const egg = clamp01(tilt / LEAN)
   const head = corner + ((up ? 0.38 : 0.62) * height - corner) * egg
   const foot = corner + ((up ? 0.62 : 0.38) * height - corner) * egg
   // The rows are larger than the glass they're in until it is most of the card's width.
@@ -191,8 +221,9 @@ interface Run {
   kind: GlassMenuMotion
   x: SpringSimulation
   y: SpringSimulation
-  /** The drop's one spring. */
+  /** The drop's spring, and its lean following the measured tilt (see DROP_LEAN). */
   t: SpringSimulation
+  lean: SpringSimulation
   /** The button's icon, carried by the drop. */
   glyph: HTMLElement | null
   /** Reduced-motion fade progress, 0 … 1. */
@@ -200,8 +231,36 @@ interface Run {
   phase: 'enter' | 'leave'
   done: (() => void) | null
   raf: number
+  /** The last frame's timestamp (ms); -1 before the first frame. */
   last: number
+  /** The layout the frames are painted against, read once per run (see `measure`). */
+  geo: Geometry | null
 }
+
+/**
+ * Everything a frame needs from layout, read once as a run starts. Read per frame, it would be read
+ * right after the previous frame's writes (and between this frame's), so every frame would force a
+ * style and layout pass — the stalls a 60 fps morph cannot afford.
+ */
+interface Geometry {
+  /** The surface's layout size. */
+  W: number
+  H: number
+  /** The button's layout box in the surface's coordinates, and its corner radius. */
+  box: { left: number; right: number; top: number; bottom: number }
+  radius: number
+  /** The surface's transform origin (px). */
+  ox: number
+  oy: number
+  /** The rows' layout offset in the surface. */
+  lx: number
+  ly: number
+  /** The surface's inline position when read (it changes if WPopover repositions it). */
+  at: string
+}
+
+/** A frame's longest step (s): a stalled frame slows the motion for a moment rather than skipping it. */
+const MAX_STEP = 0.04
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -256,6 +315,8 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
    * a border-radius value), or unclip. The lit rim, painted for the whole card, shows only as much
    * as `landed` (0 … 1): while the shape moves, the rim layer's hairlines are its edge.
    */
+  const CLIP_VARS = ['--_clip-t', '--_clip-r', '--_clip-b', '--_clip-l'] as const
+
   function clipGlass(glass: HTMLElement, sides: [number, number, number, number] | null, rad: number | string = 0, landed = 1) {
     const lens = glass.querySelector<HTMLElement>(':scope > .wk-glass__lens')
     const backdrop = lens?.querySelector<HTMLElement>(':scope > .wk-glass__backdrop')
@@ -272,17 +333,12 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
       // is shifted back by as much, so it stays where it was and its filter keeps its geometry. A
       // clip-path on the layer would not do: Chromium clips a backdrop filter's output to the clip's
       // bounding box only, which shows the full panel's lit rim in the square corners.
-      const pad = Number(backdrop.dataset.pad) || 0
+      // The layer is placed by its CSS from these variables (and its reach, set by WGlass): one
+      // write per frame, which no re-render of WGlass can undo for a frame.
       glass.style.clipPath = ''
-      if (sides) {
-        lens.style.inset = sides.map((v) => `${v}px`).join(' ')
-        lens.style.borderRadius = round
-        backdrop.style.inset = sides.map((v) => `${-pad - v}px`).join(' ')
-      } else {
-        lens.style.inset = ''
-        lens.style.borderRadius = ''
-        backdrop.style.inset = `${-pad}px`
-      }
+      CLIP_VARS.forEach((name, i) => (sides ? lens.style.setProperty(name, `${sides[i]}px`) : lens.style.removeProperty(name)))
+      lens.style.inset = sides ? sides.map((v) => `${v}px`).join(' ') : ''
+      lens.style.borderRadius = sides ? round : ''
       if (inner) inner.style.clipPath = sides ? `inset(${sides.map((v) => `${v}px`).join(' ')} round ${round})` : ''
     } else {
       glass.style.clipPath = sides ? `inset(${sides.map((v) => `${v}px`).join(' ')} round ${round})` : ''
@@ -293,6 +349,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
   function clear(el: HTMLElement, run?: Run) {
     const { glass, rim, content } = parts(el)
     el.style.opacity = ''
+    el.style.removeProperty('--_fade')
     el.style.scale = ''
     el.style.rotate = ''
     el.style.translate = ''
@@ -315,25 +372,48 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     if (run) run.glyph = null
   }
 
-  /** Where the button is in the surface's coordinates (its layout box: a press scale never moves the start). */
-  function anchorBox(el: HTMLElement, W: number, H: number) {
-    const r = el.getBoundingClientRect()
+  /**
+   * Read the layout a run paints against (see `Geometry`), before its first frame writes anything.
+   * The button's layout box, so a press scale never moves the start.
+   */
+  function measure(el: HTMLElement): Geometry {
+    const W = el.offsetWidth
+    const H = el.offsetHeight
     const sx = parseFloat(el.style.left)
     const sy = parseFloat(el.style.top)
-    const left = Number.isFinite(sx) ? sx : r.left
-    const top = Number.isFinite(sy) ? sy : r.top
+    const r = Number.isFinite(sx) && Number.isFinite(sy) ? null : el.getBoundingClientRect()
+    const left = r ? r.left : sx
+    const top = r ? r.top : sy
     const anchor = o.anchor()
-    const box = anchor ? layoutRect(anchor) : null
-    if (!box) return { anchor, box: { left: W / 2, right: W / 2, top: 0, bottom: 0 } }
-    return {
-      anchor,
-      box: {
-        left: clamp(box.x - left, 0, W),
-        right: clamp(box.x + box.width - left, 0, W),
-        top: clamp(box.y - top, 0, H),
-        bottom: clamp(box.y + box.height - top, 0, H),
-      },
+    const a = anchor ? layoutRect(anchor) : null
+    const box = a
+      ? { left: clamp(a.x - left, 0, W), right: clamp(a.x + a.width - left, 0, W), top: clamp(a.y - top, 0, H), bottom: clamp(a.y + a.height - top, 0, H) }
+      : { left: W / 2, right: W / 2, top: 0, bottom: 0 }
+    const radius = anchor ? cornerRadius(anchor, box.right - box.left, box.bottom - box.top) : 0
+    const [ox = 0, oy = 0] = getComputedStyle(el).transformOrigin.split(' ').map((v) => parseFloat(v) || 0)
+    let lx = 0
+    let ly = 0
+    for (let n: HTMLElement | null = parts(el).content; n && n !== el; n = n.offsetParent as HTMLElement | null) {
+      lx += n.offsetLeft
+      ly += n.offsetTop
     }
+    return { W, H, box, radius, ox, oy, lx, ly, at: `${el.style.left} ${el.style.top}` }
+  }
+
+  /** The run's layout; read again only if the surface was moved (WPopover repositions on scroll). */
+  function geometry(el: HTMLElement, run: Run): Geometry {
+    if (!run.geo || run.geo.at !== `${el.style.left} ${el.style.top}`) run.geo = measure(el)
+    return run.geo
+  }
+
+  /**
+   * Fade the glass in (0 … 1). Never by the surface's (or the lens's) opacity: an ancestor's opacity
+   * makes it the refraction layer's backdrop root, so the glass would refract nothing until fully
+   * opaque and then snap into focus. The menu's CSS gives each painted layer this opacity instead.
+   */
+  function fade(el: HTMLElement, v: number) {
+    if (v >= 1) el.style.removeProperty('--_fade')
+    else el.style.setProperty('--_fade', String(Math.round(v * 1000) / 1000))
   }
 
   /** The button's icon (its first SVG, else its text), to travel with the drop. */
@@ -368,11 +448,9 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
 
   function paintDrop(el: HTMLElement, run: Run) {
     const { glass, rim, content } = parts(el)
-    const W = el.offsetWidth
-    const H = el.offsetHeight
-    const { anchor, box } = anchorBox(el, W, H)
-    const ar = anchor ? cornerRadius(anchor, box.right - box.left, box.bottom - box.top) : 0
-    const f = dropFrame(run.t.position, { width: W, height: H, anchor: box, anchorRadius: ar, radius: o.radius, leaving: run.phase === 'leave' })
+    const g = geometry(el, run)
+    const { W, H, box } = g
+    const f = dropFrame(run.t.position, { width: W, height: H, anchor: box, anchorRadius: g.radius, radius: o.radius, leaving: run.phase === 'leave' }, run.lean.position)
     const sides: [number, number, number, number] = [f.top, W - f.left - f.width, H - f.top - f.height, f.left]
     const radii = `${f.corner}px / ${f.head}px ${f.head}px ${f.foot}px ${f.foot}px`
     if (glass) {
@@ -389,75 +467,53 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     // centre), so the turn about it is moved back: translate = d − R·d, d = centre − origin.
     const cx = f.left + f.width / 2
     const cy = f.top + f.height / 2
-    const [ox = 0, oy = 0] = getComputedStyle(el).transformOrigin.split(' ').map((v) => parseFloat(v) || 0)
     const th = (f.lean * Math.PI) / 180
-    const dx = cx - ox
-    const dy = cy - oy
+    const dx = cx - g.ox
+    const dy = cy - g.oy
     el.style.scale = ''
-    el.style.rotate = f.lean ? `${Math.round(f.lean * 1000) / 1000}deg` : ''
-    el.style.translate = f.lean ? `${dx - (dx * Math.cos(th) - dy * Math.sin(th))}px ${dy - (dx * Math.sin(th) + dy * Math.cos(th))}px` : ''
-    el.style.opacity = String(f.surfaceOpacity)
+    const turned = Math.abs(f.lean) >= 0.001
+    el.style.rotate = turned ? `${Math.round(f.lean * 1000) / 1000}deg` : ''
+    el.style.translate = turned ? `${dx - (dx * Math.cos(th) - dy * Math.sin(th))}px ${dy - (dx * Math.sin(th) + dy * Math.cos(th))}px` : ''
+    fade(el, f.surfaceOpacity)
     if (hidden) hidden.el.style.opacity = String(f.anchorOpacity)
-    const g = run.glyph
-    if (g) {
+    const glyph = run.glyph
+    if (glyph) {
       const gw = box.right - box.left
       const gh = box.bottom - box.top
-      g.style.width = `${gw}px`
-      g.style.height = `${gh}px`
-      g.style.opacity = String(f.glyph.opacity)
-      g.style.filter = f.glyph.blur ? `blur(${f.glyph.blur}px)` : ''
-      g.style.transform = `translate(${cx - gw / 2}px, ${cy - gh / 2}px) scale(${f.glyph.scale})`
-      g.style.visibility = f.glyph.opacity > 0 ? '' : 'hidden'
+      glyph.style.width = `${gw}px`
+      glyph.style.height = `${gh}px`
+      glyph.style.opacity = String(f.glyph.opacity)
+      glyph.style.filter = f.glyph.blur ? `blur(${Math.round(f.glyph.blur * 100) / 100}px)` : ''
+      glyph.style.transform = `translate(${cx - gw / 2}px, ${cy - gh / 2}px) scale(${f.glyph.scale})`
+      glyph.style.visibility = f.glyph.opacity > 0 ? '' : 'hidden'
     }
     if (content) {
       // From the list's own place in the surface to the drop's layout of it (origin: its top-left).
-      let lx = 0
-      let ly = 0
-      for (let n: HTMLElement | null = content; n && n !== el; n = n.offsetParent as HTMLElement | null) {
-        lx += n.offsetLeft
-        ly += n.offsetTop
-      }
       const c = f.content
       content.style.opacity = String(c.opacity)
       content.style.transformOrigin = '0 0'
-      content.style.transform = `translate(${c.left + lx * c.scale - lx}px, ${c.top + ly * c.scale - ly}px) scale(${c.scale})`
-      content.style.filter = c.blur > 0.01 ? `blur(${Math.round(c.blur * 100) / 100}px)` : ''
+      content.style.transform = `translate(${c.left + g.lx * c.scale - g.lx}px, ${c.top + g.ly * c.scale - g.ly}px) scale(${c.scale})`
+      // Invisible rows are not blurred (a blur on a large layer is the frame's costliest paint).
+      content.style.filter = c.blur > 0.01 && c.opacity > 0 ? `blur(${Math.round(c.blur * 100) / 100}px)` : ''
     }
   }
 
   function paint(el: HTMLElement, run: Run) {
     const { glass, rim, content } = parts(el)
     if (o.reduced()) {
-      el.style.opacity = String(run.fade)
+      fade(el, run.fade)
+      // The lit rim's opacity is WGlass's (its strength): it fades by a filter, as the morphs land it.
+      const lit = glass?.querySelector<HTMLElement>(':scope > .wk-glass__rim')
+      if (lit) lit.style.filter = run.fade < 1 ? `opacity(${Math.round(run.fade * 1000) / 1000})` : ''
       return
     }
     if (run.kind === 'drop') return paintDrop(el, run)
     const px = run.x.position
     const py = run.y.position
-    const W = el.offsetWidth
-    const H = el.offsetHeight
-    // The surface's own box, without the stretch applied below (left/top come from positioning).
-    const r = el.getBoundingClientRect()
-    const sx = parseFloat(el.style.left)
-    const sy = parseFloat(el.style.top)
-    const left = Number.isFinite(sx) ? sx : r.left
-    const top = Number.isFinite(sy) ? sy : r.top
-    // Where the button is, in surface coordinates (the part the panel covers): its layout box around
-    // its centre, so a transform on it (a press scale) never changes the morph's start.
-    const anchor = o.anchor()
-    const box = anchor ? layoutRect(anchor) : null
-    const a = box ? { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height } : null
-    let fx0 = W / 2
-    let fx1 = W / 2
-    let fy0 = 0
-    let fy1 = 0
-    if (a) {
-      fx0 = clamp(a.left - left, 0, W)
-      fx1 = clamp(a.right - left, 0, W)
-      fy0 = clamp(a.top - top, 0, H)
-      fy1 = clamp(a.bottom - top, 0, H)
-    }
-    const ar = anchor ? cornerRadius(anchor, fx1 - fx0, fy1 - fy0) : 0
+    // Where the button is, in surface coordinates (the part the panel covers).
+    const g = geometry(el, run)
+    const { W, H } = g
+    const { left: fx0, right: fx1, top: fy0, bottom: fy1 } = g.box
     const qx = clamp01(px)
     const qy = clamp01(py)
     const x0 = fx0 * (1 - qx)
@@ -465,7 +521,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     const y0 = fy0 * (1 - qy)
     const y1 = fy1 + (H - fy1) * qy
     const q = Math.min(qx, qy)
-    const rad = Math.min(ar + (o.radius - ar) * q, (x1 - x0) / 2, (y1 - y0) / 2)
+    const rad = Math.min(g.radius + (o.radius - g.radius) * q, (x1 - x0) / 2, (y1 - y0) / 2)
     const inset = `${y0}px ${W - x1}px ${H - y1}px ${x0}px`
     if (glass) clipGlass(glass, [y0, W - x1, H - y1, x0], rad, clamp01((q - 0.85) / 0.15) ** 2)
     if (rim) {
@@ -474,15 +530,18 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     }
     el.style.scale = `${1 + Math.max(0, px - 1) * STRETCH} ${1 + Math.max(0, py - 1) * STRETCH}`
     // Glass materialises over the first stretch of the morph (no pop at the button's rect)…
-    el.style.opacity = String(clamp01(Math.min(px, py) / 0.15))
+    fade(el, clamp01(Math.min(px, py) / 0.15))
     // …and the rows arrive once it is mostly open (and leave before it folds away).
     if (content) content.style.opacity = String(clamp01((Math.min(px, py) - 0.4) / 0.45))
   }
 
-  function frame(el: HTMLElement, run: Run) {
+  function frame(el: HTMLElement, run: Run, ts?: number) {
     if (!el.isConnected) return stop(el)
-    const now = performance.now()
-    const dt = Math.min(0.064, Math.max(0, (now - run.last) / 1000))
+    // The frame's own timestamp (when it will show), not when this script happens to run; the first
+    // frame takes one frame's step, however long the mount before it took — else a slow first frame
+    // (a cold glass building its maps) would skip the start of the motion, the part that is the drop.
+    const now = typeof ts === 'number' && Number.isFinite(ts) ? ts : performance.now()
+    const dt = run.last < 0 ? 1 / 60 : Math.min(MAX_STEP, Math.max(0, (now - run.last) / 1000))
     run.last = now
     let moving: boolean
     if (o.reduced()) {
@@ -490,7 +549,10 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
       moving = run.phase === 'enter' ? run.fade < 1 : run.fade > 0
     } else if (run.kind === 'drop') {
       // Closing is over as the spring first passes its start: the glass is gone at once.
-      moving = run.t.step(dt) && !(run.phase === 'leave' && run.t.position <= 0)
+      const going = run.t.step(dt)
+      run.lean.setTarget(sampleCurve(DROP_TILT, run.t.position))
+      const swaying = run.lean.step(dt)
+      moving = (going || swaying) && !(run.phase === 'leave' && run.t.position <= 0)
     } else {
       const mx = run.x.step(dt)
       const my = run.y.step(dt)
@@ -501,7 +563,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     if (run.phase === 'leave' && (o.reduced() ? run.fade < 0.5 : run.kind === 'grow' && Math.min(run.x.position, run.y.position) < 0.3)) showAnchor()
     paint(el, run)
     if (moving) {
-      run.raf = requestAnimationFrame(() => frame(el, run))
+      run.raf = requestAnimationFrame((t) => frame(el, run, t))
       return
     }
     run.raf = 0
@@ -527,12 +589,14 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
         x: new SpringSimulation(MORPH_OPEN_X, from, { restDelta: 0.002, restSpeed: 0.02 }),
         y: new SpringSimulation(MORPH_OPEN_Y, from, { restDelta: 0.002, restSpeed: 0.02 }),
         t: new SpringSimulation(DROP_OPEN, from, { restDelta: 0.0005, restSpeed: 0.005 }),
+        lean: new SpringSimulation(DROP_LEAN, 0, { restDelta: 0.01, restSpeed: 0.1 }),
         glyph: null,
         fade: from,
         phase,
         done: null,
         raf: 0,
-        last: 0,
+        last: -1,
+        geo: null,
       }
       runs.set(el, run)
     }
@@ -550,11 +614,13 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
       hideAnchor(true)
       if (!run.glyph?.isConnected) run.glyph = makeGlyph(el)
     }
-    run.last = performance.now()
+    run.last = -1
+    // Read once, now: the button already in its resting shape (hideAnchor), nothing written yet.
+    run.geo = measure(el)
     paint(el, run) // the first frame already shows the morph's start, never the full panel
     if (typeof requestAnimationFrame === 'undefined') return frame(el, run)
     const r = run
-    run.raf = requestAnimationFrame(() => frame(el, r))
+    run.raf = requestAnimationFrame((t) => frame(el, r, t))
   }
 
   function stop(el: HTMLElement) {

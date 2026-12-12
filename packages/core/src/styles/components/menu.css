@@ -69,6 +69,13 @@
       0 20px 48px -12px rgb(0 0 0 / 0.4);
     pointer-events: none;
   }
+  /* The morphs fade the glass in by --_fade (set on the surface while it is faint): on each painted
+     layer, never on the surface or the lens — an ancestor's opacity would be the refraction layer's
+     backdrop root, so the glass would refract nothing until fully opaque, then snap into focus. */
+  .wk-menu__glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-menu__glass > .wk-glass__content,
+  .wk-menu__glass:not(.wk-glass--layered),
+  .wk-menu__rim { opacity: var(--_fade, 1); }
   /* The drop motion (glassMotion="drop") carries the button's icon out with the glass for a moment,
      blurring as it is lost in it (script-placed in the surface's own coordinates). */
   .wk-menu__glyph {

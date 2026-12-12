@@ -377,7 +377,8 @@ Closing runs it back. When leaving, the rows go first (they are fully shown only
 
 | | stiffness | damping | ζ | Reads as |
 | --- | --- | --- | --- | --- |
-| Open (`DROP_OPEN`) | 600 | 46 | 0.94 | Leans within ~80 ms, lands in ~200 ms |
+| Open (`DROP_OPEN`) | 380 | 36 | 0.92 | Falls over ~7 frames, arrives in ~300 ms (was Glisse's 600 / 46, see §16) |
+| Lean (`DROP_LEAN`) | 3600 | 78 | 0.65 | Follows the measured tilt: builds over ~4 frames, peaks at ~8°, sways back ~0.4° |
 | Close (`DROP_CLOSE`) | 121 | 15.4 | 0.70 | Slower and springier; **over as it first passes its start** (~270 ms), so the glass is gone at once rather than settling about the button |
 
 Interrupting either way continues from where the glass is.
@@ -401,3 +402,19 @@ The same as the grow morph: the glass panel is never resized, so its refraction 
 Reduced motion: both motions are a 150 ms cross-fade in place, and nothing falls.
 
 Story: *Components / Menu / Glass Drop*. The two buttons at the top end compare `grow` and `drop` side by side, and the menu at the foot rises.
+
+## 16. Smoothing the drop and the grow (2026-12, review)
+
+The first drop was reported as jumpy. Measured in Chrome frame by frame (real-time `requestAnimationFrame` log of the surface, lens and refraction layer), there were five distinct causes. All are fixed for both motions.
+
+| # | Symptom | Cause | Fix |
+| --- | --- | --- | --- |
+| 1 | The first open skipped the fall: the first visible frame was already at full opacity and leaning | The clock started at mount; the first frame came ~80 ms later (a cold glass building its maps, the GPU compiling its filter), so the spring took one 64 ms step | The first frame takes one frame's step (1/60 s) whatever the gap. Every frame uses its `requestAnimationFrame` timestamp, and one step is at most 40 ms, so a stalled frame slows the motion briefly rather than skipping |
+| 2 | For one frame per open the refraction slid off the shape | WGlass re-rendered (its size settling) and rewrote the refraction layer's inline `inset`, undoing the morph's compensating inset | The layer is placed by CSS: `inset: calc(-1 × (var(--_reach) + var(--_clip-*)))`. WGlass sets only `--_reach`, and the morph sets only `--_clip-t/r/b/l` on the lens. Each value has one writer, so no re-render can undo it |
+| 3 | The refraction snapped in as the glass became opaque | The fade-in was the surface's `opacity`. An ancestor's opacity is the refraction layer's backdrop root, so the glass refracted nothing until it was fully opaque | The morph sets `--_fade` on the surface. The menu's CSS gives that opacity to each painted layer (the refraction layer itself, the content and the rim layer), never to an ancestor of the refraction layer |
+| 4 | The lean went 0.5° → 9.6° in one frame | Glisse's spring runs the whole fall (t 0 → 0.4) in four frames at 60 Hz, and the tilt curve rises from 0.8° to 9.5° within a tenth of t | A softer opening spring gives the fall seven frames. The lean is a spring following the measured tilt (the liquid's inertia), with at most 4° per frame. The curves are sampled with a monotone cubic, not linearly, so there is no change of speed at every twentieth |
+| 5 | Two forced style and layout passes per frame | Each frame read layout (`getBoundingClientRect`, `getComputedStyle`, `offset*`) after writing styles | Layout is read once as a run starts (`measure`) and only again if WPopover moves the surface. Frames only write |
+
+Also, invisible rows are no longer blurred.
+
+After the fix, a warm open paints a frame every 16–17 ms. The refraction layer matches the lens on every frame. The lean reads 0.1, 1.3, 5.2, 8.0, 7.0, 3.9, 1.3, −0.1, −0.4, 0. A cold open still pays once for building the maps and compiling the GPU filter, but it now slows down instead of skipping. In headless Chrome (software GL) that cost was 300 ms of raster; on hardware it is far less.

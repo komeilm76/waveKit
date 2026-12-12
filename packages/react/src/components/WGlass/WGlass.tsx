@@ -350,7 +350,7 @@ export function WGlass({
     >
       {layered && (
         <span className="wk-glass__lens" aria-hidden="true">
-          <span className="wk-glass__backdrop" data-pad={pad} style={{ inset: `${-pad}px`, backdropFilter: `url(#${filterId})`, ...(outline ? maskStyle(outline, pad, size) : {}) } as CSSProperties} />
+          <span className="wk-glass__backdrop" data-pad={pad} style={{ '--_reach': `${pad}px`, backdropFilter: `url(#${filterId})`, ...(outline ? maskStyle(outline, pad, size) : {}) } as CSSProperties} />
         </span>
       )}
       {useRefraction && maps && (

@@ -379,7 +379,9 @@ const style = computed(() => ({
 
 /** The oversized refraction layer (layered): the glass's box grown by `pad` on every side. */
 const backdropStyle = computed(() => ({
-  inset: `${-pad.value}px`,
+  // Its reach, as a variable its CSS places it with: a shape cut out of the lens (WMenu's morph) moves
+  // it back with variables of the lens's own, which no re-render here can undo mid-motion.
+  '--_reach': `${pad.value}px`,
   backdropFilter: `url(#${filterId})`,
   ...(mask.value || shape.value ? maskStyle((mask.value ?? shape.value)!, pad.value, size.value) : {}),
 }))

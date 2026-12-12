@@ -51,7 +51,7 @@ describe('WGlass refraction (Chromium)', () => {
     expect(layer.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.id})`)
     const pad = Math.ceil(3 * 2) + 1 // the blur's 3 σ: the bevel samples inward only
     expect(layer.dataset.pad).toBe(String(pad))
-    expect(layer.style.inset).toBe(`${-pad}px`)
+    expect(layer.style.getPropertyValue('--_reach')).toBe(`${pad}px`)
     expect(filter.getAttribute('width')).toBe(String(200 + 2 * pad))
     for (const img of el.querySelectorAll('feImage')) expect([img.getAttribute('x'), img.getAttribute('width')]).toEqual([String(pad), '200'])
     expect(layer.style.maskImage).toContain('data:image/svg+xml')

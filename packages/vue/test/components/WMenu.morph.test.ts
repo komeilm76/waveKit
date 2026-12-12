@@ -6,7 +6,10 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WMenu from '../../src/components/WMenu/WMenu.vue'
-import { createGlassMorph, cornerRadius, DROP_TILT, dropFrame, sampleCurve, type DropGeometry } from '../../src/components/WMenu/morph.ts'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { SpringSimulation } from '@wavekit/core'
+import { createGlassMorph, cornerRadius, DROP_LEAN, DROP_OPEN, DROP_TILT, dropFrame, sampleCurve, type DropGeometry } from '../../src/components/WMenu/morph.ts'
 import { setMedia } from '../helpers.ts'
 
 const items = [
@@ -203,7 +206,7 @@ describe('WMenu glass — iOS 26 morph', () => {
     const layer = document.createElement('span')
     layer.className = 'wk-glass__backdrop'
     layer.dataset.pad = '30'
-    layer.style.inset = '-30px'
+    layer.style.setProperty('--_reach', '30px')
     lens.append(layer)
     glass().prepend(lens)
     const content = glass().querySelector<HTMLElement>(':scope > .wk-glass__content')!
@@ -214,14 +217,18 @@ describe('WMenu glass — iOS 26 morph', () => {
     expect(sides).toHaveLength(4)
     expect(sides[2]).toBeGreaterThan(0) // still opening: the bottom is pulled in
     expect(parseFloat(lens.style.borderRadius)).toBeGreaterThan(0)
-    // The layer stays put (its filter keeps its geometry): its insets are the lens's, plus its own reach, negated.
-    expect(layer.style.inset.split(' ').map((v) => parseFloat(v))).toEqual(sides.map((v) => -30 - v))
+    // The layer stays put (its filter keeps its geometry): its CSS insets it by the lens's insets, set
+    // as variables on the lens, plus its own reach, negated. Nothing inline a re-render of WGlass could undo.
+    const vars = ['t', 'r', 'b', 'l'].map((k) => parseFloat(lens.style.getPropertyValue(`--_clip-${k}`)))
+    vars.forEach((v, i) => expect(v).toBeCloseTo(sides[i]!, 3))
+    expect(layer.style.inset).toBe('')
     expect(layer.style.clipPath).toBe('') // Chromium clips a backdrop filter's output to a clip's bounding box only
     expect(content.style.clipPath).toMatch(/^inset\(.* round .*px\)$/)
     await frames(1500)
     expect(lens.style.inset).toBe('')
     expect(lens.style.borderRadius).toBe('')
-    expect(layer.style.inset).toBe('-30px')
+    for (const k of ['t', 'r', 'b', 'l']) expect(lens.style.getPropertyValue(`--_clip-${k}`)).toBe('')
+    expect(layer.style.getPropertyValue('--_reach')).toBe('30px')
     expect(content.style.clipPath).toBe('')
   })
 
@@ -297,12 +304,14 @@ describe('WMenu glass — iOS 26 morph', () => {
     await frames(48)
     expect(glass().style.clipPath).toBe('')
     expect(surface()!.style.scale).toBe('')
-    const o = parseFloat(surface()!.style.opacity)
+    // Faded layer by layer (--_fade, see menu.css), never by the surface's opacity (see the pacing tests).
+    expect(surface()!.style.opacity).toBe('')
+    const o = parseFloat(surface()!.style.getPropertyValue('--_fade'))
     expect(o).toBeGreaterThan(0)
     expect(o).toBeLessThan(1)
     expect(trigger.style.opacity).toBe('0')
     await frames(400)
-    expect(surface()!.style.opacity).toBe('')
+    expect(surface()!.style.getPropertyValue('--_fade')).toBe('')
   })
 
   it('an initially open menu morphs in as well, and its button is hidden', async () => {
@@ -495,6 +504,7 @@ describe('WMenu glass — the drop in the menu', () => {
       leans.push(parseFloat(surface()!.style.rotate) || 0)
     }
     expect(Math.min(...leans)).toBeLessThan(-3) // held at its start: anticlockwise
+    expect(surface()!.style.opacity).toBe('') // never an opacity on the refraction layer's ancestors
     expect(trigger.style.opacity).toBe('0')
     expect(glass().style.clipPath).toMatch(/^inset\(.* round .*px \/ .*px .*px .*px .*px\)$/) // an egg's radii
     expect(rim().style.borderRadius).toContain('/')
@@ -503,7 +513,7 @@ describe('WMenu glass — the drop in the menu', () => {
     expect(list().style.transform).toMatch(/^translate\(.*\) scale\(.*\)$/)
     await frames(1500)
     expect(surface()!.querySelector('.wk-menu__glyph')).toBeNull()
-    for (const v of [glass().style.clipPath, rim().style.inset, rim().style.borderRadius, surface()!.style.rotate, surface()!.style.translate, surface()!.style.opacity, list().style.transform, list().style.filter, list().style.opacity, rimLight.style.filter, rimLight.style.clipPath]) expect(v).toBe('')
+    for (const v of [glass().style.clipPath, rim().style.inset, rim().style.borderRadius, surface()!.style.rotate, surface()!.style.translate, surface()!.style.opacity, surface()!.style.getPropertyValue('--_fade'), list().style.transform, list().style.filter, list().style.opacity, rimLight.style.filter, rimLight.style.clipPath]) expect(v).toBe('')
   })
 
   it('closing runs it back, slower, carrying the icon back into the button, and is over as it reaches it', async () => {
@@ -584,5 +594,139 @@ describe('WMenu glass — the drop in the menu', () => {
     mounted.splice(mounted.indexOf(w), 1)
     expect(document.querySelector('.wk-menu__glyph')).toBeNull()
     expect(trigger.style.opacity).toBe('0.7')
+  })
+})
+
+describe('WMenu glass — frame pacing and cost', () => {
+  /** A glass menu surface over the button, and a hand-driven frame clock (each frame's timestamp chosen). */
+  function rig(motion: 'drop' | 'grow') {
+    const el = document.createElement('div')
+    el.className = 'wk-popover wk-menu wk-menu--glass'
+    el.style.left = `${BUTTON.left}px`
+    el.style.top = `${BUTTON.top}px`
+    el.innerHTML =
+      '<div class="wk-menu__glass"><span class="wk-glass__lens"><span class="wk-glass__backdrop"></span></span><div class="wk-glass__content"><div class="wk-menu__list"></div></div></div><span class="wk-menu__rim"></span>'
+    document.body.append(el)
+    const anchor = document.createElement('button')
+    anchor.style.borderRadius = '20px'
+    anchor.getBoundingClientRect = () => rect(BUTTON)
+    document.body.append(anchor)
+    const queue: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => queue.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+    const m = createGlassMorph({ anchor: () => anchor, hideSource: () => true, reduced: () => false, radius: 24, motion: () => motion })
+    const tick = (ts: number) => queue.shift()?.(ts)
+    return { el, m, tick, pending: () => queue.length }
+  }
+  afterEach(() => vi.unstubAllGlobals())
+  /** The drop after steps of `dts` seconds: its spring, and its lean following the measured tilt. */
+  function expected(dts: number[]) {
+    const t = new SpringSimulation(DROP_OPEN, 0)
+    const lean = new SpringSimulation(DROP_LEAN, 0)
+    t.setTarget(1)
+    for (const dt of dts) {
+      t.step(dt)
+      lean.setTarget(sampleCurve(DROP_TILT, t.position))
+      lean.step(dt)
+    }
+    return dropFrame(t.position, { width: MENU.w, height: MENU.h, anchor: { left: 0, top: 0, right: 100, bottom: 40 }, anchorRadius: 20, radius: 24, leaving: false }, lean.position)
+  }
+
+  it('the first frame takes one frame’s step however late it comes (a cold mount never skips the drop’s start)', () => {
+    const { el, m, tick } = rig('drop')
+    m.enter(el, () => {})
+    expect(el.style.getPropertyValue('--_fade')).toBe('0') // the mount frame: still the button
+    tick(5000) // the first frame, long after the mount (maps built, styles resolved)
+    const f = expected([1 / 60])
+    expect(parseFloat(el.style.getPropertyValue('--_fade'))).toBeCloseTo(f.surfaceOpacity, 3)
+    expect(parseFloat(el.style.rotate) || 0).toBeCloseTo(f.lean, 2)
+  })
+
+  it('a stalled frame steps at most 40 ms: the motion slows for a moment, it does not jump', () => {
+    const { el, m, tick } = rig('drop')
+    m.enter(el, () => {})
+    tick(1000)
+    const fade = () => parseFloat(el.style.getPropertyValue('--_fade') || '1')
+    tick(1200) // 200 ms later
+    const f = expected([1 / 60, 0.04])
+    expect(fade()).toBeCloseTo(f.surfaceOpacity, 3)
+    expect(parseFloat(el.style.rotate) || 0).toBeCloseTo(f.lean, 2)
+  })
+
+  it.each(['drop', 'grow'] as const)('%s: layout is read once as the run starts, never per frame', (motion) => {
+    const { el, m, tick, pending } = rig(motion)
+    const cs = vi.spyOn(window, 'getComputedStyle')
+    const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+    m.enter(el, () => {})
+    const atStart = [cs.mock.calls.length, box.mock.calls.length]
+    expect(atStart[0]).toBeGreaterThan(0)
+    for (let i = 1; i <= 12 && pending(); i++) tick(16.7 * i)
+    expect([cs.mock.calls.length, box.mock.calls.length]).toEqual(atStart)
+    cs.mockRestore()
+    box.mockRestore()
+  })
+
+  it('re-reads the layout only when the surface is moved (WPopover repositions it on scroll)', () => {
+    const { el, m, tick } = rig('grow')
+    m.enter(el, () => {})
+    tick(16)
+    const cs = vi.spyOn(window, 'getComputedStyle')
+    tick(33)
+    expect(cs).not.toHaveBeenCalled()
+    el.style.top = `${BUTTON.top - 10}px`
+    tick(50)
+    expect(cs).toHaveBeenCalled()
+    cs.mockRestore()
+  })
+
+  it('fades the glass by --_fade on each painted layer: never by an opacity on the surface or the lens', () => {
+    const { el, m, tick } = rig('grow')
+    m.enter(el, () => {})
+    tick(16)
+    const lens = el.querySelector<HTMLElement>('.wk-glass__lens')!
+    const v = parseFloat(el.style.getPropertyValue('--_fade'))
+    expect(v).toBeGreaterThan(0)
+    expect(v).toBeLessThan(1)
+    expect([el.style.opacity, lens.style.opacity]).toEqual(['', ''])
+    // The menu's CSS gives the layers (the refraction layer itself, never its ancestors) that opacity.
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/menu.css'), 'utf8')
+    const rule = css.match(/([^{}]*)\{\s*opacity:\s*var\(--_fade, 1\);\s*\}/)
+    expect(rule).not.toBeNull()
+    const selectors = rule![1]!.replace(/\/\*[\s\S]*?\*\//g, '').split(',').map((x) => x.trim())
+    expect(selectors).toEqual(expect.arrayContaining(['.wk-menu__glass > .wk-glass__lens > .wk-glass__backdrop', '.wk-menu__glass > .wk-glass__content', '.wk-menu__rim']))
+    expect(selectors.some((x) => /wk-glass__lens$|wk-popover|wk-menu--glass$/.test(x))).toBe(false)
+  })
+
+  it('the refraction layer is placed by its CSS from the lens’s insets and its reach (one write per frame)', () => {
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass.css'), 'utf8')
+    const rule = css.match(/\.wk-glass__backdrop \{([^}]*)\}/)![1]!.replace(/\s+/g, ' ')
+    for (const k of ['t', 'r', 'b', 'l']) expect(rule).toContain(`calc(-1 * (var(--_reach, 0px) + var(--_clip-${k}, 0px)))`)
+  })
+
+  it('the lean builds and settles on its own spring: never more than 4° in a frame, still about 8° at its peak', () => {
+    const { el, m, tick, pending } = rig('drop')
+    m.enter(el, () => {})
+    const leans = [0]
+    for (let i = 1; i <= 40 && pending(); i++) {
+      tick(1000 + (1000 / 60) * i)
+      leans.push(parseFloat(el.style.rotate) || 0)
+    }
+    const steps = leans.slice(1).map((v, i) => Math.abs(v - leans[i]!))
+    expect(Math.max(...steps)).toBeLessThanOrEqual(4)
+    expect(Math.max(...leans.map(Math.abs))).toBeGreaterThan(7) // still a lean worth the name
+    expect(leans.at(-1)).toBe(0) // at rest: no rotation left
+  })
+
+  it('samples its curves smoothly: through every sample, never past its neighbours', () => {
+    for (let i = 0; i < DROP_TILT.length; i++) expect(sampleCurve(DROP_TILT, i / (DROP_TILT.length - 1))).toBeCloseTo(DROP_TILT[i]!, 9)
+    for (let x = 0; x <= 1; x += 0.0025) {
+      const v = sampleCurve(DROP_TILT, x)
+      const i = Math.min(DROP_TILT.length - 2, Math.floor(x * (DROP_TILT.length - 1)))
+      expect(v).toBeGreaterThanOrEqual(Math.min(DROP_TILT[i]!, DROP_TILT[i + 1]!) - 1e-9)
+      expect(v).toBeLessThanOrEqual(Math.max(DROP_TILT[i]!, DROP_TILT[i + 1]!) + 1e-9)
+    }
+    // No kinks: the slope changes gradually across a sample (here, as the lean starts to build).
+    const d = (x: number) => (sampleCurve(DROP_TILT, x + 1e-4) - sampleCurve(DROP_TILT, x - 1e-4)) / 2e-4
+    expect(Math.abs(d(0.1 - 1e-3) - d(0.1 + 1e-3))).toBeLessThan(5)
   })
 })
