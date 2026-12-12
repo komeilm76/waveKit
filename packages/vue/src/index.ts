@@ -104,6 +104,7 @@ export { default as WThemeEditor, type ThemeExportFormat } from './components/WT
 export { default as WThemeProvider } from './components/WThemeProvider/WThemeProvider.vue'
 export { default as WTimePicker } from './components/WTimePicker/WTimePicker.vue'
 export { default as WTimeInput } from './components/WTimeInput/WTimeInput.vue'
+export { default as WMaskInput } from './components/WMaskInput/WMaskInput.vue'
 export { default as WTooltip } from './components/WTooltip/WTooltip.vue'
 export { default as WTransition } from './components/WTransition/WTransition.vue'
 

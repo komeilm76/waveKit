@@ -24,12 +24,13 @@
  *    calendar / clock surface stays opaque (dense, content-like UI is never glass).
  */
 import { dayPeriodNames, fromWallTimeString, formatMaskedTime, maskTime, parseTime, readMaskedTime, segmentAt, segmentRange, snapTime, stepWallTime, timeMaskHint, toWallTimeString, uses12Hour, wallSeconds, type DayPeriod, type PlainTime, type TimeMaskResult, type WallTime } from '@wavekit/core'
-import { computed, mergeProps, nextTick, onBeforeUnmount, ref, useAttrs, watch } from 'vue'
+import { computed, mergeProps, nextTick, ref, useAttrs, watch } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WTimePanel from '../WTimePicker/WTimePanel.vue'
+import { useFormatHint } from '../../utils/format-hint.ts'
 import type { FieldSize, FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
 
@@ -215,69 +216,11 @@ function onBlur(e: FocusEvent) {
   emit('blur', e)
 }
 
-/* Format hint: an overlay over the input — the typed text (invisible) followed by the rest of the
-   shape, in the input's own font, so the hint starts exactly where the text ends. */
+/* Format hint: the rest of the shape after the typed text, dimmed, while focused. */
 const focused = ref(false)
 const hintText = computed(() => (props.formatHint ? timeMaskHint(text.value, opts.value, period.value) : ''))
 const hintShown = computed(() => focused.value && !props.readonly && !props.disabled && !!text.value && !!hintText.value)
-const hintBox = ref<Record<string, string>>({})
-const hintEl = ref<HTMLElement | null>(null)
-/**
- * Room reserved after the text in an end-aligned field (an RTL page: the dir="ltr" input hugs the
- * right edge, so the hint needs space there). It is padding on the right plus an equal negative
- * margin on the (empty) left, so the input's outer size — and the field's — never changes.
- */
-let reserved = 0
-function reserve(el: HTMLInputElement, px: number) {
-  reserved = px
-  el.style.paddingRight = px ? `calc(${basePad} + ${px}px)` : ''
-  el.style.marginLeft = px ? `${-px}px` : ''
-}
-let basePad = '0px'
-function placeHint() {
-  const el = input()
-  const box = wrap.value
-  if (!el || !box) return
-  if (!hintShown.value) {
-    if (reserved) reserve(el, 0)
-    return
-  }
-  const cs = getComputedStyle(el)
-  if (!reserved) basePad = cs.paddingRight || '0px'
-  // The input's box without the reserved room.
-  const ir = el.getBoundingClientRect()
-  const wr = box.getBoundingClientRect()
-  const endAligned = cs.textAlign === 'end' || cs.textAlign === 'right'
-  hintBox.value = {
-    left: `${ir.left - wr.left + reserved}px`,
-    top: `${ir.top - wr.top}px`,
-    width: `${ir.width - reserved}px`,
-    height: `${ir.height}px`,
-    // Longhands: the `font` shorthand reads back empty in Chrome when it can't express every part.
-    fontFamily: cs.fontFamily,
-    fontSize: cs.fontSize,
-    fontWeight: cs.fontWeight,
-    fontStyle: cs.fontStyle,
-    letterSpacing: cs.letterSpacing,
-    paddingLeft: cs.paddingLeft,
-    paddingRight: basePad,
-    justifyContent: endAligned ? 'flex-end' : 'flex-start',
-  }
-  reserve(el, endAligned ? (hintEl.value?.offsetWidth ?? 0) : 0)
-}
-watch([hintShown, hintText, text], () => nextTick(placeHint), { flush: 'post' })
-/* The field can change size while the hint shows (rotation, a resized window, a web font
-   arriving): place it again. Reserving room never changes the outer size, so this cannot loop. */
-let hintRo: ResizeObserver | null = null
-watch(hintShown, (on) => {
-  hintRo?.disconnect()
-  hintRo = null
-  if (on && wrap.value && typeof ResizeObserver !== 'undefined') {
-    hintRo = new ResizeObserver(() => placeHint())
-    hintRo.observe(wrap.value)
-  }
-})
-onBeforeUnmount(() => hintRo?.disconnect())
+const { hintBox, hintEl } = useFormatHint({ wrap, input, shown: hintShown, deps: [hintText, text] })
 function onFocus() {
   focused.value = true
 }

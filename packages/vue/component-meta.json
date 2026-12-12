@@ -9209,6 +9209,230 @@
       ]
     },
     {
+      "name": "WMaskInput",
+      "file": "src/components/WMaskInput/WMaskInput.vue",
+      "description": "WMaskInput — a text field that formats as you type: phone numbers, card numbers, codes\n(`mask=\"(###) ###-####\"`). Vuetify's `v-mask-input`, on WTextField.\n\n - **Tokens:** `#` a digit, `A` / `a` a letter (upper- / lower-cased), `N` / `n` a letter or digit\n   (upper- / lower-cased), `X` a letter or digit as typed, `*` any visible character. Anything else\n   is written by the mask; a backslash makes a token character literal (`\\#`). Add your own with `tokens`.\n   Presets by name: `credit-card`, `phone`, `date`, `iso-date`, `time`, `time-seconds`,\n   `postal-code-ca`.\n - **Several masks** for values of different lengths (`['#####', '#####-####']`): the shape grows\n   into the next one as you type.\n - **Typing:** characters that fit no slot are dropped; literals appear once a character after\n   them is typed; pasted text in either shape is taken. Backspace / Delete next to a literal\n   removes the nearest typed character. Persian and Arabic-Indic digits are read as digits.\n - **Model:** the typed characters alone (`5551234567`), or the formatted text with\n   `returnMasked`. `complete` fires when every slot is filled; `change` when the field is left\n   with a different value.\n - **Format hint** (`formatHint`, on by default): while focused, the rest of the shape shows\n   dimmed after the text (`(55` + `_) ___-____`). Empty, the shape is the placeholder.\n - **Incomplete values:** leaving the field with a partly filled mask shows an error (the text is\n   kept), unless `allowIncomplete`.\n - Masked values read left to right (also in RTL pages, aligned to the start there). Pass\n   `dir=\"auto\"` for masks of right-to-left letters. A digit-only mask brings up a numeric keyboard.\n - Everything else is WTextField's: `label`, `helper`, `error`, `variant`, `glass`, `size`,\n   `prefix` / `suffix`, `clearable`, `loading`, `disabled`, `readonly`, `required`, and the\n   `leading` / `trailing` slots. Attributes and listeners go to the `<input>`.",
+      "props": [
+        {
+          "name": "mask",
+          "type": "string | readonly string[]",
+          "required": true,
+          "description": "The shape: tokens and literals (`(###) ###-####`), a preset name, or several masks by length."
+        },
+        {
+          "name": "tokens",
+          "type": "MaskTokens",
+          "required": false,
+          "default": "undefined",
+          "description": "Extra or replacement tokens: `{ H: { pattern: /[0-9a-f]/i, transform: (c) => c.toUpperCase() } }`."
+        },
+        {
+          "name": "returnMasked",
+          "type": "boolean",
+          "required": false,
+          "description": "The model holds the formatted text (`(555) 123-4567`) instead of the typed characters alone."
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "`true` for an error state, or a message string. Shown over the incomplete-value error."
+        },
+        {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+        },
+        {
+          "name": "size",
+          "type": "\"md\" | \"xs\" | \"sm\" | \"lg\" | \"xl\"",
+          "required": false,
+          "default": "\"md\"",
+          "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
+        },
+        {
+          "name": "placeholder",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Shown while empty (default: the shape, `(___) ___-____`). `\"\"` for none."
+        },
+        {
+          "name": "placeholderChar",
+          "type": "string",
+          "required": false,
+          "default": "\"_\"",
+          "description": "The character that stands for an open slot in the shape and the hint."
+        },
+        {
+          "name": "formatHint",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Dimmed rest-of-shape hint after the typed text while focused."
+        },
+        {
+          "name": "allowIncomplete",
+          "type": "boolean",
+          "required": false,
+          "description": "Leaving the field with a partly filled mask is fine (no error)."
+        },
+        {
+          "name": "prefix",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "suffix",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "clearable",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy (async validation, a lookup): a spinner at the end, and `aria-busy` on the input."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": "Focusable and submitted, but not editable."
+        },
+        {
+          "name": "required",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Form field name: a hidden input submits the model value."
+        },
+        {
+          "name": "id",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": ""
+        },
+        {
+          "name": "autocomplete",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "e.g. `tel`, `cc-number`, `postal-code`."
+        },
+        {
+          "name": "labels",
+          "type": "{ incomplete?: string | undefined; }",
+          "required": false,
+          "default": "{}",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "string",
+          "required": false,
+          "default": "\"\"",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: string]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: string]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "focus",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "clear",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "complete",
+          "type": "[value: string]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "leading",
+          "type": "any",
+          "description": ""
+        },
+        {
+          "name": "trailing",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "focus",
+        "blur",
+        "isComplete",
+        "maskedValue"
+      ]
+    },
+    {
       "name": "WTooltip",
       "file": "src/components/WTooltip/WTooltip.vue",
       "description": "WTooltip — short, non-interactive hint for a control.\n\nWorks on every input type (most tooltip libraries ignore touch):\n - mouse: show after `delay` on hover, hide on leave (hovering the tooltip keeps it open)\n - keyboard: show immediately on focus-visible, hide on blur\n - touch: long-press (≈500 ms) shows it, auto-hides 1.5 s after release\n - Esc dismisses (WCAG 1.4.13 \"dismissible, hoverable, persistent\")\nPositions itself with `position: fixed`, flips to the opposite side when it would overflow,\nclamps to the viewport, and grows out of the trigger side.\n\n`variant=\"rich\"`: an M3 rich tooltip — optional `title`, supporting text and an `actions` slot.\nWithout actions it is still a `tooltip`. With actions it holds interactive content, so it becomes a\nnon-modal `dialog` (labelled by the title) that persists until dismissed: Tab from the trigger\nmoves into the actions, Tab past the last action continues after the trigger, Shift+Tab returns\nto it, Esc closes and restores focus, and a touch long-press keeps it open until you tap elsewhere.",

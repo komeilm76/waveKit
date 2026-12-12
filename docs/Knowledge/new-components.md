@@ -245,3 +245,64 @@ titled link columns and a bottom bar with copyright, legal links and social link
 - **A raw tag in a story description.** "follows <main>" in a story's JSDoc became a real `<main>`
   inside a `<p>` on the docs page (a hydration error and broken text). It is a code span now, and a
   repo guard (`doc-escapes`) fails on raw tags in story JSDoc and `docs.description` strings.
+
+## 5. WMaskInput: a field that formats as you type
+
+**Studied:** Vuetify 4.4 `VMaskInput` and `useMask` (tokens `#`, `A`, `a`, `N`, `n`, `X`; presets;
+`return-masked-value`; issue #21714, which asked for unmasking, dynamic masks, a typing hint and
+validation of the unmasked value, all shipped in 4.4), `@titou10/v-mask` (escape `!`, custom tokens
+with `transform`), and our own WTimeInput (caret mapping, Backspace next to separators, the format
+hint, Persian digits).
+
+**Decisions:**
+- **The engine is core** (`forms/mask.ts`): `maskText(input, caret, options)` → `{ text, caret, raw,
+  complete, mask }`, plus `maskHint`, `maskRemove`, `unmaskText`, `isMaskComplete`,
+  `isNumericMask`, `MASK_TOKENS`, `MASK_PRESETS`. The component is a thin layer on WTextField, so
+  every field state (variants, sizes, glass, error, loading, read-only, disabled, slots) comes for
+  free and stays consistent.
+- **Tokens:** Vuetify's set (`#`, `A`/`a`, `N`/`n`, `X`) plus `*` (any visible character). Letters are
+  `\p{L}`, not `[A-Za-z]`, so a plate or code mask takes Persian or Greek letters as well. A backslash
+  escapes a token character (`\#`). `tokens` adds or replaces tokens, each a one-character `pattern` with an
+  optional `transform`.
+- **Lazy literals.** A literal is written only once a character after it is typed: `(12`, not
+  `(12) `. With eager literals, Backspace at the end removes a literal the mask immediately writes
+  back, so nothing seems to happen. The rest of the shape is shown by the hint instead, so nothing is
+  lost.
+- **The caret follows typed characters, not indices.** The caret is placed after the same typed
+  character it followed before formatting, so inserting in the middle pushes the rest across a
+  literal and the caret stays put.
+- **Pasting either shape.** A typed character equal to the literal the mask expects is taken as that
+  literal (`(555) 123-4567` pastes cleanly), and characters that fit no slot are dropped
+  (`555-123-4567` also works).
+- **Backspace / Delete next to a literal** removes the nearest typed character in that direction and
+  moves the rest up (`(555) |123` → `(55|1) 23`), as WTimeInput does at its separators. With a
+  selection, or with Ctrl/Alt/⌘ (word deletion), the input deletes and the result is re-masked.
+- **Several masks** (`['#####', '#####-####']`) are tried smallest first; the first one that holds
+  every typed character wins, so the shape grows as you type (ZIP → ZIP+4).
+- **Model:** the typed characters by default (`5551234567`, what a server wants), the formatted text
+  with `returnMasked`. A value from outside is accepted in either shape. `complete` fires once per
+  completion; `change` fires when the field is left with a value different from when it was entered
+  (like the native event). `name` submits the model through a hidden input, so the form posts the
+  same value the app sees.
+- **Incomplete values.** Leaving a partly filled field shows an error (`labels.incomplete`, default
+  "Complete the format (___) ___-____"); the text is kept, not cleared, so nothing typed is lost. It
+  clears as soon as the text is complete or empty. `allowIncomplete` opts out (ZIP or ZIP+4). An
+  explicit `error` wins.
+- **Format hint:** the WTimeInput overlay, moved into `utils/format-hint.ts` (`useFormatHint`) and
+  shared, now copying the input's `direction` as well. Empty, the shape is the placeholder
+  (`placeholder=""` for none; `placeholderChar` changes `_`).
+- **Direction and keyboard.** The input is `dir="ltr"` by default (numbers and codes read left to
+  right) and sits at the start of an RTL field (`:dir(ltr)` → `text-align: end`). `dir="auto"` from the
+  caller wins, for masks of right-to-left letters. A digit-only mask sets `inputmode="numeric"`;
+  `autocomplete` passes through (`tel-national`, `cc-number`, `postal-code`).
+
+**Checked in Chrome** (LTR and RTL, light and dark, mouse, touch and keyboard, axe):
+- Keyboard: typing `555123` → `(555) 123` with the caret at 9; Backspace after `(555) ` → `(551) 23`,
+  caret 3; Backspace at the end → `(551`; Ctrl+A, Backspace empties; `55a5-12` then Tab → `(555) 12`
+  with the incomplete error and the shake.
+- RTL (`fa`): Persian digits typed into `####-###-####` become `9123-4`; the value sits at the right
+  edge with the hint after it (the text and hint end at the same x).
+- Touch (390 px): a tap focuses the input with `inputmode="numeric"`, and typing formats.
+- Dark mode: all states (enabled with hint, read-only, loading, disabled, error) are legible. Glass
+  over the themed backdrop, disabled included.
+- axe: only the story-level `region` note and `color-contrast` incomplete items over backdrops.

@@ -67,6 +67,7 @@
 @import './date-picker.css';
 @import './time-picker.css';
 @import './time-input.css';
+@import './mask-input.css';
 @import './form.css';
 @import './file-upload.css';
 @import './data-table.css';
