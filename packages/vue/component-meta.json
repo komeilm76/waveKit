@@ -9211,7 +9211,7 @@
     {
       "name": "WMaskInput",
       "file": "src/components/WMaskInput/WMaskInput.vue",
-      "description": "WMaskInput — a text field that formats as you type: phone numbers, card numbers, codes\n(`mask=\"(###) ###-####\"`). Vuetify's `v-mask-input`, on WTextField.\n\n - **Tokens:** `#` a digit, `A` / `a` a letter (upper- / lower-cased), `N` / `n` a letter or digit\n   (upper- / lower-cased), `X` a letter or digit as typed, `*` any visible character. Anything else\n   is written by the mask; a backslash makes a token character literal (`\\#`). Add your own with `tokens`.\n   Presets by name: `credit-card`, `phone`, `date`, `iso-date`, `time`, `time-seconds`,\n   `postal-code-ca`.\n - **Several masks** for values of different lengths (`['#####', '#####-####']`): the shape grows\n   into the next one as you type.\n - **Typing:** characters that fit no slot are dropped; literals appear once a character after\n   them is typed; pasted text in either shape is taken. Backspace / Delete next to a literal\n   removes the nearest typed character. Persian and Arabic-Indic digits are read as digits.\n - **Model:** the typed characters alone (`5551234567`), or the formatted text with\n   `returnMasked`. `complete` fires when every slot is filled; `change` when the field is left\n   with a different value.\n - **Format hint** (`formatHint`, on by default): while focused, the rest of the shape shows\n   dimmed after the text (`(55` + `_) ___-____`). Empty, the shape is the placeholder.\n - **Incomplete values:** leaving the field with a partly filled mask shows an error (the text is\n   kept), unless `allowIncomplete`.\n - Masked values read left to right (also in RTL pages, aligned to the start there). Pass\n   `dir=\"auto\"` for masks of right-to-left letters. A digit-only mask brings up a numeric keyboard.\n - Everything else is WTextField's: `label`, `helper`, `error`, `variant`, `glass`, `size`,\n   `prefix` / `suffix`, `clearable`, `loading`, `disabled`, `readonly`, `required`, and the\n   `leading` / `trailing` slots. Attributes and listeners go to the `<input>`.",
+      "description": "WMaskInput — a text field that formats as you type: phone numbers, card numbers, codes\n(`mask=\"(###) ###-####\"`). Vuetify's `v-mask-input`, on WTextField.\n\n - **Tokens:** `#` a digit, `A` / `a` a letter (upper- / lower-cased), `N` / `n` a letter or digit\n   (upper- / lower-cased), `X` a letter or digit as typed, `*` any visible character. Anything else\n   is written by the mask; a backslash makes a token character literal (`\\#`). Add your own with `tokens`.\n   Presets by name: `credit-card`, `phone`, `date`, `iso-date`, `time`, `time-seconds`,\n   `postal-code-ca`.\n - **Several masks** for values of different lengths (`['#####', '#####-####']`): the shape grows\n   into the next one as you type.\n - **Typing:** characters that fit no slot are dropped; literals appear once a character after\n   them is typed; pasted text in either shape is taken. Backspace / Delete next to a literal\n   removes the nearest typed character. Persian and Arabic-Indic digits are read as digits.\n - **Model:** the typed characters alone (`5551234567`), or the formatted text with\n   `returnMasked`. `complete` fires when every slot is filled (again for each new complete value,\n   e.g. a paste over a full one); `change` when the field is left\n   with a different value.\n - **Format hint** (`formatHint`, on by default): while focused, the rest of the shape shows\n   dimmed after the text (`(55` + `_) ___-____`). Empty, the shape is the placeholder.\n - **Incomplete values:** leaving the field with a partly filled mask shows an error (the text is\n   kept), unless `allowIncomplete`.\n - Masked values read left to right (also in RTL pages, aligned to the start there). Pass\n   `dir=\"auto\"` for masks of right-to-left letters. A digit-only mask brings up a numeric keyboard.\n - Everything else is WTextField's: `label`, `helper`, `error`, `variant`, `glass`, `size`,\n   `prefix` / `suffix`, `clearable`, `loading`, `disabled`, `readonly`, `required`, and the\n   `leading` / `trailing` slots. Attributes and listeners go to the `<input>`.",
       "props": [
         {
           "name": "mask",
@@ -9430,6 +9430,136 @@
         "blur",
         "isComplete",
         "maskedValue"
+      ]
+    },
+    {
+      "name": "WColorPicker",
+      "file": "src/components/WColorPicker/WColorPicker.vue",
+      "description": "WColorPicker — choose a colour: a saturation × brightness square, a hue slider, an optional alpha\nslider, a hex field, an eyedropper and swatches (Vuetify's `v-color-picker`, React Aria's\nColorArea / ColorSlider, the WAI-ARIA slider pattern).\n\n - **Model:** a CSS colour string in `format` (`hex` → `#6750a4`, `rgb` → `rgb(103 80 164)`,\n   `hsl` → `hsl(256 34% 48%)`; with `alpha`, translucent colours carry it: `#6750a480`,\n   `rgb(… / 0.5)`), or `null`. Any CSS colour is accepted in (named colours and `oklch()` are\n   resolved by the browser). `update:modelValue` follows every drag step; `change` fires once at\n   the end of a drag, a key press, a swatch, the eyedropper or a typed hex.\n - **The square** sets saturation (along the inline axis: it grows to the left in RTL) and\n   brightness (upward). Its thumb is one `role=\"slider\"` with `aria-roledescription=\"2D slider\"`\n   and both values in `aria-valuetext`. Keys: ←/→ saturation and ↑/↓ brightness by 1 % (Shift\n   10 %), Page Up / Down brightness by 10 %, Home / End saturation to 0 / 100 %. Horizontal keys\n   follow the screen in RTL.\n - **Sliders:** hue (0–360°) and alpha (0–100 %): arrows by 1 (Shift 10), Page Up / Down by 10,\n   Home / End to the ends. A touch press waits to see whether it is a page scroll; the square\n   takes the press at once (it is two-dimensional).\n - Greys keep their hue and black keeps hue and saturation, so the hue slider never jumps.\n - **Hex field:** WMaskInput (`#` + up to 6, or 8 with `alpha`, hex digits). Six (or eight)\n   digits apply as you type; shorthand `#f80` applies on Enter or blur; anything else shows an\n   error and keeps the colour.\n - **Eyedropper** (`eyeDropper`, on by default): a button where the browser has the EyeDropper API\n   (Chromium); elsewhere it is not shown.\n - **Swatches:** a `listbox` of options with one tab stop (arrows, Home / End, Enter / Space).\n - **States:** `disabled` (nothing focusable, 38 %), `readonly` (focusable and announced, nothing\n   changes), `loading` (a progress line and `aria-busy`; still usable), focused and pressed thumbs\n   (ring; the thumb grows while dragged).\n - `hideArea`, `hideSliders`, `hideInputs` for a smaller picker (e.g. swatches only). The\n   `actions` slot sits at the end (OK / Cancel in a popover). Not glass: like a calendar, it is\n   dense content.",
+      "props": [
+        {
+          "name": "format",
+          "type": "\"hex\" | \"rgb\" | \"hsl\"",
+          "required": false,
+          "default": "\"hex\"",
+          "description": "The model's notation."
+        },
+        {
+          "name": "alpha",
+          "type": "boolean",
+          "required": false,
+          "description": "An alpha slider; translucent colours keep their alpha in the model."
+        },
+        {
+          "name": "swatches",
+          "type": "ColorSwatch[]",
+          "required": false,
+          "default": "[]",
+          "description": "Preset colours, as CSS colours or `{ value, label }` (the label names it for screen readers)."
+        },
+        {
+          "name": "eyeDropper",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "An eyedropper button, where the browser supports it."
+        },
+        {
+          "name": "hideArea",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "hideSliders",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "hideInputs",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "label",
+          "type": "string",
+          "required": false,
+          "default": "\"Colour picker\"",
+          "description": "Accessible name of the whole picker (a `group`)."
+        },
+        {
+          "name": "disabled",
+          "type": "boolean",
+          "required": false,
+          "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": "Focusable and announced, but nothing changes."
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy (saving, loading a palette): a progress line and `aria-busy`. The picker stays usable."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Form field name: a hidden input submits the model."
+        },
+        {
+          "name": "labels",
+          "type": "{ area?: string | undefined; saturation?: string | undefined; brightness?: string | undefined; hue?: string | undefined; alpha?: string | undefined; hex?: string | undefined; invalidHex?: string | undefined; eyeDropper?: string | undefined; swatches?: string | undefined; loading?: string | undefined; }",
+          "required": false,
+          "default": "{}",
+          "description": ""
+        },
+        {
+          "name": "modelValue",
+          "type": "null | string",
+          "required": false,
+          "default": "null",
+          "description": ""
+        }
+      ],
+      "events": [
+        {
+          "name": "update:modelValue",
+          "type": "[value: string | null]",
+          "description": ""
+        },
+        {
+          "name": "change",
+          "type": "[value: string | null]",
+          "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        },
+        {
+          "name": "focus",
+          "type": "[e: FocusEvent]",
+          "description": ""
+        }
+      ],
+      "slots": [
+        {
+          "name": "actions",
+          "type": "any",
+          "description": ""
+        }
+      ],
+      "exposed": [
+        "focus"
       ]
     },
     {

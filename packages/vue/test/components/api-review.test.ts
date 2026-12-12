@@ -367,6 +367,31 @@ describe('close reasons and transition events', () => {
     expect(open.value).toBe(false)
   })
 
+  it('WPopover closed from outside (an Apply button sets v-model:open false) returns focus to the activator', async () => {
+    const open = ref(true)
+    const anchor = document.createElement('button')
+    document.body.appendChild(anchor)
+    track(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(WPopover, { open: open.value, anchor, label: 'Colour', 'onUpdate:open': (v: boolean) => (open.value = v) }, () =>
+              h('button', { id: 'apply', onClick: () => (open.value = false) }, 'Apply'),
+            ),
+        }),
+        { attachTo: document.body },
+      ),
+    )
+    await flush()
+    const apply = document.getElementById('apply')!
+    apply.focus()
+    apply.click()
+    await flush()
+    expect(document.getElementById('apply')).toBeNull()
+    expect(document.activeElement).toBe(anchor)
+    anchor.remove()
+  })
+
   const real = { global: { stubs: { transition: false } } }
   const waitTransition = () => new Promise((r) => setTimeout(r, 60))
 

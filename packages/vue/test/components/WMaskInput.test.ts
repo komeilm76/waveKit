@@ -93,6 +93,12 @@ describe('WMaskInput', () => {
     expect(events.complete).toEqual(['5551234567'])
     await type('8') // no room: nothing changes, no second complete
     expect(events.complete).toHaveLength(1)
+    // a paste over the full value with another full value completes again
+    input.value = '(222) 333-4444'
+    input.setSelectionRange(14, 14)
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }))
+    await nextTick()
+    expect(events.complete).toEqual(['5551234567', '2223334444'])
   })
 
   it('Backspace next to a literal removes the nearest typed character', async () => {

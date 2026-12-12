@@ -1,0 +1,169 @@
+/* WColorPicker — framework-neutral styles (BEM `.wk-color-picker`); used by every adapter.
+ * The component sets `--_hue` (0–360), `--_x` / `--_y` (the square's thumb), `--_h` / `--_a` (the
+ * slider thumbs), `--_color` (the colour) and `--_opaque` (without alpha). Every axis runs from the
+ * inline start, so the square's saturation and both sliders mirror in RTL. */
+@layer wavekit.components {
+  .wk-color-picker {
+    --_checker: repeating-conic-gradient(#c8c8c8 0 25%, #fff 0 50%) 0 0 / 12px 12px;
+    --_thumb: 20px;
+    /* The edge of a colour chip: visible on light and dark surfaces alike (black on dark, white on light). */
+    --_edge: inset 0 0 0 1px color-mix(in srgb, var(--wk-color-on-surface) 20%, transparent);
+    position: relative;
+    display: grid;
+    gap: 16px;
+    inline-size: min(100%, 320px);
+    color: var(--wk-color-on-surface);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-color-picker__progress { position: absolute; inset-inline: 0; inset-block-start: -8px; }
+
+  /* The square: hue at full saturation, white towards the inline start, black towards the bottom. */
+  .wk-color-picker__area {
+    position: relative;
+    /* Scales with the picker: 320 × 180 at the default width (set `inline-size` on the picker to resize). */
+    aspect-ratio: 16 / 9;
+    min-block-size: 120px;
+    border-radius: var(--wk-radius-md, 12px);
+    background:
+      linear-gradient(to top, #000, transparent),
+      linear-gradient(to right, #fff, hsl(var(--_hue) 100% 50%));
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+    /* Two-dimensional: a press drags at once. Pinch-zoom stays available (WCAG 1.4.4). */
+    touch-action: pinch-zoom;
+    cursor: crosshair;
+    user-select: none;
+  }
+  .wk-color-picker:dir(rtl) .wk-color-picker__area {
+    background:
+      linear-gradient(to top, #000, transparent),
+      linear-gradient(to left, #fff, hsl(var(--_hue) 100% 50%));
+  }
+  .wk-color-picker__area > .wk-color-picker__thumb { inset-inline-start: var(--_x); inset-block-start: var(--_y); background: var(--_opaque); }
+
+  /* Thumbs: a white ring with a dark edge reads on any colour, in light and dark themes. */
+  .wk-color-picker__thumb {
+    position: absolute;
+    inline-size: var(--_thumb);
+    block-size: var(--_thumb);
+    border: 2px solid #fff;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.35);
+    translate: -50% -50%;
+    outline: none;
+    transition:
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-color-picker:dir(rtl) .wk-color-picker__thumb { translate: 50% -50%; }
+  /* A 44 px target around each thumb (WCAG 2.5.8 / M3). */
+  .wk-color-picker__thumb::before { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
+  .wk-color-picker__thumb:is(:focus-visible, .wk-color-picker__thumb--keyboard) {
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.35),
+      0 0 0 3px var(--wk-color-surface),
+      0 0 0 calc(3px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color);
+  }
+  /* Pressed / dragged: the thumb grows so the finger doesn't hide the colour under it. */
+  .wk-color-picker__thumb--active { scale: 1.2; }
+
+  .wk-color-picker__controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .wk-color-picker__preview {
+    flex: none;
+    inline-size: 40px;
+    block-size: 40px;
+    border-radius: 50%;
+    background: linear-gradient(var(--_color), var(--_color)), var(--_checker);
+    box-shadow: var(--_edge);
+  }
+  .wk-color-picker__sliders { flex: 1 1 160px; display: grid; gap: 12px; min-inline-size: 0; }
+  /* Sliders: a 12 px track in a 24 px row; the press area is the whole row. */
+  .wk-color-picker__slider {
+    position: relative;
+    block-size: 24px;
+    margin-inline: calc(var(--_thumb) / 2);
+    touch-action: pan-y pinch-zoom;
+    cursor: pointer;
+    user-select: none;
+  }
+  .wk-color-picker__slider::before {
+    content: '';
+    position: absolute;
+    inset-inline: calc(var(--_thumb) / -2);
+    inset-block: 6px;
+    border-radius: var(--wk-radius-full);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+  }
+  .wk-color-picker__slider--hue::before { background: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .wk-color-picker:dir(rtl) .wk-color-picker__slider--hue::before { background: linear-gradient(to left, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00); }
+  .wk-color-picker__slider--alpha::before { background: linear-gradient(to right, transparent, var(--_opaque)), var(--_checker); }
+  .wk-color-picker:dir(rtl) .wk-color-picker__slider--alpha::before { background: linear-gradient(to left, transparent, var(--_opaque)), var(--_checker); }
+  .wk-color-picker__slider > .wk-color-picker__thumb { inset-block-start: 50%; }
+  .wk-color-picker__slider--hue > .wk-color-picker__thumb { inset-inline-start: var(--_h); background: hsl(var(--_hue) 100% 50%); }
+  .wk-color-picker__slider--alpha > .wk-color-picker__thumb { inset-inline-start: var(--_a); background: linear-gradient(var(--_color), var(--_color)), var(--_checker); }
+
+  .wk-color-picker__inputs { flex: 1 1 100%; display: flex; align-items: flex-start; gap: 8px; }
+  .wk-color-picker__hex { flex: 1; min-inline-size: 0; }
+  .wk-color-picker__eyedropper {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: 40px;
+    block-size: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--wk-color-on-surface-variant);
+    cursor: pointer;
+    outline: none;
+  }
+  .wk-color-picker__eyedropper::after { content: ''; position: absolute; inset: -4px; }
+  .wk-color-picker__eyedropper svg { inline-size: 24px; block-size: 24px; fill: currentColor; }
+  .wk-color-picker__eyedropper::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) { .wk-color-picker__eyedropper:not(:disabled):hover::before { opacity: var(--wk-state-hover); } }
+  .wk-color-picker__eyedropper:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
+  .wk-color-picker__eyedropper:not(:disabled):active::before { opacity: var(--wk-state-pressed); }
+  .wk-color-picker__eyedropper:disabled { color: color-mix(in srgb, var(--wk-color-on-surface) 38%, transparent); cursor: default; }
+
+  /* Swatches: 32 px circles (8 px apart: every target clears 24 px with room). */
+  .wk-color-picker__swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .wk-color-picker__swatch {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 32px;
+    block-size: 32px;
+    border-radius: 50%;
+    background: linear-gradient(var(--_swatch), var(--_swatch)), var(--_checker);
+    box-shadow: var(--_edge);
+    color: #fff;
+    cursor: pointer;
+    outline: none;
+    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-color-picker__swatch--light { color: #1d1b20; }
+  .wk-color-picker__swatch svg { inline-size: 20px; block-size: 20px; fill: currentColor; }
+  .wk-color-picker__swatch::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  @media (hover: hover) { .wk-color-picker:not(.wk-color-picker--disabled, .wk-color-picker--readonly) .wk-color-picker__swatch:hover::before { opacity: var(--wk-state-hover); } }
+  .wk-color-picker__swatch:focus-visible { box-shadow: var(--_edge), 0 0 0 2px var(--wk-color-surface), 0 0 0 calc(2px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
+  .wk-color-picker:not(.wk-color-picker--disabled, .wk-color-picker--readonly) .wk-color-picker__swatch:active { scale: 0.92; }
+  .wk-color-picker__swatch[aria-selected='true'] { box-shadow: var(--_edge), 0 0 0 2px var(--wk-color-surface), 0 0 0 4px var(--wk-color-on-surface); }
+  .wk-color-picker__swatch[aria-selected='true']:focus-visible { box-shadow: var(--_edge), 0 0 0 2px var(--wk-color-surface), 0 0 0 calc(2px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
+
+  .wk-color-picker__actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* Read-only: nothing to press, so no press cursor. */
+  .wk-color-picker--readonly :is(.wk-color-picker__area, .wk-color-picker__slider, .wk-color-picker__swatch) { cursor: default; }
+  /* Disabled: M3's 38 % for the colour controls (the hex field and buttons fade on their own). */
+  .wk-color-picker--disabled :is(.wk-color-picker__area, .wk-color-picker__slider, .wk-color-picker__preview, .wk-color-picker__swatches) { opacity: 0.38; }
+  .wk-color-picker--disabled :is(.wk-color-picker__area, .wk-color-picker__slider, .wk-color-picker__swatch) { cursor: default; }
+  .wk-color-picker--dragging { cursor: grabbing; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wk-color-picker__thumb, .wk-color-picker__swatch { transition-property: box-shadow; }
+    .wk-color-picker__thumb--active { scale: none; }
+    .wk-color-picker:not(.wk-color-picker--disabled, .wk-color-picker--readonly) .wk-color-picker__swatch:active { scale: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-color-picker__thumb--active { scale: none; }
+}

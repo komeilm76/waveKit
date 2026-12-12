@@ -128,6 +128,17 @@ function restoreFocus(leaving: HTMLElement | null) {
   if (returnTo?.isConnected && !leaving?.contains(returnTo)) returnTo.focus({ preventScroll: true })
 }
 
+/* Closed from outside (`v-model:open` set to false by an Apply / Cancel button inside it, or by the
+   app) while the focus is inside: the surface is about to leave the document and would take the
+   focus with it, to <body>. Send it back to the activator, as Esc does. (Runs before the render,
+   while the surface is still there. After an Esc the focus has already gone back, so this is a no-op:
+   `restoreFocus` leaves focus that is outside the leaving surface alone.) */
+watch(open, (isOpen, was) => {
+  if (isOpen || !was || typeof document === 'undefined') return
+  const leaving = surface.value
+  if (leaving?.contains(document.activeElement)) void nextTick(() => restoreFocus(leaving))
+})
+
 function close(reason: PopoverCloseReason = 'programmatic') {
   if (!open.value) return
   const leaving = surface.value

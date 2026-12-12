@@ -14,7 +14,8 @@
  *    them is typed; pasted text in either shape is taken. Backspace / Delete next to a literal
  *    removes the nearest typed character. Persian and Arabic-Indic digits are read as digits.
  *  - **Model:** the typed characters alone (`5551234567`), or the formatted text with
- *    `returnMasked`. `complete` fires when every slot is filled; `change` when the field is left
+ *    `returnMasked`. `complete` fires when every slot is filled (again for each new complete value,
+ *    e.g. a paste over a full one); `change` when the field is left
  *    with a different value.
  *  - **Format hint** (`formatHint`, on by default): while focused, the rest of the shape shows
  *    dimmed after the text (`(55` + `_) ___-____`). Empty, the shape is the placeholder.
@@ -99,7 +100,7 @@ const props = withDefaults(
   },
 )
 const emit = defineEmits<{
-  /** Every slot of the mask is filled (once per completion). */
+  /** Every slot of the mask is filled (once per completed value). */
   complete: [value: string]
   /** The field was left with a different value than it was entered with. */
   change: [value: string]
@@ -114,6 +115,8 @@ const shape = computed(() => maskHint('', options.value, props.placeholderChar))
 
 const text = ref('')
 const complete = ref(false)
+/** The last complete value: `complete` fires again only for a different one (a paste over a full value). */
+let completed = ''
 const incomplete = ref(false)
 const focused = ref(false)
 const wrap = ref<HTMLElement | null>(null)
@@ -128,6 +131,7 @@ function show() {
   if (valueOf(current) === (model.value ?? '') && current.text === text.value) return
   text.value = r.text
   complete.value = r.complete && !!r.raw
+  completed = complete.value ? valueOf(r) : ''
   incomplete.value = false
 }
 watch([model, options, () => props.returnMasked], show, { immediate: true })
@@ -139,7 +143,8 @@ function apply(el: HTMLInputElement, r: MaskResult) {
   const value = valueOf(r)
   if (value !== model.value) model.value = value
   const done = r.complete && !!r.raw
-  if (done && !complete.value) emit('complete', value)
+  if (done && value !== completed) emit('complete', value)
+  completed = done ? value : ''
   complete.value = done
   // The incomplete error clears as soon as the text is complete or empty again.
   if (done || !r.text) incomplete.value = false
@@ -178,6 +183,7 @@ function onClear() {
   // WTextField has emptied the text (its v-model); empty the value with it.
   model.value = ''
   complete.value = false
+  completed = ''
   incomplete.value = false
   emit('clear')
 }

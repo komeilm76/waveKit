@@ -306,3 +306,78 @@ hint, Persian digits).
 - Dark mode: all states (enabled with hint, read-only, loading, disabled, error) are legible. Glass
   over the themed backdrop, disabled included.
 - axe: only the story-level `region` note and `color-contrast` incomplete items over backdrops.
+
+## 6. WColorPicker: choose a colour
+
+**Studied:** Vuetify `VColorPicker` (canvas, sliders, inputs, swatches, `hide-*`, modes), React Aria
+ColorArea / ColorSlider (a 2D slider announced with both channels, the moved channel first, the
+inline axis mirrored in RTL, `onChange` vs `onChangeEnd`), Angular Primitives' colour picker (2D
+`aria-valuetext`, Shift for bigger steps, the swatch picker as a listbox), the bestax proposal #1347
+(greys and black keep hue and saturation, so the hue slider doesn't jump), the WAI-ARIA slider
+pattern, and the EyeDropper API (Chromium only, so it is feature-detected).
+
+**Decisions:**
+- **Core owns the values** (`forms/color.ts`): `parseColor` (hex 3/4/6/8 with or without `#`,
+  `rgb()`/`rgba()`/`hsl()`/`hsla()` in comma and space syntax with `/ alpha`, percentages, angle units,
+  `transparent`), `rgbToHsv`/`hsvToRgb`, `rgbToHsl`/`hslToRgb`, `formatColor` (CSS Color 4
+  notation), `sameColor` (8-bit precision) and `hsvFromColor` (keeps the hue for greys, hue and
+  saturation for black). Anything else (named colours, `oklch()`, `color-mix()`) is resolved by the
+  browser in the adapter (a hidden probe's computed colour), only when `CSS.supports` says it is a
+  colour.
+- **The picker keeps HSV state, the model is a string.** A value that comes back from the parent
+  equal (at 8 bits) to the picker's own colour doesn't touch the state, so the thumbs never snap. Any
+  other value is converted with `hsvFromColor`. The picker compares with its own last value, not with
+  `model.value`: right after a write, `defineModel` still reads the old prop until the parent
+  re-renders. That made a touch tap emit no `change` (caught by a test).
+- **One 2D slider for the square,** not two hidden range inputs. Every slider in the library is a
+  `role="slider"` element (WSlider's pattern), so keyboard, focus ring and pointer handling stay the
+  same everywhere. `aria-roledescription="2D slider"`, `aria-valuenow` = saturation, and
+  `aria-valuetext` "Saturation 51%, Brightness 64%" (labels localisable).
+- **Keys:** the square: ←/→ saturation, ↑/↓ brightness by 1 % (Shift 10 %), Page Up / Down brightness
+  by 10 %, Home / End saturation to 0 / 100 %. The sliders: arrows by 1° / 1 % (Shift 10), Page by 10,
+  Home / End to the ends. Horizontal keys follow the screen in RTL. Each key is one `change`. Values
+  are rounded to the step grid so repeated keys land on whole numbers.
+- **Pointer:** the square takes a press at once (`touch-action: pinch-zoom`; it is two-dimensional). The
+  sliders use WSlider's touch rule (`touch-action: pan-y pinch-zoom`): a touch press waits for the slop, and a
+  vertical move is a page scroll, a horizontal one a drag, a tap a jump. The pressed part captures the
+  pointer; `update:modelValue` follows every step, `change` fires once at the end, and a
+  `pointercancel` reverts. The thumb grows 1.2× while dragged (none under reduced motion), and focus
+  from a press shows no ring (`focusFromPointer`); a key afterwards brings it back.
+- **RTL:** every axis starts at the inline start. The square's white gradient and the hue / alpha
+  tracks run `to left`, thumbs use `inset-inline-start`, and the pointer ratio is mirrored
+  (`trackRatio(…, rtl)`).
+- **Hex field:** a WMaskInput (`#` + 6 hex digits, or 6 / 8 with `alpha`, upper-cased by a custom
+  token). A complete value applies as you type; shorthand (`#f80`) applies on Enter or blur; anything
+  else shows an error and keeps the colour.
+- **Swatches:** `role="listbox"` with `role="option"` swatches and one tab stop (`useRovingFocus`,
+  entering at the selected one), Enter / Space choose, a check mark in black or white by luminance,
+  `{ value, label }` for a spoken name. The chip edge is `on-surface` at 20 %, so black swatches stay
+  visible on dark surfaces (Chrome showed the first version's black edge vanishing in dark mode).
+- **States:** `disabled` (nothing focusable, 38 % on the colour parts, the field and button disable
+  themselves), `readonly` (thumbs focusable with `aria-readonly`, keys are swallowed but change
+  nothing, the field is read-only, the eyedropper is disabled, no press cursor), and `loading` (an
+  indeterminate WProgress line and `aria-busy`; still usable).
+- **Not glass:** like the calendar and clock, a colour picker is dense content (Never glass: tables,
+  lists, calendars). In a glass popover it sits on its own opaque surface.
+
+**Checked in Chrome** (light and dark, LTR and RTL, mouse, touch and keyboard, axe):
+- Mouse: a drag on the square updates live (thumb `--active`, no ring) and emits `change` once at
+  release; Tab to hue, → and Shift+→ step 256 → 257 → 267 with the ring.
+- RTL (`fa`): the square and both sliders mirror; a tap near the top left gives 88 % saturation, and ←
+  increases it.
+- Touch (390 px): a vertical swipe on the hue slider scrolls the page (64 px) and leaves the colour; a
+  tap jumps (one `change`); a drag on the square follows the finger and commits once.
+- Dark: all states legible; the black swatch has a visible edge after the fix.
+- In a popover: Apply closes it and the focus returns to the activator button (it fell to `<body>`
+  before: the WPopover fix below).
+- axe: only the story-level `region` note.
+
+**Fixed along the way:**
+- **WPopover lost the focus when closed from outside.** `v-model:open = false` from an Apply / Cancel
+  button inside the popover removed the surface with the focus in it, so the focus fell to `<body>`.
+  `close()` restored focus only for its own reasons (Esc, select, toggle). A watcher now catches every
+  close while the focus is inside and returns it to the activator (`restoreFocus` is a no-op when the
+  focus is already outside, so Esc doesn't restore twice). There is a test, and it fails on the old
+  code.
+- **WMaskInput `complete`** fired only on the change from incomplete to complete; a paste of one full
+  value over another never fired it. It now fires for each new complete value.
