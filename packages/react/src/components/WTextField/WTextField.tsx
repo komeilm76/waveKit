@@ -222,6 +222,8 @@ export function WTextField({
             type="button"
             className="wk-field__action"
             aria-label="Clear"
+            // Pressing it keeps focus (and the caret, and a touch keyboard) in the input.
+            onPointerDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation()
               clear()
@@ -238,6 +240,8 @@ export function WTextField({
             className="wk-field__action"
             aria-label={revealed ? 'Hide password' : 'Show password'}
             aria-pressed={revealed ? 'true' : 'false'}
+            disabled={disabled}
+            onPointerDown={(e) => e.preventDefault()}
             onClick={(e) => {
               e.stopPropagation()
               setRevealed(!revealed)

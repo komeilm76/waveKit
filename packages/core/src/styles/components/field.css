@@ -192,9 +192,10 @@
   }
   .wk-field__action svg { inline-size: var(--_icon); block-size: var(--_icon); fill: currentColor; }
   .wk-field__action::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: currentColor; opacity: 0; transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
-  @media (hover: hover) { .wk-field__action:hover::before { opacity: var(--wk-state-hover); } }
+  @media (hover: hover) { .wk-field__action:not(:disabled):hover::before { opacity: var(--wk-state-hover); } }
   .wk-field__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
-  .wk-field__action:active::before { opacity: var(--wk-state-pressed); }
+  .wk-field__action:not(:disabled):active::before { opacity: var(--wk-state-pressed); }
+  .wk-field__action:disabled { cursor: default; }
   .wk-field--error .wk-field__icon--trailing { color: var(--wk-color-error); }
 
   .wk-field__support {

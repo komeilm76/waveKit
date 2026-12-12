@@ -18,6 +18,7 @@ import type { GlassPreference } from '@wavekit/core'
 import { useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
 import { withHandlers } from '../../internal/events.ts'
+import { focusFromPointer } from '../../internal/focus.ts'
 import { useControllable } from '../../internal/useControllable.ts'
 import { WGlass } from '../WGlass/WGlass.tsx'
 
@@ -71,6 +72,11 @@ export function WSlider({
   const [dragging, setDragging] = useState(false)
   const glassTint = useGlass(glass)
   const [focused, setFocused] = useState(false)
+  /**
+   * The thumb is being driven from the keyboard. Focus that came from a pointer is not :focus-visible,
+   * and stays so when arrow keys follow, so this shows the ring and the value bubble instead.
+   */
+  const [keyed, setKeyed] = useState(false)
   const pointerType = useRef('')
   // The latest value within one event loop (several pointer moves can arrive before a render).
   const live = useRef(model)
@@ -103,11 +109,15 @@ export function WSlider({
 
   const onDown = (e: PointerEvent<HTMLDivElement>) => {
     if (disabled || e.button > 0) return
+    // No compatibility mousedown: its default would move focus off the thumb (to the body, for a
+    // press on the track) right after it was focused, and start a text selection.
+    e.preventDefault()
+    setKeyed(false)
     pointerType.current = e.pointerType
     setDragging(true)
     dragStart.current = clamp(live.current, min, max)
     e.currentTarget.setPointerCapture?.(e.pointerId)
-    e.currentTarget.querySelector<HTMLElement>('[role="slider"]')?.focus({ preventScroll: true })
+    focusFromPointer(e.currentTarget.querySelector<HTMLElement>('[role="slider"]'))
     fromPointer(e)
   }
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
@@ -126,6 +136,7 @@ export function WSlider({
     const next = sliderKeyTarget(e.key, value, bounds, isRtl())
     if (next === null) return
     e.preventDefault()
+    setKeyed(true)
     pointerType.current = 'keyboard'
     const before = live.current
     // Not `onValueCommit?.(set(next))`: optional calls skip evaluating their arguments.
@@ -163,8 +174,8 @@ export function WSlider({
           ))}
         </span>
         <span
-          {...withHandlers(rest, { onKeyDown, onFocus: () => setFocused(true), onBlur: () => setFocused(false) })}
-          className="wk-slider__thumb"
+          {...withHandlers(rest, { onKeyDown, onFocus: () => setFocused(true), onBlur: () => { setFocused(false); setKeyed(false) } })}
+          className={cx('wk-slider__thumb', { 'wk-slider__thumb--keyboard': keyed })}
           role="slider"
           tabIndex={disabled ? -1 : 0}
           aria-valuemin={min}

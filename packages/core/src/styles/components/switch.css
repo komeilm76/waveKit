@@ -276,6 +276,10 @@
   }
   .wk-switch--glass.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { color: var(--wk-color-primary); }
   .wk-switch--glass.wk-switch--outset:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { inline-size: var(--_knob); block-size: var(--_knob); }
+  /* Outset and on: the same white knob over a solid track as the inset glass switch (the standard
+     outset knob turns primary, which would make it the only coloured glass knob). */
+  .wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__track { background-color: var(--wk-color-primary); }
+  .wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { background-color: #fff; color: var(--wk-color-primary); }
   .wk-switch__bubble.wk-glass {
     position: absolute;
     inset-block: calc((var(--_knob) - var(--_bubble-h)) / 2);

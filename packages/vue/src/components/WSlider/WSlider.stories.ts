@@ -127,6 +127,8 @@ export const Glass: Story = {
       <div class="sb-col" style="inline-size: min(300px, 60vw)">
         <WSlider v-bind="args" v-model="a" label="Volume" />
         <WSlider v-bind="args" v-model="b" label="Brightness" size="sm" :marks="[0, 50, 100]" />
+        <WSlider v-bind="args" :model-value="60" label="Disabled" disabled />
+        <WSlider v-bind="args" :model-value="10" label="Minimum level" error="At least 20" />
       </div>
       <WSlider v-bind="args" v-model="c" label="Level" orientation="vertical" />
     </div></div>`,

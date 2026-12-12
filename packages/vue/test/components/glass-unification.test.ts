@@ -370,3 +370,30 @@ describe('reactivity of the site-wide switch', () => {
     expect(w.findAll('.wk-glass')).toHaveLength(0)
   })
 })
+
+describe('glass states (core CSS)', () => {
+  it('a disabled glass button drops the tint and uses an on-surface label (white on dark glass); loading keeps the tint', () => {
+    const s = css('components/button.css')
+    expect(s).toContain(".wk-button--glass.wk-button--filled:not(.wk-button--toggle):is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer")
+    expect(s).toContain(".wk-button--toggle.wk-button--glass.wk-button--selected:is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer")
+    expect(s).toContain(".wk-button--glass[aria-disabled='true']:not(.wk-button--loading) { --_fg: var(--wk-color-on-surface); }")
+    expect(s).toContain(".wk-button--glass-dark[aria-disabled='true']:not(.wk-button--loading) { --_fg: #fff; }")
+  })
+
+  it('an outset glass switch that is on has the white glass knob over a primary track', () => {
+    const s = css('components/switch.css')
+    const on = ".wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate)"
+    expect(s).toContain(`${on} .wk-switch__track { background-color: var(--wk-color-primary); }`)
+    expect(s).toContain(`${on} .wk-switch__handle { background-color: #fff; color: var(--wk-color-primary); }`)
+  })
+
+  it('a slider thumb driven by keys shows the ring and the bubble like :focus-visible', () => {
+    const s = css('components/slider.css')
+    expect(s).not.toMatch(/__thumb:focus-visible/)
+    expect(s.match(/\.wk-slider__thumb:is\(:focus-visible, \.wk-slider__thumb--keyboard\)/g)).toHaveLength(6)
+  })
+
+  it('sliding through a glass menu hides the pressed layer of the row the press began on', () => {
+    expect(css('components/menu.css')).toContain(".wk-menu--glass.wk-menu--sliding .wk-menu__item:not([aria-disabled='true']):active::before { opacity: 0; }")
+  })
+})

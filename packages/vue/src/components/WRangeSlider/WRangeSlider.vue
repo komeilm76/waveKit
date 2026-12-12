@@ -20,7 +20,7 @@
  */
 import { clamp, closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
-import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
+import { focusFromPointer, focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import { normalizeMarks, type SliderMark } from '../WSlider/marks.ts'
 
@@ -69,6 +69,11 @@ const active = ref<0 | 1 | null>(null)
 /** Last-used thumb — raised above the other so a collapsed range stays grabbable. */
 const raised = ref<0 | 1>(1)
 const focused = ref<0 | 1 | null>(null)
+/**
+ * The thumb being driven from the keyboard. Focus that came from a pointer is not :focus-visible,
+ * and stays so when arrow keys follow, so this shows the ring and the value bubble instead.
+ */
+const keyed = ref<0 | 1 | null>(null)
 let pointerType = ''
 let dragStart: RangeValue | null = null
 /** Last range written. The model ref only catches up once a v-model parent has re-rendered, so
@@ -139,7 +144,7 @@ function begin(e: PointerEvent, thumb: 0 | 1, downAt: number, onThumb: boolean) 
   latest = null
   grab = onThumb ? downAt - centreOf(thumb) : 0
   track.value?.setPointerCapture?.(e.pointerId)
-  thumbEls[thumb]?.focus({ preventScroll: true })
+  focusFromPointer(thumbEls[thumb])
 }
 /** Thumb for a press; for collapsed thumbs, the one the movement (dx, dy) heads toward. */
 function pickThumb(p: NonNullable<typeof pending>, dx: number, dy = 0): 0 | 1 {
@@ -151,6 +156,10 @@ function pickThumb(p: NonNullable<typeof pending>, dx: number, dy = 0): 0 | 1 {
 
 function onDown(e: PointerEvent) {
   if (props.disabled || e.button > 0 || !track.value || active.value !== null || pending) return
+  // No compatibility mousedown: its default would move focus off the thumb (to the body, for a
+  // press on the track) right after it was focused, and start a text selection.
+  e.preventDefault()
+  keyed.value = null
   pointerType = e.pointerType
   // Pressing a thumb itself always grabs that thumb (even when the other one is closer).
   const found = thumbEls.findIndex((t) => t !== null && t.contains(e.target as Node))
@@ -185,7 +194,7 @@ function onUp(e: PointerEvent) {
     pending = null
     const thumb = pickThumb(p, 0)
     raised.value = thumb
-    thumbEls[thumb]?.focus({ preventScroll: true })
+    focusFromPointer(thumbEls[thumb])
     if (p.hit >= 0) return
     latest = null
     const written = move(thumb, valueAt(along2(p)))
@@ -217,6 +226,7 @@ function onMarkPress(e: PointerEvent, v: number) {
   e.stopPropagation()
   if (props.disabled || e.button > 0 || active.value !== null || pending) return
   e.preventDefault()
+  keyed.value = null
   pointerType = e.pointerType
   const [lo, hi] = value.value
   // Closer by distance; outside the range this is always the near end. Ties: the lower thumb.
@@ -225,7 +235,7 @@ function onMarkPress(e: PointerEvent, v: number) {
   latest = null
   const written = move(thumb, v)
   latest = null
-  thumbEls[thumb]?.focus({ preventScroll: true })
+  focusFromPointer(thumbEls[thumb])
   if (written) emit('change', [...written])
 }
 
@@ -236,6 +246,7 @@ function onKeydown(thumb: 0 | 1, e: KeyboardEvent) {
   const target = sliderKeyTarget(e.key, value.value[thumb], bounds.value, isRtl())
   if (target === null) return
   e.preventDefault()
+  keyed.value = thumb
   pointerType = 'keyboard'
   raised.value = thumb
   latest = null
@@ -309,7 +320,7 @@ defineExpose({ focus: useExposedFocus() })
         v-for="thumb in ([0, 1] as const)"
         :key="thumb"
         :ref="(el) => (thumbEls[thumb] = el as HTMLElement | null)"
-        :class="['wk-slider__thumb', { 'wk-slider__thumb--active': active === thumb, 'wk-slider__thumb--raised': raised === thumb }]"
+        :class="['wk-slider__thumb', { 'wk-slider__thumb--active': active === thumb, 'wk-slider__thumb--raised': raised === thumb, 'wk-slider__thumb--keyboard': keyed === thumb }]"
         :style="{ '--_p': `${percents[thumb]}%` }"
         role="slider"
         :tabindex="disabled ? -1 : 0"
@@ -320,7 +331,7 @@ defineExpose({ focus: useExposedFocus() })
         :aria-orientation="orientation"
         @keydown="onKeydown(thumb, $event)"
         @focus="focused = thumb"
-        @blur="focused = null"
+        @blur="focused = keyed = null"
       >
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display(value[thumb]) }}</span>
       </span>

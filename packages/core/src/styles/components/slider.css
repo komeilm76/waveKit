@@ -62,7 +62,7 @@
   .wk-slider__thumb::before { content: ''; position: absolute; inset: -4px -20px; }
   .wk-slider--active .wk-slider__thumb,
   .wk-slider__thumb--active { inline-size: 2px; margin-inline-start: -1px; block-size: calc(var(--_thumb) + 4px); }
-  .wk-slider__thumb:focus-visible { box-shadow: 0 0 0 6px var(--wk-color-surface), 0 0 0 calc(6px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
+  .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) { box-shadow: 0 0 0 6px var(--wk-color-surface), 0 0 0 calc(6px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
   .wk-slider__bubble {
     position: absolute;
     inset-block-end: calc(100% + 8px);
@@ -87,10 +87,10 @@
   [dir='rtl'] .wk-slider__bubble { transform: translateX(50%) translateY(8px) scale(0.6); }
   .wk-slider--active .wk-slider__bubble,
   .wk-slider__thumb--active .wk-slider__bubble,
-  .wk-slider__thumb:focus-visible .wk-slider__bubble { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+  .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) .wk-slider__bubble { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
   [dir='rtl'] .wk-slider--active .wk-slider__bubble,
   [dir='rtl'] .wk-slider__thumb--active .wk-slider__bubble,
-  [dir='rtl'] .wk-slider__thumb:focus-visible .wk-slider__bubble { transform: translateX(50%) translateY(0) scale(1); }
+  [dir='rtl'] .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) .wk-slider__bubble { transform: translateX(50%) translateY(0) scale(1); }
 
   /* Range (two thumbs): the fill spans between the thumbs; each thumb carries its own --_p.
      The last-used thumb is raised so a collapsed range can always be grabbed again. */
@@ -147,10 +147,10 @@
   }
   .wk-slider--vertical.wk-slider--active .wk-slider__bubble,
   .wk-slider--vertical .wk-slider__thumb--active .wk-slider__bubble,
-  .wk-slider--vertical .wk-slider__thumb:focus-visible .wk-slider__bubble,
+  .wk-slider--vertical .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) .wk-slider__bubble,
   [dir='rtl'] .wk-slider--vertical.wk-slider--active .wk-slider__bubble,
   [dir='rtl'] .wk-slider--vertical .wk-slider__thumb--active .wk-slider__bubble,
-  [dir='rtl'] .wk-slider--vertical .wk-slider__thumb:focus-visible .wk-slider__bubble { transform: translateY(50%) scale(1); }
+  [dir='rtl'] .wk-slider--vertical .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) .wk-slider__bubble { transform: translateY(50%) scale(1); }
 
   /* Marks: stop dots on the track (on-primary over the active part) and optional labels under the track.
      Labels sit inside the hit area (absolutely, so pressing one jumps there); each is shifted by its own
@@ -234,7 +234,7 @@
     background-color: transparent;
     box-shadow: none;
   }
-  .wk-slider--glass .wk-slider__thumb:focus-visible { box-shadow: none; outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 3px; }
+  .wk-slider--glass .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) { box-shadow: none; outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 3px; }
   .wk-slider__lens.wk-glass {
     position: absolute;
     inset-block: calc(var(--_knob-t) * -0.29);

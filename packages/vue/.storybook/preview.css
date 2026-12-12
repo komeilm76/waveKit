@@ -1,5 +1,8 @@
 /* Storybook canvas only — not shipped. */
 html, body { margin: 0; }
+/* In the story view the canvas around a centred story follows its colour mode, so dark stories (and
+   their modal scrims) are judged on a dark page, not on white. Docs pages render elsewhere. */
+body:has(> #storybook-root > .sb-wk-root[data-wk-theme='dark']) { background: #0e0e11; color-scheme: dark; }
 .sb-wk-root {
   /* Width available to a story in the centred layout: viewport − Storybook's 16 px gutters − our 24 px padding. */
   --sb-avail: calc(100vw - 80px);
@@ -59,3 +62,6 @@ html, body { margin: 0; }
 @media (hover: hover) { .sb-press:hover { filter: brightness(0.96); } }
 .sb-press:active { filter: brightness(0.9); }
 .sb-press:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 3px; }
+/* The draggable lens demo (Effects/Liquid glass). */
+.sb-lens { outline: none; }
+.sb-lens:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }

@@ -211,6 +211,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         type="button"
         class="wk-field__action"
         aria-label="Clear"
+        @pointerdown.prevent
         @click.stop="clear"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" /></svg>
@@ -221,6 +222,8 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         class="wk-field__action"
         :aria-label="revealed ? 'Hide password' : 'Show password'"
         :aria-pressed="revealed ? 'true' : 'false'"
+        :disabled="disabled"
+        @pointerdown.prevent
         @click.stop="revealed = !revealed"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">

@@ -1,7 +1,8 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { pointer } from '../helpers.ts'
+import WRangeSlider from '../../src/components/WRangeSlider/WRangeSlider.vue'
 import WSlider from '../../src/components/WSlider/WSlider.vue'
 
 const mountSlider = (props: Record<string, unknown> = {}) => {
@@ -126,3 +127,69 @@ describe('WSlider — M3 Expressive variants', () => {
     host.remove()
   })
 })
+
+// A press focuses the thumb by script. Without these two, Chrome showed the keyboard focus ring and
+// the value bubble after every drag, and the compatibility mousedown of a press on the track moved
+// focus straight back to the body, so the arrow keys did nothing after a click.
+describe.each([
+  ['WSlider', () => mount(WSlider, { props: { modelValue: 50 }, attachTo: document.body })],
+  ['WRangeSlider', () => mount(WRangeSlider, { props: { modelValue: [20, 80] }, attachTo: document.body })],
+])('%s: focus from a pointer press', (_name, make) => {
+  it('cancels the compatibility mousedown and focuses the thumb without the keyboard ring', () => {
+    const w = make()
+    const hit = w.get('.wk-slider__hit').element as HTMLElement
+    hit.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 44, right: 200, bottom: 44, x: 0, y: 0, toJSON() {} })
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    const down = pointer('pointerdown', { clientX: 10, clientY: 20 })
+    hit.dispatchEvent(down)
+    expect(down.defaultPrevented).toBe(true)
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false })
+    expect(document.activeElement?.getAttribute('role')).toBe('slider')
+    focus.mockRestore()
+    w.unmount()
+  })
+
+  it('keys after a pointer press show the keyboard state; a press or blur clears it', async () => {
+    const w = make()
+    const hit = w.get('.wk-slider__hit').element as HTMLElement
+    hit.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 44, right: 200, bottom: 44, x: 0, y: 0, toJSON() {} })
+    hit.dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 20 }))
+    hit.dispatchEvent(pointer('pointerup', { clientX: 10, clientY: 20 }))
+    await nextTick()
+    const thumb = document.activeElement as HTMLElement
+    expect(thumb.classList.contains('wk-slider__thumb--keyboard')).toBe(false)
+    thumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(thumb.classList.contains('wk-slider__thumb--keyboard')).toBe(true)
+    // only the driven thumb
+    expect(w.findAll('.wk-slider__thumb--keyboard')).toHaveLength(1)
+    hit.dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 20 }))
+    hit.dispatchEvent(pointer('pointerup', { clientX: 10, clientY: 20 }))
+    await nextTick()
+    expect(w.find('.wk-slider__thumb--keyboard').exists()).toBe(false)
+    thumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(w.find('.wk-slider__thumb--keyboard').exists()).toBe(true)
+    thumb.blur()
+    await nextTick()
+    expect(w.find('.wk-slider__thumb--keyboard').exists()).toBe(false)
+    // an unhandled key is not keyboard driving
+    thumb.focus()
+    thumb.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true, cancelable: true }))
+    await nextTick()
+    expect(w.find('.wk-slider__thumb--keyboard').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('leaves a disabled slider alone', () => {
+    const w = make()
+    void w.setProps({ disabled: true })
+    return nextTick().then(() => {
+      const down = pointer('pointerdown', { clientX: 10, clientY: 20 })
+      w.get('.wk-slider__hit').element.dispatchEvent(down)
+      expect(down.defaultPrevented).toBe(false)
+      w.unmount()
+    })
+  })
+})
+

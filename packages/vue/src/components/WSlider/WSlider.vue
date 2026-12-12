@@ -31,7 +31,7 @@ import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } 
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
-import { useExposedFocus } from '../../utils/focus.ts'
+import { focusFromPointer, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { normalizeMarks, type SliderMark } from './marks.ts'
@@ -75,6 +75,11 @@ const uid = useId()
 const track = ref<HTMLElement | null>(null)
 const dragging = ref(false)
 const focused = ref(false)
+/**
+ * The thumb is being driven from the keyboard. Focus that came from a pointer is not :focus-visible,
+ * and stays so when arrow keys follow, so this shows the ring and the value bubble instead.
+ */
+const keyed = ref(false)
 const pointerType = ref('')
 /** Value when the current drag started — `change` only fires when the release differs. */
 let dragStart: number | null = null
@@ -179,11 +184,15 @@ function begin(e: PointerEvent, downX: number, onThumb: boolean) {
   dragLatest = value.value
   grabAt(downX, onThumb)
   track.value?.setPointerCapture?.(e.pointerId)
-  thumbEl()?.focus({ preventScroll: true })
+  focusFromPointer(thumbEl())
 }
 
 function onDown(e: PointerEvent) {
   if (props.disabled || e.button > 0 || dragging.value || pending) return
+  // No compatibility mousedown: its default would move focus off the thumb (to the body, for a
+  // press on the track) right after it was focused, and start a text selection.
+  e.preventDefault()
+  keyed.value = false
   pointerType.value = e.pointerType
   if (e.pointerType === 'touch') {
     pending = { x: e.clientX, y: e.clientY, id: e.pointerId, onThumb: isOnThumb(e) }
@@ -214,7 +223,7 @@ function onUp(e: PointerEvent) {
     pending = null
     dragStart = dragLatest = value.value
     grabAt(vertical.value ? down.y : down.x, down.onThumb)
-    thumbEl()?.focus({ preventScroll: true })
+    focusFromPointer(thumbEl())
     fromPointer(e)
     const start = dragStart
     const end = dragLatest
@@ -246,10 +255,11 @@ function onMarkPress(e: PointerEvent, v: number) {
   e.stopPropagation()
   if (props.disabled || e.button > 0 || dragging.value) return
   e.preventDefault() // keep focus where it goes next: the thumb
+  keyed.value = false
   pointerType.value = e.pointerType
   const written = set(v)
   dragLatest = null
-  thumbEl()?.focus({ preventScroll: true })
+  focusFromPointer(thumbEl())
   if (written !== null) emit('change', written)
 }
 
@@ -258,6 +268,7 @@ function onKeydown(e: KeyboardEvent) {
   const next = sliderKeyTarget(e.key, value.value, bounds(), isRtl())
   if (next === null) return
   e.preventDefault()
+  keyed.value = true
   pointerType.value = 'keyboard'
   const written = set(next)
   if (written !== null) emit('change', written)
@@ -313,7 +324,7 @@ defineExpose({ focus: useExposedFocus() })
         />
       </span>
       <span
-        class="wk-slider__thumb"
+        :class="['wk-slider__thumb', { 'wk-slider__thumb--keyboard': keyed }]"
         role="slider"
         :tabindex="disabled ? -1 : 0"
         :aria-valuemin="min"
@@ -325,7 +336,7 @@ defineExpose({ focus: useExposedFocus() })
         :aria-orientation="orientation"
         @keydown="onKeydown"
         @focus="focused = true"
-        @blur="focused = false"
+        @blur="focused = keyed = false"
         v-bind="{ ...$attrs, class: undefined, style: undefined }"
         :aria-invalid="error ? 'true' : undefined"
         :aria-describedby="joinIds($attrs['aria-describedby'], typeof error === 'string' && error ? `wk-slider-error-${uid}` : undefined)"

@@ -20,7 +20,8 @@
  * menu, while the button is hidden; on dismissal it folds back into the button, which reappears.
  * Submenus cascade beside their item as usual. A highlight slides between the rows, and the menu
  * gets the continuous swipe:
- * press the button, slide onto an item without lifting, let go to choose it. Release only selects
+ * press the button, slide onto an item without lifting, let go to choose it (a press that starts on
+ * an item slides the same way). Release only selects
  * once the pointer has moved past the drag slop, so a still press or a tap just opens the menu.
  */
 import { createTypeahead, dragSlop, findEnabledIndex, getDirection, isTypeaheadKey, navigationIntent, type Placement } from '@wavekit/core'
@@ -311,6 +312,21 @@ function itemIndexAt(x: number, y: number): number {
   const el = document.elementFromPoint(x, y)?.closest('.wk-menu__item')
   return el ? itemEls.indexOf(el as HTMLElement) : -1
 }
+/**
+ * The end of a press-and-slide: choose the row under the pointer. A row that opens a submenu opens
+ * it (or keeps it open: sliding onto it may already have, and choosing it again would toggle it shut
+ * under the pointer). A row of an open submenu belongs to that menu, so it gets a click of its own.
+ */
+function chooseAt(x: number, y: number, from: HTMLElement | null) {
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('.wk-menu__item')
+  if (!el || el === from || el.getAttribute('aria-disabled') === 'true') return
+  const i = itemEls.indexOf(el)
+  if (i >= 0 && hasChildren(i)) {
+    clearTimeout(hoverTimer)
+    if (openSub.value !== i) openSubmenu(i, false)
+  } else if (i >= 0) activate(i, true)
+  else if (el.getAttribute('aria-haspopup') !== 'menu') el.click()
+}
 function onActivatorPointerDown(e: PointerEvent) {
   swallowClickUntil = -Infinity
   if (!glassTint.value || open.value || props.disabled || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
@@ -349,8 +365,7 @@ function onPressEnd(e: PointerEvent) {
   swallowClickUntil = performance.now() + 1000
   swallowItemClickUntil = performance.now() + 1000
   if (e.type !== 'pointerup' || !armed) return
-  const i = itemIndexAt(e.clientX, e.clientY)
-  if (i >= 0) activate(i, true)
+  chooseAt(e.clientX, e.clientY, null)
 }
 function onActivatorClick() {
   if (performance.now() <= swallowClickUntil) {
@@ -363,6 +378,45 @@ function onActivatorClick() {
   else open.value = true
 }
 onBeforeUnmount(endPress)
+
+/* ── glass: press an item, slide to another, release on it ── */
+let itemPress: { id: number; x: number; y: number; slop: number; from: number; armed: boolean } | null = null
+function onListPointerDown(e: PointerEvent) {
+  disarmItemClick()
+  if (!glassTint.value || press || !e.isPrimary || (e.pointerType === 'mouse' && e.button !== 0)) return
+  const from = itemIndexAt(e.clientX, e.clientY)
+  if (from < 0) return
+  itemPress = { id: e.pointerId, x: e.clientX, y: e.clientY, slop: dragSlop(e.pointerType), from, armed: false }
+  window.addEventListener('pointermove', onItemPressMove, true)
+  window.addEventListener('pointerup', onItemPressEnd, true)
+  window.addEventListener('pointercancel', onItemPressEnd, true)
+}
+function onItemPressMove(e: PointerEvent) {
+  if (!itemPress || e.pointerId !== itemPress.id) return
+  // Past the slop the press is choosing: the highlight follows the pointer, and the row it started
+  // on loses its pressed layer (the browser keeps :active there until the release).
+  if (!itemPress.armed && Math.hypot(e.clientX - itemPress.x, e.clientY - itemPress.y) > itemPress.slop) itemPress.armed = sliding.value = true
+  if (!itemPress.armed) return
+  const i = itemIndexAt(e.clientX, e.clientY)
+  if (i >= 0 && !disabledAt(i) && active.value !== i) focusItem(i)
+}
+function endItemPress() {
+  itemPress = null
+  sliding.value = false
+  window.removeEventListener('pointermove', onItemPressMove, true)
+  window.removeEventListener('pointerup', onItemPressEnd, true)
+  window.removeEventListener('pointercancel', onItemPressEnd, true)
+}
+function onItemPressEnd(e: PointerEvent) {
+  if (!itemPress || e.pointerId !== itemPress.id) return
+  const { armed, from } = itemPress
+  endItemPress()
+  if (e.type !== 'pointerup' || !armed) return
+  // A release on the row the press began on is an ordinary click (it activates that row). On another
+  // row the browser sends the click to their common ancestor, so choose the row here.
+  chooseAt(e.clientX, e.clientY, itemEls[from] ?? null)
+}
+onBeforeUnmount(endItemPress)
 const activatorProps = computed(() =>
   glassTint.value
     ? { onKeydown: onActivatorKeydown, onPointerdown: onActivatorPointerDown, onClick: onActivatorClick, style: { touchAction: 'pinch-zoom' } }
@@ -398,7 +452,7 @@ defineExpose({
   >
     <template v-if="$slots.activator" #activator="slotProps"><slot name="activator" v-bind="slotProps" /></template>
     <component :is="glassTint ? WGlass : Bare" v-bind="glassProps">
-    <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')" @pointerdown="disarmItemClick">
+    <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')" @pointerdown="onListPointerDown">
       <span
         v-if="highlight"
         class="wk-menu__highlight"

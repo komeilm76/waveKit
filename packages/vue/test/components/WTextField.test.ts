@@ -3,6 +3,7 @@ import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import WTextField from '../../src/components/WTextField/WTextField.vue'
+import { pointer } from '../helpers.ts'
 
 describe('WTextField', () => {
   it('associates label with input', () => {
@@ -42,6 +43,25 @@ describe('WTextField', () => {
     const toggle = w.findAll('button').find((b) => b.attributes('aria-pressed') !== undefined)!
     await toggle.trigger('click')
     expect(w.get('input').attributes('type')).toBe('text')
+  })
+
+  it('pressing Clear or the reveal toggle keeps focus (and the caret) in the input', () => {
+    for (const props of [{ type: 'password' }, { modelValue: 'abc', clearable: true }]) {
+      const w = mount(WTextField, { props: { label: 'Field', ...props } })
+      for (const b of w.findAll('.wk-field__action')) {
+        const down = pointer('pointerdown')
+        b.element.dispatchEvent(down)
+        expect(down.defaultPrevented).toBe(true)
+      }
+      w.unmount()
+    }
+  })
+
+  it('the reveal toggle is disabled with its field', () => {
+    const w = mount(WTextField, { props: { type: 'password', label: 'Password', disabled: true } })
+    expect((w.get('.wk-field__action').element as HTMLButtonElement).disabled).toBe(true)
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/field.css'), 'utf8')
+    expect(css).toContain('.wk-field__action:not(:disabled):active::before')
   })
 
   it('counter shows length / maxlength', () => {

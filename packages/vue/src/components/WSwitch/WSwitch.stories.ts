@@ -197,6 +197,10 @@ export const Glass: Story = {
       <WSwitch v-bind="args" v-model="s.c" label="Outset" variant="outset" />
       <WSwitch v-bind="args" v-model="s.d" label="Read-only" readonly />
       <WSwitch v-bind="args" :model-value="true" label="Disabled" disabled />
+      <WSwitch v-bind="args" :model-value="false" label="Accept the terms" error="Required" />
+      <WSwitch v-bind="args" :model-value="true" label="Saving" loading />
+      <WSwitch v-bind="args" :model-value="false" label="Some on" indeterminate />
+      <WSwitch v-bind="args" v-model="s.c" label="Outset, square" variant="outset" shape="square" />
     </div></div>`,
   }),
 }

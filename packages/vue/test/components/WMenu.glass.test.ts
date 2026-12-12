@@ -176,6 +176,71 @@ describe('WMenu glass', () => {
       restore()
     })
 
+    it('a press on a row slides too: the highlight follows, and the row under the release is chosen', async () => {
+      const { trigger, open, selected } = mountMenu()
+      trigger().click()
+      await flush()
+      let over: Element | null = menuItems()[0]!
+      const restore = hitTest(() => over)
+      menuItems()[0]!.dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 20 }))
+      over = menuItems()[1]!.querySelector('.wk-menu__label')
+      window.dispatchEvent(pointer('pointermove', { clientX: 10, clientY: 60 }))
+      await flush()
+      // the row the press began on keeps :active in a browser; sliding hides that layer
+      expect(document.querySelector('.wk-menu--sliding')).toBeTruthy()
+      expect(document.activeElement).toBe(menuItems()[1])
+      window.dispatchEvent(pointer('pointerup', { clientX: 10, clientY: 60 }))
+      await flush()
+      restore()
+      expect(selected).toEqual(['share'])
+      expect(open.value).toBe(false)
+      expect(document.querySelector('.wk-menu--sliding')).toBeNull()
+    })
+
+    it('a still press on a row is left to its click (no double choice)', async () => {
+      const { trigger, selected } = mountMenu()
+      trigger().click()
+      await flush()
+      const restore = hitTest(() => menuItems()[1] ?? null)
+      menuItems()[1]!.dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 60 }))
+      window.dispatchEvent(pointer('pointerup', { clientX: 10, clientY: 60 }))
+      await flush()
+      expect(selected).toEqual([])
+      menuItems()[1]!.click()
+      await flush()
+      restore()
+      expect(selected).toEqual(['share'])
+    })
+
+    it('releasing on a submenu row opens the submenu and keeps it open; a submenu row is then chosen', async () => {
+      const nested = [
+        { value: 'more', label: 'More', children: [{ value: 'mail', label: 'Mail a copy' }] },
+        { value: 'copy', label: 'Copy' },
+      ]
+      const { trigger, open, selected } = mountMenu({ items: nested })
+      let over: Element | null = null
+      const restore = hitTest(() => over)
+      trigger().dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 10 }))
+      await flush()
+      over = menuItems()[0]!
+      window.dispatchEvent(pointer('pointermove', { clientX: 10, clientY: 60 }))
+      window.dispatchEvent(pointer('pointerup', { clientX: 10, clientY: 60 }))
+      await flush()
+      const sub = () => document.querySelector('.wk-menu--submenu')
+      expect(sub()).not.toBeNull()
+      expect(menuItems()[0]!.getAttribute('aria-expanded')).toBe('true')
+      // a second slide from the parent row into the submenu, released on its row
+      over = menuItems()[0]!
+      menuItems()[0]!.dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 60 }))
+      over = sub()!.querySelector('.wk-menu__item')
+      window.dispatchEvent(pointer('pointermove', { clientX: 200, clientY: 60 }))
+      window.dispatchEvent(pointer('pointerup', { clientX: 200, clientY: 60 }))
+      await flush()
+      restore()
+      expect(selected).toEqual(['mail'])
+      expect(open.value).toBe(false)
+    })
+
     it('pointercancel ends the slide without choosing', async () => {
       const { trigger, selected, open } = mountMenu()
       const restore = hitTest(() => menuItems()[1] ?? null)

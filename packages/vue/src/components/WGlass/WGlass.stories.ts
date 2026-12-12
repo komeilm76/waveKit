@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import WSlider from '../WSlider/WSlider.vue'
 import WGlass from './WGlass.vue'
 
@@ -54,22 +54,49 @@ export const DraggableLens: Story = {
   render: (args) => ({
     components: { WGlass },
     setup() {
+      const SIZE = 160
+      const area = ref<HTMLElement | null>(null)
       const pos = ref({ x: 120, y: 120 })
+      const dragging = ref(false)
+      /** Keep the whole lens inside the backdrop, so it can never be lost off-screen. */
+      const place = (x: number, y: number) => {
+        const r = area.value?.getBoundingClientRect()
+        pos.value = r ? { x: Math.min(Math.max(0, x), r.width - SIZE), y: Math.min(Math.max(0, y), r.height - SIZE) } : { x, y }
+      }
       let start: { x: number; y: number; px: number; py: number } | null = null
       const down = (e: PointerEvent) => {
+        if (!e.isPrimary || e.button > 0) return
         ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
         start = { x: e.clientX, y: e.clientY, px: pos.value.x, py: pos.value.y }
+        dragging.value = true
       }
       const move = (e: PointerEvent) => {
-        if (start) pos.value = { x: start.px + e.clientX - start.x, y: start.py + e.clientY - start.y }
+        if (start) place(start.px + e.clientX - start.x, start.py + e.clientY - start.y)
       }
-      const up = () => (start = null)
-      return { args, pos, down, move, up }
+      const up = () => {
+        start = null
+        dragging.value = false
+      }
+      /** Arrow keys move it too (Shift for bigger steps). */
+      const key = (e: KeyboardEvent) => {
+        const step = e.shiftKey ? 40 : 8
+        const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
+        if (!d) return
+        e.preventDefault()
+        place(pos.value.x + d[0]!, pos.value.y + d[1]!)
+      }
+      const onResize = () => place(pos.value.x, pos.value.y)
+      onMounted(() => window.addEventListener('resize', onResize))
+      onBeforeUnmount(() => window.removeEventListener('resize', onResize))
+      return { args, area, pos, dragging, down, move, up, key, SIZE }
     },
-    template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; place-items: start">
-      <WGlass v-bind="args" tint="none" :style="{ position: 'absolute', left: pos.x + 'px', top: pos.y + 'px', inlineSize: '160px', blockSize: '160px', cursor: 'grab', touchAction: 'none' }"
-        @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" />
-      <p style="position: absolute; bottom: 16px; left: 16px; margin: 0; color: white; font: 500 14px var(--wk-font-sans)">Drag the lens. Chromium shows real refraction; other browsers show frosted glass.</p>
+    template: `<div ref="area" class="sb-backdrop" style="position: relative; border-radius: 0; min-block-size: 100vh; place-items: start">
+      <div role="group" tabindex="0" aria-label="Glass lens: drag it, or move it with the arrow keys" class="sb-lens"
+        :style="{ position: 'absolute', left: pos.x + 'px', top: pos.y + 'px', inlineSize: SIZE + 'px', blockSize: SIZE + 'px', borderRadius: args.radius + 'px', cursor: dragging ? 'grabbing' : 'grab', touchAction: 'none' }"
+        @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up" @lostpointercapture="up" @keydown="key">
+        <WGlass v-bind="args" tint="none" style="inline-size: 100%; block-size: 100%" />
+      </div>
+      <p style="position: absolute; inset-block-end: 16px; inset-inline-start: 16px; margin: 0; color: white; font: 500 14px var(--wk-font-sans)">Drag the lens, or focus it and use the arrow keys. Chromium shows real refraction; other browsers show frosted glass.</p>
     </div>`,
   }),
 }

@@ -78,6 +78,9 @@
   .wk-menu--glass .wk-menu__item:focus::before { opacity: 0; }
   .wk-menu--sliding .wk-menu__item:focus-visible { outline: none; }
   .wk-menu--glass .wk-menu__item:not([aria-disabled='true']):active::before { opacity: var(--wk-state-hover); }
+  /* Sliding: the highlight marks the row under the pointer; the browser keeps :active on the row the
+     press began on until the release. */
+  .wk-menu--glass.wk-menu--sliding .wk-menu__item:not([aria-disabled='true']):active::before { opacity: 0; }
   .wk-glass--dark .wk-menu__icon, .wk-glass--dark .wk-menu__shortcut, .wk-glass--dark .wk-menu__chevron { color: rgb(255 255 255 / 0.75); }
   .wk-glass--dark .wk-menu__item--danger { color: #ff8a80; }
   /* The highlight slides between rows (the spring's overshoot is the wobble). */

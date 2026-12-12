@@ -112,6 +112,30 @@ export const Glass: Story = {
 }
 
 /**
+ * **Glass on every variant** (`glass`, or the site-wide setting): `filled` is tinted glass, `tonal`,
+ * `outlined` and `elevated` clear glass, and `text` takes glass only from its own prop. Each row
+ * shows the enabled, disabled and loading states; hover, focus and press keep the standard state
+ * layers on top of the glass. `glass="dark"` carries white text over photos.
+ */
+export const GlassStates: Story = {
+  name: 'Glass states',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WButton },
+    setup: () => ({ args, variants: ['filled', 'tonal', 'outlined', 'elevated', 'text'] as const, add: iconSvg(icons.add) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div style="display: grid; grid-template-columns: repeat(4, auto); gap: 12px 16px; align-items: center">
+      <template v-for="v in variants" :key="v">
+        <WButton :variant="v" :glass="args.glass">{{ v }}</WButton>
+        <WButton :variant="v" :glass="args.glass" disabled>Disabled</WButton>
+        <WButton :variant="v" :glass="args.glass" loading loading-label="Saving">Loading</WButton>
+        <WButton :variant="v" :glass="args.glass" icon :aria-label="'Add (' + v + ')'"><template #leading><span v-html="add" /></template></WButton>
+      </template>
+    </div></div>`,
+  }),
+}
+
+/**
  * `block` makes a button fill its container: sign-in forms, sheet and dialog actions, mobile footers.
  * `block="compact"` does so only in compact windows (below 600 px) — side by side on a desktop,
  * stacked full-width thumb targets on a phone. WButtonGroup and WSplitButton take the same values.

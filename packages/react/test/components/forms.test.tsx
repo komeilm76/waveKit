@@ -143,6 +143,21 @@ describe('WTextField', () => {
   })
 })
 
+describe('WTextField actions', () => {
+  it('pressing Clear or the reveal toggle keeps focus in the input; the toggle is disabled with its field', () => {
+    const { container, rerender } = render(<WTextField label="P" type="password" defaultValue="abc" clearable />)
+    const actions = container.querySelectorAll('.wk-field__action')
+    expect(actions.length).toBeGreaterThan(0)
+    for (const b of actions) {
+      const down = pointer('pointerdown')
+      b.dispatchEvent(down)
+      expect(down.defaultPrevented).toBe(true)
+    }
+    rerender(<WTextField label="P" type="password" defaultValue="abc" disabled />)
+    expect((container.querySelector('[aria-pressed]') as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
 describe('WSlider', () => {
   it('onValueCommit only fires when the value changed (native range parity)', () => {
     const onValueCommit = vi.fn()
@@ -201,6 +216,35 @@ describe('WSlider', () => {
   it('formats the value text', () => {
     render(<WSlider label="T" defaultValue={20} format={(v) => `${v} °C`} />)
     expect(screen.getByRole('slider').getAttribute('aria-valuetext')).toBe('20 °C')
+  })
+
+  it('a pointer press focuses the thumb without the keyboard ring; keys after it show the keyboard state', () => {
+    const { container } = render(<WSlider label="V" defaultValue={10} />)
+    const hit = container.querySelector('.wk-slider__hit') as HTMLElement
+    hit.getBoundingClientRect = () => ({ left: 0, width: 200, top: 0, height: 4, right: 200, bottom: 4, x: 0, y: 0, toJSON: () => ({}) })
+    const thumb = screen.getByRole('slider')
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus')
+    const down = pointer('pointerdown', { clientX: 20, clientY: 2, isPrimary: true })
+    act(() => {
+      hit.dispatchEvent(down)
+    })
+    expect(down.defaultPrevented).toBe(true)
+    expect(focus).toHaveBeenCalledWith({ preventScroll: true, focusVisible: false })
+    focus.mockRestore()
+    act(() => {
+      hit.dispatchEvent(pointer('pointerup', { clientX: 20, clientY: 2, isPrimary: true }))
+    })
+    expect(document.activeElement).toBe(thumb)
+    expect(thumb.classList.contains('wk-slider__thumb--keyboard')).toBe(false)
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+    expect(thumb.classList.contains('wk-slider__thumb--keyboard')).toBe(true)
+    act(() => {
+      hit.dispatchEvent(pointer('pointerdown', { clientX: 20, clientY: 2, isPrimary: true }))
+    })
+    expect(thumb.classList.contains('wk-slider__thumb--keyboard')).toBe(false)
+    fireEvent.keyDown(thumb, { key: 'ArrowRight' })
+    fireEvent.blur(thumb)
+    expect(thumb.classList.contains('wk-slider__thumb--keyboard')).toBe(false)
   })
 })
 

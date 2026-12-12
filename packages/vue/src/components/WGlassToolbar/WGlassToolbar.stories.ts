@@ -16,7 +16,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Liquid Glass controls. When pressed, the thumbs swell into clear lenses, so the colour beneath refracts through them: true refraction on Chromium, a frosted fallback elsewhere. Every control is built on native semantics: a `role="switch"` button, `<input type="range">`, and the WAI-ARIA toolbar pattern.',
+          'Liquid Glass controls. When pressed, the thumbs swell into clear lenses, so the colour beneath refracts through them: true refraction on Chromium, a frosted fallback elsewhere. Every control is built on native semantics: a `role="switch"` button, `<input type="range">`, and the WAI-ARIA toolbar pattern.\n\n**Deprecated:** `WGlassToolbar`, `WGlassSwitch` and `WGlassSlider` are kept for compatibility and are removed in the next major release. Use the standard components with `glass` (`<WToolbar glass>`, `<WSwitch glass>`, `<WSlider glass>`) or the site-wide setting; see *Foundations/Theming → Site-wide glass*. `WGlassMagnifier` is not affected.',
       },
     },
   },
