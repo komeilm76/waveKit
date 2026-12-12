@@ -191,3 +191,53 @@ Layout and behaviour, as WGlassAlert implements them:
 ### Related fix: one modal stack for Esc
 
 Dialogs and alerts listen for Esc on `document`; modal side sheets and drawers on their panel. Two combinations closed the wrong surface: a dialog declared inside a sheet or drawer with `teleport` off bubbled its Esc through the panel, so the sheet closed and the dialog stayed; and a drawer opened from a dialog did not stop propagation, so one Esc closed both. All four now share `utils/modal-stack.ts` (symbols, top-most last), and each reacts only while it is on top (`test/components/modal-stack.test.ts`).
+
+## 12. Edges, adhesion and rim light (2026-12, iOS 26 calibration)
+
+Sources: recreations that measured iOS 26 glass against the device (ALEXalesha/LiquidGlass, anuero/LiquidGlass in Metal, edisonrees/winliqglass, panzerstadt/liquid-glass, a vaneailab write-up, html-in-canvas.dev) and iOS 26 screenshots (Weather, a tab bar over a photo, dark-mode buttons). They agree on one thing: iOS 26 glass is almost clear in the middle, and all the work happens at the rim, in refraction, light and blending. Until this pass, waveKit's rim was cut off from its surroundings: it magnified what was under the glass, a white `screen` highlight sat on top, and a wash and a shadow showed a dark seam at the edge.
+
+### What changed
+
+| | Before | Now (iOS 26) |
+| --- | --- | --- |
+| Rim refraction | Inward: the rim magnified the backdrop under the glass, a cut-out | **Adheres**: the rim gathers the backdrop just *outside* the glass and squeezes it in, so the glass reads as a lens resting on the page (`edge="adhere"`, the default) |
+| Where it filters | `backdrop-filter` on the element, which only sees its own box | On an inner layer `.wk-glass__backdrop`, larger than the glass by the refraction's reach plus 3 σ of blur (`data-pad`), clipped back to the shape by `.wk-glass__lens` |
+| Rim light | One white specular map, blended with `screen` | **One rim-light map, two channels.** R is a glow: the refracted backdrop lifted toward white, so it takes the colour of what is behind the rim. G is a Fresnel hairline in white. A key light (top-left, −125°) and a fill on the far side (0.45) light both channels. |
+| Corners | The true SDF normal, which seams along the diagonal in tight corners | A softened normal: the gradient of a rounded rectangle with a larger radius, so light and refraction turn smoothly |
+| Density | The rim map at 1×, stretched on dense screens | Rendered at the device pixel ratio, up to 2×, so the hairline stays crisp |
+| Wash | Light 55–70 %, dark 0.38–0.6 | Light 50–62 %, dark 0.32–0.54; the clear `light` tint is 8 %, near the 4–10 % that recreations found keeps glass clear |
+| Shadow | `box-shadow` on the glass, which the rim gathered in as a dark border | On `::after`, painted after the refracting layer. Materials set the depth: thin 4/14 px, regular 10/30 px, thick 18/44 px. |
+| Fallback (Safari, Firefox) | A uniform white inset ring | A lit rim from box-shadows: a bright top hairline, a fainter leading one, a dim far edge and a faint ring, with no dark border |
+
+`edge="magnify"` keeps the old inward sampling for glass that lifts above its content: the switch and slider thumbs, the glass slider, the tab lens and the magnifier. On these, a rim that pulls in the surroundings would read as wrong.
+
+### The math
+
+- **Outward profile.** The inward profile is 0 on the outer edge, because the circular arc's slope is vertical there. Mirroring it outward would fold a sliver of the backdrop back into the rim. `outwardProfile(profile)` shifts the peak to the edge and makes the profile monotone. It keeps `sample(s) = s − D(s)` strictly increasing, so the rim never folds, and it keeps the same filter scale, so the two directions share one `feDisplacementMap` scale.
+- **Rim light.** `createRimLightMap({ angle, fill, band, hairlineAt, resolution })`.
+  - Each lobe is `max(0, ±n·l)^1.5` on the soft normal.
+  - R is the glow: `(1 − inset / band)^1.6 × (key + 0.8 × fill)`, where `band = min(0.6 × bezel, 10)`.
+  - G is the hairline: a 0.6 px Gaussian at `hairlineAt` (0.75 px, or `2 × feather`), times `0.32 + 0.68 × key + 0.55 × fill`. The 0.32 floor keeps a faint line all round, which separates the glass from its backdrop.
+  - The map is opaque. Values ride in the colour channels, which canvas premultiplication would otherwise round away.
+- **Filter.**
+  1. `blur → displace → saturate 1.6` makes **vivid**.
+  2. **lifted** = vivid × 0.5 + 0.58.
+  3. **lifted** is drawn inside `R × specular × 2`, over vivid.
+  4. A white line with alpha `G × specular × 1.7` goes on top.
+
+### The CSS contract
+
+A glass surface sets only two custom properties: `--_wash`, its tint, and `--_drop`, its outer shadow. It never sets `background-color` or `box-shadow`. Both properties are reset on every `.wk-glass`, so nested glass never inherits its panel's. When refracting with adhesion, the root gets `wk-glass--adhere`. The host is then transparent and paints no shadow. The wash is the layer's background, above the refracted backdrop, and `::after` (z-index −1) casts `--_drop`. Without the class you get a double rim and no adhesion.
+
+Hosts follow the same rule. **A host must not paint a shadow under its glass layer.** The layer reaches past the host's edge and would gather the shadow in as a dark rim. The glass card now puts its shadow, and its hover shadow, on `.wk-glass-layer` through `--_drop`. The glass menu sets its drop to transparent because its rim layer casts the shadow and follows the morph.
+
+### Pitfalls found on the way
+
+- **Backdrop root.** If the element itself has a `backdrop-filter`, a mask or a clip, the inner layer sees nothing behind it. An adhering glass sets `backdrop-filter: none` on itself.
+- **3-D transforms.** Inside a 3-D transformed ancestor, such as a tilting card's media, Chromium clips a backdrop-filtered layer to its rectangle and ignores the parent's rounded `overflow: hidden`. A capsule then shows square ends. The layer therefore also carries the outline as its own mask: a plain rounded-rectangle SVG, or the feather mask, placed at `pad`.
+- **`clip-path` on a backdrop filter.** Chromium clips only the filter's *output*, and only to the clip's bounding box. During the menu morph this showed square corners and a stray line. The morph now insets and rounds the **lens** instead, counter-shifts the layer so its filter keeps its geometry, and clips the content. The glass and the layer are never clipped.
+- **Card media at the edge.** Edge-to-edge media hid the rim, which is where the glass refracts and catches the light. In a glass card the media are now inset 6 px with concentric corners: the card radius minus 6 px. `padding="none"` keeps media edge to edge. The opt-in hook `--wk-card-radius` sets the card's corner and the media's together; the Glass Gallery uses 28 px.
+
+### Glass Gallery
+
+The story was rebuilt to show glass the way iOS 26 does: over a landscape wallpaper (sky, mountains, a lake, hills) that follows the theme. It has four cards with inset media, a dark glass count pill on each image, and a heart glass button. The rim bends the lake's ripples and the cloud edges, which shows adhesion at a glance.

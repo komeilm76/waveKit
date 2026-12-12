@@ -1,22 +1,59 @@
 /* WGlass — framework-neutral styles (BEM `.wk-glass`); used by every adapter. */
 @layer wavekit.components {
+  /* Every glass surface sets two values, never `background-color` or `box-shadow` directly:
+     --_wash  its tint over the refracted backdrop (the material: thin, regular, thick, a colour);
+     --_drop  its outer shadow (larger glass casts a deeper one).
+     Both are reset on every glass element, so glass inside glass never inherits its panel's. */
   .wk-glass {
+    --_wash: transparent;
+    --_drop: 0 10px 30px -10px rgb(0 0 0 / 0.3);
     position: relative;
     border-radius: var(--wk-glass-radius);
     isolation: isolate;
     color: var(--wk-color-on-surface);
-    /* Fallback frosted glass: blur + saturation + rim light */
+    background-color: var(--_wash);
+    /* Fallback frosted glass: blur + saturation + rim light. The rim is lit from above and a little
+       to the left (as the refracting glass' rim light): a bright top hairline, a fainter leading one,
+       a dim far edge and a faint ring — no dark border. (Physical offsets: light comes from the
+       screen's top-left in either direction.) */
     backdrop-filter: blur(calc(var(--wk-glass-blur) + 10px)) saturate(180%) brightness(1.05);
     -webkit-backdrop-filter: blur(calc(var(--wk-glass-blur) + 10px)) saturate(180%) brightness(1.05);
     box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / calc(var(--wk-glass-specular) * 1)),
-      inset 0 -1px 0 0 rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.3)),
-      inset 0 0 0 1px rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.35)),
-      0 10px 30px -10px rgb(0 0 0 / 0.35);
+      inset 0 1px 0 0 rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.95)),
+      inset 1px 0 0 0 rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.4)),
+      inset 0 -1px 0 0 rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.22)),
+      inset 0 0 0 0.5px rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.3)),
+      var(--_drop);
   }
-  .wk-glass--light { background-color: rgb(255 255 255 / 0.12); }
-  .wk-glass--dark { background-color: rgb(0 0 0 / 0.22); color: #fff; }
+  .wk-glass--light { --_wash: rgb(255 255 255 / 0.08); }
+  .wk-glass--dark { --_wash: rgb(0 0 0 / 0.18); color: #fff; }
   .wk-glass--refraction { -webkit-backdrop-filter: none; }
+
+  /* Edge adhesion (refraction, edge="adhere"): the backdrop is refracted by an inner layer larger
+     than the glass (so its rim can reach the backdrop around it), clipped back to the shape by the
+     lens. The wash is that layer's background — above its refracted backdrop. The element itself
+     paints nothing under the lens (the layer would refract it in), and its shadow comes from ::after,
+     which paints after the layer, so the rim never gathers its own shadow in as a dark edge. The rim
+     light is in the filter. */
+  .wk-glass.wk-glass--adhere { background-color: transparent; box-shadow: none; }
+  .wk-glass.wk-glass--adhere::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--_drop);
+    pointer-events: none;
+  }
+  .wk-glass__lens {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .wk-glass__backdrop { position: absolute; background-color: var(--_wash); }
   .wk-glass__defs { position: absolute; inline-size: 0; block-size: 0; overflow: hidden; }
   .wk-glass__content { position: relative; z-index: 1; }
   /* Inside a phrasing element (a layer in a <button>) the wrapper is a span. */
@@ -35,10 +72,13 @@
     border-radius: inherit;
     pointer-events: none;
   }
-  .wk-glass-layer--thin.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent); }
-  .wk-glass-layer--regular.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); }
-  .wk-glass-layer--thick.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent); }
-  .wk-glass-layer--thin.wk-glass--dark { background-color: var(--wk-glass-dark-thin); }
-  .wk-glass-layer--regular.wk-glass--dark { background-color: var(--wk-glass-dark-regular); }
-  .wk-glass-layer--thick.wk-glass--dark { background-color: var(--wk-glass-dark-thick); }
+  /* Larger glass sits higher: a deeper, softer shadow (thin for controls, thick for panels). */
+  .wk-glass-layer--thin { --_drop: 0 4px 14px -6px rgb(0 0 0 / 0.22); }
+  .wk-glass-layer--thick { --_drop: 0 18px 44px -18px rgb(0 0 0 / 0.36); }
+  .wk-glass-layer--thin.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent); }
+  .wk-glass-layer--regular.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); }
+  .wk-glass-layer--thick.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent); }
+  .wk-glass-layer--thin.wk-glass--dark { --_wash: var(--wk-glass-dark-thin); }
+  .wk-glass-layer--regular.wk-glass--dark { --_wash: var(--wk-glass-dark-regular); }
+  .wk-glass-layer--thick.wk-glass--dark { --_wash: var(--wk-glass-dark-thick); }
 }

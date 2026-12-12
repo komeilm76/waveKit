@@ -5,7 +5,9 @@
  * itself is hidden while the menu is up and reappears as the glass collapses into it.
  *
  * - The glass panel is never resized (its refraction map stays valid): the visible shape is a
- *   rounded `clip-path` on the glass, and the rim and drop shadow are drawn by a separate
+ *   rounded `clip-path` on the glass (on adhering glass, its lens takes the shape and its content is
+ *   clipped instead: a clip on the glass itself would make it the refraction layer's backdrop root,
+ *   so the layer would refract nothing until the clip came off), and the rim and drop shadow are drawn by a separate
  *   `.wk-menu__rim` element given the same geometry, so they follow the shape (a clip would cut a
  *   box-shadow off).
  * - Width and height ride two springs, width slightly ahead of height, so the glass flows open
@@ -98,11 +100,40 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     }
   }
 
+  /** Clip the glass to `sides` (px in from the top, right, bottom and left) with corner `rad`, or unclip. */
+  function clipGlass(glass: HTMLElement, sides: [number, number, number, number] | null, rad = 0) {
+    const lens = glass.querySelector<HTMLElement>(':scope > .wk-glass__lens')
+    const backdrop = lens?.querySelector<HTMLElement>(':scope > .wk-glass__backdrop')
+    const inner = glass.querySelector<HTMLElement>(':scope > .wk-glass__content')
+    const round = `${Math.max(0, rad)}px`
+    if (lens && backdrop) {
+      // Adhering glass: the lens takes the shape (its rounded overflow clip), and the refraction layer
+      // is shifted back by as much, so it stays where it was and its filter keeps its geometry. A
+      // clip-path on the layer would not do: Chromium clips a backdrop filter's output to the clip's
+      // bounding box only, which shows the full panel's lit rim in the square corners.
+      const pad = Number(backdrop.dataset.pad) || 0
+      glass.style.clipPath = ''
+      if (sides) {
+        lens.style.inset = sides.map((v) => `${v}px`).join(' ')
+        lens.style.borderRadius = round
+        backdrop.style.inset = sides.map((v) => `${-pad - v}px`).join(' ')
+      } else {
+        lens.style.inset = ''
+        lens.style.borderRadius = ''
+        backdrop.style.inset = `${-pad}px`
+      }
+      if (inner) inner.style.clipPath = sides ? `inset(${sides.map((v) => `${v}px`).join(' ')} round ${round})` : ''
+    } else {
+      glass.style.clipPath = sides ? `inset(${sides.map((v) => `${v}px`).join(' ')} round ${round})` : ''
+      if (inner) inner.style.clipPath = ''
+    }
+  }
+
   function clear(el: HTMLElement) {
     const { glass, rim, content } = parts(el)
     el.style.opacity = ''
     el.style.scale = ''
-    if (glass) glass.style.clipPath = ''
+    if (glass) clipGlass(glass, null)
     if (rim) {
       rim.style.inset = ''
       rim.style.borderRadius = ''
@@ -151,7 +182,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     const q = Math.min(qx, qy)
     const rad = Math.min(ar + (o.radius - ar) * q, (x1 - x0) / 2, (y1 - y0) / 2)
     const inset = `${y0}px ${W - x1}px ${H - y1}px ${x0}px`
-    if (glass) glass.style.clipPath = `inset(${inset} round ${Math.max(0, rad)}px)`
+    if (glass) clipGlass(glass, [y0, W - x1, H - y1, x0], rad)
     if (rim) {
       rim.style.inset = inset
       rim.style.borderRadius = `${Math.max(0, rad)}px`

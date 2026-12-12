@@ -83,7 +83,7 @@
   .wk-toolbar--glass-dark { --_fg: #fff; }
   .wk-toolbar--glass.wk-toolbar--vibrant { --_fg: var(--wk-color-on-primary-container); }
   .wk-toolbar--glass .wk-toolbar__bar { position: relative; isolation: isolate; background-color: transparent; box-shadow: none; overflow: visible; }
-  .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer { background-color: color-mix(in srgb, var(--wk-color-primary-container) 72%, transparent); }
+  .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer { --_wash: color-mix(in srgb, var(--wk-color-primary-container) 72%, transparent); }
   /* Text buttons take the glass foreground instead of the theme primary, which is unreadable on a
      refracted backdrop (as on WGlassToolbar); disabled dims that colour. */
   .wk-toolbar--glass .wk-toolbar__bar .wk-button--text { --_fg: currentColor; }

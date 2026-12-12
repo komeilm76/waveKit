@@ -149,8 +149,8 @@ export const perspective = {
  *   it as `color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent)`.
  * - `--wk-glass-dark-*` is the dark-tint wash, a colour: it carries white text in either mode.
  */
-export const glassWash = { thin: '55%', regular: '62%', thick: '70%' } as const
-export const glassDark = { thin: 'rgb(0 0 0 / 0.38)', regular: 'rgb(20 20 24 / 0.55)', thick: 'rgb(20 20 24 / 0.6)' } as const
+export const glassWash = { thin: '50%', regular: '56%', thick: '62%' } as const
+export const glassDark = { thin: 'rgb(0 0 0 / 0.32)', regular: 'rgb(20 20 24 / 0.48)', thick: 'rgb(20 20 24 / 0.54)' } as const
 
 /** Blur radii used by glass & scrim surfaces. */
 export const blur = {

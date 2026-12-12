@@ -50,8 +50,8 @@
   .wk-glass-field--flat .wk-glass-field__box { background-color: color-mix(in srgb, currentColor 10%, transparent); }
   /* A field floats over anything, so its text cannot rely on the backdrop: the light glass carries
      the theme's surface tint (as the glass menu and alert do), the dark glass a deeper black. */
-  .wk-glass-field__box.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent); color: var(--wk-color-on-surface); }
-  .wk-glass-field__box.wk-glass--dark { background-color: var(--wk-glass-dark-thin); }
+  .wk-glass-field__box.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent); color: var(--wk-color-on-surface); }
+  .wk-glass-field__box.wk-glass--dark { --_wash: var(--wk-glass-dark-thin); }
   .wk-glass-field--focused .wk-glass-field__box { outline-color: var(--_accent); }
   .wk-glass-field--error .wk-glass-field__box { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
   .wk-glass-field--error.wk-glass-field--focused .wk-glass-field__box { outline-color: var(--wk-color-error); outline-width: 3px; }

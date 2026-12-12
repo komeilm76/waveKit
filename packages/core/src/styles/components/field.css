@@ -255,8 +255,8 @@
   .wk-field--glass.wk-field--error.wk-field--focused .wk-field__container { outline-color: var(--wk-color-error); outline-width: 3px; }
   @media (hover: hover) {
     .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover { background-color: transparent; }
-    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-thin) + 15%), transparent); }
-    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--dark { background-color: rgb(0 0 0 / 0.48); }
+    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-thin) + 15%), transparent); }
+    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--dark { --_wash: rgb(0 0 0 / 0.48); }
   }
   /* Dark glass carries white text in either colour mode. */
   .wk-field--glass-dark { --_label-color: rgb(255 255 255 / 0.78); color: #fff; }

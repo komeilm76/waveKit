@@ -8,7 +8,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    border-radius: var(--wk-radius-lg);
+    border-radius: var(--wk-card-radius, var(--wk-radius-lg));
     background-color: var(--_bg);
     color: var(--wk-color-on-surface);
     box-shadow: var(--_shadow);
@@ -30,7 +30,27 @@
   .wk-card--outlined { --_bg: var(--wk-color-surface); --_shadow: none; --_shadow-hover: var(--wk-elevation-1); border: 1px solid var(--wk-color-outline-variant); }
   /* Liquid Glass (`glass`, the site-wide setting, or `variant="glass"`): a thick glass layer behind
      the content (.wk-glass-layer); the card paints no background, border or shadow of its own. */
-  .wk-card--glass { --_bg: transparent; --_shadow: none; --_shadow-hover: none; border-color: transparent; }
+  .wk-card--glass {
+    --_bg: transparent;
+    /* No shadow on the card itself: the glass reaches past its edge for the backdrop, and would
+       gather a shadow painted under it in as a dark rim. The layer casts it (`--_drop`, above). */
+    --_shadow: none;
+    --_shadow-hover: none;
+    --_inset: 6px;
+    border-color: transparent;
+  }
+  /* A soft, wide shadow (iOS 26): the rim light, not a dark edge, separates the glass. */
+  .wk-card--glass > .wk-glass-layer { --_drop: 0 12px 32px -16px rgb(0 0 0 / 0.32); }
+  .wk-card--glass > .wk-glass-layer::after { transition: box-shadow var(--wk-duration-short4) var(--wk-ease-standard); }
+  /* Media sits inside the glass, not over its edge: inset on three sides (two when horizontal) with
+     concentric corners (the card's radius minus the inset), so the rim — where the glass refracts and
+     catches the light — runs unbroken all the way round. `padding="none"` keeps it edge to edge. */
+  .wk-card--glass:not(.wk-card--pad-none) > .wk-card__media {
+    margin: var(--_inset) var(--_inset) 0;
+    border-radius: max(0px, calc(var(--wk-card-radius, var(--wk-radius-lg)) - var(--_inset)));
+    overflow: hidden;
+  }
+  .wk-card--glass.wk-card--horizontal:not(.wk-card--pad-none) > .wk-card__media { margin: var(--_inset); margin-inline-end: 0; }
   .wk-card--glass-dark { color: #fff; }
   .wk-card--glass-dark .wk-card__subtitle { color: rgb(255 255 255 / 0.78); }
 
@@ -97,6 +117,7 @@
   @media (hover: hover) {
     .wk-card--interactive:not(.wk-card--tilt):hover { transform: translateY(-2px); }
     .wk-card--interactive:hover { box-shadow: var(--_shadow-hover); }
+    .wk-card--glass.wk-card--interactive:hover > .wk-glass-layer { --_drop: 0 18px 40px -16px rgb(0 0 0 / 0.38); }
     .wk-card--interactive:hover::before { opacity: var(--wk-state-hover); }
   }
   .wk-card--interactive:not(.wk-card--tilt)[data-pressed] { transform: scale(0.985); }

@@ -3,7 +3,9 @@ import {
   createDispersionMaps,
   createDisplacementMap,
   createEdgeMask,
+  createRimLightMap,
   createSpecularMap,
+  outwardProfile,
   refractionProfile,
   roundedRectBorder,
   surfaceFunctions,
@@ -196,5 +198,107 @@ describe('specular soften', () => {
     expect(alpha(soft, 0)).toBeLessThan(alpha(hard, 0))
     expect(alpha(soft, 1)).toBeGreaterThanOrEqual(alpha(soft, 0))
     expect(alpha(soft, 5)).toBe(alpha(hard, 5)) // unchanged further in
+  })
+})
+
+describe('outward sampling (edge adhesion)', () => {
+  const profile = refractionProfile({ bezel: 16, thickness: 24 })
+  const W = 120
+  const H = 60
+  const map = createDisplacementMap({ width: W, height: H, radius: 30, bezel: 16, profile, direction: 'outward' })
+  const px = (x: number, y: number) => {
+    const i = (y * W + x) * 4
+    return [map.data[i]! - 128, map.data[i + 1]! - 128]
+  }
+
+  it('points away from the centre on every side (the rim gathers the backdrop outside the glass)', () => {
+    expect(px(3, 30)[0]).toBeLessThan(0) // left edge → samples further left
+    expect(px(116, 30)[0]).toBeGreaterThan(0)
+    expect(px(60, 2)[1]).toBeLessThan(0)
+    expect(px(60, 57)[1]).toBeGreaterThan(0)
+    expect(px(60, 30)).toEqual([0, 0])
+  })
+
+  it('keeps the same reach (one filter scale for both directions)', () => {
+    const inward = createDisplacementMap({ width: W, height: H, radius: 30, bezel: 16, profile })
+    expect(map.scale).toBe(inward.scale)
+  })
+
+  it('peaks on the edge and never folds: the sample point moves strictly outward with the pixel', () => {
+    const out = outwardProfile(profile)
+    // The raw profile is 0 on the vertical edge; outward it would mirror a sliver into the rim.
+    expect(profile.magnitudes[0]).toBe(0)
+    expect(out.magnitudes[0]).toBeCloseTo(profile.maxDisplacement, 10)
+    for (let i = 1; i < out.samples; i++) expect(out.magnitudes[i]!).toBeLessThanOrEqual(out.magnitudes[i - 1]!)
+    // sample(s) = s − D(s) increases with s across the whole bezel (D' < 1 by the minScale cap).
+    const step = 16 / (out.samples - 1)
+    for (let i = 1; i < out.samples; i++) expect(i * step - out.magnitudes[i]!).toBeGreaterThan((i - 1) * step - out.magnitudes[i - 1]!)
+    expect(outwardProfile(profile).maxDisplacement).toBe(profile.maxDisplacement)
+  })
+
+  it('turns smoothly through tight corners (no seam along the diagonal)', () => {
+    // radius 4 < bezel 16: the true normal flips from the side's to the top's across the diagonal.
+    const sq = createDisplacementMap({ width: 100, height: 100, radius: 4, bezel: 16, profile, direction: 'outward' })
+    const at = (x: number, y: number) => {
+      const i = (y * 100 + x) * 4
+      return [sq.data[i]! - 128, sq.data[i + 1]! - 128]
+    }
+    // Either side of the diagonal, a pixel apart: both components stay close (a flip would swap them).
+    const [ax, ay] = at(9, 10)
+    const [bx, by] = at(10, 9)
+    expect(Math.abs(ax! - bx!)).toBeLessThan(12)
+    expect(Math.abs(ay! - by!)).toBeLessThan(12)
+    expect(ax).toBeLessThan(0)
+    expect(ay).toBeLessThan(0)
+  })
+})
+
+describe('rim light map', () => {
+  const W = 200
+  const H = 100
+  const data = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16 })
+  const at = (x: number, y: number) => {
+    const i = (y * W + x) * 4
+    return { glow: data[i]!, line: data[i + 1]!, b: data[i + 2]!, a: data[i + 3]! }
+  }
+
+  it('is opaque everywhere (8-bit values survive the canvas premultiplication) and dark in the middle', () => {
+    for (let i = 3; i < data.length; i += 4) expect(data[i]).toBe(255)
+    expect(at(100, 50)).toEqual({ glow: 0, line: 0, b: 0, a: 255 })
+  })
+
+  it('the key light (top-left by default) is brighter than the fill on the far side, both brighter than the sides between', () => {
+    const top = at(100, 0).glow
+    const bottom = at(100, H - 1).glow
+    expect(top).toBeGreaterThan(150)
+    expect(bottom).toBeGreaterThan(0)
+    expect(bottom).toBeLessThan(top * 0.6)
+    expect(at(0, 50).glow).toBeLessThan(top) // the leading side catches less of a light from above
+    expect(at(0, 50).glow).toBeGreaterThan(at(W - 1, 50).glow) // …but more than the trailing side
+  })
+
+  it('the glow fades inward across its band; the hairline is a thin line on the edge, present all round', () => {
+    const band = Math.min(16 * 0.6, 10)
+    expect(at(100, 3).glow).toBeLessThan(at(100, 0).glow)
+    expect(at(100, Math.ceil(band)).glow).toBe(0)
+    expect(at(100, 0).line).toBeGreaterThan(at(100, 2).line)
+    expect(at(100, 4).line).toBe(0)
+    // On the dim sides the hairline remains (it separates the glass from its backdrop, no dark border).
+    expect(at(W - 1, 50).line).toBeGreaterThan(40)
+  })
+
+  it('`resolution` renders a finer map of the same shape (a crisp hairline on dense screens)', () => {
+    const hi = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16, resolution: 2 })
+    expect(hi.length).toBe(W * 2 * H * 2 * 4)
+    const hiAt = (x: number, y: number) => hi[(y * W * 2 + x) * 4]!
+    expect(hiAt(200, 0)).toBeGreaterThan(150) // the top edge, still the brightest
+    expect(hiAt(200, 100)).toBe(0) // the middle
+  })
+
+  it('`angle` moves the key light; `fill` 0 leaves the far side unlit', () => {
+    const fromBelow = createRimLightMap({ width: W, height: H, radius: 30, bezel: 16, angle: 90, fill: 0 })
+    const g = (x: number, y: number) => fromBelow[(y * W + x) * 4]!
+    expect(g(100, H - 1)).toBeGreaterThan(150)
+    expect(g(100, 0)).toBe(0)
   })
 })

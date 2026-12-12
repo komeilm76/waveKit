@@ -158,7 +158,7 @@
     }
 
     /* Decorative effects carry no information. */
-    :is(.wk-card__glare, .wk-glass__defs) {
+    :is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens) {
       display: none;
     }
   }
@@ -169,6 +169,10 @@
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
       background-color: var(--wk-color-surface-container-high) !important;
+    }
+    /* No refraction layer either: the surface is the element's own opaque background. */
+    .wk-glass__lens {
+      display: none !important;
     }
     /* Dark-tinted glass keeps white text, so it needs an opaque dark surface, not the theme's. */
     .wk-glass.wk-glass--dark {
@@ -219,19 +223,27 @@
     }
     /* !important: each glass surface sets its wash with a more specific rule (the field, menu and
        alert panels, the layer thicknesses, hover washes), and every one of them must give way here. */
-    :is(.wk-glass, .wk-glass-toolbar, .wk-search__popover--glass) {
+    /* Glass sets its wash (--_wash), which the refracting layer paints over the backdrop and the
+       fallback paints as the element's background, so overriding the wash covers both. */
+    .wk-glass {
+      --_wash: color-mix(in oklab, var(--wk-color-surface) 88%, transparent) !important;
+    }
+    .wk-search__popover--glass {
       background-color: color-mix(in oklab, var(--wk-color-surface) 88%, transparent) !important;
     }
     /* Dark glass keeps white text: it needs a dark surface here too, not the (light) theme surface. */
-    :is(.wk-glass.wk-glass--dark, .wk-search__popover--glass-dark) {
+    .wk-glass.wk-glass--dark {
+      --_wash: rgb(28 28 30 / 0.92) !important;
+    }
+    .wk-search__popover--glass-dark {
       background-color: rgb(28 28 30 / 0.92) !important;
     }
     /* Tinted glass (a filled or selected glass button) keeps its on-colour text: a solid tint. */
     :is(.wk-button--glass.wk-button--filled:not(.wk-button--toggle), .wk-button--toggle.wk-button--glass.wk-button--selected):not([aria-disabled='true']) > .wk-glass-layer {
-      background-color: var(--_c) !important;
+      --_wash: var(--_c) !important;
     }
     .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer {
-      background-color: var(--wk-color-primary-container) !important;
+      --_wash: var(--wk-color-primary-container) !important;
     }
   }
 }

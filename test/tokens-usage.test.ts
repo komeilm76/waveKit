@@ -29,6 +29,10 @@ describe('design token usage', () => {
       for (const m of s.matchAll(/['"`](--wk-[a-z0-9-]+)['"`]/g)) defined.add(m[1]!)
     }
     // `var(--wk-color-${role})` → prefix "--wk-color-": a dynamic family, valid if any member exists
+    // Opt-in component hooks: set by the author, read with a fallback (`var(--wk-card-radius, …)`), so
+    // never defined by waveKit itself. Each must be documented with its component.
+    const hooks = new Set(['--wk-card-radius'])
+    for (const h of hooks) defined.add(h)
     const ok = (v: string) => (v.endsWith('-') ? [...defined].some((d) => d.startsWith(v)) : defined.has(v))
     const missing = [...used].filter(([v]) => !ok(v)).map(([v, f]) => `${v} (${f})`)
     expect(missing).toEqual([])

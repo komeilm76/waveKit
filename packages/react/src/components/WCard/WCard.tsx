@@ -126,7 +126,7 @@ export function WCard({
       onPointerLeave={chain(() => setPressed(false), rest.onPointerLeave)}
       onPointerCancel={chain(() => setPressed(false), rest.onPointerCancel)}
     >
-      {glassTint && <WGlass as="span" className="wk-glass-layer wk-glass-layer--thick" radius="auto" bezel={20} thickness={32} blur={6} specular={0.5} tint={glassTint} />}
+      {glassTint && <WGlass as="span" className="wk-glass-layer wk-glass-layer--thick" radius="auto" bezel={20} thickness={32} blur={4} specular={0.5} tint={glassTint} />}
       {overlay &&
         (href ? (
           <a className="wk-card__overlay" {...linkAttrs} aria-labelledby={labelledBy} />

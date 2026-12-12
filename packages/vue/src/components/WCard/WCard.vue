@@ -5,7 +5,9 @@
  * - Variants: elevated, filled, outlined. **Liquid Glass**: `glass` (or the site-wide `glass`
  *   setting) turns any of them into thick glass, a glass layer behind the content; `variant="glass"`
  *   is kept as an alias. Content on a glass card does not follow the site-wide setting (no glass
- *   inside glass); give a control its own `glass` prop to force it.
+ *   inside glass); give a control its own `glass` prop to force it. On glass, media sit inset 6 px
+ *   with concentric corners, so the glass's rim runs unbroken (`padding="none"`: edge to edge).
+ * - `--wk-card-radius` (a CSS custom property, opt-in): the card's corner radius; glass media follow it.
  * - `interactive`: hover lift (mouse only), press scale, ripple, keyboard focusable.
  *   Rendered as <a> with `href`, as <button>-like otherwise — the whole card is one target.
  *   With an `actions` slot the card cannot itself be a button/link (interactive controls must not
@@ -199,7 +201,7 @@ function onKey(e: KeyboardEvent) {
     @pointerleave="pressed = false"
     @pointercancel="pressed = false"
   >
-    <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick" radius="auto" :bezel="20" :thickness="32" :blur="6" :specular="0.5" :tint="glassTint" />
+    <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick" radius="auto" :bezel="20" :thickness="32" :blur="4" :specular="0.5" :tint="glassTint" />
     <component
       :is="overlayTag"
       v-if="overlay"

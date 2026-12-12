@@ -302,6 +302,7 @@ defineExpose({ focus: useExposedFocus() })
           v-if="glassTint"
           as="span"
           class="wk-switch__bubble"
+          edge="magnify"
           surface="convex-circle"
           radius="auto"
           :bezel="bubble.bezel"

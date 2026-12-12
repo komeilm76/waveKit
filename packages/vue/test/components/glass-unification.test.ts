@@ -362,8 +362,14 @@ describe('preferences (#3)', () => {
   }
   it('more contrast overrides every glass wash, whatever its specificity (!important), and dark glass goes near-opaque dark', () => {
     const more = block('@media (prefers-contrast: more)')
-    expect(more).toMatch(/:is\(\.wk-glass, \.wk-glass-toolbar, \.wk-search__popover--glass\) \{\s*background-color: color-mix\(in oklab, var\(--wk-color-surface\) 88%, transparent\) !important;/)
-    expect(more).toMatch(/:is\(\.wk-glass\.wk-glass--dark, \.wk-search__popover--glass-dark\) \{\s*background-color: rgb\(28 28 30 \/ 0\.92\) !important;/)
+    // Glass (WGlassToolbar included: its root is a .wk-glass) overrides its wash, which both the
+    // refracting layer and the fallback paint; the search popover is not a WGlass and sets its background.
+    expect(more).toMatch(/\.wk-glass \{\s*--_wash: color-mix\(in oklab, var\(--wk-color-surface\) 88%, transparent\) !important;/)
+    expect(more).toMatch(/\.wk-search__popover--glass \{\s*background-color: color-mix\(in oklab, var\(--wk-color-surface\) 88%, transparent\) !important;/)
+    expect(more).toMatch(/\.wk-glass\.wk-glass--dark \{\s*--_wash: rgb\(28 28 30 \/ 0\.92\) !important;/)
+    expect(more).toMatch(/\.wk-search__popover--glass-dark \{\s*background-color: rgb\(28 28 30 \/ 0\.92\) !important;/)
+    // No glass sets its wash as a background any more (a layer under !important would win nothing).
+    expect(more).not.toMatch(/wk-glass-layer \{\s*background-color/)
   })
   it('reduced transparency makes the new glass surfaces opaque too', () => {
     const rt = block('@media (prefers-reduced-transparency: reduce)')

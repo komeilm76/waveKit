@@ -583,6 +583,7 @@ onBeforeUnmount(() => {
     <WGlass
       as="span"
       class="wk-glass-tabs__lens"
+      edge="magnify"
       aria-hidden="true"
       :radius="999"
       surface="convex-circle"

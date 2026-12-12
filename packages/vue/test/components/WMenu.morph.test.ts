@@ -194,6 +194,37 @@ describe('WMenu glass — iOS 26 morph', () => {
     expect(list().style.opacity).toBe('')
   })
 
+  it('adhering glass: the lens takes the shape and the refraction layer is shifted back, never clipped (nor the glass)', async () => {
+    const { trigger } = mountMenu()
+    await openMenu(trigger)
+    // What WGlass renders when it refracts with edge adhesion (jsdom has no SVG backdrop filters).
+    const lens = document.createElement('span')
+    lens.className = 'wk-glass__lens'
+    const layer = document.createElement('span')
+    layer.className = 'wk-glass__backdrop'
+    layer.dataset.pad = '30'
+    layer.style.inset = '-30px'
+    lens.append(layer)
+    glass().prepend(lens)
+    const content = glass().querySelector<HTMLElement>(':scope > .wk-glass__content')!
+    await frames(48)
+    // A clip on the glass would make it the layer's backdrop root (the layer would refract nothing).
+    expect(glass().style.clipPath).toBe('')
+    const sides = lens.style.inset.split(' ').map((v) => parseFloat(v))
+    expect(sides).toHaveLength(4)
+    expect(sides[2]).toBeGreaterThan(0) // still opening: the bottom is pulled in
+    expect(parseFloat(lens.style.borderRadius)).toBeGreaterThan(0)
+    // The layer stays put (its filter keeps its geometry): its insets are the lens's, plus its own reach, negated.
+    expect(layer.style.inset.split(' ').map((v) => parseFloat(v))).toEqual(sides.map((v) => -30 - v))
+    expect(layer.style.clipPath).toBe('') // Chromium clips a backdrop filter's output to a clip's bounding box only
+    expect(content.style.clipPath).toMatch(/^inset\(.* round .*px\)$/)
+    await frames(1500)
+    expect(lens.style.inset).toBe('')
+    expect(lens.style.borderRadius).toBe('')
+    expect(layer.style.inset).toBe('-30px')
+    expect(content.style.clipPath).toBe('')
+  })
+
   it('hides the button while the menu is up and brings it back as the glass folds into it', async () => {
     const { trigger, open } = mountMenu()
     trigger.style.opacity = '0.9' // an author style survives

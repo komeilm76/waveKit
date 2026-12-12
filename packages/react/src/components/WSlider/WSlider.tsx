@@ -190,6 +190,7 @@ export function WSlider({
             <WGlass
               as="span"
               className="wk-slider__lens"
+              edge="magnify"
               surface="convex-circle"
               radius="auto"
               bezel={Math.round(KNOB * 0.67)}

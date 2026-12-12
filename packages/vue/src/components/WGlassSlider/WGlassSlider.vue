@@ -69,6 +69,7 @@ defineExpose({ focus: useExposedFocus() })
     <WGlass
       as="span"
       class="wk-glass-slider__thumb"
+      edge="magnify"
       surface="convex-circle"
       :radius="999"
       :bezel="16"

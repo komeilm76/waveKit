@@ -350,6 +350,7 @@ defineExpose({ focus: useExposedFocus() })
           v-if="glassTint"
           as="span"
           class="wk-slider__lens"
+          edge="magnify"
           surface="convex-circle"
           radius="auto"
           :bezel="lens.bezel"

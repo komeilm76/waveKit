@@ -82,6 +82,7 @@ const lensStyle = computed(() => ({
     >
       <WGlass
         class="wk-glass-magnifier__glass"
+        edge="magnify"
         surface="convex-circle"
         :radius="size / 2"
         :bezel="size * 0.45"

@@ -183,7 +183,7 @@
   .wk-button--glass { --_bg: transparent; --_fg: var(--wk-color-on-surface); --_border: transparent; --_shadow: none; --_shadow-hover: none; }
   .wk-button--glass-dark { --_fg: #fff; }
   .wk-button--glass.wk-button--filled:not(.wk-button--toggle) { --_fg: var(--_on); }
-  .wk-button--glass.wk-button--filled:not(.wk-button--toggle):is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer { background-color: color-mix(in oklab, var(--_c) 80%, transparent); }
+  .wk-button--glass.wk-button--filled:not(.wk-button--toggle):is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_c) 80%, transparent); }
 
   /* Icon-button widths (M3: narrow 0.8×, default 1×, wide 1.3× the height). */
   .wk-button--icon.wk-button--narrow { inline-size: calc(var(--_h) * 0.8); }
@@ -200,7 +200,7 @@
   .wk-button--toggle.wk-button--glass:not(.wk-button--selected) { --_bg: transparent; --_fg: var(--wk-color-on-surface); --_border: transparent; }
   .wk-button--toggle.wk-button--glass-dark:not(.wk-button--selected) { --_fg: #fff; }
   .wk-button--toggle.wk-button--glass.wk-button--selected { --_bg: transparent; --_fg: var(--_on); --_border: transparent; }
-  .wk-button--toggle.wk-button--glass.wk-button--selected:is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer { background-color: color-mix(in oklab, var(--_c) 70%, transparent); }
+  .wk-button--toggle.wk-button--glass.wk-button--selected:is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_c) 70%, transparent); }
   /* Shape morph on selection: round → square, square → round (finite radii, see --_radius). */
   .wk-button--toggle.wk-button--round.wk-button--selected { --_radius: var(--wk-radius-md); --_radius-pressed: var(--wk-radius-sm); }
   .wk-button--toggle.wk-button--round.wk-button--selected:is(.wk-button--lg, .wk-button--xl) { --_radius: var(--wk-radius-lg); --_radius-pressed: var(--wk-radius-md); }

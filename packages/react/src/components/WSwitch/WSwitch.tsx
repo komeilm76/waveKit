@@ -158,6 +158,7 @@ export function WSwitch({
             <WGlass
               as="span"
               className="wk-switch__bubble"
+              edge="magnify"
               surface="convex-circle"
               radius="auto"
               bezel={Math.round(knob * 0.44)}

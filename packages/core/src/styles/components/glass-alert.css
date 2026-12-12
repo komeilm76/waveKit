@@ -23,15 +23,17 @@
     max-block-size: min(100%, 90dvh);
     outline: none;
     /* Larger glass is a thicker material, with a deeper shadow (as the glass menu). */
+    --_drop: 0 24px 56px -12px rgb(0 0 0 / 0.45);
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.5),
-      inset 0 0 0 1px rgb(255 255 255 / 0.18),
-      0 24px 56px -12px rgb(0 0 0 / 0.45);
+      inset 1px 0 0 0 rgb(255 255 255 / 0.2),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.16),
+      var(--_drop);
   }
   /* Legible over anything: the light glass carries the theme's surface tint, so it follows the
      colour mode and never flips with what is behind it. */
-  .wk-glass-alert__panel.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent); color: var(--wk-color-on-surface); }
-  .wk-glass-alert__panel.wk-glass--dark { background-color: var(--wk-glass-dark-thick); }
+  .wk-glass-alert__panel.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent); color: var(--wk-color-on-surface); }
+  .wk-glass-alert__panel.wk-glass--dark { --_wash: var(--wk-glass-dark-thick); }
   .wk-glass-alert__panel > .wk-glass__content {
     display: flex;
     flex-direction: column;
