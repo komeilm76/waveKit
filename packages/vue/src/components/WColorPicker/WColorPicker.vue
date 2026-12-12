@@ -175,22 +175,57 @@ function fromPointer(part: Part, e: PointerEvent) {
   } else if (part === 'hue') set({ ...hsv.value, h: x * 360 }, false)
   else set({ ...hsv.value, a: x }, false)
 }
-function begin(part: Part, e: PointerEvent) {
+function begin(part: Part, e: PointerEvent): boolean {
+  // Captured first: it throws for a pointer that is no longer down, and a drag recorded before
+  // that would never end — every later press would be ignored.
+  try {
+    elOf(part)?.setPointerCapture?.(e.pointerId)
+  } catch {
+    return false
+  }
   drag = { part, id: e.pointerId, start: current }
   dragging.value = part
-  elOf(part)?.setPointerCapture?.(e.pointerId)
   focusFromPointer(thumbOf(part))
+  return true
+}
+/** A press without a drag (a touch tap, or no capture to drag with): jump there and commit. */
+function tap(part: Part, e: PointerEvent) {
+  const start = current
+  focusFromPointer(thumbOf(part))
+  fromPointer(part, e)
+  if (current !== start) emit('change', current)
+}
+/** The drag is over: commit it (a release) or put the value back (the browser took the gesture). */
+function end(commit: boolean) {
+  if (!drag) return
+  const { start } = drag
+  drag = null
+  dragging.value = null
+  if (current === start) return
+  if (commit) emit('change', current)
+  else {
+    model.value = current = start
+    const back = resolve(start)
+    if (back) hsv.value = hsvFromColor(back, hsv.value)
+  }
 }
 function onDown(part: Part, e: PointerEvent) {
-  if (!interactive.value || e.button > 0 || drag || pending) return
+  if (!interactive.value || e.button > 0) return
+  if (drag || pending) {
+    // A second finger while one drags: ignored. A new primary pointer means the last release never
+    // arrived (it went to another window, the capture was lost): finish that one and go on.
+    if (!e.isPrimary) return
+    end(true)
+    pending = null
+  }
   // No compatibility mousedown: it would move the focus off the thumb and start a text selection.
   e.preventDefault()
   if (e.pointerType === 'touch' && part !== 'area') {
     pending = { part, id: e.pointerId, x: e.clientX, y: e.clientY }
     return
   }
-  begin(part, e)
-  fromPointer(part, e)
+  if (begin(part, e)) fromPointer(part, e)
+  else tap(part, e)
 }
 function onMove(part: Part, e: PointerEvent) {
   if (pending && pending.part === part && e.pointerId === pending.id) {
@@ -200,8 +235,7 @@ function onMove(part: Part, e: PointerEvent) {
     pending = null
     // Movement across the slider is a page scroll; the browser takes it.
     if (Math.abs(dx) <= Math.abs(dy)) return
-    begin(part, e)
-    fromPointer(part, e)
+    if (begin(part, e)) fromPointer(part, e)
     return
   }
   if (drag?.part === part && e.pointerId === drag.id) fromPointer(part, e)
@@ -210,30 +244,19 @@ function onUp(part: Part, e: PointerEvent) {
   if (pending && pending.part === part && e.pointerId === pending.id) {
     // A tap: jump to it.
     pending = null
-    const start = current
-    focusFromPointer(thumbOf(part))
-    fromPointer(part, e)
-    if (current !== start) emit('change', current)
+    tap(part, e)
     return
   }
-  if (!drag || drag.part !== part || e.pointerId !== drag.id) return
-  const { start } = drag
-  drag = null
-  dragging.value = null
-  if (current !== start) emit('change', current)
+  if (drag?.part === part && e.pointerId === drag.id) end(true)
+}
+/** The capture went away without a release (the element was hidden, another capture took it). */
+function onLostCapture(part: Part, e: PointerEvent) {
+  if (drag?.part === part && e.pointerId === drag.id) end(true)
 }
 /** The browser took the gesture over (scroll, pinch-zoom): revert, never commit. */
 function onCancel(part: Part, e: PointerEvent) {
   if (pending?.id === e.pointerId) pending = null
-  if (!drag || drag.part !== part || e.pointerId !== drag.id) return
-  const { start } = drag
-  drag = null
-  dragging.value = null
-  if (current !== start) {
-    model.value = current = start
-    const back = resolve(start)
-    if (back) hsv.value = hsvFromColor(back, hsv.value)
-  }
+  if (drag?.part === part && e.pointerId === drag.id) end(false)
 }
 
 /* ── Keyboard ──────────────────────────────────────────────────────────── */
@@ -426,6 +449,7 @@ defineExpose({ focus: (options?: FocusOptions) => focusInto(root.value, options)
       @pointermove="onMove('area', $event)"
       @pointerup="onUp('area', $event)"
       @pointercancel="onCancel('area', $event)"
+      @lostpointercapture="onLostCapture('area', $event)"
     >
       <div
         :class="['wk-color-picker__thumb', { 'wk-color-picker__thumb--active': dragging === 'area', 'wk-color-picker__thumb--keyboard': keyed === 'area' }]"
@@ -453,6 +477,7 @@ defineExpose({ focus: (options?: FocusOptions) => focusInto(root.value, options)
           @pointermove="onMove('hue', $event)"
           @pointerup="onUp('hue', $event)"
           @pointercancel="onCancel('hue', $event)"
+          @lostpointercapture="onLostCapture('hue', $event)"
         >
           <div
             :class="['wk-color-picker__thumb', { 'wk-color-picker__thumb--active': dragging === 'hue', 'wk-color-picker__thumb--keyboard': keyed === 'hue' }]"
@@ -476,6 +501,7 @@ defineExpose({ focus: (options?: FocusOptions) => focusInto(root.value, options)
           @pointermove="onMove('alpha', $event)"
           @pointerup="onUp('alpha', $event)"
           @pointercancel="onCancel('alpha', $event)"
+          @lostpointercapture="onLostCapture('alpha', $event)"
         >
           <div
             :class="['wk-color-picker__thumb', { 'wk-color-picker__thumb--active': dragging === 'alpha', 'wk-color-picker__thumb--keyboard': keyed === 'alpha' }]"

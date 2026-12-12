@@ -249,4 +249,76 @@ describe('WMaskInput', () => {
     expect(input.value).toBe('(555) 1')
     expect(value.value).toBe('5551')
   })
+
+  describe('Android keyboards (no usable keydown: Backspace / Delete arrive as beforeinput + input)', () => {
+    /** One Android edit: an `Unidentified` keydown, `beforeinput`, then — unless cancelled — the browser's own deletion and `input`. */
+    async function androidDelete(input: HTMLInputElement, inputType: 'deleteContentBackward' | 'deleteContentForward', cancelable: boolean) {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', keyCode: 229, bubbles: true, cancelable: true }))
+      const before = new InputEvent('beforeinput', { inputType, bubbles: true, cancelable })
+      if (input.dispatchEvent(before)) {
+        const at = input.selectionStart ?? 0
+        const back = inputType === 'deleteContentBackward'
+        input.value = back ? input.value.slice(0, at - 1) + input.value.slice(at) : input.value.slice(0, at) + input.value.slice(at + 1)
+        const caret = back ? at - 1 : at
+        input.setSelectionRange(caret, caret)
+        input.dispatchEvent(new InputEvent('input', { inputType, bubbles: true }))
+      }
+      await nextTick()
+    }
+    for (const cancelable of [true, false]) {
+      it(`a delete next to a literal removes the nearest digit (beforeinput ${cancelable ? '' : 'not '}cancelable)`, async () => {
+        const { input, type, value } = setup()
+        await type('5551234567')
+        // Backspace right after "(555) ": the browser would take the space, which re-masking restores.
+        input.setSelectionRange(6, 6)
+        await androidDelete(input, 'deleteContentBackward', cancelable)
+        expect(input.value).toBe('(551) 234-567')
+        expect(value.value).toBe('551234567')
+        // Forward delete just before ")": used to be stuck for good.
+        input.setSelectionRange(4, 4)
+        await androidDelete(input, 'deleteContentForward', cancelable)
+        expect(input.value).toBe('(551) 345-67')
+        await androidDelete(input, 'deleteContentForward', cancelable)
+        expect(input.value).toBe('(551) 456-7')
+        expect(value.value).toBe('5514567')
+      })
+    }
+
+    it('masks while the keyboard composes (letter masks): fitting text is left alone, the rest is reformatted', async () => {
+      const { input, value } = setup({ mask: 'XXXX-XXXX', label: 'Code' })
+      input.focus()
+      const moves: number[] = []
+      const setRange = input.setSelectionRange.bind(input)
+      input.setSelectionRange = (a, b, d) => (moves.push(a ?? 0), setRange(a, b, d))
+      /** Gboard on a text keyboard: every key rewrites the composed word, `isComposing` throughout. */
+      const compose = async (word: string) => {
+        input.value = word
+        setRange(word.length, word.length)
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, data: word, inputType: 'insertCompositionText', isComposing: true }))
+        await nextTick()
+      }
+      await compose('ab1')
+      expect(value.value).toBe('ab1') // live, before any space or blur
+      expect(input.value).toBe('ab1')
+      expect(moves).toEqual([]) // the composition was not disturbed
+      await compose('ab12c')
+      expect(input.value).toBe('ab12-c')
+      expect(value.value).toBe('ab12c')
+      expect(input.selectionStart).toBe(6)
+    })
+
+    it('a CJK input method composing full-width digits is not rewritten mid-composition', async () => {
+      const { input, value } = setup()
+      input.focus()
+      input.value = '５５５'
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, data: '５５５', inputType: 'insertCompositionText', isComposing: true }))
+      await nextTick()
+      expect(input.value).toBe('５５５')
+      expect(value.value).toBe('')
+      input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true, data: '５５５' }))
+      await nextTick()
+      expect(input.value).toBe('(555')
+      expect(value.value).toBe('555')
+    })
+  })
 })

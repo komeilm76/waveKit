@@ -31,7 +31,7 @@ import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WTimePanel from '../WTimePicker/WTimePanel.vue'
 import { useFormatHint } from '../../utils/format-hint.ts'
-import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import { holdsComposition, type FieldSize, type FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
@@ -150,12 +150,55 @@ function apply(el: HTMLInputElement, r: TimeMaskResult) {
   if (el.value !== r.text) el.value = r.text
   text.value = r.text
   period.value = r.period
-  if (document.activeElement === el) el.setSelectionRange(r.caret, r.caret)
+  // Only when it moves: setting the selection resets a keyboard's composition (Android).
+  if (document.activeElement === el && (el.selectionStart !== r.caret || el.selectionEnd !== r.caret)) el.setSelectionRange(r.caret, r.caret)
 }
+/**
+ * Backspace / Delete next to a separator (or the period label) removes the nearest digit — the mask
+ * would put the separator straight back otherwise, and nothing would seem to happen. The separators
+ * stay only while digits follow (`09:|30` → `00:30`, minutes intact); at the end they go too, so
+ * deleting backwards empties the field (`09:` → `0`). `null`: the plain deletion is right (a digit).
+ */
+function removeNearSeparator(v: string, caret: number, back: boolean): TimeMaskResult | null {
+  const near = back ? v[caret - 1] : v[caret]
+  if (near === undefined || /\d/.test(near)) return null
+  let at = back ? caret - 1 : caret
+  while (at >= 0 && at < v.length && !/\d/.test(v[at]!)) at += back ? -1 : 1
+  if (at < 0 || at >= v.length) return null
+  const after = v.slice(at + 1)
+  const raw = v.slice(0, at) + (/\d/.test(back ? v.slice(caret) : after) ? after : '')
+  return maskTime(raw, at, opts.value, period.value)
+}
+const isBackward = (inputType: string) => (inputType === 'deleteContentBackward' ? true : inputType === 'deleteContentForward' ? false : null)
+/** The field right before the browser's own edit (set in `beforeinput`). */
+let before: { value: string; caret: number; collapsed: boolean } | null = null
+
 function onInput(e: Event) {
-  if ((e as InputEvent).isComposing) return
+  // Composing too: Android keyboards compose every word on the text keyboard (12-hour times), and
+  // waiting for `compositionend` left the text unformatted until a space or blur.
   const el = e.target as HTMLInputElement
-  apply(el, maskTime(el.value, el.selectionStart ?? el.value.length, opts.value, period.value))
+  const prev = before
+  before = null
+  // Android keyboards send no usable keydown, and `beforeinput` may not be cancelable: the browser
+  // deleted a separator itself. Redo it as the keydown path would.
+  const back = isBackward((e as InputEvent).inputType ?? '')
+  const fixed = back !== null && prev?.collapsed ? removeNearSeparator(prev.value, prev.caret, back) : null
+  const r = fixed ?? maskTime(el.value, el.selectionStart ?? el.value.length, opts.value, period.value)
+  if (r.text !== el.value && holdsComposition(e, el.value)) return
+  apply(el, r)
+}
+/** Android keyboards report Backspace / Delete as `Unidentified` keydowns; `beforeinput` names them. */
+function onBeforeinput(e: InputEvent) {
+  const el = e.target as HTMLInputElement
+  const caret = el.selectionStart ?? 0
+  before = { value: el.value, caret, collapsed: caret === el.selectionEnd }
+  if (!e.cancelable || e.isComposing || props.disabled || props.readonly || !before.collapsed) return
+  const back = isBackward(e.inputType)
+  const r = back === null ? null : removeNearSeparator(el.value, caret, back)
+  if (!r) return
+  e.preventDefault()
+  before = null
+  apply(el, r)
 }
 function onCompositionEnd(e: CompositionEvent) {
   onInput(e)
@@ -190,22 +233,11 @@ function onKeydown(e: KeyboardEvent) {
     })
     return
   }
-  // Backspace / Delete next to a separator (or the period label) removes the nearest digit — the
-  // mask would put the separator straight back otherwise, and nothing would seem to happen. The
-  // separators stay only while digits follow (`09:|30` → `00:30`, minutes intact); at the end they
-  // go too, so deleting backwards empties the field (`09:` → `0`).
   if ((e.key === 'Backspace' || e.key === 'Delete') && caret === el.selectionEnd) {
-    const back = e.key === 'Backspace'
-    const v = el.value
-    const near = back ? v[caret - 1] : v[caret]
-    if (near === undefined || /\d/.test(near)) return
-    let at = back ? caret - 1 : caret
-    while (at >= 0 && at < v.length && !/\d/.test(v[at]!)) at += back ? -1 : 1
-    if (at < 0 || at >= v.length) return
+    const r = removeNearSeparator(el.value, caret, e.key === 'Backspace')
+    if (!r) return
     e.preventDefault()
-    const after = v.slice(at + 1)
-    const raw = v.slice(0, at) + (/\d/.test(back ? v.slice(caret) : after) ? after : '')
-    apply(el, maskTime(raw, at, opts.value, period.value))
+    apply(el, r)
   }
 }
 
@@ -271,7 +303,7 @@ const attrs = useAttrs()
 const inputAttrs = computed(() =>
   mergeProps(
     { ...attrs, class: undefined, style: undefined },
-    { dir: 'ltr', inputmode: is12.value ? 'text' : 'numeric', spellcheck: 'false', onInput, onCompositionend: onCompositionEnd, onKeydown, onFocus },
+    { dir: 'ltr', inputmode: is12.value ? 'text' : 'numeric', spellcheck: 'false', onInput, onBeforeinput, onCompositionend: onCompositionEnd, onKeydown, onFocus },
   ),
 )
 const shownError = computed(() => props.error || parseError.value || undefined)

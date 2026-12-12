@@ -15,6 +15,15 @@ body:has(> #storybook-root > .sb-wk-root[data-wk-theme='dark']) { background: #0
   color: var(--wk-color-on-surface);
   border-radius: 12px;
 }
+/* A centred story keeps its place while it changes size — a readout that wraps, an error line on
+   blur, a chip added. Centred on both axes (Storybook's `margin: auto`), every such change slid the
+   component under the pointer and the next tap missed (the colour picker's hue track moved 12 px
+   after the first pick). Anchored near the top instead; still centred across. */
+.sb-show-main.sb-main-centered { align-items: flex-start; }
+.sb-show-main.sb-main-centered #storybook-root { margin-block: min(12vh, 96px) 16px; }
+/* Live readouts (`value = …`) take the width they are given and wrap: as they grow they must not
+   widen the story, which re-centred it sideways. */
+.sb-wk-root code { contain: inline-size; }
 .sb-wk-root--full { min-block-size: 100vh; max-inline-size: none; border-radius: 0; padding: 0; }
 .sb-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .sb-col { display: flex; flex-direction: column; gap: 16px; }

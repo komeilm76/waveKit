@@ -68,4 +68,13 @@ describe('WOtpInput', () => {
     el.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }))
     expect(w.emitted('update:modelValue')!.at(-1)).toEqual(['1234'])
   })
+
+  it('an Android keyboard composing letters fills the boxes as it types (not only after a space)', async () => {
+    const w = mount(WOtpInput, { props: { length: 4, type: 'text', modelValue: '' } })
+    const el = w.find('input').element as HTMLInputElement
+    el.value = 'ab'
+    el.dispatchEvent(new InputEvent('input', { bubbles: true, data: 'ab', inputType: 'insertCompositionText', isComposing: true }))
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual(['ab'])
+    expect(el.value).toBe('ab')
+  })
 })

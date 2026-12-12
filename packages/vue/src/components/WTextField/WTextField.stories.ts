@@ -92,7 +92,7 @@ export const States: Story = {
   render: () => ({
     components: { WTextField, WNumberInput, WSelect, WCombobox },
     setup: () => ({ fruits: ['Apple', 'Cherry', 'Pear'], text: ref('Ada'), num: ref(3), fruit: ref<string | null>('Cherry'), city: ref<string | null>('Pear') }),
-    template: `<div style="display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 24px 16px; inline-size: min(1100px, var(--sb-avail))">
+    template: `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(200px, (100% - 48px) / 4)), 1fr)); gap: 24px 16px; inline-size: min(1100px, var(--sb-avail))">
       <template v-for="s in [{ n: 'Enabled' }, { n: 'Read-only', readonly: true }, { n: 'Loading', loading: true }, { n: 'Disabled', disabled: true }, { n: 'Error', error: 'Something is wrong' }]" :key="s.n">
         <WTextField v-model="text" :label="'Text · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" clearable />
         <WNumberInput v-model="num" :label="'Number · ' + s.n" :readonly="s.readonly" :disabled="s.disabled" :error="s.error" />

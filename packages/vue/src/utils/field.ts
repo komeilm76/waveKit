@@ -50,3 +50,16 @@ export function useFieldGlass(glass: () => GlassPreference | undefined, variant:
     }),
   }
 }
+
+/**
+ * Whether a composing `input` must be left alone until `compositionend`. Android keyboards compose
+ * every Latin word on a text keyboard, so a formatting field (mask, OTP, time) has to work while they
+ * compose — a rewrite of the value just ends the composition, which they take in their stride (as
+ * imask and maska rely on). An input method composing another script (Japanese kana on the way to
+ * full-width digits) would lose or double its text: wait for that one.
+ */
+export function holdsComposition(e: Event, value: string): boolean {
+  const ie = e as InputEvent
+  // eslint-disable-next-line no-control-regex
+  return !!ie.isComposing && /[^\x00-\x7f]/.test(ie.data ?? value)
+}

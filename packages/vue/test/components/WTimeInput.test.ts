@@ -154,6 +154,30 @@ describe('WTimeInput', () => {
     expect(input.value).toBe('00:0')
   })
 
+  for (const cancelable of [true, false]) {
+    it(`the same on Android keyboards (beforeinput ${cancelable ? '' : 'not '}cancelable, no usable keydown)`, async () => {
+      const { input, type } = setup()
+      const androidDelete = async (inputType: 'deleteContentBackward' | 'deleteContentForward') => {
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Unidentified', keyCode: 229, bubbles: true, cancelable: true }))
+        if (input.dispatchEvent(new InputEvent('beforeinput', { inputType, bubbles: true, cancelable }))) {
+          const at = input.selectionStart ?? 0
+          const back = inputType === 'deleteContentBackward'
+          input.value = back ? input.value.slice(0, at - 1) + input.value.slice(at) : input.value.slice(0, at) + input.value.slice(at + 1)
+          input.setSelectionRange(back ? at - 1 : at, back ? at - 1 : at)
+          input.dispatchEvent(new InputEvent('input', { inputType, bubbles: true }))
+        }
+        await nextTick()
+      }
+      await type('0930')
+      input.setSelectionRange(3, 3) // 09:|30
+      await androidDelete('deleteContentBackward')
+      expect(input.value).toBe('00:30')
+      input.setSelectionRange(2, 2) // 00|:30
+      await androidDelete('deleteContentForward')
+      expect(input.value).toBe('00:0')
+    })
+  }
+
   it('updateOn [] : typing is not applied, leaving the field puts the value back', async () => {
     const { value, input, type, blur } = setup({ updateOn: [] }, '10:00')
     input.value = ''

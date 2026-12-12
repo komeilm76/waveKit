@@ -146,6 +146,56 @@ describe('WColorPicker', () => {
     expect(changes).toEqual([])
   })
 
+  it('a release that never arrives does not lock the picker: the next press works', async () => {
+    const { w, value, changes, thumb } = setup({}, '#ff0000')
+    const area = w.get('.wk-color-picker__area').element
+    const hue = w.get('.wk-color-picker__slider--hue').element
+    box(area, { left: 0, top: 0, width: 200, height: 100 })
+    box(hue, { left: 0, top: 120, width: 360, height: 24 })
+    pointer(area, 'pointerdown', 100, 0) // its pointerup went to another window
+    await nextTick()
+    expect(value.value).toBe('#ff8080')
+    pointer(hue, 'pointerdown', 120, 132)
+    pointer(hue, 'pointerup', 120, 132)
+    await nextTick()
+    expect(thumb('Hue').attributes('aria-valuenow')).toBe('120')
+    expect(changes).toEqual(['#ff8080', value.value])
+    expect(w.findAll('.wk-color-picker__thumb--active')).toHaveLength(0)
+  })
+
+  it('a second finger during a drag is ignored; a lost capture ends the drag', async () => {
+    const { w, value, changes } = setup({}, '#ffffff')
+    const area = w.get('.wk-color-picker__area').element
+    const hue = w.get('.wk-color-picker__slider--hue').element
+    box(area, { left: 0, top: 0, width: 200, height: 100 })
+    box(hue, { left: 0, top: 120, width: 360, height: 24 })
+    pointer(area, 'pointerdown', 200, 0, { pointerType: 'touch', pointerId: 5 })
+    pointer(hue, 'pointerdown', 120, 132, { pointerType: 'touch', pointerId: 6, isPrimary: false })
+    pointer(hue, 'pointerup', 120, 132, { pointerType: 'touch', pointerId: 6, isPrimary: false })
+    await nextTick()
+    expect(value.value).toBe('#ff0000')
+    pointer(area, 'lostpointercapture', 200, 0, { pointerType: 'touch', pointerId: 5 })
+    await nextTick()
+    expect(changes).toEqual(['#ff0000'])
+    expect(w.findAll('.wk-color-picker__thumb--active')).toHaveLength(0)
+  })
+
+  it('without pointer capture a press still jumps and commits (no drag left behind)', async () => {
+    const { w, value, changes } = setup({}, '#ffffff')
+    const area = w.get('.wk-color-picker__area').element as HTMLElement
+    box(area, { left: 0, top: 0, width: 200, height: 100 })
+    area.setPointerCapture = () => {
+      throw new DOMException('No active pointer', 'NotFoundError')
+    }
+    pointer(area, 'pointerdown', 200, 0)
+    await nextTick()
+    expect(value.value).toBe('#ff0000')
+    expect(changes).toEqual(['#ff0000'])
+    pointer(area, 'pointerdown', 0, 100)
+    await nextTick()
+    expect(value.value).toBe('#000000')
+  })
+
   it('a touch press on a slider waits: a vertical move is a scroll, a tap jumps', async () => {
     const { w, value, changes } = setup({}, '#ff0000')
     const hue = w.get('.wk-color-picker__slider--hue').element

@@ -102,7 +102,7 @@ export const SizesAndVariants: Story = {
   render: () => ({
     components: { WSwitch },
     setup: () => ({ sizes: ['xs', 'sm', 'md', 'lg', 'xl'] as const, variants: ['inset', 'outset'] as const, on: ref<Record<string, boolean>>({}) }),
-    template: `<div style="display:grid;grid-template-columns:auto repeat(5, auto);gap:16px 20px;align-items:center;justify-items:start">
+    template: `<div style="display:grid;grid-template-columns:auto repeat(5, auto);gap:16px 20px;align-items:center;justify-items:start;max-inline-size:100%;overflow-x:auto;padding:12px">
       <span />
       <span v-for="s in sizes" :key="s" style="font: var(--wk-type-label-md-weight) var(--wk-type-label-md-size) var(--wk-font-sans)">{{ s }}</span>
       <template v-for="v in variants" :key="v">

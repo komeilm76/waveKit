@@ -19,6 +19,7 @@
 import { toAsciiDigits } from '@wavekit/core'
 import { computed, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
+import { holdsComposition } from '../../utils/field.ts'
 
 defineOptions({ name: 'WOtpInput', inheritAttrs: false })
 
@@ -82,10 +83,12 @@ function pinCaret() {
   if (el.selectionStart !== end || el.selectionEnd !== end) el.setSelectionRange(end, end)
 }
 function onInput(e: Event) {
-  // Composing (full-width digits from a CJK input method): wait for `compositionend`.
-  if ((e as InputEvent).isComposing) return
+  // Composing too: Android keyboards compose every word on a text keyboard (letter codes), and
+  // waiting for `compositionend` left the boxes empty until a space or blur. Full-width digits from a
+  // CJK input method still wait for it (rewriting them mid-composition would double them).
   const el = e.target as HTMLInputElement
   const v = clean(el.value)
+  if (v !== el.value && holdsComposition(e, el.value)) return
   if (el.value !== v) el.value = v
   model.value = v
   pinCaret()

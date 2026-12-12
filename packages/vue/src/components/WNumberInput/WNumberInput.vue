@@ -132,12 +132,13 @@ function stepBy(k: number) {
   text.value = format(v)
 }
 function onInput(e: Event) {
-  // An input method is composing (e.g. Japanese romaji → full-width digits): rewriting the value
-  // now would break the composition. `compositionend` runs this again with the final text.
-  if ((e as InputEvent).isComposing) return
   const raw = (e.target as HTMLInputElement).value
   // Allow only characters that can be part of a number (any script's digits and separators).
   const allowed = raw.replace(/[^\d\u0660-\u0669\u06f0-\u06f9\uff10-\uff19.,\u066b\u066c\uff0c\uff0e'\-\u2212\uff0d\s]/g, '')
+  // An input method is composing (Japanese romaji on the way to full-width digits): rewriting the
+  // value now would break the composition, so `compositionend` cleans it. Composed text that is
+  // already a number (an Android text keyboard composes every word) still updates the value live.
+  if ((e as InputEvent).isComposing && allowed !== raw) return
   if (allowed !== raw) (e.target as HTMLInputElement).value = allowed
   text.value = allowed
   const n = parse(allowed)

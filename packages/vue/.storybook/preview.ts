@@ -1,8 +1,16 @@
-import type { Preview } from '@storybook/vue3-vite'
+import { setup, type Preview } from '@storybook/vue3-vite'
 import { h } from 'vue'
 import WThemeProvider from '../src/components/WThemeProvider/WThemeProvider.vue'
 import '../src/styles/index.css'
 import './preview.css'
+
+// Every story is its own Vue app, and `useId()` counts from `v-0` in each: on a Docs page (all stories
+// at once) ids repeated, so `label for`, `aria-describedby` and `aria-controls` reached another story.
+// A prefix per app keeps them unique, as `app.config.idPrefix` is meant for with several apps a page.
+let appCount = 0
+setup((app) => {
+  app.config.idPrefix = `s${++appCount}`
+})
 
 const preview: Preview = {
   globalTypes: {

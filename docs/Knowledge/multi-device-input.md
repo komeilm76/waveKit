@@ -72,3 +72,20 @@ Storybook ships viewports for phone (390×844), foldable (673×841), tablet (820
 
 ## 8. Testing input in jsdom
 `test/setup.ts` polyfills `PointerEvent` (with `pointerType`), pointer capture, `matchMedia` (controllable via `window.__setMedia`) and `ResizeObserver`. Tests dispatch real `PointerEvent`s with `pointerType: 'touch' | 'mouse'` to verify branches. For example, a swipe test checks that touch swipes change tabs but mouse drags don't.
+
+## 9. Phone keyboards (Android / Gboard) and input methods
+Findings from the WMaskInput / WColorPicker bug hunt (testing on an Android phone):
+
+- **No usable `keydown` for editing keys.** Gboard reports Backspace and Delete as `key: 'Unidentified'`, `keyCode: 229`. Any delete logic that keys off `e.key === 'Backspace'` silently never runs on a phone. Handle `beforeinput` with `inputType: 'deleteContentBackward' | 'deleteContentForward'` as well, and `preventDefault()` it when it is cancelable.
+- **`beforeinput` may not be cancelable** (some input methods). Snapshot the field (`value`, caret, collapsed) in `beforeinput`, and correct the result in `input` by comparing with that snapshot. For example, if the raw value is unchanged, the browser only removed a literal that the mask would put back; remove the nearest typed character instead (imask uses the same rule). WMaskInput and WTimeInput do both; the keydown path stays for desktops.
+- **Every Latin word is a composition.** On a text keyboard (`inputmode="text"`), Gboard sends each keystroke as `insertCompositionText` with `isComposing: true` until a space, Enter or blur commits the word. Skipping composing `input` events, which used to be done for CJK input methods, left letter masks unformatted and the value stale until the commit: the colour picker's hex field did not apply colours while typing. Format while composing, as imask and maska do. Text that already fits is not written back, so the composition goes on undisturbed. Only a non-ASCII composition (Japanese kana on the way to full-width digits) waits for `compositionend`, because rewriting it would lose or double the text: `holdsComposition(e, value)` in `utils/field.ts` (WMaskInput, WTimeInput, WOtpInput; WNumberInput applies the same rule inline).
+- **Only move the selection when it changes.** `setSelectionRange()` resets the keyboard's composition even when the caret stays where it was.
+- **An empty field still sends a real Backspace `keydown`** (there is nothing for the input method to delete), so "Backspace in an empty input removes the last chip" (WCombobox) works on phones as is.
+
+## 10. Pointer gestures must never get stuck
+- Record a drag only **after** `setPointerCapture()` succeeds: it throws for a pointer that is no longer down, and a drag recorded before that would never end.
+- End drags on `lostpointercapture`, not only on `pointerup` / `pointercancel`. Every gesture component does; WColorPicker did not.
+- A new **primary** `pointerdown` while a gesture is recorded means its release was lost; finish it and start over. Ignore non-primary pointers (a second finger).
+
+## 11. Testing on the Storybook canvas
+Centred stories are anchored near the top (`preview.css`). Vertically centred, any change in height, such as a readout that wraps or an error line on blur, slid the component under the pointer, and the next tap missed: the colour picker's hue track moved 12 px after the first pick. Live readouts (`<code>`) use `contain: inline-size`, so their growing text doesn't widen the story either. Every story is its own Vue app, so `.storybook/preview.ts` gives each one an `app.config.idPrefix`; otherwise `useId()` repeated across a Docs page.

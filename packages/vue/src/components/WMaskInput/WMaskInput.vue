@@ -31,7 +31,7 @@ import { isNumericMask, maskHint, maskRemove, maskText, type MaskResult, type Ma
 import { computed, mergeProps, ref, useAttrs, watch } from 'vue'
 import WTextField from '../WTextField/WTextField.vue'
 import { useFormatHint } from '../../utils/format-hint.ts'
-import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import { holdsComposition, type FieldSize, type FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
@@ -139,7 +139,8 @@ watch([model, options, () => props.returnMasked], show, { immediate: true })
 function apply(el: HTMLInputElement, r: MaskResult) {
   if (el.value !== r.text) el.value = r.text
   text.value = r.text
-  if (document.activeElement === el) el.setSelectionRange(r.caret, r.caret)
+  // Only when it moves: setting the selection resets a keyboard's composition (Android).
+  if (document.activeElement === el && (el.selectionStart !== r.caret || el.selectionEnd !== r.caret)) el.setSelectionRange(r.caret, r.caret)
   const value = valueOf(r)
   if (value !== model.value) model.value = value
   const done = r.complete && !!r.raw
@@ -149,10 +150,45 @@ function apply(el: HTMLInputElement, r: MaskResult) {
   // The incomplete error clears as soon as the text is complete or empty again.
   if (done || !r.text) incomplete.value = false
 }
+/** The field as it was right before the browser's own edit (set in `beforeinput`). */
+let before: { value: string; caret: number; collapsed: boolean } | null = null
+const deleteDirection = (inputType: string) =>
+  inputType === 'deleteContentBackward' ? 'backward' : inputType === 'deleteContentForward' ? 'forward' : null
+
 function onInput(e: Event) {
-  if ((e as InputEvent).isComposing) return
+  // Composing too: Android keyboards compose every word on a text keyboard (a letter mask, the colour
+  // picker's hex), and waiting for `compositionend` left the text unformatted and the value stale
+  // until a space or blur. Text that already fits is left alone (the composition goes on).
   const el = e.target as HTMLInputElement
-  apply(el, maskText(el.value, el.selectionStart ?? el.value.length, options.value))
+  const r = maskText(el.value, el.selectionStart ?? el.value.length, options.value)
+  if (r.text !== el.value && holdsComposition(e, el.value)) return
+  const prev = before
+  before = null
+  // The browser deleted on its own (Android keyboards send no usable keydown, and `beforeinput`
+  // could not be cancelled) and took only a literal — which re-masking puts straight back, so the
+  // key would do nothing (forward delete got stuck for good). Remove the nearest typed character,
+  // as the keydown path does.
+  const dir = deleteDirection((e as InputEvent).inputType ?? '')
+  if (dir && prev?.collapsed && r.raw === maskText(prev.value, 0, options.value).raw) {
+    const fixed = maskRemove(prev.value, prev.caret, dir, options.value)
+    if (fixed) return apply(el, fixed)
+  }
+  apply(el, r)
+}
+/** Android keyboards report Backspace / Delete as `Unidentified` keydowns; `beforeinput` names them. */
+function onBeforeinput(e: InputEvent) {
+  const el = e.target as HTMLInputElement
+  const caret = el.selectionStart ?? 0
+  before = { value: el.value, caret, collapsed: caret === el.selectionEnd }
+  // Not cancelable (some IMEs): the browser edits anyway, so `onInput` corrects it afterwards.
+  if (!e.cancelable || e.isComposing || props.disabled || props.readonly || !before.collapsed) return
+  const dir = deleteDirection(e.inputType)
+  if (!dir) return
+  const r = maskRemove(el.value, caret, dir, options.value)
+  if (!r) return
+  e.preventDefault()
+  before = null
+  apply(el, r)
 }
 function onKeydown(e: KeyboardEvent) {
   if (e.isComposing || props.disabled || props.readonly) return
@@ -196,7 +232,7 @@ const attrs = useAttrs()
 /** To the <input> (through WTextField). The caller's attributes win (`dir="auto"`, `inputmode`); their listeners run too. */
 const inputAttrs = computed(() =>
   mergeProps(
-    { dir: 'ltr', inputmode: isNumericMask(options.value) ? 'numeric' : 'text', spellcheck: 'false', onInput, onKeydown, onCompositionend: onInput },
+    { dir: 'ltr', inputmode: isNumericMask(options.value) ? 'numeric' : 'text', spellcheck: 'false', onInput, onKeydown, onBeforeinput, onCompositionend: onInput },
     { ...attrs, class: undefined, style: undefined },
   ),
 )
