@@ -92,9 +92,9 @@ FIGMA_TOKEN=… npx @wavekit/cli figma push --file <figma url> --dry-run
 ```
 MCP (Claude, Cursor, VS Code…): `{ "mcpServers": { "wavekit": { "command": "npx", "args": ["-y", "@wavekit/cli", "mcp"] } } }`. Storybook also serves `/llms.txt`, `/llms-full.txt` and a Markdown page per component.
 
-## Components (80)
+## Components (90)
 - **Foundations:** `WThemeProvider` (presets, roundness, fonts) · `WThemeEditor` · `WTransition` · `WAspectRatio` · `WGlass` · `WDivider`
-- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected; toggle group of your own WButtons) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup` · `WSlideGroup` · `WToolbar` (docked / floating)
+- **Actions:** `WButton` · `WButtonGroup` (shape-shifting / connected; toggle group of your own WButtons) · `WSplitButton` · `WFab` (+ extended) · `WFabMenu` · `WChip` / `WChipGroup` · `WSlideGroup` / `WSlideGroupItem` · `WToolbar` (docked / floating)
 - **Inputs:** `WSwitch` (5 sizes, inset/outset, round/square, vertical, indeterminate) · `WCheckbox` · `WRadio` / `WRadioGroup` · `WTextField` · `WSelect` (virtualised, bottom sheet on phones) · `WCombobox` (autocomplete, server search) · `WSearch` · `WSlider` · `WRangeSlider` · `WScrollField` · `WNumberInput` · `WOtpInput` (SMS autofill) · `WTimeInput` (masked, ↑/↓ steps) · `WMaskInput` (phone, card, custom tokens, growing masks) · `WColorPicker` (2D square, hue / alpha, hex, eyedropper, swatches) · `WConfirmEdit` (edit a copy, OK / Cancel) · `WRating`
 - **Navigation:** `WAppBar` · `WNavigationBar` · `WNavigationRail` · `WNavigationDrawer` · `WNavigationScaffold` (adapts by window size class) · `WTabs` · `WBreadcrumbs` (router links, auto-fit collapse, collapse menu) · `WTreeView` (ARIA tree, cascading selection, search, lazy children) · `WFooter` / `WFooterLinks` (landmark, link columns, scaffold slot)
 - **Overlays:** `WDialog` (bottom sheet on phones, full screen) · `WPopover` · `WMenu` (submenus, glass) · `WTooltip` · `WSideSheet` · `WSnackbar` (`v-model`, instant or queued) · `WSnackbarHost` (+ `useSnackbar`, stacks) · `WSnackbarQueue` (declarative `v-model` inbox, several at once) · `WAlert` · `WBanner`

@@ -142,6 +142,8 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         'wk-field--floated': floated,
         'wk-field--error': hasError,
         'wk-field--disabled': disabled,
+        'wk-field--readonly': readonly && !disabled,
+        'wk-field--loading': loading,
         'wk-field--multiline': multiline,
         'wk-field--has-label': !!label,
         'wk-animate wk-animate--shake-x': shaking,
@@ -236,7 +238,9 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         <legend class="wk-field__notch"><span v-if="label">{{ label }}{{ required ? ' *' : '' }}</span></legend>
       </fieldset>
     </div>
-    <div v-if="supportText || counter" :id="supportId" class="wk-field__support">
+    <!-- Always rendered: a live region must exist before its text changes, or the first error is
+         never announced. Empty, it collapses (`--empty`). -->
+    <div :id="supportId" :class="['wk-field__support', { 'wk-field__support--empty': !supportText && !counter }]">
       <span class="wk-field__support-text" aria-live="polite">{{ supportText }}</span>
       <span v-if="counter" class="wk-field__counter">{{ model.length }}<template v-if="maxlength"> / {{ maxlength }}</template></span>
     </div>

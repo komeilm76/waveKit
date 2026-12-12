@@ -116,15 +116,18 @@
   :is(.wk-field--filled, .wk-field--underlined).wk-field--error .wk-field__container::after { background-color: var(--_accent); }
   :is(.wk-field--filled, .wk-field--underlined).wk-field--focused .wk-field__container::after { block-size: 2px; background-color: var(--_accent); }
   @media (hover: hover) {
-    .wk-field--filled:not(.wk-field--disabled) .wk-field__container:hover { background-color: color-mix(in oklab, var(--wk-color-surface-container-highest), var(--wk-color-on-surface) 8%); }
-    .wk-field--outlined:not(.wk-field--disabled):not(.wk-field--focused) .wk-field__container:hover .wk-field__outline { border-color: var(--wk-color-on-surface); }
-    .wk-field--underlined:not(.wk-field--disabled):not(.wk-field--focused):not(.wk-field--error) .wk-field__container:hover::after { background-color: var(--wk-color-on-surface); }
+    .wk-field--filled:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover { background-color: color-mix(in oklab, var(--wk-color-surface-container-highest), var(--wk-color-on-surface) 8%); }
+    .wk-field--outlined:not(.wk-field--disabled, .wk-field--readonly):not(.wk-field--focused) .wk-field__container:hover .wk-field__outline { border-color: var(--wk-color-on-surface); }
+    .wk-field--underlined:not(.wk-field--disabled, .wk-field--readonly):not(.wk-field--focused):not(.wk-field--error) .wk-field__container:hover::after { background-color: var(--wk-color-on-surface); }
   }
   :is(.wk-field--filled, .wk-field--underlined).wk-field--has-label .wk-field__row { padding-block-start: var(--_row-pt); }
   /* Floated: focused, filled, with a placeholder / prefix (`--floated`), or filled in by the browser's
      autofill — Chrome writes the value before any `input` event, so only `:autofill` can tell. */
   :is(.wk-field--filled, .wk-field--underlined):is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(var(--_float-y)) scale(0.75); }
   :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline .wk-field__row { padding-block-start: 0; }
+  /* A floated label is drawn at 0.75×, but its max width is measured before the scale: without this it
+     truncated at 75 % of the room it has ("Combobox · En…" with space to spare). Every variant. */
+  .wk-field:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { max-inline-size: calc(100% / 0.75); }
   /* Floated: from the first line (centre row-pt + 20) to just above the text (centre row-pt + 1, 1 px clear). */
   :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-19px) scale(0.75); }
 
@@ -210,6 +213,12 @@
     line-height: var(--wk-type-body-sm-line-height);
     color: var(--wk-color-on-surface-variant);
   }
+  /* Read-only: focusable, selectable and submitted, but nothing to edit — so no hover emphasis
+     (above) and no open affordance on select-like fields. The focus indicator stays. */
+  .wk-field--readonly .wk-select__chevron { visibility: hidden; }
+  .wk-field--readonly .wk-select__trigger { cursor: default; }
+  /* Kept in the DOM while empty (it is the live region for errors); takes no room. */
+  .wk-field__support--empty { padding-block-start: 0; }
   .wk-field--error .wk-field__support-text { color: var(--wk-color-error); }
   .wk-field__counter { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
 
@@ -224,7 +233,8 @@
   .wk-field--underlined:is(.wk-field--xs, .wk-field--sm, .wk-field--xl) { --_px: 0px; --_px-icon: 0px; }
 
   /* Loading (async validation, a lookup): a spinner at the end, the input is aria-busy. */
-  .wk-field__spinner { flex: none; color: var(--_accent); }
+  /* Scoped to the field: `.wk-spinner { color: inherit }` loads later at the same specificity. */
+  .wk-field .wk-field__spinner { flex: none; color: var(--_accent); }
 
   .wk-field--disabled { opacity: 0.38; pointer-events: none; }
 
@@ -244,9 +254,9 @@
   .wk-field--glass.wk-field--error .wk-field__container { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
   .wk-field--glass.wk-field--error.wk-field--focused .wk-field__container { outline-color: var(--wk-color-error); outline-width: 3px; }
   @media (hover: hover) {
-    .wk-field--glass:not(.wk-field--disabled) .wk-field__container:hover { background-color: transparent; }
-    .wk-field--glass:not(.wk-field--disabled) .wk-field__container:hover > .wk-glass-layer.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-thin) + 15%), transparent); }
-    .wk-field--glass:not(.wk-field--disabled) .wk-field__container:hover > .wk-glass-layer.wk-glass--dark { background-color: rgb(0 0 0 / 0.48); }
+    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover { background-color: transparent; }
+    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--light { background-color: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-thin) + 15%), transparent); }
+    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--dark { background-color: rgb(0 0 0 / 0.48); }
   }
   /* Dark glass carries white text in either colour mode. */
   .wk-field--glass-dark { --_label-color: rgb(255 255 255 / 0.78); color: #fff; }
@@ -284,7 +294,7 @@
   .wk-field--in-alert.wk-field--focused .wk-field__container { outline-color: var(--_accent); }
   .wk-field--in-alert.wk-field--error .wk-field__container { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
   @media (hover: hover) {
-    .wk-field--in-alert:not(.wk-field--disabled) .wk-field__container:hover { background-color: color-mix(in srgb, currentColor 14%, transparent); }
+    .wk-field--in-alert:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover { background-color: color-mix(in srgb, currentColor 14%, transparent); }
   }
   /* The panel's text colour (white on the dark alert). */
   .wk-field--in-alert { color: inherit; }

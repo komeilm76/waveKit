@@ -65,3 +65,7 @@ body:has(> #storybook-root > .sb-wk-root[data-wk-theme='dark']) { background: #0
 /* The draggable lens demo (Effects/Liquid glass). */
 .sb-lens { outline: none; }
 .sb-lens:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+/* Story readouts (`<code>value = "09:30"</code>`, JSON) are code, not prose: in RTL the bidi algorithm
+   would move the quotes and punctuation. Keep them left-to-right and isolated in every direction. */
+#storybook-root code { direction: ltr; unicode-bidi: isolate; }

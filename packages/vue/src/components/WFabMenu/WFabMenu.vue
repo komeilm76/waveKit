@@ -8,11 +8,13 @@
  *  - Toggle button with `aria-expanded` / `aria-controls`; the actions follow it in tab
  *    order. Esc closes and refocuses the FAB; outside press closes; choosing an action
  *    closes and emits `select`.
+ *  - `opened` / `closed` fire when the actions have finished springing out / folding back.
  */
 import { onDismiss } from '@wavekit/core'
-import { onBeforeUnmount, ref, useId, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import WFab from '../WFab/WFab.vue'
 import type { FabMenuItem } from './types.ts'
+import { motionSettled } from '../../utils/motion.ts'
 
 defineOptions({ name: 'WFabMenu' })
 
@@ -28,7 +30,13 @@ withDefaults(
   { label: 'Actions', icon: undefined, color: 'primary-container' },
 )
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ select: [value: string | number, item: FabMenuItem] }>()
+const emit = defineEmits<{
+  select: [value: string | number, item: FabMenuItem]
+  /** The actions have finished springing out (at once under reduced motion). */
+  opened: []
+  /** The actions have finished folding back. */
+  closed: []
+}>()
 
 const root = ref<HTMLElement | null>(null)
 const listId = `wk-fab-menu-${useId()}`
@@ -65,7 +73,22 @@ watch(
   },
   { immediate: true },
 )
-onBeforeUnmount(() => stop?.())
+// `opened` / `closed` after the stagger: only for the latest change (a reopen while folding back
+// supersedes the pending `closed`).
+let motion = 0
+watch(open, (isOpen) => {
+  const token = ++motion
+  void nextTick(async () => {
+    await motionSettled(root.value?.querySelector('.wk-fab-menu__list'))
+    if (token !== motion) return
+    if (isOpen) emit('opened')
+    else emit('closed')
+  })
+})
+onBeforeUnmount(() => {
+  stop?.()
+  motion++
+})
 </script>
 
 <template>

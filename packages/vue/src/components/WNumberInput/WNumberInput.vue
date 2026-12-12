@@ -233,6 +233,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         'wk-field--floated': focused || text !== '' || !!placeholder || !!prefix,
         'wk-field--error': hasError,
         'wk-field--disabled': disabled,
+        'wk-field--readonly': readonly && !disabled,
         'wk-field--has-label': !!label,
       },
     ]"
@@ -327,7 +328,8 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
         <legend class="wk-field__notch"><span v-if="label">{{ label }}{{ required ? ' *' : '' }}</span></legend>
       </fieldset>
     </div>
-    <div v-if="supportText" :id="supportId" class="wk-field__support">
+    <!-- Always rendered so the live region exists before the first error (see WTextField). -->
+    <div :id="supportId" :class="['wk-field__support', { 'wk-field__support--empty': !supportText }]">
       <span class="wk-field__support-text" aria-live="polite">{{ supportText }}</span>
     </div>
   </div>

@@ -17,6 +17,7 @@ import type { GlassPreference } from '../../context.tsx'
 import { GlassSurface, useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
 import { WGlass } from '../WGlass/WGlass.tsx'
+import { WSpinner } from '../WSpinner/WSpinner.tsx'
 import { useControllable } from '../../internal/useControllable.ts'
 
 export interface WTextFieldHandle {
@@ -37,6 +38,8 @@ export interface WTextFieldProps extends Omit<InputHTMLAttributes<HTMLInputEleme
   /** `true` for an error state, or a message string. */
   error?: string | boolean
   clearable?: boolean
+  /** Busy (validating, fetching suggestions): a spinner in the field and `aria-busy`. */
+  loading?: boolean
   counter?: boolean
   prefix?: string
   suffix?: string
@@ -70,6 +73,7 @@ export function WTextField({
   error,
   disabled = false,
   readOnly = false,
+  loading = false,
   required = false,
   clearable = false,
   maxLength,
@@ -147,6 +151,7 @@ export function WTextField({
     name,
     autoComplete,
     'aria-invalid': hasError ? ('true' as const) : undefined,
+    'aria-busy': loading ? ('true' as const) : undefined,
     'aria-describedby': supportText || counter ? supportId : undefined,
     onChange: (e: { target: { value: string } }) => setModel(e.target.value),
     onFocus: (e: FocusEvent<HTMLInputElement>) => {
@@ -171,6 +176,8 @@ export function WTextField({
           'wk-field--floated': floated,
           'wk-field--error': hasError,
           'wk-field--disabled': disabled,
+          'wk-field--readonly': readOnly && !disabled,
+          'wk-field--loading': loading,
           'wk-field--multiline': multiline,
           'wk-field--has-label': !!label,
           'wk-animate wk-animate--shake-x': shaking,
@@ -217,6 +224,7 @@ export function WTextField({
             )}
           </div>
         </div>
+        {loading && <WSpinner className="wk-field__spinner" size={20} />}
         {clearable && filled && !disabled && !readOnly && (
           <button
             type="button"
@@ -259,19 +267,18 @@ export function WTextField({
           </fieldset>
         )}
       </div>
-      {(supportText || counter) && (
-        <div id={supportId} className="wk-field__support">
-          <span className="wk-field__support-text" aria-live="polite">
-            {supportText}
+      {/* Always rendered: a live region must exist before its text changes (see the Vue adapter). */}
+      <div id={supportId} className={supportText || counter ? 'wk-field__support' : 'wk-field__support wk-field__support--empty'}>
+        <span className="wk-field__support-text" aria-live="polite">
+          {supportText}
+        </span>
+        {counter && (
+          <span className="wk-field__counter">
+            {model.length}
+            {maxLength ? ` / ${maxLength}` : null}
           </span>
-          {counter && (
-            <span className="wk-field__counter">
-              {model.length}
-              {maxLength ? ` / ${maxLength}` : null}
-            </span>
-          )}
-        </div>
-      )}
+        )}
+      </div>
     </div>
     </GlassSurface>
   )

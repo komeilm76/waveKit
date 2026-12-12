@@ -440,7 +440,7 @@
           "type": "\"standard\" | \"connected\"",
           "required": false,
           "default": "\"standard\"",
-          "description": ""
+          "description": "`standard` (default): separate buttons that shape-shift on press. `connected`: one segmented\ncontrol (2 px gaps, small inner corners, round outer ends)."
         },
         {
           "name": "buttonVariant",
@@ -1511,7 +1511,7 @@
     {
       "name": "WCombobox",
       "file": "src/components/WCombobox/WCombobox.vue",
-      "description": "WCombobox — editable combobox with list autocomplete (WAI-ARIA APG \"combobox with\nlistbox popup, list autocomplete with automatic selection\").\n\n - Typing filters with accent- and case-insensitive, *ranked* matching (exact > prefix >\n   word prefix > substring) and bolds what matched. The best match is highlighted, so\n   Enter accepts it — fast for keyboard users, obvious for everyone else.\n - Opening with a value shows the *whole* list (not just the current label's matches).\n - ↓ / ↑ move, Alt+↓ opens, Enter selects, Esc closes — or, when closed, cancels the edit.\n   Home / End stay with the text caret, as users expect in a text field.\n - Blur commits: free text with `allowCustom`, otherwise the text reverts to the selection.\n - The result count is announced through a polite live region.\n - Server-side search: `:filter=\"false\"` + `@search` (debounced) + `loading`.\n - Long lists are virtualised; the active row is always rendered for aria-activedescendant.\n - `multiple`: the value is an array shown as input chips inside the field. Choosing toggles an\n   option, clears the text and keeps the list open (`aria-multiselectable`). Backspace in an\n   empty field or ← at the start moves to the chips; ←/→ walk them, Backspace/Delete removes,\n   Esc returns to the text. With `allowCustom`, Enter turns free text into a chip (tags input).\n   Additions and removals are announced; the selection is the input's description.\n - Generic over the model type, so `v-model` keeps your ref's type (`string | null` or `string[]`).",
+      "description": "WCombobox — editable combobox with list autocomplete (WAI-ARIA APG \"combobox with\nlistbox popup, list autocomplete with automatic selection\").\n\n - Typing filters with accent- and case-insensitive, *ranked* matching (exact > prefix >\n   word prefix > substring) and bolds what matched. The best match is highlighted, so\n   Enter accepts it — fast for keyboard users, obvious for everyone else.\n - Opening with a value shows the *whole* list (not just the current label's matches).\n - ↓ / ↑ move, Alt+↓ opens, Enter selects, Esc closes — or, when closed, cancels the edit.\n   Home / End stay with the text caret, as users expect in a text field.\n - Blur commits: free text with `allowCustom`, otherwise the text reverts to the selection.\n - The result count is announced through a polite live region.\n - Server-side search: `:filter=\"false\"` + `@search` (debounced) + `loading`.\n - Long lists are virtualised; the active row is always rendered for aria-activedescendant.\n - `multiple`: the value is an array shown as input chips inside the field. Choosing toggles an\n   option, clears the text and keeps the list open (`aria-multiselectable`). Backspace in an\n   empty field or ← at the start moves to the chips; ←/→ walk them, Backspace/Delete removes,\n   Esc returns to the text. With `allowCustom`, Enter turns free text into a chip (tags input).\n   Additions and removals are announced; the selection is the input's description.\n - `readonly`: the text can be focused, selected and copied; nothing opens or changes.\n - Generic over the model type, so `v-model` keeps your ref's type (`string | null` or `string[]`).",
       "props": [
         {
           "name": "options",
@@ -1573,6 +1573,12 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "description": "Focusable, selectable and submitted, but not editable: the list does not open, there is no\nclear button and chips cannot be removed."
         },
         {
           "name": "required",
@@ -2571,7 +2577,7 @@
     {
       "name": "WFabMenu",
       "file": "src/components/WFabMenu/WFabMenu.vue",
-      "description": "WFabMenu — M3 Expressive FAB menu: the FAB opens a short stack of related actions.\n\n - The FAB morphs: icon cross-rotates into ✕, colour shifts to primary, corners round.\n - Actions spring out of the FAB with a 30 ms stagger (closest first) and fold back in\n   reverse order; reduced motion → a simple fade.\n - Toggle button with `aria-expanded` / `aria-controls`; the actions follow it in tab\n   order. Esc closes and refocuses the FAB; outside press closes; choosing an action\n   closes and emits `select`.",
+      "description": "WFabMenu — M3 Expressive FAB menu: the FAB opens a short stack of related actions.\n\n - The FAB morphs: icon cross-rotates into ✕, colour shifts to primary, corners round.\n - Actions spring out of the FAB with a 30 ms stagger (closest first) and fold back in\n   reverse order; reduced motion → a simple fade.\n - Toggle button with `aria-expanded` / `aria-controls`; the actions follow it in tab\n   order. Esc closes and refocuses the FAB; outside press closes; choosing an action\n   closes and emits `select`.\n - `opened` / `closed` fire when the actions have finished springing out / folding back.",
       "props": [
         {
           "name": "items",
@@ -2623,6 +2629,16 @@
         {
           "name": "update:open",
           "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "opened",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
           "description": ""
         }
       ],
@@ -5383,6 +5399,13 @@
           "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
+          "name": "teleport",
+          "type": "string | false",
+          "required": false,
+          "default": "\"body\"",
+          "description": "Where the suggestions and the full-screen view are teleported (a selector), or `false` to render them in place."
+        },
+        {
           "name": "modelValue",
           "type": "string",
           "required": false,
@@ -5421,6 +5444,16 @@
         {
           "name": "update:open",
           "type": "[value: boolean]",
+          "description": ""
+        },
+        {
+          "name": "opened",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
           "description": ""
         }
       ],
@@ -7197,6 +7230,12 @@
           "description": "Focusable and submitted, but the list does not open and typeahead does not select."
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Options are being fetched: a spinner in the field and `aria-busy`; the list still opens."
+        },
+        {
           "name": "required",
           "type": "boolean",
           "required": false,
@@ -7990,7 +8029,7 @@
           "type": "\"filled\" | \"tonal\" | \"outlined\" | \"elevated\"",
           "required": false,
           "default": "\"filled\"",
-          "description": ""
+          "description": "Style of both halves: `filled` (default), `tonal`, `outlined` or `elevated` (as WButton)."
         },
         {
           "name": "color",

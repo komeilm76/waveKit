@@ -18,6 +18,7 @@ import { useVirtualList } from '../../composables/useVirtualList.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
+import WSpinner from '../WSpinner/WSpinner.vue'
 import type { SelectOption, SelectValue } from './types.ts'
 import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
@@ -43,6 +44,8 @@ const props = withDefaults(
     disabled?: boolean
     /** Focusable and submitted, but the list does not open and typeahead does not select. */
     readonly?: boolean
+    /** Options are being fetched: a spinner in the field and `aria-busy`; the list still opens. */
+    loading?: boolean
     required?: boolean
     name?: string
     sheet?: 'auto' | 'always' | 'never'
@@ -245,6 +248,7 @@ const comboAttrs = computed((): HTMLAttributes => ({
   'aria-required': props.required ? 'true' : undefined,
   'aria-readonly': props.readonly ? 'true' : undefined,
   'aria-disabled': props.disabled ? 'true' : undefined,
+  'aria-busy': props.loading ? 'true' : undefined,
 }))
 
 defineExpose({ open: () => openList(), close: () => closeList(), focus: () => combobox.value?.focus() })
@@ -262,6 +266,8 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
         'wk-field--floated': floated,
         'wk-field--error': hasError,
         'wk-field--disabled': disabled,
+        'wk-field--readonly': readonly && !disabled,
+        'wk-field--loading': loading,
         'wk-field--has-label': !!label,
         'wk-select--open': open,
       },
@@ -305,6 +311,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
               </span>
             </div>
           </div>
+          <WSpinner v-if="loading" class="wk-field__spinner" :size="20" />
           <span class="wk-field__icon wk-field__icon--trailing wk-select__chevron" aria-hidden="true">
             <svg viewBox="0 0 24 24"><path d="m12 15.4-6-6L7.4 8l4.6 4.6L16.6 8 18 9.4Z" fill="currentColor" /></svg>
           </span>
@@ -350,7 +357,8 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
       </ul>
     </WPopover>
 
-    <div v-if="supportText" :id="ids.support" class="wk-field__support">
+    <!-- Always rendered so the live region exists before the first error (see WTextField). -->
+    <div :id="ids.support" :class="['wk-field__support', { 'wk-field__support--empty': !supportText }]">
       <span class="wk-field__support-text" aria-live="polite">{{ supportText }}</span>
     </div>
     <template v-if="name">

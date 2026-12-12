@@ -18,6 +18,7 @@
  *    empty field or ← at the start moves to the chips; ←/→ walk them, Backspace/Delete removes,
  *    Esc returns to the text. With `allowCustom`, Enter turns free text into a chip (tags input).
  *    Additions and removals are announced; the selection is the input's description.
+ *  - `readonly`: the text can be focused, selected and copied; nothing opens or changes.
  *  - Generic over the model type, so `v-model` keeps your ref's type (`string | null` or `string[]`).
  */
 import { filterByText, findEnabledIndex, highlightSegments, type TextMatch } from '@wavekit/core'
@@ -48,6 +49,9 @@ const props = withDefaults(
     helper?: string
     error?: string | boolean
     disabled?: boolean
+    /** Focusable, selectable and submitted, but not editable: the list does not open, there is no
+     * clear button and chips cannot be removed. */
+    readonly?: boolean
     required?: boolean
     name?: string
     /** Accept text that matches no option (the text becomes the value). */
@@ -185,7 +189,7 @@ function first() {
   return findEnabledIndex(disabledAt, results.value.length, -1, 1)
 }
 function openList(at: 'selected' | 'first' | 'last' | 'none' = 'selected') {
-  if (props.disabled) return
+  if (props.disabled || props.readonly) return
   open.value = true
   const n = results.value.length
   if (at === 'none') return setActive(-1)
@@ -220,7 +224,7 @@ function toggle(item: SelectOption) {
 }
 function removeChip(index: number) {
   const chip = chips.value[index]
-  if (!chip || props.disabled) return
+  if (!chip || props.disabled || props.readonly) return
   setModel(values.value.filter((v) => v !== chip.value))
   announce(props.selectionChangeText(chip.label, false))
   // Focus stays in the widget: the previous chip, else the next one, else the text field.
@@ -312,7 +316,7 @@ function move(step: 1 | -1) {
 function onKeydown(e: KeyboardEvent) {
   // While an input method composes (Chinese, Japanese, Korean…), Enter confirms the text and Esc
   // cancels it — they must not pick an option or close the list.
-  if (props.disabled || e.isComposing) return
+  if (props.disabled || props.readonly || e.isComposing) return
   if (props.multiple && chips.value.length) {
     const el = e.target as HTMLInputElement
     const atStart = el.selectionStart === 0 && el.selectionEnd === 0
@@ -406,6 +410,8 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
         'wk-field--floated': floated,
         'wk-field--error': hasError,
         'wk-field--disabled': disabled,
+        'wk-field--readonly': readonly && !disabled,
+        'wk-field--loading': loading,
         'wk-field--has-label': !!label,
         'wk-combobox--open': popupOpen,
         'wk-combobox--multiple': multiple,
@@ -439,7 +445,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
                 <WChip
                   v-for="(chip, k) in chips"
                   :key="chip.value"
-                  variant="input"
+                  :variant="readonly ? 'assist' : 'input'"
                   :size="size"
                   :label="chip.label"
                   :disabled="disabled"
@@ -461,6 +467,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
                 :value="query"
                 :placeholder="placeholder"
                 :disabled="disabled"
+                :readonly="readonly"
                 :required="required"
                 @input="onInput"
                 @keydown="onKeydown"
@@ -471,7 +478,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
           </div>
           <WSpinner v-if="loading" class="wk-combobox__spinner" :size="20" />
           <button
-            v-if="clearable && (query || chips.length) && !disabled"
+            v-if="clearable && (query || chips.length) && !disabled && !readonly"
             type="button"
             class="wk-field__action"
             tabindex="-1"
@@ -528,7 +535,8 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
       </ul>
     </WPopover>
 
-    <div v-if="supportText" :id="ids.support" class="wk-field__support">
+    <!-- Always rendered so the live region exists before the first error (see WTextField). -->
+    <div :id="ids.support" :class="['wk-field__support', { 'wk-field__support--empty': !supportText }]">
       <span class="wk-field__support-text" aria-live="polite">{{ supportText }}</span>
     </div>
     <span class="wk-visually-hidden" role="status" aria-live="polite" aria-atomic="true">{{ announcement }}</span>

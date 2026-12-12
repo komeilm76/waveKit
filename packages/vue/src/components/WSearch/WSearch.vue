@@ -58,6 +58,8 @@ const props = withDefaults(
     name?: string
     /** Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** Where the suggestions and the full-screen view are teleported (a selector), or `false` to render them in place. */
+    teleport?: string | false
   }>(),
   {
     placeholder: 'Search',
@@ -74,13 +76,22 @@ const props = withDefaults(
     closeOnSubmit: true,
     name: undefined,
     glass: undefined,
+    teleport: 'body',
   },
 )
 const query = defineModel<string>({ default: '' })
 const glassTint = useGlass(() => props.glass)
 provideGlassSurface(() => glassTint.value !== null)
 const open = defineModel<boolean>('open', { default: false })
-const emit = defineEmits<{ search: [query: string]; submit: [query: string]; select: [value: SelectValue, option: SelectOption] }>()
+const emit = defineEmits<{
+  search: [query: string]
+  submit: [query: string]
+  select: [value: SelectValue, option: SelectOption]
+  /** The suggestions panel (docked) or the full-screen view has finished opening. */
+  opened: []
+  /** …and has finished closing. */
+  closed: []
+}>()
 const slots = defineSlots<{
   leading?: () => unknown
   trailing?: () => unknown
@@ -261,7 +272,10 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
       match-width
       :auto-focus="false"
       :surface-class="['wk-search__popover', { 'wk-search__popover--glass': glassTint, 'wk-search__popover--glass-dark': glassTint === 'dark' }]"
+      :teleport="teleport"
       @close="close"
+      @opened="emit('opened')"
+      @closed="emit('closed')"
     >
       <template #activator>
         <!-- A div, not a <form>: WSearch may sit inside the app's own form (nested forms are invalid
@@ -354,6 +368,9 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
       hide-close
       class="wk-search__view"
       :aria-label="a11yName"
+      :teleport="teleport"
+      @opened="emit('opened')"
+      @closed="emit('closed')"
     >
       <!-- Not a second search landmark: the modal dialog is already named, and the bar is one. -->
       <div class="wk-search__header">

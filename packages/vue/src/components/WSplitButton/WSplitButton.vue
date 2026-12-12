@@ -28,6 +28,7 @@ const props = withDefaults(
   defineProps<{
     label?: string
     items: MenuItem[]
+    /** Style of both halves: `filled` (default), `tonal`, `outlined` or `elevated` (as WButton). */
     variant?: 'filled' | 'tonal' | 'outlined' | 'elevated'
     color?: ButtonColor
     size?: ButtonSize

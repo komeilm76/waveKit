@@ -150,6 +150,7 @@ defineExpose({ focus: () => input.value?.focus(), blur: () => input.value?.blur(
         @keyup="pinCaret"
       />
     </div>
-    <div v-if="supportText" :id="supportId" class="wk-otp__support" aria-live="polite">{{ supportText }}</div>
+    <!-- Always rendered so the live region exists before the first error. -->
+    <div :id="supportId" :class="['wk-otp__support', { 'wk-otp__support--empty': !supportText }]" aria-live="polite">{{ supportText }}</div>
   </div>
 </template>

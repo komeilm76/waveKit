@@ -1,6 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
 import { computed, ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
+import WCombobox from '../WCombobox/WCombobox.vue'
+import WNumberInput from '../WNumberInput/WNumberInput.vue'
+import WSelect from '../WSelect/WSelect.vue'
 import WTextField from './WTextField.vue'
 
 const meta = {
@@ -76,6 +79,29 @@ export const WithIcons: Story = {
 }
 
 export const Disabled: Story = { ...Playground, args: { disabled: true } }
+/** Focusable and selectable (copy works), submitted with the form, never edited: no clear button and
+ * no hover emphasis. */
+export const ReadOnly: Story = { ...Playground, args: { readonly: true, modelValue: 'ada@example.com', helper: 'Your sign-in address' } }
+
+/**
+ * The six states side by side on every field built on the field styles: enabled, read-only,
+ * loading, disabled, error — focus any of them for the focused state. Switch theme and direction in
+ * the toolbar to check dark mode and RTL.
+ */
+export const States: Story = {
+  render: () => ({
+    components: { WTextField, WNumberInput, WSelect, WCombobox },
+    setup: () => ({ fruits: ['Apple', 'Cherry', 'Pear'], text: ref('Ada'), num: ref(3), fruit: ref<string | null>('Cherry'), city: ref<string | null>('Pear') }),
+    template: `<div style="display: grid; grid-template-columns: repeat(4, minmax(200px, 1fr)); gap: 24px 16px; inline-size: min(1100px, var(--sb-avail))">
+      <template v-for="s in [{ n: 'Enabled' }, { n: 'Read-only', readonly: true }, { n: 'Loading', loading: true }, { n: 'Disabled', disabled: true }, { n: 'Error', error: 'Something is wrong' }]" :key="s.n">
+        <WTextField v-model="text" :label="'Text · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" clearable />
+        <WNumberInput v-model="num" :label="'Number · ' + s.n" :readonly="s.readonly" :disabled="s.disabled" :error="s.error" />
+        <WSelect v-model="fruit" :options="fruits" :label="'Select · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" />
+        <WCombobox v-model="city" :options="fruits" :label="'Combobox · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" />
+      </template>
+    </div>`,
+  }),
+}
 
 /** Native date / time / colour inputs always show their own mask, so the label stays floated above it. */
 export const NativeDateAndTime: Story = {

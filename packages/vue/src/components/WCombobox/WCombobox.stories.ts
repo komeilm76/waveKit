@@ -37,6 +37,19 @@ export const Playground: Story = {
 
 export const FreeText: Story = { ...Playground, args: { allowCustom: true, label: 'Tag', helper: 'Pick a suggestion or type your own' } }
 
+/** `readonly`: focusable, selectable and submitted; the list never opens, there is no clear button
+ * and chips lose their remove buttons. */
+export const ReadOnly: Story = {
+  render: () => ({
+    components: { WCombobox },
+    setup: () => ({ cities, one: ref<string | null>('Dresden'), many: ref<string[]>(['Plauen', 'Leipzig']) }),
+    template: `<div style="display: grid; gap: 16px; inline-size: min(340px, 100%)">
+      <WCombobox v-model="one" :options="cities" label="City" readonly helper="Set by your administrator" />
+      <WCombobox v-model="many" :options="cities" label="Cities" multiple readonly />
+    </div>`,
+  }),
+}
+
 export const Multiple: Story = {
   args: { label: 'Cities to visit', multiple: true, helper: 'Backspace or ← moves to the chips; ←/→ walk them, Backspace removes' },
   render: (args) => ({

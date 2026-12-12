@@ -40,6 +40,8 @@ defineOptions({ name: 'WButtonGroup' })
 const props = withDefaults(
   defineProps<{
     items?: ButtonGroupItem[]
+    /** `standard` (default): separate buttons that shape-shift on press. `connected`: one segmented
+     * control (2 px gaps, small inner corners, round outer ends). */
     variant?: 'standard' | 'connected'
     /** Button style for unselected items. Selected items use `filled`. */
     buttonVariant?: ButtonVariant

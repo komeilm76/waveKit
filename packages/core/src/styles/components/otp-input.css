@@ -36,6 +36,7 @@
   .wk-otp--error .wk-otp__slot { border-color: var(--wk-color-error); }
   .wk-otp--error .wk-otp__slot--active { border-color: var(--wk-color-error); }
   .wk-otp--error .wk-otp__slot--active::after { background-color: var(--wk-color-error); }
+  .wk-otp__support--empty { margin-block-start: -8px; } /* kept as the live region; cancels the gap */
   .wk-otp--error .wk-otp__support { color: var(--wk-color-error); }
   .wk-otp--disabled { opacity: 0.38; pointer-events: none; }
   /* The real input covers the boxes: taps focus it anywhere; text and caret are invisible. Font
