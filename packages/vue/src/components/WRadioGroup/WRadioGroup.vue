@@ -9,7 +9,7 @@
  * this in JS is what most kits do, and it's where their a11y bugs come from.
  */
 import { computed, provide, ref, toRef, useId } from 'vue'
-import { focusLeaves } from '../../utils/focus.ts'
+import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import { RADIO_GROUP_KEY, type RadioValue } from './context.ts'
 
@@ -51,6 +51,7 @@ provide(RADIO_GROUP_KEY, {
     emit('change', value)
   },
 })
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

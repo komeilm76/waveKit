@@ -93,7 +93,10 @@ function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null
   const canvas = document.createElement('canvas')
   canvas.width = w
   canvas.height = h
-  const ctx = canvas.getContext('2d')
+  // A CPU-backed canvas: it is only filled and encoded. A GPU canvas makes toDataURL wait for the GPU
+  // to finish its queued work — with glass on screen that is hundreds of ms (measured: 555–1050 ms vs
+  // 1 ms in Chrome), which delayed every glass menu's first frame and stalled its morph.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) return null
   const image = ctx.createImageData(w, h)
   image.data.set(data)

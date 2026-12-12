@@ -14,7 +14,7 @@
 import { computed, provide, ref, toRef } from 'vue'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
-import { focusLeaves } from '../../utils/focus.ts'
+import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { CHIP_GROUP_KEY, type ChipSize, type ChipValue } from './context.ts'
 
 defineOptions({ name: 'WChipGroup' })
@@ -81,6 +81,7 @@ function onFocusIn(e: FocusEvent) {
   entered = true
   roving.onFocusIn(e)
 }
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

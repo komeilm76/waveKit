@@ -9,6 +9,7 @@
  * behaviour comes for free, and RTL flips automatically.
  */
 import { computed, onBeforeUnmount, ref, useId } from 'vue'
+import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 
@@ -50,6 +51,7 @@ function onPointerDown() {
   window.addEventListener('pointerup', release)
   window.addEventListener('pointercancel', release)
 }
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

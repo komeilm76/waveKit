@@ -1,4 +1,4 @@
-import { autoUpdate, computePosition, getDirection, getViewportRect, type Placement, type PositionOptions, type PositionResult } from '@wavekit/core'
+import { autoUpdate, computePosition, getDirection, getViewportRect, layoutRect, type Placement, type PositionOptions, type PositionResult } from '@wavekit/core'
 import { onBeforeUnmount, ref, shallowRef, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 
 export interface UseFloatingOptions extends Omit<PositionOptions, 'placement' | 'cover'> {
@@ -38,13 +38,13 @@ export function useFloating(
     const a = anchor.value
     const f = floating.value
     if (!a || !f) return
-    const r = a.getBoundingClientRect()
+    const r = layoutRect(a)
     // Measure the natural size (without a previously applied max-height clamp).
     const prevMax = f.style.maxHeight
     f.style.maxHeight = ''
     const size = { width: f.offsetWidth, height: f.offsetHeight }
     f.style.maxHeight = prevMax
-    const res = computePosition({ x: r.left, y: r.top, width: r.width, height: r.height }, size, getViewportRect(), {
+    const res = computePosition(r, size, getViewportRect(), {
       ...options,
       cover: toValue(options.cover) ?? false,
       placement: logicalPlacement(toValue(options.placement) ?? 'bottom', getDirection(a) === 'rtl'),

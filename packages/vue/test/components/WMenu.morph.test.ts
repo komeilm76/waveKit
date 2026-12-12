@@ -143,6 +143,27 @@ describe('WMenu glass — iOS 26 morph', () => {
     expect(list().style.opacity).toBe('0')
   })
 
+  it('a pressed (scaled-down) button still starts the morph from its resting box', async () => {
+    const { trigger } = mountMenu()
+    // WButton's press feedback: scale(0.96) about the centre — the drawn rect shrinks, the layout box does not.
+    trigger.getBoundingClientRect = () => rect({ left: 26, top: 24.8, width: 96, height: 38.4 })
+    patch(trigger, 'offsetWidth', { get: () => 100 })
+    patch(trigger, 'offsetHeight', { get: () => 40 })
+    await openMenu(trigger)
+    // The surface is placed over, and the clip starts at, the full 100 × 40 box — not the 96 × 38.4 drawn one.
+    expect(surface()!.style.left).toBe('24px')
+    expect(clip()).toEqual([0, MENU.w - 100, MENU.h - 40, 0, 20])
+  })
+
+  it('marks the hidden button as the morph source (CSS drops its press shape) and unmarks it after', async () => {
+    const { trigger, open } = mountMenu()
+    await openMenu(trigger)
+    expect(trigger.hasAttribute('data-wk-morph-source')).toBe(true)
+    open.value = false
+    await frames(2000)
+    expect(trigger.hasAttribute('data-wk-morph-source')).toBe(false)
+  })
+
   it('grows frame by frame into the full panel, the rows fading in late; then the inline styles go', async () => {
     const { trigger } = mountMenu()
     await openMenu(trigger)

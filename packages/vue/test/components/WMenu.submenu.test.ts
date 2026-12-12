@@ -193,4 +193,18 @@ describe('WMenu submenus', () => {
     await flush()
     expect(open.value).toBe(false)
   })
+
+  it('Tab hands focus back to the trigger first, so the browser carries on from there (not from the end of the page)', async () => {
+    const { trigger } = setup()
+    key(trigger(), 'ArrowDown')
+    await flush()
+    key(document.activeElement!, 'ArrowDown')
+    key(document.activeElement!, 'ArrowRight')
+    await flush()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(tab)
+    // Synchronously, within the keydown: the default action (moving on) is left to the browser.
+    expect(document.activeElement).toBe(trigger())
+    expect(tab.defaultPrevented).toBe(false)
+  })
 })

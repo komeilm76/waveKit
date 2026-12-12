@@ -35,6 +35,8 @@
     pointer-events: none;
   }
   .wk-rating--readonly .wk-rating__fill { inset-block-start: 0; inset-inline-start: 0; }
+  /* Error (e.g. a required rating left empty): the empty stars are outlined in the error colour. */
+  .wk-rating--error { color: var(--wk-color-error); }
   .wk-rating__hit { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .wk-rating__hit--start { inset-inline-end: 50%; }
   .wk-rating__hit--end { inset-inline-start: 50%; }

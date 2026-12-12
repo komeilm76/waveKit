@@ -199,3 +199,56 @@ describe('WPopover', () => {
     expect(document.activeElement?.id).toBe('pop')
   })
 })
+
+describe('WMenu lifecycle, teleport and Tab', () => {
+  it('emits opened once focus is in the menu and closed after it left the DOM', async () => {
+    const events: string[] = []
+    const Host = defineComponent({
+      setup: () => () =>
+        h(WMenu, { items, onOpened: () => events.push('opened'), onClosed: () => events.push('closed') }, {
+          activator: ({ props: p }: { props: Record<string, unknown> }) => h('button', { ...p, id: 'trigger' }, 'Edit'),
+        }),
+    })
+    mounted.push(mount(Host, { attachTo: document.body, global: { stubs: { transition: false } } }))
+    const trigger = () => document.getElementById('trigger')!
+    trigger().click()
+    await flush()
+    expect(events).toEqual(['opened'])
+    expect(document.activeElement?.closest('.wk-menu')).not.toBeNull()
+    key(document.activeElement!, 'Escape')
+    await flush()
+    await new Promise((r) => setTimeout(r, 50)) // jsdom: no CSS durations, the leave ends on the next frame
+    await flush()
+    expect(events).toEqual(['opened', 'closed'])
+    expect(document.querySelector('.wk-menu')).toBeNull()
+  })
+
+  it('`teleport` picks the target; false renders the menu in place', async () => {
+    const target = document.createElement('div')
+    target.id = 'layer'
+    document.body.append(target)
+    const a = mountMenu({ teleport: '#layer' })
+    a.trigger().click()
+    await flush()
+    expect(target.querySelector('.wk-menu')).not.toBeNull()
+    a.w.unmount()
+    mounted.splice(mounted.indexOf(a.w), 1)
+    const b = mountMenu({ teleport: false })
+    b.trigger().click()
+    await flush()
+    expect(b.w.element.parentElement!.querySelector('.wk-menu')).not.toBeNull()
+    expect(target.querySelector('.wk-menu')).toBeNull()
+  })
+
+  it('Tab from the menu hands focus to the trigger within the keydown, leaving the move to the browser', async () => {
+    const { trigger, open } = mountMenu()
+    trigger().click()
+    await flush()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, bubbles: true, cancelable: true })
+    document.activeElement!.dispatchEvent(tab)
+    expect(document.activeElement).toBe(trigger())
+    expect(tab.defaultPrevented).toBe(false)
+    await flush()
+    expect(open.value).toBe(false)
+  })
+})

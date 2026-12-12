@@ -20,7 +20,7 @@
  */
 import { clamp, closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
-import { focusLeaves } from '../../utils/focus.ts'
+import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import { normalizeMarks, type SliderMark } from '../WSlider/marks.ts'
 
@@ -254,6 +254,7 @@ const thumbAria = (thumb: 0 | 1) => {
     'aria-label': names.value[thumb],
   }
 }
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

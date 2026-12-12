@@ -99,6 +99,19 @@ describe('WGlass refraction (Chromium)', () => {
     expect(w.find('feFuncA').attributes('slope')).toBe('0.8')
   })
 
+  it('maps are drawn on a CPU canvas (a GPU one stalls toDataURL for hundreds of ms behind the compositor)', async () => {
+    const seen: unknown[] = []
+    const stub = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, ...a: unknown[]) {
+      seen.push(a[1])
+      return (stub as (...x: unknown[]) => unknown).apply(this, a)
+    } as unknown as HTMLCanvasElement['getContext']
+    mountGlass()
+    await nextTick()
+    expect(seen.length).toBeGreaterThan(0)
+    expect(seen.every((o) => (o as { willReadFrequently?: boolean } | undefined)?.willReadFrequently === true)).toBe(true)
+  })
+
   it('`dispersion`: one displacement per colour channel, each kept to its channel and summed back up', async () => {
     const w = mountGlass({ dispersion: 0.3, refraction: 0.5 })
     await nextTick()

@@ -9,11 +9,13 @@
  *  - Desktop/tablet: the calendar opens in a popover and a click commits immediately.
  *  - Phones: it opens in a bottom sheet with Cancel / OK (a mis-tap is easy on small targets,
  *    so selection is staged until confirmed).
- *  - Alt+↓ opens the calendar from the field; Escape closes it and focus returns to the field.
+ *  - Alt+↓ opens the calendar from the field; Escape closes it. Closing gives focus back to what opened
+ *    it: the field after Alt+↓, the calendar button after pressing it (the field when unknown).
  *  - The form value (`name`) is the ISO date, independent of the display format.
  */
 import { datePlaceholder, formatDate, fromISODate, parseDate, toISODate, type Weekday } from '@wavekit/core'
 import { computed, nextTick, ref, watch } from 'vue'
+import { focusLeaves } from '../../utils/focus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WCalendar from '../WCalendar/WCalendar.vue'
 import WDialog from '../WDialog/WDialog.vue'
@@ -119,9 +121,18 @@ function onKeydown(e: KeyboardEvent) {
     show()
   }
 }
+/** What had focus inside the field when the panel opened. */
+let opener: HTMLElement | null = null
+function restoreFocus() {
+  ;(opener?.isConnected ? opener : input())?.focus()
+}
 function show() {
   if (props.disabled || props.readonly) return
   commitText()
+  // Focus goes back where the panel was opened from: the field after Alt+↓, the toggle after pressing
+  // it (Safari does not focus a clicked button: then the field).
+  const a = document.activeElement
+  opener = a instanceof HTMLElement && a !== document.body && wrap.value?.contains(a) ? a : null
   staged.value = model.value
   open.value = true
   if (asSheet.value) void nextTick(() => setTimeout(() => calendar.value?.focus(), 0))
@@ -130,7 +141,12 @@ async function close(returnFocus = true) {
   open.value = false
   if (returnFocus) {
     await nextTick()
-    input()?.focus()
+    restoreFocus()
+  } else {
+    // Dismissed from outside: focus left from the teleported panel, which the root's focusout
+    // never sees. Report the field's blur here (once), for the form's touched state.
+    await nextTick()
+    if (!wrap.value?.contains(document.activeElement)) emit('blur', new FocusEvent('blur'))
   }
 }
 function onSelect(v: unknown) {
@@ -142,9 +158,13 @@ function confirm() {
   set(staged.value)
   void close()
 }
-function onBlur(e: FocusEvent) {
+/** The input's blur commits typed text; the field's `blur` waits until focus leaves the whole field. */
+function onInputBlur() {
   commitText()
-  emit('blur', e)
+}
+/** One `blur` per field: not when focus moves to the toggle button or into the open panel. */
+function onFocusout(e: FocusEvent) {
+  if (!open.value && focusLeaves(e, wrap.value)) emit('blur', e)
 }
 const shownError = computed(() => props.error || parseError.value || undefined)
 
@@ -152,7 +172,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
 </script>
 
 <template>
-  <div ref="wrap" :class="['wk-date-picker', $attrs.class]" :style="($attrs.style as any)" @keydown="onKeydown">
+  <div ref="wrap" :class="['wk-date-picker', $attrs.class]" :style="($attrs.style as any)" @keydown="onKeydown" @focusout="onFocusout">
     <WTextField
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
       v-model="text"
@@ -166,7 +186,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       :readonly="readonly"
       :required="required"
       autocomplete="off"
-      @blur="onBlur"
+      @blur="onInputBlur"
     >
       <template #trailing>
         <button
@@ -196,7 +216,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       surface-class="wk-date-picker__popover"
       @update:open="(v: boolean) => !v && close(false)"
       @opened="calendar?.focus()"
-      @close="(reason: string) => reason === 'esc' && input()?.focus()"
+      @close="(reason: string) => reason === 'esc' && restoreFocus()"
     >
       <WCalendar
         ref="calendar"

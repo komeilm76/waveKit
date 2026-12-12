@@ -23,7 +23,7 @@
  */
 import { computed, onMounted, provide, ref, shallowReactive, watch } from 'vue'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
-import { focusLeaves } from '../../utils/focus.ts'
+import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import WButton from '../WButton/WButton.vue'
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../WButton/types.ts'
 import { BUTTON_GROUP_KEY } from './context.ts'
@@ -161,6 +161,7 @@ function onFocusIn(e: FocusEvent) {
   entered = true
   roving.onFocusIn(e)
 }
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

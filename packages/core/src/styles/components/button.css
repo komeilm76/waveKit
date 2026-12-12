@@ -93,6 +93,9 @@
     border-radius: var(--_radius-pressed);
   }
   .wk-button[data-pressed]::before { opacity: var(--wk-state-pressed); }
+  /* Hidden under a glass menu that morphs out of it (WMenu glass): keep the resting shape, so the
+     morph starts from the button as it looks at rest and does not jump when the press ends. */
+  .wk-button[data-wk-morph-source] { transform: none; border-radius: var(--_radius); }
 
   .wk-button__content {
     position: relative;

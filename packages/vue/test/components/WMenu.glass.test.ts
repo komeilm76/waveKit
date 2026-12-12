@@ -142,6 +142,25 @@ describe('WMenu glass', () => {
       expect(document.activeElement?.closest('.wk-menu')).not.toBeNull()
     })
 
+    it("a tap's compatibility click lands on the item now over the button: it chooses nothing", async () => {
+      // The glass menu opens over its button, so the click that follows a touch is hit-tested onto
+      // the first row. A real tap on a row afterwards (its own pointerdown) still chooses it.
+      const { trigger, open, selected } = mountMenu()
+      const restore = hitTest(() => null)
+      trigger().dispatchEvent(pointer('pointerdown', { clientX: 10, clientY: 10, pointerType: 'touch' }))
+      await flush()
+      window.dispatchEvent(pointer('pointerup', { clientX: 10, clientY: 10, pointerType: 'touch' }))
+      menuItems()[0]!.click()
+      await flush()
+      expect(selected).toEqual([])
+      expect(open.value).toBe(true)
+      menuItems()[1]!.dispatchEvent(pointer('pointerdown', { pointerType: 'touch' }))
+      menuItems()[1]!.click()
+      await flush()
+      restore()
+      expect(selected).toEqual(['share'])
+    })
+
     it('releasing on a disabled item, a divider or outside the menu chooses nothing', async () => {
       const { trigger, selected, open } = mountMenu()
       let over: Element | null = null

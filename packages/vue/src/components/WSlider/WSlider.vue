@@ -25,6 +25,7 @@
  */
 import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
+import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import { normalizeMarks, type SliderMark } from './marks.ts'
 
@@ -248,6 +249,7 @@ function onKeydown(e: KeyboardEvent) {
   const written = set(next)
   if (written !== null) emit('change', written)
 }
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

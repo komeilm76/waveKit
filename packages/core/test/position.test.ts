@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { computePosition, parsePlacement } from '../src/dom/position.ts'
+import { computePosition, layoutRect, parsePlacement } from '../src/dom/position.ts'
 
 const viewport = { x: 0, y: 0, width: 400, height: 800 }
 const anchor = { x: 100, y: 100, width: 100, height: 40 }
@@ -111,5 +111,23 @@ describe('computePosition', () => {
     const vv = { x: 0, y: 500, width: 400, height: 300 }
     const r = computePosition({ ...anchor, y: 520 }, menu, vv, { placement: 'top' })
     expect(r.side).toBe('bottom') // only 4 px above inside the visual viewport
+  })
+})
+
+describe('layoutRect', () => {
+  const el = (drawn: { left: number; top: number; width: number; height: number }, layout?: { w: number; h: number }) =>
+    ({
+      getBoundingClientRect: () => drawn,
+      offsetWidth: layout?.w,
+      offsetHeight: layout?.h,
+    }) as unknown as Element
+
+  it('undoes a scale about the centre (a pressed button measures as at rest)', () => {
+    // 100 × 40 at (24, 24), drawn at scale(0.96): 96 × 38.4 at (26, 24.8)
+    expect(layoutRect(el({ left: 26, top: 24.8, width: 96, height: 38.4 }, { w: 100, h: 40 }))).toEqual({ x: 24, y: 24, width: 100, height: 40 })
+  })
+
+  it('without layout sizes (SVG, or no layout) it is the drawn rect', () => {
+    expect(layoutRect(el({ left: 5, top: 6, width: 7, height: 8 }))).toEqual({ x: 5, y: 6, width: 7, height: 8 })
   })
 })

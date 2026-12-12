@@ -10,6 +10,7 @@
  */
 import { clamp, dragSlop, getDirection } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
+import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 
@@ -98,6 +99,7 @@ function onClick() {
   }
   if (!props.disabled) set(!model.value)
 }
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

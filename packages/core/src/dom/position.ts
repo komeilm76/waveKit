@@ -79,6 +79,20 @@ function space(side: Side, anchor: Rect, viewport: Rect, offset: number, padding
   }
 }
 
+/**
+ * An element's box without its transforms, centred where it is drawn. A scale on an anchor is visual
+ * feedback (a button's press), so a surface placed against it — or a morph starting from it — must
+ * not shift by the pixel or two the press takes off. Scales keep the centre; a translate moves it
+ * and is followed. Elements without layout sizes (SVG) fall back to the drawn rect.
+ */
+export function layoutRect(el: Element): Rect {
+  const r = el.getBoundingClientRect()
+  const h = el as HTMLElement
+  const w = h.offsetWidth || r.width
+  const ht = h.offsetHeight || r.height
+  return { x: r.left + (r.width - w) / 2, y: r.top + (r.height - ht) / 2, width: w, height: ht }
+}
+
 function clamp(v: number, min: number, max: number): number {
   return max < min ? min : Math.min(Math.max(v, min), max)
 }

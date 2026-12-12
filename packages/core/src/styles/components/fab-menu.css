@@ -41,6 +41,8 @@
   }
   /* Keep the list rendered while closing so items can fold back; [hidden] only removes it from AT / tab order. */
   .wk-fab-menu__list[hidden] { display: flex; visibility: hidden; transition: visibility 0s linear 300ms; }
+  /* Folding back, the actions take no clicks: a second tap must not choose again, and reaches what is beneath. */
+  .wk-fab-menu__list[hidden] .wk-fab-menu__item { pointer-events: none; }
   .wk-fab-menu__item {
     display: inline-flex;
     white-space: nowrap;

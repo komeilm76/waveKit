@@ -1,5 +1,6 @@
 import { shouldShowError, shouldValidateOnInput, validateValue, type Rule, type ValidateOn } from '@wavekit/core'
 import { computed, inject, isProxy, nextTick, provide, reactive, ref, toRaw, type ComputedRef, type InjectionKey, type Ref } from 'vue'
+import { focusInto } from '../utils/focus.ts'
 
 /**
  * Form state with WaveKit's error-timing policy (see docs/Knowledge/data-and-forms.md):
@@ -134,13 +135,7 @@ export function useForm<V extends Record<string, unknown>>(options: UseFormOptio
    * focusable control inside — preferring the roving tab stop / checked radio.
    */
   function focusInvalid(formEl: HTMLFormElement | null) {
-    const el = formEl?.querySelector<HTMLElement>('[aria-invalid="true"], [data-wk-invalid]')
-    if (!el) return
-    const focusable = ':is(input:not([type="hidden"]), button, select, textarea, [tabindex]):not(:disabled):not([tabindex="-1"])'
-    const target = el.matches(focusable)
-      ? el
-      : (el.querySelector<HTMLElement>('input:checked:not(:disabled), [tabindex="0"]') ?? el.querySelector<HTMLElement>(focusable))
-    target?.focus()
+    focusInto(formEl?.querySelector<HTMLElement>('[aria-invalid="true"], [data-wk-invalid]'))
   }
   async function handleSubmit(event?: Event) {
     event?.preventDefault()

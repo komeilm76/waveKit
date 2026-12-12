@@ -42,7 +42,8 @@ function close(refocus = false) {
   if (refocus) fabEl()?.focus()
 }
 function choose(item: FabMenuItem) {
-  if (item.disabled) return
+  // Closed (folding back): a late click on an action must not choose it a second time.
+  if (item.disabled || !open.value) return
   emit('select', item.value, item)
   close(true)
 }

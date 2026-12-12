@@ -1,5 +1,5 @@
 import { getTabbable } from '@wavekit/core'
-import { nextTick } from 'vue'
+import { getCurrentInstance, nextTick } from 'vue'
 
 /**
  * True when a `focusout` leaves every given container (focus moved elsewhere or to nothing). Composite
@@ -9,6 +9,34 @@ import { nextTick } from 'vue'
 export function focusLeaves(e: FocusEvent, ...containers: Array<Element | null | undefined>): boolean {
   const to = e.relatedTarget as Node | null
   return !to || !containers.some((c) => c?.contains(to))
+}
+
+const FOCUSABLE = ':is(input:not([type="hidden"]), button, select, textarea, [tabindex]):not(:disabled):not([tabindex="-1"])'
+
+/**
+ * Focus a composite field the way Tab would enter it: the element itself when it is focusable, else
+ * its checked radio or roving tab stop (`tabindex="0"`), else its first focusable descendant. Used by
+ * every field's exposed `focus()` and by `useForm` to land on the first invalid field.
+ */
+export function focusInto(el: Element | null | undefined, options?: FocusOptions): boolean {
+  if (!el) return false
+  const target = el.matches(FOCUSABLE)
+    ? el
+    : (el.querySelector<HTMLElement>('input:checked:not(:disabled), [tabindex="0"]:not(:disabled)') ?? el.querySelector<HTMLElement>(FOCUSABLE))
+  if (!(target instanceof HTMLElement)) return false
+  target.focus(options)
+  return target.ownerDocument.activeElement === target
+}
+
+/**
+ * The exposed `focus()` of a single-root field: call in `setup`, pass to `defineExpose`. Focuses
+ * the root the way Tab would enter it (see `focusInto`).
+ */
+export function useExposedFocus(): (options?: FocusOptions) => void {
+  const instance = getCurrentInstance()
+  return (options) => {
+    focusInto(instance?.subTree?.el as Element | null | undefined, options)
+  }
 }
 
 function visible(el: HTMLElement): boolean {

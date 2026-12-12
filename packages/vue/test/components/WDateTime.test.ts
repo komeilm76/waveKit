@@ -227,17 +227,31 @@ describe('WDatePicker', () => {
     expect(active()).toBe(input())
   })
 
-  it('Escape on the open calendar gives focus back to the field (as documented), not <body>', async () => {
+  it('Escape gives focus back to what opened the calendar (the toggle, or the field after Alt+↓), never <body>', async () => {
     host(WDatePicker, '2026-03-14', { label: 'Date', locale: 'en-US' })
     const toggle = document.querySelector<HTMLButtonElement>('.wk-date-picker__toggle')!
+    const esc = async () => {
+      document.querySelector<HTMLElement>('.wk-calendar [tabindex="0"]')!.focus()
+      document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+      await flush()
+      expect(document.querySelector('.wk-calendar')).toBeNull()
+    }
     toggle.focus()
     toggle.click()
     await flush()
-    document.querySelector<HTMLElement>('.wk-calendar [tabindex="0"]')!.focus()
-    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    await esc()
+    expect(document.activeElement).toBe(toggle)
+    input().focus()
+    key(input(), 'ArrowDown', { altKey: true })
     await flush()
-    expect(document.querySelector('.wk-calendar')).toBeNull()
-    expect(document.activeElement).toBe(document.querySelector('.wk-date-picker input.wk-field__input'))
+    await esc()
+    expect(document.activeElement).toBe(input())
+    // A clicked button that took no focus (Safari): the field.
+    ;(document.activeElement as HTMLElement).blur()
+    toggle.click()
+    await flush()
+    await esc()
+    expect(document.activeElement).toBe(input())
   })
 
   it('Alt+ArrowDown opens the calendar from the field', async () => {

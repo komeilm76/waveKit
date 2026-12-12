@@ -10,6 +10,8 @@
  * Typing digits applies them as you type (focus selects the segment, so typing replaces it); a
  * complete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what
  * was typed. The 12/24-hour cycle follows the locale unless `hour12` is given.
+ * Escape, Cancel and OK close the panel and give focus back to what opened it: the field, or the
+ * clock button after pressing it (the field when unknown).
  * Layout: portrait (display above the dial), or landscape (display beside the dial, M3) when the
  * portrait panel does not fit the space the popover gets (`layout="auto"`). Cancel/OK stay in view
  * even when the panel has to scroll.
@@ -18,6 +20,7 @@
  */
 import { dayPeriodNames, formatTime, fromISOTime, parseTime, snapTime, toISOTime, uses12Hour, type PlainTime } from '@wavekit/core'
 import { computed, nextTick, ref, watch } from 'vue'
+import { focusLeaves } from '../../utils/focus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
@@ -133,6 +136,11 @@ const open = ref(false)
 const draft = ref<PlainTime>({ hour: 9, minute: 0 })
 const input = () => wrap.value?.querySelector<HTMLInputElement>('.wk-field input')
 
+/** What had focus inside the field when the panel opened. */
+let opener: HTMLElement | null = null
+function restoreFocus() {
+  ;(opener?.isConnected ? opener : input())?.focus()
+}
 function show() {
   if (props.disabled || props.readonly) return
   commitText()
@@ -140,13 +148,22 @@ function show() {
   // Start inside the range so OK is usable straight away.
   if (lo.value && toISOTime(draft.value) < lo.value) draft.value = fromISOTime(lo.value)!
   else if (hi.value && toISOTime(draft.value) > hi.value) draft.value = fromISOTime(hi.value)!
+  // Focus goes back where the panel was opened from: the field after Alt+↓, the toggle after pressing
+  // it (Safari does not focus a clicked button: then the field).
+  const a = document.activeElement
+  opener = a instanceof HTMLElement && a !== document.body && wrap.value?.contains(a) ? a : null
   open.value = true // the panel mounts fresh: hour mode, focus on the hour, layout picked
 }
 async function close(returnFocus = true) {
   open.value = false
   if (returnFocus) {
     await nextTick()
-    input()?.focus()
+    restoreFocus()
+  } else {
+    // Dismissed from outside: focus left from the teleported panel, which the root's focusout
+    // never sees. Report the field's blur here (once), for the form's touched state.
+    await nextTick()
+    if (!wrap.value?.contains(document.activeElement)) emit('blur', new FocusEvent('blur'))
   }
 }
 const allowed = (v: PlainTime) => inRange(toISOTime(v))
@@ -163,9 +180,13 @@ function onKeydown(e: KeyboardEvent) {
     }
   }
 }
-function onBlur(e: FocusEvent) {
+/** The input's blur commits typed text; the field's `blur` waits until focus leaves the whole field. */
+function onInputBlur() {
   commitText()
-  emit('blur', e)
+}
+/** One `blur` per field: not when focus moves to the toggle button or into the open panel. */
+function onFocusout(e: FocusEvent) {
+  if (!open.value && focusLeaves(e, wrap.value)) emit('blur', e)
 }
 const shownError = computed(() => props.error || parseError.value || undefined)
 
@@ -173,7 +194,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
 </script>
 
 <template>
-  <div ref="wrap" :class="['wk-time-picker', $attrs.class]" :style="($attrs.style as any)" @keydown="onKeydown">
+  <div ref="wrap" :class="['wk-time-picker', $attrs.class]" :style="($attrs.style as any)" @keydown="onKeydown" @focusout="onFocusout">
     <WTextField
       v-bind="{ ...$attrs, class: undefined, style: undefined }"
       v-model="text"
@@ -187,7 +208,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       :readonly="readonly"
       :required="required"
       autocomplete="off"
-      @blur="onBlur"
+      @blur="onInputBlur"
     >
       <template #trailing>
         <button type="button" class="wk-date-picker__toggle" :aria-label="t.open" aria-haspopup="dialog" :aria-expanded="open" :disabled="disabled || readonly" @click="open ? close() : show()">
@@ -204,6 +225,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       v-bind="asSheet ? { sheet: 'always', title: label ?? t.open, hideClose: true } : { anchor: wrap, label: label ?? t.open, autoFocus: false, surfaceClass: 'wk-date-picker__popover' }"
       :open="open"
       @update:open="(v: boolean) => !v && close(asSheet)"
+      @close="(reason: string) => reason === 'esc' && restoreFocus()"
     >
       <WTimePanel
         v-model="draft"

@@ -27,6 +27,7 @@
  */
 import { dragSlop } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 
 // class/style go on the root; everything else (aria-*, data-*, listeners) on the switch itself,
@@ -216,6 +217,7 @@ onMounted(() => {
   form?.addEventListener('reset', onReset)
 })
 onBeforeUnmount(() => form?.removeEventListener('reset', onReset))
+defineExpose({ focus: useExposedFocus() })
 </script>
 
 <template>

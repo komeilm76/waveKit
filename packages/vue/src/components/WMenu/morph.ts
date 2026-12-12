@@ -14,7 +14,7 @@
  * - The rows fade in once the glass is mostly open, and out before it folds away.
  * - Reduced motion: nothing grows or stretches; the panel and the button cross-fade in place.
  */
-import { SpringSimulation, type SpringConfig } from '@wavekit/core'
+import { layoutRect, SpringSimulation, type SpringConfig } from '@wavekit/core'
 import type { PopoverMotion } from '../WPopover/WPopover.vue'
 
 /** UIKit-style spring: `response` (s) and damping fraction. */
@@ -74,11 +74,15 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     if (!hidden) hidden = { el: a, opacity: a.style.opacity, transition: a.style.transition }
     a.style.transition = 'opacity 90ms linear'
     a.style.opacity = '0'
+    // Hidden under the glass, the button keeps its resting shape: its press feedback (WButton's
+    // smaller, squarer pressed state) would otherwise leak into the morph's start and jump on release.
+    a.setAttribute('data-wk-morph-source', '')
   }
   function showAnchor() {
     if (!hidden) return
     const { el, opacity, transition } = hidden
     hidden = null
+    el.removeAttribute('data-wk-morph-source')
     el.style.transition = 'opacity 120ms linear'
     el.style.opacity = opacity
     setTimeout(() => {
@@ -122,8 +126,11 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     const sy = parseFloat(el.style.top)
     const left = Number.isFinite(sx) ? sx : r.left
     const top = Number.isFinite(sy) ? sy : r.top
-    // Where the button is, in surface coordinates (the part the panel covers).
-    const a = o.anchor()?.getBoundingClientRect()
+    // Where the button is, in surface coordinates (the part the panel covers): its layout box around
+    // its centre, so a transform on it (a press scale) never changes the morph's start.
+    const anchor = o.anchor()
+    const box = anchor ? layoutRect(anchor) : null
+    const a = box ? { left: box.x, right: box.x + box.width, top: box.y, bottom: box.y + box.height } : null
     let fx0 = W / 2
     let fx1 = W / 2
     let fy0 = 0
@@ -134,7 +141,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
       fy0 = clamp(a.top - top, 0, H)
       fy1 = clamp(a.bottom - top, 0, H)
     }
-    const ar = a ? cornerRadius(o.anchor()!, fx1 - fx0, fy1 - fy0) : 0
+    const ar = anchor ? cornerRadius(anchor, fx1 - fx0, fy1 - fy0) : 0
     const qx = clamp01(px)
     const qy = clamp01(py)
     const x0 = fx0 * (1 - qx)
@@ -228,6 +235,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
 
   return {
     enter(el, done) {
+      el.style.pointerEvents = '' // a surface re-entering (v-show, a reused element) takes input again
       hideAnchor()
       start(el, 'enter', done)
     },

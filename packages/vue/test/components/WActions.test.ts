@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -230,5 +232,14 @@ describe('WFabMenu', () => {
     document.body.dispatchEvent(pointer('pointerdown'))
     await flush()
     expect(fab().attributes('aria-expanded')).toBe('false')
+  })
+  it('folding back, the actions take no clicks: a second tap on one does not choose it again', async () => {
+    const { w, fab, selected } = setup()
+    await fab().trigger('click')
+    await w.findAll('.wk-fab-menu__item')[0]!.trigger('click')
+    await w.findAll('.wk-fab-menu__item')[0]!.trigger('click') // still on screen, fading out
+    expect(selected).toEqual(['doc'])
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/fab-menu.css'), 'utf8')
+    expect(css).toMatch(/\.wk-fab-menu__list\[hidden\] \.wk-fab-menu__item \{ pointer-events: none; \}/)
   })
 })

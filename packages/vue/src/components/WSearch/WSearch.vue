@@ -18,6 +18,7 @@
 import { filterByText, findEnabledIndex, type TextMatch } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import { useExposedFocus } from '../../utils/focus.ts'
 import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
@@ -225,7 +226,9 @@ const comboAttrs = computed(() => ({
   'aria-activedescendant': listShown.value && active.value >= 0 ? optionId(active.value) : undefined,
 }))
 
-defineExpose({ focus: () => input()?.focus(), open: show, close, submit, clear })
+// Full screen and closed, the input does not exist yet: focus the bar's button instead.
+const focusRoot = useExposedFocus()
+defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot()), open: show, close, submit, clear })
 </script>
 
 <template>

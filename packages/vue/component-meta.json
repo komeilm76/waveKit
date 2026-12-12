@@ -554,7 +554,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WConfirmEdit",
@@ -1481,7 +1483,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WCombobox",
@@ -1923,7 +1927,7 @@
     {
       "name": "WDatePicker",
       "file": "src/components/WDatePicker/WDatePicker.vue",
-      "description": "WDatePicker — a date field you can **type into** (fastest for known dates such as a\nbirthday) with a calendar for browsing (best for \"next Friday\").\n\n - Typing follows the locale's order (`MM/DD/YYYY`, `DD.MM.YYYY`…) and is parsed on blur\n   or Enter; ISO input is always accepted. Invalid input keeps the text and explains the\n   expected format instead of silently discarding it.\n - Desktop/tablet: the calendar opens in a popover and a click commits immediately.\n - Phones: it opens in a bottom sheet with Cancel / OK (a mis-tap is easy on small targets,\n   so selection is staged until confirmed).\n - Alt+↓ opens the calendar from the field; Escape closes it and focus returns to the field.\n - The form value (`name`) is the ISO date, independent of the display format.",
+      "description": "WDatePicker — a date field you can **type into** (fastest for known dates such as a\nbirthday) with a calendar for browsing (best for \"next Friday\").\n\n - Typing follows the locale's order (`MM/DD/YYYY`, `DD.MM.YYYY`…) and is parsed on blur\n   or Enter; ISO input is always accepted. Invalid input keeps the text and explains the\n   expected format instead of silently discarding it.\n - Desktop/tablet: the calendar opens in a popover and a click commits immediately.\n - Phones: it opens in a bottom sheet with Cancel / OK (a mis-tap is easy on small targets,\n   so selection is staged until confirmed).\n - Alt+↓ opens the calendar from the field; Escape closes it. Closing gives focus back to what opened\n   it: the field after Alt+↓, the calendar button after pressing it (the field when unknown).\n - The form value (`name`) is the ISO date, independent of the display format.",
       "props": [
         {
           "name": "label",
@@ -2992,7 +2996,9 @@
         }
       ],
       "slots": [],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WGlassSwitch",
@@ -3054,7 +3060,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WGlassToolbar",
@@ -3761,6 +3769,13 @@
           "description": "Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with press-and-slide selection."
         },
         {
+          "name": "teleport",
+          "type": "string | false",
+          "required": false,
+          "default": "\"body\"",
+          "description": "Where the menu is teleported (a selector), or `false` to render it in place. Submenus go to the same target (to `body` when rendered in place: inside the parent surface they would be clipped)."
+        },
+        {
           "name": "open",
           "type": "boolean",
           "required": false,
@@ -3785,7 +3800,22 @@
           "description": ""
         },
         {
+          "name": "opened",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "closed",
+          "type": "[]",
+          "description": ""
+        },
+        {
           "name": "surface-enter",
+          "type": "[]",
+          "description": ""
+        },
+        {
+          "name": "tab-out",
           "type": "[]",
           "description": ""
         }
@@ -5024,7 +5054,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WRangeSlider",
@@ -5160,7 +5192,9 @@
         }
       ],
       "slots": [],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WSearch",
@@ -5692,7 +5726,7 @@
     {
       "name": "WRating",
       "file": "src/components/WRating/WRating.vue",
-      "description": "WRating — pick a score with stars (or any icon).\n\n - Built on native radio buttons: Tab enters the group once, arrow keys move and select, and the\n   value is submitted with `name`. Every star has an accessible name (\"3 stars\" — `itemLabel`).\n - `half` allows half steps. Each star has two hit areas, mirrored in RTL.\n - Hover previews the score (mouse/pen only, so a tap never leaves a sticky preview).\n - `clearable`: tapping the current score, or Backspace/Delete, clears it to 0.\n - `readonly` displays any value, including fractions such as 4.3: an image with a text\n   alternative (\"Rating: 4.3 out of 5\"), still submitted with `name`.\n - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.\n - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,\n   `--wk-rating-color`, also accepts any colour.",
+      "description": "WRating — pick a score with stars (or any icon).\n\n - Built on native radio buttons: Tab enters the group once, arrow keys move and select, and the\n   value is submitted with `name`. Every star has an accessible name (\"3 stars\" — `itemLabel`).\n - `half` allows half steps. Each star has two hit areas, mirrored in RTL.\n - Hover previews the score (mouse/pen only, so a tap never leaves a sticky preview).\n - `clearable`: tapping the current score, or Backspace/Delete, clears it to 0.\n - `readonly` displays any value, including fractions such as 4.3: an image with a text\n   alternative (\"Rating: 4.3 out of 5\"), still submitted with `name`.\n - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.\n - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,\n   `--wk-rating-color`, also accepts any colour.\n - In forms: `error` (a required rating left empty) outlines the empty stars in the error colour and\n   sets `aria-invalid`; `blur` fires once when focus leaves the stars; exposed `focus()`.",
       "props": [
         {
           "name": "length",
@@ -5761,6 +5795,13 @@
           "description": "Accessible name per value. Default: \"1 star\", \"2.5 stars\"."
         },
         {
+          "name": "error",
+          "type": "string | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Error state (`aria-invalid`, error-coloured stars), e.g. from `useForm`. A string message is not rendered: show it next to the rating."
+        },
+        {
           "name": "modelValue",
           "type": "number",
           "required": false,
@@ -5773,6 +5814,11 @@
           "name": "update:modelValue",
           "type": "[value: number]",
           "description": ""
+        },
+        {
+          "name": "blur",
+          "type": "[e: FocusEvent]",
+          "description": ""
         }
       ],
       "slots": [
@@ -5782,7 +5828,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WOtpInput",
@@ -7458,7 +7506,9 @@
         }
       ],
       "slots": [],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WSnackbar",
@@ -8176,7 +8226,9 @@
           "description": ""
         }
       ],
-      "exposed": []
+      "exposed": [
+        "focus"
+      ]
     },
     {
       "name": "WTabs",
@@ -8675,7 +8727,7 @@
     {
       "name": "WTimePicker",
       "file": "src/components/WTimePicker/WTimePicker.vue",
-      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).\nThey stop at `min` / `max` (on the step grid) instead of wrapping past them, as in WTimeInput;\nwith no bound on a side they wrap around midnight (in 12-hour mode the period flips at noon).\nTyping digits applies them as you type (focus selects the segment, so typing replaces it); a\ncomplete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what\nwas typed. The 12/24-hour cycle follows the locale unless `hour12` is given.\nLayout: portrait (display above the dial), or landscape (display beside the dial, M3) when the\nportrait panel does not fit the space the popover gets (`layout=\"auto\"`). Cancel/OK stay in view\neven when the panel has to scroll.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.",
+      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).\nThey stop at `min` / `max` (on the step grid) instead of wrapping past them, as in WTimeInput;\nwith no bound on a side they wrap around midnight (in 12-hour mode the period flips at noon).\nTyping digits applies them as you type (focus selects the segment, so typing replaces it); a\ncomplete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what\nwas typed. The 12/24-hour cycle follows the locale unless `hour12` is given.\nEscape, Cancel and OK close the panel and give focus back to what opened it: the field, or the\nclock button after pressing it (the field when unknown).\nLayout: portrait (display above the dial), or landscape (display beside the dial, M3) when the\nportrait panel does not fit the space the popover gets (`layout=\"auto\"`). Cancel/OK stay in view\neven when the panel has to scroll.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.",
       "props": [
         {
           "name": "label",

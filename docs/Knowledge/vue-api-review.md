@@ -63,11 +63,17 @@ The probes were then turned into `packages/vue/test/components/api-review.test.t
   plus `'select'` (WNavigationDrawer). WPopover and WMenu use
   `'outside' | 'esc' | 'focus-out' | 'toggle' | 'select' | 'programmatic'`. Overlays with a transition
   emit `opened` and `closed`.
-- **Expose `focus()`** on every field; pickers also expose `open()` and `close()`.
+- **Expose `focus()`** on every field; pickers also expose `open()` and `close()`. Composites use
+  `useExposedFocus()` (`utils/focus.ts`): the checked radio, the roving `tabindex=0` item, or the first
+  focusable element. `field-matrix.test.ts` enforces this and the rules above for 23 fields.
+- **Floating surfaces** (WPopover, WMenu, WSelect…) emit `opened`/`closed` and take `teleport`. Closing
+  with Escape or a choice gives focus back to what opened them.
 - Every component with a slot declares it with `defineSlots`, including scoped props.
 
 ## Breaking changes
 
+- (Later review) Escape on WDatePicker opened from its calendar button now returns focus to that button,
+  not the field. See [Component review: menus and fields](./component-review-menus-and-fields.md).
 - `close` reasons: WPopover/WMenu `'escape'` → `'esc'`. WSideSheet/WNavigationDrawer `'scrim'` →
   `'backdrop'` and `'swipe'` → `'drag'`. Core's `DismissReason` and the snackbar's `'swipe'` are unchanged.
 - WRadioGroup is `inheritAttrs: false`, with attrs bound explicitly on the root. That is the same element,

@@ -12,8 +12,11 @@
  *  - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.
  *  - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,
  *    `--wk-rating-color`, also accepts any colour.
+ *  - In forms: `error` (a required rating left empty) outlines the empty stars in the error colour and
+ *    sets `aria-invalid`; `blur` fires once when focus leaves the stars; exposed `focus()`.
  */
 import { computed, ref, useId } from 'vue'
+import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 
 defineOptions({ name: 'WRating' })
 
@@ -32,9 +35,12 @@ const props = withDefaults(
     name?: string
     /** Accessible name per value. Default: "1 star", "2.5 stars". */
     itemLabel?: (value: number) => string
+    /** Error state (`aria-invalid`, error-coloured stars), e.g. from `useForm`. A string message is not rendered: show it next to the rating. */
+    error?: string | boolean
   }>(),
-  { length: 5, size: 'md', color: undefined, label: 'Rating', name: undefined, itemLabel: undefined },
+  { length: 5, size: 'md', color: undefined, label: 'Rating', name: undefined, itemLabel: undefined, error: undefined },
 )
+const emit = defineEmits<{ blur: [e: FocusEvent] }>()
 const model = defineModel<number>({ default: 0 })
 defineSlots<{ icon?: (p: { filled: boolean }) => unknown }>()
 
@@ -63,6 +69,10 @@ function onKeydown(e: KeyboardEvent) {
     model.value = 0
   }
 }
+function onFocusout(e: FocusEvent) {
+  if (focusLeaves(e, e.currentTarget as Element)) emit('blur', e)
+}
+defineExpose({ focus: useExposedFocus() })
 function onEnter(e: PointerEvent, v: number) {
   if (editable.value && e.pointerType !== 'touch') hover.value = v
 }
@@ -84,13 +94,15 @@ function onEnter(e: PointerEvent, v: number) {
   </div>
   <div
     v-else
-    :class="['wk-rating', `wk-rating--${size}`, { 'wk-rating--disabled': disabled, 'wk-rating--half': half }]"
+    :class="['wk-rating', `wk-rating--${size}`, { 'wk-rating--disabled': disabled, 'wk-rating--half': half, 'wk-rating--error': !!error }]"
     :style="rootStyle"
     role="radiogroup"
     :aria-label="label"
     :aria-disabled="disabled ? 'true' : undefined"
+    :aria-invalid="error ? 'true' : undefined"
     @pointerleave="hover = null"
     @keydown="onKeydown"
+    @focusout="onFocusout"
   >
     <span v-for="i in length" :key="i" :class="['wk-rating__item', { 'wk-rating__item--on': shown >= i - (half ? 0.5 : 0) }]">
       <span class="wk-rating__icon wk-rating__icon--empty" aria-hidden="true"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>

@@ -49,15 +49,23 @@ const props = withDefaults(
     submenu?: boolean
     /** Liquid Glass surface (`true` = the theme's surface tint, `'dark'` = dark glass, white text) with press-and-slide selection. */
     glass?: boolean | 'light' | 'dark'
+    /** Where the menu is teleported (a selector), or `false` to render it in place. Submenus go to the same target (to `body` when rendered in place: inside the parent surface they would be clipped). */
+    teleport?: string | false
   }>(),
-  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: false },
+  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: false, teleport: 'body' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{
   select: [value: string | number, item: MenuItem]
   close: [reason: PopoverCloseReason]
+  /** The open motion finished (focus is in the menu). */
+  opened: []
+  /** The close motion finished and the menu left the DOM. */
+  closed: []
   /** @internal pointer entered the surface (cancels the parent's pending submenu close). */
   'surface-enter': []
+  /** @internal Tab pressed in a submenu: the root moves focus back to its activator. */
+  'tab-out': []
 }>()
 defineSlots<{
   activator?: (p: { props: Record<string, unknown>; open: boolean }) => unknown
@@ -125,6 +133,7 @@ function onOpened() {
   if (pendingFocus === 'first') focusItem(findEnabledIndex(disabledAt, n, -1, 1))
   else if (pendingFocus === 'last') focusItem(findEnabledIndex(disabledAt, n, n, -1))
   pendingFocus = defaultFocus()
+  emit('opened')
 }
 
 function openWith(where: 'first' | 'last' | 'none') {
@@ -158,6 +167,21 @@ function openSubmenu(i: number, focusFirst: boolean) {
 function onSubSelect(value: string | number, item: MenuItem) {
   emit('select', value, item)
   if (!props.keepOpen) popover.value?.close(props.submenu ? 'programmatic' : 'select')
+}
+/**
+ * Tab leaves the menu for the control after (Shift+Tab: before) its button, as if the menu sat right
+ * after it. The menu is teleported to the end of the page, so the browser's own Tab would skip
+ * everything below the button. Focus moves to the button *within* the keydown and the default action
+ * is kept, so the browser continues from there in either direction. Submenus pass it up to the root.
+ */
+function tabOut() {
+  if (props.submenu) {
+    emit('tab-out')
+  } else {
+    const a = popover.value?.anchor as HTMLElement | null | undefined
+    a?.focus({ preventScroll: true })
+  }
+  popover.value?.close('focus-out')
 }
 function onSubClose(reason: PopoverCloseReason) {
   // Tab out of a submenu closes the whole chain.
@@ -207,7 +231,7 @@ function onMenuKeydown(e: KeyboardEvent) {
     e.preventDefault()
     activate(active.value)
   } else if (e.key === 'Tab') {
-    popover.value?.close('focus-out')
+    tabOut()
   } else if (isTypeaheadKey(e)) {
     const i = typeahead.search(e.key, props.items.map((it) => it.label), active.value, disabledAt)
     if (i >= 0) focusItem(i)
@@ -257,6 +281,23 @@ let press: { id: number; x: number; y: number; slop: number; armed: boolean } | 
 const sliding = ref(false)
 /** The click that ends a press which opened the menu must not toggle it shut again. */
 let swallowClickUntil = -Infinity
+/**
+ * …nor activate the item that now covers the button. After a touch, the browser's compatibility
+ * click is hit-tested where the finger lifted: on the glass menu (it opens over its button), so a
+ * plain tap on the button chose the first item. A real tap on an item starts with its own
+ * pointerdown, which disarms this; the stray click has none.
+ */
+let swallowItemClickUntil = -Infinity
+function disarmItemClick() {
+  swallowItemClickUntil = -Infinity
+}
+function onItemClick(i: number) {
+  if (performance.now() <= swallowItemClickUntil) {
+    swallowItemClickUntil = -Infinity
+    return
+  }
+  activate(i, true)
+}
 
 function itemIndexAt(x: number, y: number): number {
   const el = document.elementFromPoint(x, y)?.closest('.wk-menu__item')
@@ -298,6 +339,7 @@ function onPressEnd(e: PointerEvent) {
   focusIntoMenu()
   // A click follows a release over the button (always for touch: the button holds the pointer).
   swallowClickUntil = performance.now() + 1000
+  swallowItemClickUntil = performance.now() + 1000
   if (e.type !== 'pointerup' || !armed) return
   const i = itemIndexAt(e.clientX, e.clientY)
   if (i >= 0) activate(i, true)
@@ -341,12 +383,14 @@ defineExpose({
     :anchor="anchor"
     :activator-props="activatorProps"
     :surface-class="['wk-menu', { 'wk-menu--submenu': submenu, 'wk-menu--glass': glassTint, 'wk-menu--sliding': sliding }]"
+    :teleport="teleport"
     @opened="onOpened"
+    @closed="emit('closed')"
     @close="onClose"
   >
     <template v-if="$slots.activator" #activator="slotProps"><slot name="activator" v-bind="slotProps" /></template>
     <component :is="glassTint ? WGlass : Bare" v-bind="glassProps">
-    <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')">
+    <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')" @pointerdown="disarmItemClick">
       <span
         v-if="highlight"
         class="wk-menu__highlight"
@@ -368,7 +412,7 @@ defineExpose({
           :aria-haspopup="item.children?.length ? 'menu' : undefined"
           :aria-expanded="item.children?.length ? (openSub === i ? 'true' : 'false') : undefined"
           tabindex="-1"
-          @click="activate(i, true)"
+          @click="onItemClick(i)"
           @pointermove="onPointerMove(i, $event)"
         >
           <slot name="item" :item="item">
@@ -393,10 +437,12 @@ defineExpose({
           :placement="subPlacement"
           :keep-open="keepOpen"
           :glass="glass"
+          :teleport="teleport === false ? 'body' : teleport"
           :open="openSub === i"
           @update:open="(v: boolean) => setSub(i, v)"
           @select="onSubSelect"
           @close="onSubClose"
+          @tab-out="tabOut"
           @surface-enter="cancelHover"
         />
       </template>
