@@ -9,10 +9,15 @@ import { pointer, setMedia } from '../helpers.ts'
 
 /*
  * jsdom has no layout: tabs are given the iOS tab bar geometry (76 × 54 items, 4 px inset, so a
- * 4-tab bar is 312 px wide) through offset* getters, mirrored in RTL like a real flex row.
+ * 4-tab bar is 312 px wide) through offset* getters, mirrored in RTL like a real flex row. A
+ * vertical bar stacks 120 × 40 rows (4 px inset), the same in both directions.
  */
 const W = 76
 const PAD = 4
+const VW = 120
+const VH = 40
+const isVertical = (el: HTMLElement) => !!el.closest('.wk-glass-tabs--vertical')
+const tabCount = (list: HTMLElement) => list.querySelectorAll(':scope > .wk-glass-tabs__tab').length
 const tabIndex = (el: HTMLElement) => [...el.parentElement!.querySelectorAll(':scope > .wk-glass-tabs__tab')].indexOf(el)
 const isRtl = (el: HTMLElement) => el.closest('[dir]')?.getAttribute('dir') === 'rtl'
 const descriptors = ['offsetLeft', 'offsetWidth', 'offsetHeight', 'offsetTop', 'clientWidth', 'clientHeight'] as const
@@ -21,17 +26,20 @@ beforeAll(() => {
   for (const k of descriptors) saved[k] = Object.getOwnPropertyDescriptor(HTMLElement.prototype, k) ?? Object.getOwnPropertyDescriptor(Element.prototype, k)
   const def = (k: (typeof descriptors)[number], get: (el: HTMLElement) => number) =>
     Object.defineProperty(HTMLElement.prototype, k, { configurable: true, get() { return get(this as HTMLElement) } })
+  const isTab = (el: HTMLElement) => el.classList.contains('wk-glass-tabs__tab')
+  const isList = (el: HTMLElement) => el.classList.contains('wk-glass-tabs__list')
   def('offsetLeft', (el) => {
-    if (!el.classList.contains('wk-glass-tabs__tab')) return 0
-    const n = el.parentElement!.querySelectorAll(':scope > .wk-glass-tabs__tab').length
+    if (!isTab(el)) return 0
+    if (isVertical(el)) return PAD
+    const n = tabCount(el.parentElement!)
     const i = tabIndex(el)
     return PAD + W * (isRtl(el) ? n - 1 - i : i)
   })
-  def('offsetWidth', (el) => (el.classList.contains('wk-glass-tabs__tab') ? W : el.classList.contains('wk-glass-tabs__list') ? listW(el) : 0))
-  def('offsetHeight', (el) => (el.classList.contains('wk-glass-tabs__tab') ? 54 : 0))
-  def('offsetTop', (el) => (el.classList.contains('wk-glass-tabs__tab') ? PAD : 0))
-  def('clientWidth', (el) => (el.classList.contains('wk-glass-tabs__list') ? listW(el) : 0))
-  def('clientHeight', (el) => (el.classList.contains('wk-glass-tabs__list') ? 62 : 0))
+  def('offsetTop', (el) => (isTab(el) ? (isVertical(el) ? PAD + VH * tabIndex(el) : PAD) : 0))
+  def('offsetWidth', (el) => (isTab(el) ? (isVertical(el) ? VW : W) : isList(el) ? listW(el) : 0))
+  def('offsetHeight', (el) => (isTab(el) ? (isVertical(el) ? VH : 54) : isList(el) ? listH(el) : 0))
+  def('clientWidth', (el) => (isList(el) ? listW(el) : 0))
+  def('clientHeight', (el) => (isList(el) ? listH(el) : 0))
 })
 afterAll(() => {
   for (const k of descriptors) {
@@ -41,7 +49,10 @@ afterAll(() => {
   }
 })
 function listW(list: HTMLElement) {
-  return PAD * 2 + W * list.querySelectorAll(':scope > .wk-glass-tabs__tab').length
+  return isVertical(list) ? VW + PAD * 2 : PAD * 2 + W * tabCount(list)
+}
+function listH(list: HTMLElement) {
+  return isVertical(list) ? PAD * 2 + VH * tabCount(list) : 62
 }
 
 const items: TabItem[] = [
@@ -77,11 +88,12 @@ function mountTabs(props: Record<string, unknown> = {}, opts: { rtl?: boolean; s
   const w = mount(Host, { attachTo: document.body })
   mounted.push(w)
   const list = w.find('.wk-glass-tabs__list').element as HTMLElement
-  list.getBoundingClientRect = () => ({ left: 0, top: 0, width: listW(list), height: 62, right: listW(list), bottom: 62, x: 0, y: 0, toJSON: () => ({}) })
+  list.getBoundingClientRect = () => ({ left: 0, top: 0, width: listW(list), height: listH(list), right: listW(list), bottom: listH(list), x: 0, y: 0, toJSON: () => ({}) })
   const tabs = () => w.findAll<HTMLButtonElement>('[role="tab"]').map((t) => t.element)
   const root = () => w.find('.wk-glass-tabs').element as HTMLElement
   const lensX = () => parseFloat(root().style.getPropertyValue('--_lx'))
-  return { w, model, changes, list, tabs, root, lensX }
+  const lensY = () => parseFloat(root().style.getPropertyValue('--_lt'))
+  return { w, model, changes, list, tabs, root, lensX, lensY }
 }
 const flush = async () => {
   await nextTick()
@@ -308,7 +320,7 @@ describe('WGlassTabs', () => {
       expect(rule('.wk-glass-tabs__lens.wk-glass')).toMatch(/box-shadow:\s*none/)
       expect(rule('.wk-glass-tabs__shadow')).toMatch(/box-shadow:\s*0 6px 16px -6px rgb\(0 0 0 \/ calc\(var\(--_lift\) \* 0\.4\)\)/)
       // drawn where the lens is drawn: the resting-geometry rule shared with the pill
-      expect(rule('.wk-glass-tabs__pill, .wk-glass-tabs__shadow, .wk-glass-tabs__lens')).toMatch(/transform:\s*translateX\(var\(--_lx\)\) scale\(var\(--_sx\), var\(--_sy\)\)/)
+      expect(rule('.wk-glass-tabs__pill, .wk-glass-tabs__shadow, .wk-glass-tabs__lens')).toMatch(/transform:\s*translate\(var\(--_lx\), var\(--_lt\)\) scale\(var\(--_sx\), var\(--_sy\)\)/)
       expect(css).toMatch(/:not\(\[data-ready\]\) \.wk-glass-tabs__shadow/)
     })
   })
@@ -422,10 +434,9 @@ describe('WGlassTabs', () => {
       expect(parseFloat(v('--_sx'))).toBeCloseTo((W + 16) / W, 2)
       const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
       const lens = css.match(/\}\s*\.wk-glass-tabs__lens\s*\{([^}]*)\}/)![1]!
-      expect(lens).toMatch(/inline-size:\s*calc\(var\(--_lw\) \+ 2 \* var\(--_grow\)\)/)
-      expect(lens).toMatch(/block-size:\s*calc\(var\(--_lh\) \+ 2 \* var\(--_grow\)\)/)
-      expect(lens).toMatch(/top:\s*calc\(var\(--_lt\) - var\(--_grow\)\)/)
-      expect(lens).toMatch(/transform:\s*translateX\(calc\(var\(--_lx\) - var\(--_grow\)\)\) scale\(var\(--_gx\), var\(--_gy\)\)/)
+      expect(lens).toMatch(/width:\s*calc\(var\(--_lw\) \+ 2 \* var\(--_grow\)\)/)
+      expect(lens).toMatch(/height:\s*calc\(var\(--_lh\) \+ 2 \* var\(--_grow\)\)/)
+      expect(lens).toMatch(/transform:\s*translate\(calc\(var\(--_lx\) - var\(--_grow\)\), calc\(var\(--_lt\) - var\(--_grow\)\)\) scale\(var\(--_gx\), var\(--_gy\)\)/)
     })
 
     it('under reduced motion the lens never grows, so it is laid out at the tab size (scale 1)', async () => {
@@ -542,6 +553,141 @@ describe('WGlassTabs', () => {
       list.dispatchEvent(pointer('pointerup', { clientX: cx(2), clientY: 30 }))
       await flush()
       expect(model.value).toBe('home')
+    })
+  })
+  describe('vertical', () => {
+    const v = { orientation: 'vertical' }
+    /** Centre y of row i, in list coordinates = client coordinates. */
+    const cy = (i: number) => PAD + VH * i + VH / 2
+    const key = async (k: string) => {
+      ;(document.activeElement as HTMLElement).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }))
+      await flush()
+    }
+
+    it('is a vertical tablist (aria-orientation) with inline icons by default, and concentric corners', async () => {
+      const icon = '<svg viewBox="0 0 24 24"></svg>'
+      const { w, list, root } = mountTabs({ ...v, items: items.map((i) => ({ ...i, icon })) })
+      await flush()
+      expect(list.getAttribute('aria-orientation')).toBe('vertical')
+      expect(root().classList.contains('wk-glass-tabs--vertical')).toBe(true)
+      expect(root().classList.contains('wk-glass-tabs--inline')).toBe(true)
+      // bar radius = lens radius (half a 40 px row) + the 4 px padding, not a stadium
+      expect(w.findComponent({ name: 'WGlass' }).props('radius')).toBe(24)
+    })
+
+    it('the bar radius follows the layout (31 for a stacked rail; a horizontal capsule stays round)', async () => {
+      const a = mountTabs({ ...v, iconLayout: 'stacked' })
+      await flush()
+      expect(a.w.findComponent({ name: 'WGlass' }).props('radius')).toBe(31)
+      const b = mountTabs()
+      await flush()
+      expect(b.w.findComponent({ name: 'WGlass' }).props('radius')).toBe(999)
+      expect(b.list.getAttribute('aria-orientation')).toBeNull()
+    })
+
+    it('the lens rests on the selected row and moves down to a newly selected one', async () => {
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      const { tabs, lensX, lensY, root } = mountTabs(v)
+      await flush()
+      expect(lensX()).toBe(PAD)
+      expect(lensY()).toBe(PAD)
+      expect(root().style.getPropertyValue('--_lw')).toBe(`${VW}px`)
+      expect(root().style.getPropertyValue('--_lh')).toBe(`${VH}px`)
+      tabs()[2]!.click()
+      await flush()
+      expect(lensY()).toBe(PAD + VH * 2)
+      expect(lensX()).toBe(PAD)
+    })
+
+    it('↓/↑ select and wrap; ←/→ do nothing (in RTL too); Home / End', async () => {
+      for (const rtl of [false, true]) {
+        const { tabs, model } = mountTabs(v, { rtl })
+        await flush()
+        tabs()[0]!.focus()
+        await key('ArrowDown')
+        expect(model.value).toBe('explore')
+        await key('ArrowRight')
+        await key('ArrowLeft')
+        expect(model.value).toBe('explore')
+        await key('ArrowUp')
+        await key('ArrowUp')
+        expect(model.value).toBe('profile')
+        await key('Home')
+        expect(model.value).toBe('home')
+        await key('End')
+        expect(model.value).toBe('profile')
+        mounted.splice(0).forEach((x) => x.unmount())
+      }
+    })
+
+    it('drag the lens down onto another row and release to select it', async () => {
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      const { list, tabs, model, lensY, root } = mountTabs(v)
+      await flush()
+      tabs()[0]!.focus()
+      tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: 60, clientY: cy(0) }))
+      for (let k = 1; k <= 6; k++) list.dispatchEvent(pointer('pointermove', { clientX: 60, clientY: cy(0) + ((cy(2) - cy(0)) * k) / 6 }))
+      await flush()
+      expect(root().classList.contains('wk-glass-tabs--dragging')).toBe(true)
+      expect(lensY()).toBeCloseTo(PAD + VH * 2, 0)
+      expect(model.value).toBe('home')
+      list.dispatchEvent(pointer('pointerup', { clientX: 60, clientY: cy(2) }))
+      await flush()
+      expect(model.value).toBe('inbox')
+      expect(document.activeElement).toBe(tabs()[2])
+    })
+
+    it('a sideways swipe is left to the page: nothing is selected and the lens returns', async () => {
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      const { list, tabs, model, lensY, root } = mountTabs(v)
+      await flush()
+      tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: 60, clientY: cy(0), pointerType: 'touch' }))
+      for (const x of [70, 90, 120]) list.dispatchEvent(pointer('pointermove', { clientX: x, clientY: cy(0) + 2, pointerType: 'touch' }))
+      await flush()
+      expect(root().classList.contains('wk-glass-tabs--pressed')).toBe(false)
+      list.dispatchEvent(pointer('pointerup', { clientX: 120, clientY: cy(0) + 2, pointerType: 'touch' }))
+      await flush()
+      expect(model.value).toBe('home')
+      expect(lensY()).toBe(PAD)
+    })
+
+    it('switching orientation at runtime moves the lens to the new axis and drags along it', async () => {
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      const orientation = ref<'horizontal' | 'vertical'>('horizontal')
+      const model = ref<string | number>('inbox')
+      const w = mount(
+        defineComponent({
+          setup: () => () =>
+            h(WGlassTabs, { items, label: 'S', orientation: orientation.value, modelValue: model.value, 'onUpdate:modelValue': (x: string | number) => (model.value = x) }),
+        }),
+        { attachTo: document.body },
+      )
+      mounted.push(w)
+      await flush()
+      const root = w.find('.wk-glass-tabs').element as HTMLElement
+      expect(parseFloat(root.style.getPropertyValue('--_lx'))).toBe(PAD + W * 2)
+      orientation.value = 'vertical'
+      await flush()
+      await flush()
+      expect(parseFloat(root.style.getPropertyValue('--_lx'))).toBe(PAD)
+      expect(parseFloat(root.style.getPropertyValue('--_lt'))).toBe(PAD + VH * 2)
+      const list = w.find('.wk-glass-tabs__list').element as HTMLElement
+      list.getBoundingClientRect = () => ({ left: 0, top: 0, width: listW(list), height: listH(list), right: listW(list), bottom: listH(list), x: 0, y: 0, toJSON: () => ({}) })
+      const tab = list.querySelectorAll<HTMLElement>('[role="tab"]')[2]!
+      tab.dispatchEvent(pointer('pointerdown', { clientX: 60, clientY: cy(2) }))
+      for (let k = 1; k <= 6; k++) list.dispatchEvent(pointer('pointermove', { clientX: 60, clientY: cy(2) + ((cy(0) - cy(2)) * k) / 6 }))
+      list.dispatchEvent(pointer('pointerup', { clientX: 60, clientY: cy(0) }))
+      await flush()
+      expect(model.value).toBe('home')
+    })
+
+    it('CSS: the lens moves by transform on both axes (no per-frame top), and the vertical layout stacks rows', () => {
+      const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8')
+      expect(css).toContain('transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy));')
+      expect(css).toContain('transform: translate(calc(var(--_lx) - var(--_grow)), calc(var(--_lt) - var(--_grow))) scale(var(--_gx), var(--_gy));')
+      expect(css).not.toMatch(/top: var\(--_lt\)/)
+      expect(css).toContain('.wk-glass-tabs--vertical { flex-direction: row; align-items: flex-start; }')
+      expect(css).toContain('.wk-glass-tabs--vertical .wk-glass-tabs__list { touch-action: pan-x pinch-zoom; }')
     })
   })
 })

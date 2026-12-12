@@ -25,7 +25,8 @@
  * - `glass` (or the site-wide setting): Liquid Glass. The handle is a white knob that swells into a
  *   clear lens while dragged, so the fill refracts through it (the lens is laid out at its swollen
  *   size and scaled down at rest, so the glass is drawn 1:1); the track is translucent. The knob
- *   is centred on the value, so the track leaves room for half a knob at each end.
+ *   is centred on the value, so the track leaves room for half a knob at each end. On the thick md /
+ *   lg / xl tracks it is an upright handle (at most 48 px along the track), so it never hides the fill.
  */
 import { clamp, dragSlop, grabOffset, sliderKeyTarget, snapToStep, trackRatio } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
@@ -104,8 +105,12 @@ const tickCount = computed(() => {
 
 const vertical = computed(() => props.orientation === 'vertical')
 const glassTint = useGlass(() => props.glass)
-/** Knob thickness (track + 8 px, as in slider.css) per size: the lens's bezel and depth scale with it. */
-const KNOB = { xs: 24, sm: 32, md: 48, lg: 64, xl: 104 } as const
+/**
+ * The knob's shorter side per size, as in slider.css: min(track + 8 px across, 1.5 tracks + 12 px
+ * capped at 48 px along). The lens's bezel and depth scale with it (a bezel past half the short side
+ * would bend the whole lens).
+ */
+const KNOB = { xs: 24, sm: 32, md: 48, lg: 48, xl: 48 } as const
 const lens = computed(() => ({ bezel: Math.round(KNOB[props.size] * 0.67), thickness: Math.round(KNOB[props.size] * 0.58) }))
 
 /* Inset icon: only on tracks thick enough to hold it, and not for centred sliders (no single start). */

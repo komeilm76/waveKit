@@ -62,3 +62,16 @@ export const Colours: Story = {
   }),
 }
 
+/** `glass`: both halves and the menu are Liquid Glass (left unset, they follow the site-wide setting). */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSplitButton },
+    setup: () => ({ args }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-row" style="gap: 16px">
+      <WSplitButton v-bind="args">Save</WSplitButton>
+      <WSplitButton v-bind="args" variant="tonal">Save</WSplitButton>
+    </div></div>`,
+  }),
+}

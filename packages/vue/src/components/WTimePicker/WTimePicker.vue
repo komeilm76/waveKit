@@ -17,6 +17,8 @@
  * even when the panel has to scroll.
  * Model: `HH:mm` (like `<input type="time">`). `min`/`max` bound it within one day (no wrap past
  * midnight): a typed time outside the range shows an error, and the panel's OK is disabled.
+ *  - `glass` (or the site-wide setting) makes the field Liquid Glass, like WTextField's; the
+ *    calendar / clock surface stays opaque (dense, content-like UI is never glass).
  */
 import { dayPeriodNames, formatTime, fromISOTime, parseTime, snapTime, toISOTime, uses12Hour, type PlainTime } from '@wavekit/core'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -27,6 +29,7 @@ import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WTimePanel from './WTimePanel.vue'
 import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import type { GlassPreference } from '../../context.ts'
 
 // Attributes (aria-*, data-*, listeners) go to the text field (→ its <input>); class/style to the wrapper.
 defineOptions({ name: 'WTimePicker', inheritAttrs: false })
@@ -39,6 +42,8 @@ const props = withDefaults(
     error?: string | boolean
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
     variant?: FieldVariant
+    /** Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. The calendar / clock stays opaque. */
+    glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
     locale?: string
@@ -59,7 +64,7 @@ const props = withDefaults(
     /** Panel layout: `auto` (landscape when portrait does not fit), or always `portrait` / `landscape`. */
     layout?: 'auto' | 'portrait' | 'landscape'
   }>(),
-  { label: undefined, helper: undefined, error: undefined, variant: 'filled', size: 'md', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}), layout: 'auto' },
+  { label: undefined, helper: undefined, error: undefined, variant: 'filled', glass: undefined, size: 'md', locale: undefined, hour12: undefined, step: 1, min: undefined, max: undefined, disabled: false, readonly: false, required: false, name: undefined, sheet: 'auto', labels: () => ({}), layout: 'auto' },
 )
 const emit = defineEmits<{ change: [value: string | null]; blur: [e: FocusEvent] }>()
 
@@ -202,6 +207,7 @@ defineExpose({ focus: () => input()?.focus(), open: show, close: () => close() }
       :helper="helper"
       :error="shownError"
       :variant="variant"
+      :glass="glass"
       :size="size"
       :placeholder="is12 ? '9:30 AM' : '21:30'"
       :disabled="disabled"

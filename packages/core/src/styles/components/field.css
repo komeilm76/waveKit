@@ -89,7 +89,9 @@
       color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-field__label:dir(rtl) { transform-origin: right center; }
-  .wk-field--multiline .wk-field__label { inset-block-start: calc(var(--_row-pt) - 4px); transform: none; }
+  /* Multiline: the label is placed in the body (its containing block, which starts below the
+     container's padding), on the first line of text (24 px line, 16 px label); it floats from there. */
+  .wk-field--multiline .wk-field__label { inset-block-start: 4px; transform: none; }
   /* Zero-height copy of the label that gives value-only fields (WSelect) the label's natural width. */
   .wk-field__sizer { display: block; block-size: 0; overflow: hidden; visibility: hidden; white-space: nowrap; font-size: var(--wk-type-body-lg-size); line-height: 1; pointer-events: none; }
   .wk-field__required { color: var(--wk-color-error); margin-inline-start: 2px; }
@@ -123,7 +125,8 @@
      autofill — Chrome writes the value before any `input` event, so only `:autofill` can tell. */
   :is(.wk-field--filled, .wk-field--underlined):is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(var(--_float-y)) scale(0.75); }
   :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline .wk-field__row { padding-block-start: 0; }
-  :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-6px) scale(0.75); }
+  /* Floated: from the first line (centre row-pt + 20) to just above the text (centre row-pt + 1, 1 px clear). */
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(-19px) scale(0.75); }
 
   /* Underlined (MUI "standard", Vuetify / Ant "underlined"): the filled field's bottom line and
      floating label without a container — for dense forms and inline editing. The text sits at the
@@ -164,9 +167,9 @@
      (gap and margin); the notch text at the text padding (outline padding + 4). At md: 16 − 52 = −36. */
   .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: calc(var(--_px) - var(--_px-icon) - var(--_icon) - 16px); }
   .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: calc(var(--_px-icon) + var(--_icon) + 16px - var(--_px)); }
-  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(calc(-1 * (var(--_h) / 2 + 4px))) scale(0.75); }
+  /* Floated: from the first line (centre h / 2) onto the outline (0), as a single-line field's. */
+  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(var(--_h) / -2)) scale(0.75); }
   .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: calc(var(--_h) / 2 - 12px); }
-  .wk-field--outlined.wk-field--multiline .wk-field__label { inset-block-start: 4px; }
 
   .wk-field__icon, .wk-field__action {
     display: inline-grid;

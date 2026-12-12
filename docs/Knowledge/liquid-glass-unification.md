@@ -115,19 +115,20 @@ app.use(createWaveKit({ glass: true }))          // the whole app ('dark': white
 | Component | Glass | Material |
 | --- | --- | --- |
 | `WButton` | A layer behind the label. `filled` is tinted glass, `tonal`, `outlined` and `elevated` clear glass; `text` only with its own prop. `variant="glass"` stays as an alias | thin |
-| `WTextField`, `WSelect`, `WCombobox`, `WNumberInput` | The filled layout on a rounded glass container whose rim lights up on focus (red in error); support text gets a small backing | thin |
+| `WButtonGroup`, `WSplitButton` | `glass` is a scope for the buttons they render or slot (and the split button's menu), as `<WThemeProvider glass>`; connected groups keep the segmented shape | thin |
+| `WTextField`, `WSelect`, `WCombobox`, `WNumberInput`, `WDatePicker`, `WDateRangePicker`, `WTimePicker`, `WTimeInput` | The filled layout on a rounded glass container whose rim lights up on focus (red in error); support text gets a small backing. Multiline too. The pickers hand `glass` to their field(s); the calendar / clock stays opaque | thin |
 | `WSwitch` | Outline-free track; the white knob swells into a clear convex bubble while pressed or dragged | clear, no wash |
-| `WSlider` | Translucent track; the white knob swells into a clear lens while dragged. The track leaves half a knob at each end | clear, no wash |
+| `WSlider` | Translucent track; the white knob swells into a clear lens while dragged. The track leaves half a knob at each end. Along the track the knob is at most 48 px: on md / lg / xl it is an upright handle | clear, no wash |
 | `WSearch` | The docked bar is a glass capsule; suggestions float 8 px below on a frosted panel. Full screen stays opaque | regular |
 | `WToolbar` | The bar is glass; `vibrant` tints it | regular |
-| `WTabs` | Horizontal tabs render `WGlassTabs` (items, label, activation, icon layout, slots and events carry over; variant, align, size and swipeable are dropped). Vertical tabs stay opaque | regular |
+| `WTabs` | Renders `WGlassTabs` in either orientation (vertical: a glass column on the leading side, as the visionOS tab bar). Items, label, activation, icon layout (secondary keeps inline icons), align, swipeable, slots and events carry over; `size` does not (the glass bar keeps 62 / 48 px) | regular |
 | `WMenu` | Refractive panel with the morph from its opener | regular |
 | `WCard` | A layer behind the content; `variant="glass"` stays as an alias | thick |
-| `WDialog` | Glass panel; its content stays plain | thick |
+| `WDialog` | Glass panel (basic, `size="full"`, sheet); its content stays plain. The full-screen layout is opaque: edge to edge it is the content layer (as an iOS 26 sheet at full height) | thick |
 
 Not glass, by design: tables, lists, calendars, timelines, trees, skeletons, progress, badges, avatars and dividers. `WRangeSlider` has no glass yet (open).
 
 **React.** The same config (`WaveKitProvider`/`WThemeProvider` `glass`), `useGlass` and `<GlassSurface>`. Glass is ported for every React component that has a Vue glass counterpart: `WGlass` (now with `minScale`, `dispersion` and `feather`), `WButton`, `WCard`, `WDialog`, `WTextField`, `WSwitch` and `WSlider`. The parity suite checks each against the Vue DOM.
 
-**Storybook.** `Foundations/Theming › Site-wide Liquid Glass` switches a page of components with one setting; `WTextField`, `WSwitch`, `WSlider`, `WSearch`, `WToolbar` and `WTabs` each have a `Glass` story (with `WButton`, `WCard`, `WDialog` and `WMenu`, which had one).
+**Storybook.** `Foundations/Theming › Site-wide Liquid Glass` switches a page of components with one setting; `WTextField`, `WSwitch`, `WSlider`, `WSearch`, `WToolbar` and `WTabs` each have a `Glass` story (with `WButton`, `WCard`, `WDialog` and `WMenu`, which had one). The scenario review (2026-12-12) added `Tabs › Glass, vertical` and `Glass, align`, `Slider › Glass, sizes`, and `Glass` stories for the button group, split button and date range picker; see [glass-scenario-review.md](./glass-scenario-review.md).
 

@@ -18,11 +18,17 @@
  * - Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle
  *   0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or
  *   stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.
- * - WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL), Home/End; `activation="manual"` needs
- *   Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7): a tap does the same.
+ * - `orientation="vertical"`: a vertical glass capsule on the leading side of the panel (as the
+ *   visionOS tab bar), the lens slides up and down, ↑/↓ move, and a sideways swipe scrolls the page.
+ *   Tabs are as wide as the widest one; icons sit beside their labels unless `iconLayout="stacked"`.
+ * - WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL; ↑/↓ when vertical), Home/End;
+ *   `activation="manual"` needs Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7):
+ *   a tap does the same.
  * - Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.
+ *   `swipeable`: a horizontal swipe on the panel moves to the next / previous tab on touch (as
+ *   WTabs'), while vertical swipes scroll the page.
  */
-import { SpringSimulation, createDragSession, getDirection, rubberBand, suppressNextClick, type SpringConfig } from '@wavekit/core'
+import { SpringSimulation, createDragSession, getDirection, rubberBand, suppressNextClick, swipeIntent, type SpringConfig } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import WGlass from '../WGlass/WGlass.vue'
@@ -39,10 +45,16 @@ const props = withDefaults(
     tint?: 'light' | 'dark' | 'none'
     /** Let the lens be dragged between tabs (default on). Taps always work. */
     draggable?: boolean
-    /** `stacked`: icon above the label (a tab bar, 62 px). `inline`: one row (48 px). Default: stacked when items have icons. */
+    /** `stacked`: icon above the label (a tab bar, 62 px). `inline`: one row (48 px). Default: stacked when items have icons (inline when vertical). */
     iconLayout?: 'stacked' | 'inline'
+    /** `vertical`: the bar stands on the leading side of the panel and the lens moves up and down. */
+    orientation?: 'horizontal' | 'vertical'
+    /** A horizontal swipe on the panel switches tabs on touch (WTabs turns it on by default). */
+    swipeable?: boolean
+    /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
+    align?: 'start' | 'center' | 'stretch'
   }>(),
-  { label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined },
+  { label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -86,7 +98,15 @@ const ready = ref(false)
 const pressed = ref(false)
 const dragging = ref(false)
 
-const layout = computed(() => props.iconLayout ?? (props.items.some((i) => i.icon) ? 'stacked' : 'inline'))
+const vertical = computed(() => props.orientation === 'vertical')
+/** Stacked icons make a tall column, so vertical bars default to inline icons (as WTabs). */
+const layout = computed(() => props.iconLayout ?? (!vertical.value && props.items.some((i) => i.icon) ? 'stacked' : 'inline'))
+/**
+ * Corners concentric with the lens: its radius (half a 40 px / 54 px tab) plus the 4 px list padding.
+ * A horizontal capsule is exactly that; a vertical one with round ends would cut the lens's corners
+ * on the first and last tab.
+ */
+const barRadius = computed(() => (vertical.value ? (layout.value === 'stacked' ? 31 : 24) : 999))
 const enabled = computed(() => props.items.filter((i) => !i.disabled))
 const selectedIndex = computed(() => Math.max(0, props.items.findIndex((i) => i.value === model.value)))
 const selectedItem = computed(() => props.items[selectedIndex.value])
@@ -96,15 +116,22 @@ const tabId = (i: number) => `wk-glass-tab-${uid}-${i}`
 const panelId = `wk-glass-tabpanel-${uid}`
 const hasPanel = computed(() => !!selectedItem.value && !!(slots.default || slots[`panel-${selectedItem.value.value}`]))
 
-/* ── geometry ── */
+/* ── geometry ──
+ * The lens moves along the main axis (x, or y when vertical) and sits still on the cross axis.
+ * Main-axis values are px from the list's left (top) edge; offsets are physical in both directions. */
 interface Box {
+  /** Start and length along the main axis. */
   x: number
   w: number
+  /** Physical offset of the tab in the list (for the face clips). */
+  left: number
+  top: number
 }
 let boxes: Box[] = []
+/** Lens length along the main axis and across it, and its offset on the cross axis. */
 let lensW = 0
 let lensH = 0
-let padTop = 0
+let crossStart = 0
 let listW = 0
 let listH = 0
 
@@ -113,16 +140,22 @@ function measure() {
   if (!host) return
   tabEls.value.length = props.items.length
   faceEls.value.length = props.items.length
-  boxes = tabEls.value.map((el) => ({ x: el.offsetLeft, w: el.offsetWidth }))
+  const v = vertical.value
+  boxes = tabEls.value.map((el) => ({
+    x: v ? el.offsetTop : el.offsetLeft,
+    w: v ? el.offsetHeight : el.offsetWidth,
+    left: el.offsetLeft,
+    top: el.offsetTop,
+  }))
   const sel = tabEls.value[selectedIndex.value]
   if (!sel) return
-  lensW = sel.offsetWidth
-  lensH = sel.offsetHeight
-  padTop = sel.offsetTop
+  lensW = v ? sel.offsetHeight : sel.offsetWidth
+  lensH = v ? sel.offsetWidth : sel.offsetHeight
+  crossStart = v ? sel.offsetLeft : sel.offsetTop
   listW = host.clientWidth
   listH = host.clientHeight
 }
-const boxAt = (i: number) => boxes[i] ?? { x: 0, w: lensW }
+const boxAt = (i: number): Box => boxes[i] ?? { x: 0, w: lensW, left: 0, top: 0 }
 const minX = () => Math.min(...boxes.map((b) => b.x))
 const maxX = () => Math.max(...boxes.map((b) => b.x + b.w)) - lensW
 
@@ -143,18 +176,27 @@ function rr(x: number, y: number, w: number, h: number, r: number): string {
 function paint() {
   const el = root.value
   if (!el || !lensW) return
-  const x = xSim.position
+  const pos = xSim.position
   const lift = liftSim.position
   // Reduced motion: the glass only fades; nothing scales or stretches.
   const g = reduced.value ? 0 : Math.max(0, lift)
+  // It stretches along its travel and narrows across it.
   const stretch = reduced.value ? 0 : Math.min(0.2, Math.abs(xSim.velocity) / 5000)
-  const sx = (1 + (g * GROW * 2) / lensW) * (1 + stretch)
-  const sy = (1 + (g * GROW * 2) / lensH) * (1 - stretch * 0.5)
+  const sMain = (1 + (g * GROW * 2) / lensW) * (1 + stretch)
+  const sCross = (1 + (g * GROW * 2) / lensH) * (1 - stretch * 0.5)
+  // The lens at rest, physical: left/top, width/height and scale.
+  const v = vertical.value
+  const x = v ? crossStart : pos
+  const y = v ? pos : crossStart
+  const w = v ? lensH : lensW
+  const h = v ? lensW : lensH
+  const sx = v ? sCross : sMain
+  const sy = v ? sMain : sCross
   const s = el.style
   s.setProperty('--_lx', `${x}px`)
-  s.setProperty('--_lw', `${lensW}px`)
-  s.setProperty('--_lh', `${lensH}px`)
-  s.setProperty('--_lt', `${padTop}px`)
+  s.setProperty('--_lt', `${y}px`)
+  s.setProperty('--_lw', `${w}px`)
+  s.setProperty('--_lh', `${h}px`)
   s.setProperty('--_sx', String(sx))
   s.setProperty('--_sy', String(sy))
   // The glass lens is laid out at its lifted size and scaled down from it, so when lifted (the only
@@ -162,23 +204,22 @@ function paint() {
   // over the neighbouring tabs and stretches its refraction map out of shape.
   const grow = reduced.value ? 0 : GROW
   s.setProperty('--_grow', `${grow}px`)
-  s.setProperty('--_gx', String((lensW * sx) / (lensW + grow * 2)))
-  s.setProperty('--_gy', String((lensH * sy) / (lensH + grow * 2)))
+  s.setProperty('--_gx', String((w * sx) / (w + grow * 2)))
+  s.setProperty('--_gy', String((h * sy) / (h + grow * 2)))
   s.setProperty('--_lift', String(Math.min(1, Math.max(0, lift))))
   s.setProperty('--_mag', String(1 + g * MAGNIFY))
   // The lens as drawn (scaled about its centre), in list coordinates.
-  const lw = lensW * sx
-  const lh = lensH * sy
-  const lx = x + (lensW - lw) / 2
-  const ly = padTop + (lensH - lh) / 2
-  s.setProperty('--_clip', `inset(${ly}px ${listW - lx - lw}px ${listH - ly - lh}px ${lx}px round ${lh / 2}px)`)
+  const lw = w * sx
+  const lh = h * sy
+  const lx = x + (w - lw) / 2
+  const ly = y + (h - lh) / 2
+  const r = Math.min(lw, lh) / 2
+  s.setProperty('--_clip', `inset(${ly}px ${listW - lx - lw}px ${listH - ly - lh}px ${lx}px round ${r}px)`)
   // The plain faces get a lens-shaped hole (even-odd), so the magnified copy never overlaps them.
   faceEls.value.forEach((face, i) => {
-    const b = boxAt(i)
-    const ox = b.x
-    const oy = tabEls.value[i]?.offsetTop ?? 0
+    const { left: ox, top: oy } = boxAt(i)
     const outer = `M${-ox - 50} ${-oy - 50}H${listW - ox + 50}V${listH - oy + 50}H${-ox - 50}Z`
-    face.style.clipPath = `path(evenodd, "${outer}${rr(lx - ox, ly - oy, lw, lh, lh / 2)}")`
+    face.style.clipPath = `path(evenodd, "${outer}${rr(lx - ox, ly - oy, lw, lh, r)}")`
   })
 }
 
@@ -242,11 +283,35 @@ function nextEnabled(from: number, step: 1 | -1): number {
   return from
 }
 
+/* ── swipe between panels (touch / pen; as WTabs) ── */
+let swipe: { x: number; y: number; t: number; id: number } | null = null
+function onPanelDown(e: PointerEvent) {
+  if (!props.swipeable || e.pointerType === 'mouse' || swipe) return // one finger owns the swipe
+  swipe = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId }
+}
+function onPanelCancel(e: PointerEvent) {
+  if (swipe?.id === e.pointerId) swipe = null
+}
+function onPanelUp(e: PointerEvent) {
+  if (!swipe || swipe.id !== e.pointerId) return
+  const dir = swipeIntent(e.clientX - swipe.x, e.clientY - swipe.y, e.timeStamp - swipe.t)
+  swipe = null
+  if (!dir) return
+  // The content moves with the finger: a swipe towards the start reveals the next tab (mirrored in RTL).
+  const forward = (dir < 0) !== (getDirection(list.value) === 'rtl')
+  const i = selectedIndex.value
+  const target = nextEnabled(i, forward ? 1 : -1)
+  if ((forward && target > i) || (!forward && target < i)) select(target, false)
+}
+
 function onKeydown(e: KeyboardEvent, index: number) {
-  const rtl = getDirection(list.value) === 'rtl'
+  // The arrows along the bar move (a vertical bar leaves ←/→ alone, as WTabs does).
+  const rtl = !vertical.value && getDirection(list.value) === 'rtl'
+  const next = vertical.value ? 'ArrowDown' : 'ArrowRight'
+  const prev = vertical.value ? 'ArrowUp' : 'ArrowLeft'
   let target: number | null = null
-  if (e.key === 'ArrowRight') target = nextEnabled(index, rtl ? -1 : 1)
-  else if (e.key === 'ArrowLeft') target = nextEnabled(index, rtl ? 1 : -1)
+  if (e.key === next) target = nextEnabled(index, rtl ? -1 : 1)
+  else if (e.key === prev) target = nextEnabled(index, rtl ? 1 : -1)
   else if (e.key === 'Home') target = nextEnabled(-1, 1)
   else if (e.key === 'End') target = nextEnabled(props.items.length, -1)
   else if ((e.key === 'Enter' || e.key === ' ') && props.activation === 'manual') {
@@ -281,16 +346,19 @@ watch(selectedIndex, (i) => {
 })
 
 /* ── drag the lens ── */
-const drag = createDragSession({ axis: 'x' })
+// Along the bar; a swipe across it is left to the page (it scrolls).
+let drag = createDragSession({ axis: vertical.value ? 'y' : 'x' })
 let press: { index: number; grab: number } | null = null
 /** Where the pointer puts the lens. Release decides from this, not from the spring, which may lag a frame behind a flick. */
 let dragTarget = 0
 
-/** Pointer x in list coordinates (corrects for a scaled bar). */
+/** The pointer along the main axis in list coordinates (corrects for a scaled bar). */
 function localX(e: PointerEvent): number {
   const host = list.value!
   const r = host.getBoundingClientRect()
-  return ((e.clientX - r.left) * host.offsetWidth) / (r.width || 1)
+  return vertical.value
+    ? ((e.clientY - r.top) * host.offsetHeight) / (r.height || 1)
+    : ((e.clientX - r.left) * host.offsetWidth) / (r.width || 1)
 }
 function lensTargetFor(px: number, grab: number): number {
   const raw = px - grab - lensW / 2
@@ -343,7 +411,7 @@ function onPointerDown(e: PointerEvent) {
 function onPointerMove(e: PointerEvent) {
   const m = drag.move(e)
   if (!m || !press) return
-  if (m.phase === 'rejected') return cancelPress() // a vertical swipe: the page scrolls
+  if (m.phase === 'rejected') return cancelPress() // a swipe across the bar: the page scrolls
   if (m.phase !== 'dragging') return
   if (m.started) {
     list.value?.setPointerCapture?.(e.pointerId)
@@ -418,10 +486,14 @@ onMounted(() => {
   }
 })
 watch(
-  () => [props.items, layout.value],
+  () => [props.items, layout.value, props.orientation],
   () => nextTick(() => remeasure(true)),
   { deep: true },
 )
+watch(vertical, (v) => {
+  cancelPress()
+  drag = createDragSession({ axis: v ? 'y' : 'x' })
+})
 onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   clearTimeout(dropTimer)
@@ -435,19 +507,26 @@ onBeforeUnmount(() => {
     :class="[
       'wk-glass-tabs',
       `wk-glass-tabs--${layout}`,
-      { 'wk-glass-tabs--pressed': pressed, 'wk-glass-tabs--dragging': dragging, 'wk-glass-tabs--draggable': draggable },
+      {
+        'wk-glass-tabs--vertical': vertical,
+        [`wk-glass-tabs--align-${align}`]: !vertical && align !== 'center',
+        'wk-glass-tabs--pressed': pressed,
+        'wk-glass-tabs--dragging': dragging,
+        'wk-glass-tabs--draggable': draggable,
+      },
     ]"
     :data-ready="ready ? '' : undefined"
   >
     <!-- The frame holds the bar and, beside it (not inside), the lens: a glass bar is a backdrop
          root, so a lens inside it could not see past the bar's edges when it lifts over them. -->
     <div class="wk-glass-tabs__frame">
-    <WGlass class="wk-glass-tabs__bar" :radius="999" :bezel="16" :thickness="24" :tint="tint">
+    <WGlass class="wk-glass-tabs__bar" :radius="barRadius" :bezel="16" :thickness="24" :tint="tint">
       <div
         ref="list"
         class="wk-glass-tabs__list"
         role="tablist"
         :aria-label="label"
+        :aria-orientation="vertical ? 'vertical' : undefined"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
@@ -520,8 +599,11 @@ onBeforeUnmount(() => {
     <div
       v-if="selectedItem && hasPanel"
       :id="panelId"
-      class="wk-glass-tabs__panel"
+      :class="['wk-glass-tabs__panel', { 'wk-glass-tabs__panel--swipeable': swipeable }]"
       role="tabpanel"
+      @pointerdown="onPanelDown"
+      @pointerup="onPanelUp"
+      @pointercancel="onPanelCancel"
       tabindex="0"
       :aria-labelledby="tabId(selectedIndex)"
     >

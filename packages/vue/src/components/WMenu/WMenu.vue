@@ -25,10 +25,11 @@
  * once the pointer has moved past the drag slop, so a still press or a tap just opens the menu.
  */
 import { createTypeahead, dragSlop, findEnabledIndex, getDirection, isTypeaheadKey, navigationIntent, type Placement } from '@wavekit/core'
-import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch, type FunctionalComponent } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, shallowReactive, watch } from 'vue'
 import { vRipple } from '../../directives/ripple.ts'
 import WGlass from '../WGlass/WGlass.vue'
-import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import { GlassSurface } from '../../utils/GlassSurface.ts'
 import type { GlassPreference } from '../../context.ts'
 import WPopover, { type PopoverCloseReason } from '../WPopover/WPopover.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
@@ -100,10 +101,9 @@ onBeforeUnmount(() => clearTimeout(hoverTimer))
 
 const subPlacement = computed<Placement>(() => (rtl.value ? 'left-start' : 'right-start'))
 /** Renders its children only: the plain menu keeps its DOM (`<component :is="Fragment">` can't take slots). */
-const Bare: FunctionalComponent = (_, { slots }) => slots.default?.()
 const glassTint = useGlass(() => props.glass, { layer: true })
-// The menu is a layer of its own: its content follows the menu's material, not the activator's surface.
-provideGlassSurface(() => glassTint.value !== null)
+// The menu is a layer of its own: its panel content follows the menu's material (WGlass marks it on
+// glass, GlassSurface off it), never the activator's surface — and the activator keeps its own.
 /** Thicker glass than small controls: a larger panel bends more light (deeper bezel, stronger lensing). */
 const glassProps = computed<Record<string, unknown>>(() =>
   glassTint.value
@@ -451,7 +451,7 @@ defineExpose({
     @close="onClose"
   >
     <template v-if="$slots.activator" #activator="slotProps"><slot name="activator" v-bind="slotProps" /></template>
-    <component :is="glassTint ? WGlass : Bare" v-bind="glassProps">
+    <component :is="glassTint ? WGlass : GlassSurface" v-bind="glassTint ? glassProps : { on: false }">
     <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')" @pointerdown="onListPointerDown">
       <span
         v-if="highlight"

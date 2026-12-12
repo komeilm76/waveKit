@@ -214,9 +214,12 @@
      the value (the track keeps half a knob of room at each end) that swells into a clear lens while
      dragged. The lens (.wk-slider__lens, a WGlass) is laid out at its swollen size and scaled down
      at rest, so its refraction map is drawn 1:1 when it shows. Disabled may dim the whole slider:
-     a disabled knob never turns to glass. ── */
+     a disabled knob never turns to glass. Along the track the knob is 1.5 tracks + 12 px but never
+     longer than the sm knob (48 px): on the thick md / lg / xl tracks it turns into an upright glass
+     handle (as M3 Expressive's handle) instead of a capsule that hides the value it marks. ── */
   .wk-slider--glass {
-    --_knob-l: calc(var(--_track) * 1.5 + 12px); /* along the track */
+    --_knob-a: min(calc(var(--_track) * 1.5 + 12px), 48px);
+    --_knob-l: var(--_knob-a); /* along the track */
     --_knob-t: calc(var(--_track) + 8px); /* across it */
   }
   .wk-slider--glass-dark { color: #fff; }
@@ -254,7 +257,7 @@
     background-color: rgb(255 255 255 / 0.06);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 2px rgb(255 255 255 / 0.7), 0 4px 14px rgb(0 0 0 / 0.22);
   }
-  .wk-slider--glass.wk-slider--vertical { --_knob-l: calc(var(--_track) + 8px); --_knob-t: calc(var(--_track) * 1.5 + 12px); }
+  .wk-slider--glass.wk-slider--vertical { --_knob-l: calc(var(--_track) + 8px); --_knob-t: var(--_knob-a); }
   .wk-slider--glass.wk-slider--vertical .wk-slider__hit { margin-inline: 0; margin-block: calc(var(--_knob-t) / 2); }
   .wk-slider.wk-slider--glass.wk-slider--vertical .wk-slider__thumb,
   .wk-slider.wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__thumb { margin: 0 0 calc(var(--_knob-t) / -2); }
@@ -264,6 +267,9 @@
     scale: calc(1 / 1.58) calc(1 / 1.5);
   }
   .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: 1; }
+  /* The value bubble keeps its 8 px off the swollen lens (it reaches 0.29 knob past the thumb box). */
+  .wk-slider--glass .wk-slider__bubble { inset-block-end: calc(100% + 8px + var(--_knob-t) * 0.29); }
+  .wk-slider--glass.wk-slider--vertical .wk-slider__bubble { inset-block-end: 50%; inset-inline-end: calc(100% + 8px + var(--_knob-l) * 0.29); }
   @media (prefers-reduced-motion: reduce) {
     /* The lens clears in place instead of swelling. */
     .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }

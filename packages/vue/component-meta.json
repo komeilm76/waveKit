@@ -426,7 +426,7 @@
     {
       "name": "WButtonGroup",
       "file": "src/components/WButtonGroup/WButtonGroup.vue",
-      "description": "WButtonGroup — M3 Expressive button groups.\n\n - `standard`: separate buttons that **shape-shift on press**: the pressed button widens\n   and its neighbours yield the space (one spring, so the row feels physically connected),\n   and its corners tighten.\n - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;\n   the **selected button morphs to fully round**.\n\n**Toggle group** (`select=\"single\" | \"multiple\"`, Vuetify's `v-btn-toggle`): toggle buttons with\n`aria-pressed`; `v-model` is the value (single) or an array in document order (multiple).\nEither pass `items`, or put WButtons with a `value` in the default slot — they become toggle\nbuttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`\nnever lets the last selection go (`'force'` also selects the first enabled button while\nnothing is selected); `max` caps a multiple selection; `disabled` disables every button.\n\n**Keyboard:** a toggle group is one widget with one tab stop (roving tabindex): ←/→ (mirrored in\nRTL), Home and End move focus, Space/Enter toggles. Tab enters on the selected button (single),\nor on the first selected one until you have moved inside the group (multiple). A group of plain\nactions (`select=\"none\"`) keeps every button in the Tab order; `roving` opts it in (or a toggle\ngroup out).",
+      "description": "WButtonGroup — M3 Expressive button groups.\n\n - `standard`: separate buttons that **shape-shift on press**: the pressed button widens\n   and its neighbours yield the space (one spring, so the row feels physically connected),\n   and its corners tighten.\n - `connected`: one segmented control — 2 px gaps, small inner corners, round outer corners;\n   the **selected button morphs to fully round**.\n\n**Toggle group** (`select=\"single\" | \"multiple\"`, Vuetify's `v-btn-toggle`): toggle buttons with\n`aria-pressed`; `v-model` is the value (single) or an array in document order (multiple).\nEither pass `items`, or put WButtons with a `value` in the default slot — they become toggle\nbuttons of the group (each keeps its own variant, with the M3 toggle colours). `mandatory`\nnever lets the last selection go (`'force'` also selects the first enabled button while\nnothing is selected); `max` caps a multiple selection; `disabled` disables every button.\n\n**Keyboard:** a toggle group is one widget with one tab stop (roving tabindex): ←/→ (mirrored in\nRTL), Home and End move focus, Space/Enter toggles. Tab enters on the selected button (single),\nor on the first selected one until you have moved inside the group (multiple). A group of plain\nactions (`select=\"none\"`) keeps every button in the Tab order; `roving` opts it in (or a toggle\ngroup out).\n\n`glass` (`true`, `'dark'`, `false`) is a scope for every button in the group, from `items` or the\nslot, as `<WThemeProvider glass>` would be: a button's own `glass` still wins. `connected` glass\nbuttons keep the segmented shape, each a glass segment.",
       "props": [
         {
           "name": "items",
@@ -462,6 +462,13 @@
           "required": false,
           "default": "\"md\"",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass for the group's buttons (`true`, `'dark'`); `false` opts them out of the site-wide setting."
         },
         {
           "name": "select",
@@ -1527,18 +1534,18 @@
           "description": ""
         },
         {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
           "name": "glass",
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
-        },
-        {
-          "name": "variant",
-          "type": "\"filled\" | \"outlined\" | \"underlined\"",
-          "required": false,
-          "default": "\"filled\"",
-          "description": ""
         },
         {
           "name": "size",
@@ -1948,7 +1955,7 @@
     {
       "name": "WDatePicker",
       "file": "src/components/WDatePicker/WDatePicker.vue",
-      "description": "WDatePicker — a date field you can **type into** (fastest for known dates such as a\nbirthday) with a calendar for browsing (best for \"next Friday\").\n\n - Typing follows the locale's order (`MM/DD/YYYY`, `DD.MM.YYYY`…) and is parsed on blur\n   or Enter; ISO input is always accepted. Invalid input keeps the text and explains the\n   expected format instead of silently discarding it.\n - Desktop/tablet: the calendar opens in a popover and a click commits immediately.\n - Phones: it opens in a bottom sheet with Cancel / OK (a mis-tap is easy on small targets,\n   so selection is staged until confirmed).\n - Alt+↓ opens the calendar from the field; Escape closes it. Closing gives focus back to what opened\n   it: the field after Alt+↓, the calendar button after pressing it (the field when unknown).\n - The form value (`name`) is the ISO date, independent of the display format.",
+      "description": "WDatePicker — a date field you can **type into** (fastest for known dates such as a\nbirthday) with a calendar for browsing (best for \"next Friday\").\n\n - Typing follows the locale's order (`MM/DD/YYYY`, `DD.MM.YYYY`…) and is parsed on blur\n   or Enter; ISO input is always accepted. Invalid input keeps the text and explains the\n   expected format instead of silently discarding it.\n - Desktop/tablet: the calendar opens in a popover and a click commits immediately.\n - Phones: it opens in a bottom sheet with Cancel / OK (a mis-tap is easy on small targets,\n   so selection is staged until confirmed).\n - Alt+↓ opens the calendar from the field; Escape closes it. Closing gives focus back to what opened\n   it: the field after Alt+↓, the calendar button after pressing it (the field when unknown).\n - The form value (`name`) is the ISO date, independent of the display format.\n - `glass` (or the site-wide setting) makes the field Liquid Glass, like WTextField's; the\n   calendar / clock surface stays opaque (dense, content-like UI is never glass).",
       "props": [
         {
           "name": "label",
@@ -1977,6 +1984,13 @@
           "required": false,
           "default": "\"filled\"",
           "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. The calendar / clock stays opaque."
         },
         {
           "name": "size",
@@ -2097,7 +2111,7 @@
     {
       "name": "WDateRangePicker",
       "file": "src/components/WDateRangePicker/WDateRangePicker.vue",
-      "description": "WDateRangePicker — M3 date range input: two typeable fields (start, end) plus a range calendar.\n\n - Type either date in the locale's order (ISO always works); parsed on blur or Enter. Invalid,\n   unavailable or reversed dates keep the text and explain the problem on that field.\n - The calendar (Alt+↓ from either field, or the toggle) picks start then end, previewing the\n   range under the pointer / focus. Desktop: a popover that commits once both ends are picked.\n   Phones: a bottom sheet with Cancel / OK (selection staged until confirmed).\n - The two fields form a labelled `group`. Form values: `start-name` / `end-name` (ISO dates).",
+      "description": "WDateRangePicker — M3 date range input: two typeable fields (start, end) plus a range calendar.\n\n - Type either date in the locale's order (ISO always works); parsed on blur or Enter. Invalid,\n   unavailable or reversed dates keep the text and explain the problem on that field.\n - The calendar (Alt+↓ from either field, or the toggle) picks start then end, previewing the\n   range under the pointer / focus. Desktop: a popover that commits once both ends are picked.\n   Phones: a bottom sheet with Cancel / OK (selection staged until confirmed).\n - The two fields form a labelled `group`. Form values: `start-name` / `end-name` (ISO dates).\n - `glass` (or the site-wide setting) makes both fields Liquid Glass, like WTextField's; the\n   calendar / clock surface stays opaque (dense, content-like UI is never glass).",
       "props": [
         {
           "name": "label",
@@ -2126,6 +2140,13 @@
           "required": false,
           "default": "\"filled\"",
           "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. The calendar / clock stays opaque."
         },
         {
           "name": "size",
@@ -2253,7 +2274,7 @@
     {
       "name": "WDialog",
       "file": "src/components/WDialog/WDialog.vue",
-      "description": "WDialog — modal dialog that adapts to the device.\n\n- expanded/medium windows: centred dialog that grows *from the point the user tapped*\n  (spatial continuity), with a spatial spring.\n- compact windows (phones): bottom sheet with a grab handle and drag-to-dismiss\n  (distance OR flick velocity), rubber-banding when dragged upward.\n- WAI-ARIA dialog pattern: role=\"dialog\", aria-modal, labelled/described, focus trap,\n  focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.\n- `persistent`: outside click / Esc gives a gentle \"nope\" pulse instead of closing.\n- `fullscreen` (M3 full-screen dialog, for tasks with forms): fills the window edge to edge, no\n  corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the\n  title and the `confirm` slot (e.g. \"Save\") at the end. The header tints when the body scrolls.\n  `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);\n  there the `confirm` slot moves to the end of the actions row. A full-screen dialog has no\n  bottom actions row in M3 (its close icon is the cancel): the `actions` slot gets `fullscreen`,\n  so a dismiss-only \"Cancel\" can render `v-if=\"!fullscreen\"` and appear in the basic layout only.\n- **Liquid Glass** (`glass`, or the site-wide `glass` setting): a thick glass layer behind the\n  panel's content (`'dark'`: white text). The dialog is a layer of its own, so it follows the\n  site-wide setting even when opened from inside another glass surface; its content does not\n  (no glass inside glass). The panel fades its children, not itself: an ancestor with opacity\n  below 1 would stop the glass refracting.\n- `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask\n  \"Discard changes?\" in a nested dialog first.",
+      "description": "WDialog — modal dialog that adapts to the device.\n\n- expanded/medium windows: centred dialog that grows *from the point the user tapped*\n  (spatial continuity), with a spatial spring.\n- compact windows (phones): bottom sheet with a grab handle and drag-to-dismiss\n  (distance OR flick velocity), rubber-banding when dragged upward.\n- WAI-ARIA dialog pattern: role=\"dialog\", aria-modal, labelled/described, focus trap,\n  focus restore, Esc to close (top-most dialog only), body scroll lock without layout shift.\n- `persistent`: outside click / Esc gives a gentle \"nope\" pulse instead of closing.\n- `fullscreen` (M3 full-screen dialog, for tasks with forms): fills the window edge to edge, no\n  corners, no elevation; a 56 px header holds the close icon (first, the only navigation), the\n  title and the `confirm` slot (e.g. \"Save\") at the end. The header tints when the body scrolls.\n  `'compact'` = full screen in compact windows only, a basic dialog elsewhere (M3's guidance);\n  there the `confirm` slot moves to the end of the actions row. A full-screen dialog has no\n  bottom actions row in M3 (its close icon is the cancel): the `actions` slot gets `fullscreen`,\n  so a dismiss-only \"Cancel\" can render `v-if=\"!fullscreen\"` and appear in the basic layout only.\n- **Liquid Glass** (`glass`, or the site-wide `glass` setting): a thick glass layer behind the\n  panel's content (`'dark'`: white text). The dialog is a layer of its own, so it follows the\n  site-wide setting even when opened from inside another glass surface; its content does not\n  (no glass inside glass). The panel fades its children, not itself: an ancestor with opacity\n  below 1 would stop the glass refracting. The basic, `size=\"full\"` and sheet layouts are glass;\n  the full-screen layout is opaque (edge to edge it is the content layer, as an iOS 26 sheet at\n  full height).\n- `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask\n  \"Discard changes?\" in a nested dialog first.",
       "props": [
         {
           "name": "title",
@@ -3128,7 +3149,7 @@
     {
       "name": "WGlassTabs",
       "file": "src/components/WGlassTabs/WGlassTabs.vue",
-      "description": "WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on\nthe iOS 26 tab bar.\n\n- Tap or click a tab to select it: the lens lifts into glass, springs over (stretching with its\n  speed) and drops onto the new tab.\n- Tabs share the width equally: 76 px each (the iOS item) when there is room, narrower on a small\n  phone (labels ellipsize only when a word no longer fits); the bar never overflows.\n- **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,\n  magnifies the tab under it and follows the pointer. Drop it on another tab to select that one\n  (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads\n  for the finger when another tab is pressed); under a mouse a click stays a plain click and the\n  lens lifts once the drag passes the slop. Past the first and last tab it rubber-bands. A\n  vertical swipe still scrolls the page, and a cancelled gesture puts the lens back.\n- The selected look lives inside the lens: every tab is drawn twice and the tinted copy is clipped\n  to the lens, so a tab half under a moving lens is half tinted.\n- Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle\n  0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or\n  stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.\n- WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL), Home/End; `activation=\"manual\"` needs\n  Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7): a tap does the same.\n- Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.",
+      "description": "WGlassTabs — Liquid Glass tabs: a floating glass capsule with a selection **lens**, modelled on\nthe iOS 26 tab bar.\n\n- Tap or click a tab to select it: the lens lifts into glass, springs over (stretching with its\n  speed) and drops onto the new tab.\n- Tabs share the width equally: 76 px each (the iOS item) when there is room, narrower on a small\n  phone (labels ellipsize only when a word no longer fits); the bar never overflows.\n- **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,\n  magnifies the tab under it and follows the pointer. Drop it on another tab to select that one\n  (the nearest tab wins). Under a finger or pen the lens lifts as soon as it is touched (and heads\n  for the finger when another tab is pressed); under a mouse a click stays a plain click and the\n  lens lifts once the drag passes the slop. Past the first and last tab it rubber-bands. A\n  vertical swipe still scrolls the page, and a cancelled gesture puts the lens back.\n- The selected look lives inside the lens: every tab is drawn twice and the tinted copy is clipped\n  to the lens, so a tab half under a moving lens is half tinted.\n- Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle\n  0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or\n  stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.\n- `orientation=\"vertical\"`: a vertical glass capsule on the leading side of the panel (as the\n  visionOS tab bar), the lens slides up and down, ↑/↓ move, and a sideways swipe scrolls the page.\n  Tabs are as wide as the widest one; icons sit beside their labels unless `iconLayout=\"stacked\"`.\n- WAI-ARIA tabs: one tab stop, ←/→ (mirrored in RTL; ↑/↓ when vertical), Home/End;\n  `activation=\"manual\"` needs Enter/Space. Dragging is an extra, never the only way (WCAG 2.5.7):\n  a tap does the same.\n- Panels: the default slot (or `panel-<value>` slots) renders the tab panel after the bar.\n  `swipeable`: a horizontal swipe on the panel moves to the next / previous tab on touch (as\n  WTabs'), while vertical swipes scroll the page.",
       "props": [
         {
           "name": "items",
@@ -3169,7 +3190,28 @@
           "type": "\"inline\" | \"stacked\"",
           "required": false,
           "default": "undefined",
-          "description": "`stacked`: icon above the label (a tab bar, 62 px). `inline`: one row (48 px). Default: stacked when items have icons."
+          "description": "`stacked`: icon above the label (a tab bar, 62 px). `inline`: one row (48 px). Default: stacked when items have icons (inline when vertical)."
+        },
+        {
+          "name": "orientation",
+          "type": "\"vertical\" | \"horizontal\"",
+          "required": false,
+          "default": "\"horizontal\"",
+          "description": "`vertical`: the bar stands on the leading side of the panel and the lens moves up and down."
+        },
+        {
+          "name": "swipeable",
+          "type": "boolean",
+          "required": false,
+          "default": "false",
+          "description": "A horizontal swipe on the panel switches tabs on touch (WTabs turns it on by default)."
+        },
+        {
+          "name": "align",
+          "type": "\"center\" | \"start\" | \"stretch\"",
+          "required": false,
+          "default": "\"center\"",
+          "description": "Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs)."
         },
         {
           "name": "modelValue",
@@ -6010,18 +6052,18 @@
           "description": ""
         },
         {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
           "name": "glass",
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
-        },
-        {
-          "name": "variant",
-          "type": "\"filled\" | \"outlined\" | \"underlined\"",
-          "required": false,
-          "default": "\"filled\"",
-          "description": ""
         },
         {
           "name": "size",
@@ -7102,18 +7144,18 @@
           "description": ""
         },
         {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
           "name": "glass",
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
-        },
-        {
-          "name": "variant",
-          "type": "\"filled\" | \"outlined\" | \"underlined\"",
-          "required": false,
-          "default": "\"filled\"",
-          "description": ""
         },
         {
           "name": "size",
@@ -7430,7 +7472,7 @@
     {
       "name": "WSlider",
       "file": "src/components/WSlider/WSlider.vue",
-      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- `marks`: stop dots on the track (filled where the track is active) with optional labels under it\n  (beside it when vertical). Pressing a label jumps there. A labelled mark is also the\n  `aria-valuetext` when the value sits on it (unless `format` is given).\n- `icon` (md / lg / xl): an inset icon at the start of the active track (M3 Expressive). When the\n  active part gets too short for it, it moves past the handle onto the inactive track.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.\n- `glass` (or the site-wide setting): Liquid Glass. The handle is a white knob that swells into a\n  clear lens while dragged, so the fill refracts through it (the lens is laid out at its swollen\n  size and scaled down at rest, so the glass is drawn 1:1); the track is translucent. The knob\n  is centred on the value, so the track leaves room for half a knob at each end.",
+      "description": "WSlider — single-value slider (WAI-ARIA slider pattern).\n\n- Pointer: press anywhere on the track to jump, then drag (pointer capture keeps tracking\n  outside the element). Grabbing the thumb off-centre never moves the value (grab offset).\n- Touch waits for the touch slop: a horizontal move starts the drag, a vertical one is a page\n  scroll and leaves the value alone, a tap jumps on release. `touch-action: pan-y pinch-zoom`.\n  If the browser takes the gesture over (pointercancel), the value reverts and `change` does not fire.\n- The thumb squashes into a pill while dragging (shape morph on a spatial spring) and a\n  value bubble pops up above the finger, where it is not hidden by the thumb.\n- Keyboard: arrows ±step, PageUp/PageDown ±10 %, Home/End min/max. RTL aware.\n- M3 Expressive variants: `size` xs–xl (track 16 / 24 / 40 / 56 / 96 px), `centered` (the fill\n  grows from the middle of the range, for values around a neutral point like balance or\n  exposure) and `orientation=\"vertical\"` (value grows upward; a vertical touch drag adjusts it and a\n  horizontal one scrolls the page; arrows are never flipped in RTL on the vertical axis).\n- `marks`: stop dots on the track (filled where the track is active) with optional labels under it\n  (beside it when vertical). Pressing a label jumps there. A labelled mark is also the\n  `aria-valuetext` when the value sits on it (unless `format` is given).\n- `icon` (md / lg / xl): an inset icon at the start of the active track (M3 Expressive). When the\n  active part gets too short for it, it moves past the handle onto the inactive track.\n- Haptic tick on step changes for touch (where supported).\n- `change` fires on commit (release / key press) and only when the value actually changed,\n  like a native range input; `update:modelValue` tracks every step while dragging.\n- `glass` (or the site-wide setting): Liquid Glass. The handle is a white knob that swells into a\n  clear lens while dragged, so the fill refracts through it (the lens is laid out at its swollen\n  size and scaled down at rest, so the glass is drawn 1:1); the track is translucent. The knob\n  is centred on the value, so the track leaves room for half a knob at each end. On the thick md /\n  lg / xl tracks it is an upright handle (at most 48 px along the track), so it never hides the fill.",
       "props": [
         {
           "name": "min",
@@ -7928,7 +7970,7 @@
     {
       "name": "WSplitButton",
       "file": "src/components/WSplitButton/WSplitButton.vue",
-      "description": "WSplitButton — a primary action plus a menu of related actions (M3 Expressive).\n\n - Two real buttons joined by a 2 px gap: inner corners small, outer corners round.\n - Opening the menu **morphs the trailing button into a circle** and spins the chevron —\n   the control visibly \"becomes\" the thing that is open.\n - Trailing button: `aria-haspopup=\"menu\"`, `aria-expanded`, accessible name `menuLabel`.\n   ↓ / ↑ on it open the menu at the first / last item (via WMenu).\n - Keyboard: both halves stay in the Tab order — they are two different actions, and a single\n   tab stop would hide the menu from people who move with Tab or a screen reader's virtual\n   cursor. → / ← (mirrored in RTL) also hop between the halves, as in a segmented control.",
+      "description": "WSplitButton — a primary action plus a menu of related actions (M3 Expressive).\n\n - Two real buttons joined by a 2 px gap: inner corners small, outer corners round.\n - Opening the menu **morphs the trailing button into a circle** and spins the chevron —\n   the control visibly \"becomes\" the thing that is open.\n - Trailing button: `aria-haspopup=\"menu\"`, `aria-expanded`, accessible name `menuLabel`.\n   ↓ / ↑ on it open the menu at the first / last item (via WMenu).\n - Keyboard: both halves stay in the Tab order — they are two different actions, and a single\n   tab stop would hide the menu from people who move with Tab or a screen reader's virtual\n   cursor. → / ← (mirrored in RTL) also hop between the halves, as in a segmented control.\n - `glass` (`true`, `'dark'`, `false`): both halves and the menu, as under `<WThemeProvider glass>`;\n   left unset, they follow the site-wide setting.",
       "props": [
         {
           "name": "label",
@@ -7982,6 +8024,13 @@
           "type": "\"compact\" | boolean",
           "required": false,
           "description": "Full width (the main action grows): `true` always, `'compact'` only in compact windows."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass for both halves and the menu (`true`, `'dark'`); `false` opts out of the site-wide setting."
         }
       ],
       "events": [
@@ -8297,7 +8346,7 @@
     {
       "name": "WTabs",
       "file": "src/components/WTabs/WTabs.vue",
-      "description": "WTabs — WAI-ARIA tabs with an *elastic* sliding indicator.\n\n- Indicator edges move on different springs (the leading edge is faster than the trailing\n  edge), so it stretches toward the destination and contracts on arrival.\n- Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation=\"manual\"` requires\n  Enter/Space to select (for panels that are expensive to render).\n- `orientation=\"vertical\"`: the tabs stack beside the panel (`aria-orientation=\"vertical\"`), ↑/↓\n  move between them (never mirrored), the indicator runs along the edge next to the panel\n  (inline-end, so it mirrors in RTL) and panels slide vertically.\n- `size`: `sm` / `md` / `lg` (default, the M3 spec) — tab height 32 / 40 / 48 px, or 48 / 56 / 64 px\n  with stacked icons; padding and icon size scale with it.\n- Overflowing tab bars scroll (sideways, or up/down when vertical) with snap; the active tab is kept in view.\n- `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical\n  scrolling stays native (`touch-action: pan-y`).\n- Direction-aware panel transitions (content slides in from the side you navigated to).\n- `glass` (or the site-wide setting): horizontal tabs render WGlassTabs, the Liquid Glass tab bar\n  with its draggable lens (items, label, activation, icon layout, slots and events carry over;\n  variant, align, size and swipeable are the opaque bar's). Vertical tabs stay opaque.",
+      "description": "WTabs — WAI-ARIA tabs with an *elastic* sliding indicator.\n\n- Indicator edges move on different springs (the leading edge is faster than the trailing\n  edge), so it stretches toward the destination and contracts on arrival.\n- Keyboard: ←/→ (RTL-aware), Home/End; roving tabindex. `activation=\"manual\"` requires\n  Enter/Space to select (for panels that are expensive to render).\n- `orientation=\"vertical\"`: the tabs stack beside the panel (`aria-orientation=\"vertical\"`), ↑/↓\n  move between them (never mirrored), the indicator runs along the edge next to the panel\n  (inline-end, so it mirrors in RTL) and panels slide vertically.\n- `size`: `sm` / `md` / `lg` (default, the M3 spec) — tab height 32 / 40 / 48 px, or 48 / 56 / 64 px\n  with stacked icons; padding and icon size scale with it.\n- Overflowing tab bars scroll (sideways, or up/down when vertical) with snap; the active tab is kept in view.\n- `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical\n  scrolling stays native (`touch-action: pan-y`).\n- Direction-aware panel transitions (content slides in from the side you navigated to).\n- `glass` (or the site-wide setting): the tabs render WGlassTabs, the Liquid Glass tab bar with\n  its draggable lens, horizontal or vertical. Items, label, activation, orientation, icon layout\n  (secondary tabs keep inline icons), align, swipeable, slots and events carry over; `size` does\n  not (the glass tab bar keeps its own heights: 62 px stacked, 48 px inline).",
       "props": [
         {
           "name": "items",
@@ -8366,7 +8415,7 @@
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
-          "description": "Liquid Glass tab bar (WGlassTabs; horizontal only): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting."
+          "description": "Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -8415,18 +8464,18 @@
           "description": ""
         },
         {
+          "name": "variant",
+          "type": "\"filled\" | \"outlined\" | \"underlined\"",
+          "required": false,
+          "default": "\"filled\"",
+          "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
           "name": "glass",
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
-        },
-        {
-          "name": "variant",
-          "type": "\"filled\" | \"outlined\" | \"underlined\"",
-          "required": false,
-          "default": "\"filled\"",
-          "description": ""
         },
         {
           "name": "size",
@@ -8812,7 +8861,7 @@
     {
       "name": "WTimePicker",
       "file": "src/components/WTimePicker/WTimePicker.vue",
-      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).\nThey stop at `min` / `max` (on the step grid) instead of wrapping past them, as in WTimeInput;\nwith no bound on a side they wrap around midnight (in 12-hour mode the period flips at noon).\nTyping digits applies them as you type (focus selects the segment, so typing replaces it); a\ncomplete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what\nwas typed. The 12/24-hour cycle follows the locale unless `hour12` is given.\nEscape, Cancel and OK close the panel and give focus back to what opened it: the field, or the\nclock button after pressing it (the field when unknown).\nLayout: portrait (display above the dial), or landscape (display beside the dial, M3) when the\nportrait panel does not fit the space the popover gets (`layout=\"auto\"`). Cancel/OK stay in view\neven when the panel has to scroll.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.",
+      "description": "WTimePicker — a time field you can type into (`9`, `930`, `1:30 pm`, `13:30`…) with a\npicker panel: big hour/minute inputs, an AM/PM toggle in 12-hour locales, and a touch\nclock dial (drag the hand; it switches to minutes after you pick the hour, as in M3).\n\nKeyboard: in the panel, ↑/↓ change the focused segment (minutes by `step`, on the step grid).\nThey stop at `min` / `max` (on the step grid) instead of wrapping past them, as in WTimeInput;\nwith no bound on a side they wrap around midnight (in 12-hour mode the period flips at noon).\nTyping digits applies them as you type (focus selects the segment, so typing replaces it); a\ncomplete hour (`11`, or `7` in 12-hour mode) moves on to the minutes, and Enter confirms what\nwas typed. The 12/24-hour cycle follows the locale unless `hour12` is given.\nEscape, Cancel and OK close the panel and give focus back to what opened it: the field, or the\nclock button after pressing it (the field when unknown).\nLayout: portrait (display above the dial), or landscape (display beside the dial, M3) when the\nportrait panel does not fit the space the popover gets (`layout=\"auto\"`). Cancel/OK stay in view\neven when the panel has to scroll.\nModel: `HH:mm` (like `<input type=\"time\">`). `min`/`max` bound it within one day (no wrap past\nmidnight): a typed time outside the range shows an error, and the panel's OK is disabled.\n - `glass` (or the site-wide setting) makes the field Liquid Glass, like WTextField's; the\n   calendar / clock surface stays opaque (dense, content-like UI is never glass).",
       "props": [
         {
           "name": "label",
@@ -8841,6 +8890,13 @@
           "required": false,
           "default": "\"filled\"",
           "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. The calendar / clock stays opaque."
         },
         {
           "name": "size",
@@ -8968,7 +9024,7 @@
     {
       "name": "WTimeInput",
       "file": "src/components/WTimeInput/WTimeInput.vue",
-      "description": "WTimeInput — a typed time field with a segmented mask (Vuetify's `v-time-input`, the keyboard\nside of `<input type=\"time\">`). For a field with a clock dial, use WTimePicker.\n\n - Type digits: `930` → `09:30`, `1330` → `13:30`; separators appear on their own, a digit that\n   can't start a segment is padded (`7` → `07:`), a separator closes a one-digit segment.\n   12-hour locales: `a` / `p` set AM / PM (the locale's labels are shown). Persian and\n   Arabic-Indic digits work too.\n - ↑ / ↓ change the segment under the caret — hours wrap through the day, minutes move by `step`,\n   seconds by one, the period flips — and apply at once (kept within `min` / `max`).\n - The typed text is applied on blur and Enter (`updateOn`); `09` alone means 09:00. Text that\n   isn't a time, or is outside `min` / `max`, shows an error and leaves the value as it was.\n   Without `blur` in `updateOn`, leaving the field puts the value back in it.\n - Model: `HH:mm`, or `HH:mm:ss` with `seconds` (like `<input type=\"time\">`); `null` when empty.\n - The digits always read left to right (also in RTL pages, aligned to the start there).\n - Format hint (`formatHint`, on by default): while you type, the rest of the shape shows in grey\n   after the text (`09:3` + `-`, then ` --` or the period's label in 12-hour fields), so the\n   field always says what it still needs.\n - `picker`: a clock button (and Alt+↓) opens the WTimePicker panel — dial, hour / minute inputs,\n   AM / PM — in a popover, or a bottom sheet on phones (`sheet`). OK applies the hours and\n   minutes (seconds are kept), within `min` / `max`; Cancel / Esc leave the value alone.",
+      "description": "WTimeInput — a typed time field with a segmented mask (Vuetify's `v-time-input`, the keyboard\nside of `<input type=\"time\">`). For a field with a clock dial, use WTimePicker.\n\n - Type digits: `930` → `09:30`, `1330` → `13:30`; separators appear on their own, a digit that\n   can't start a segment is padded (`7` → `07:`), a separator closes a one-digit segment.\n   12-hour locales: `a` / `p` set AM / PM (the locale's labels are shown). Persian and\n   Arabic-Indic digits work too.\n - ↑ / ↓ change the segment under the caret — hours wrap through the day, minutes move by `step`,\n   seconds by one, the period flips — and apply at once (kept within `min` / `max`).\n - The typed text is applied on blur and Enter (`updateOn`); `09` alone means 09:00. Text that\n   isn't a time, or is outside `min` / `max`, shows an error and leaves the value as it was.\n   Without `blur` in `updateOn`, leaving the field puts the value back in it.\n - Model: `HH:mm`, or `HH:mm:ss` with `seconds` (like `<input type=\"time\">`); `null` when empty.\n - The digits always read left to right (also in RTL pages, aligned to the start there).\n - Format hint (`formatHint`, on by default): while you type, the rest of the shape shows in grey\n   after the text (`09:3` + `-`, then ` --` or the period's label in 12-hour fields), so the\n   field always says what it still needs.\n - `picker`: a clock button (and Alt+↓) opens the WTimePicker panel — dial, hour / minute inputs,\n   AM / PM — in a popover, or a bottom sheet on phones (`sheet`). OK applies the hours and\n   minutes (seconds are kept), within `min` / `max`; Cancel / Esc leave the value alone.\n - `glass` (or the site-wide setting) makes the field Liquid Glass, like WTextField's; the\n   calendar / clock surface stays opaque (dense, content-like UI is never glass).",
       "props": [
         {
           "name": "label",
@@ -8997,6 +9053,13 @@
           "required": false,
           "default": "\"filled\"",
           "description": "`filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. The calendar / clock stays opaque."
         },
         {
           "name": "size",

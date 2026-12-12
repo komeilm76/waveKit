@@ -24,9 +24,9 @@ const props = withDefaults(
   defineProps<{
     label?: string
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
+    variant?: FieldVariant
     /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
     glass?: GlassPreference
-    variant?: FieldVariant
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
     type?: string

@@ -117,3 +117,18 @@ export const ToggleGroup: Story = {
     </div>`,
   }),
 }
+
+/** `glass` is a scope for every button in the group (from `items` or the slot); connected glass groups keep their segmented shape. */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WButtonGroup },
+    setup: () => ({ args, v: ref<ButtonGroupValue | ButtonGroupValue[] | null>('week') }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-col" style="align-items: flex-start">
+      <WButtonGroup v-bind="args" />
+      <WButtonGroup v-bind="args" v-model="v" variant="connected" select="single" mandatory label="Calendar range, single" />
+      <WButtonGroup v-bind="args" v-model="v" variant="connected" select="single" mandatory button-variant="outlined" label="Calendar range, outlined" />
+    </div></div>`,
+  }),
+}

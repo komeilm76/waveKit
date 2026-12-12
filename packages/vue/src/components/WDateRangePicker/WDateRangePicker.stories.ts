@@ -39,3 +39,14 @@ export const WithLimits: Story = {
 }
 export const German: Story = { ...Playground, args: { locale: 'de-DE', label: 'Reisezeitraum', labels: { start: 'Anreise', end: 'Abreise', open: 'Zeitraum wählen' } } }
 export const BottomSheet: Story = { ...Playground, args: { sheet: 'always' } }
+
+/** `glass` reaches both fields (the range calendar stays opaque: dense, content-like UI is never glass). */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WDateRangePicker },
+    setup: () => ({ args, v: ref<DateRange>(['2026-12-14', '2026-12-18']) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(460px, var(--sb-avail))"><WDateRangePicker v-bind="args" v-model="v" style="inline-size: 100%" /></div>`,
+  }),
+}

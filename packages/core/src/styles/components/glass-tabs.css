@@ -1,7 +1,8 @@
 /* WGlassTabs — framework-neutral styles (BEM `.wk-glass-tabs`); used by every adapter.
    Lens geometry is painted from JS as custom properties on the root (per frame, no re-render):
-   --_lx  lens x (px, physical: measured from offsetLeft in both directions)
-   --_lw / --_lh / --_lt  lens size and top inset
+   --_lx / --_lt  lens left and top (px, physical: measured from offsetLeft/offsetTop in both
+          directions; x moves in a horizontal bar, y in a vertical one)
+   --_lw / --_lh  lens width and height
    --_sx / --_sy  lens scale (lift growth × speed stretch)
    --_grow  how far the lifted glass lens outgrows a tab on each side; --_gx / --_gy  its scale down
             from that lifted layout size (1 when fully lifted)
@@ -38,6 +39,10 @@
     transition: transform 360ms var(--wk-ease-standard);
   }
   .wk-glass-tabs__bar { max-inline-size: 100%; }
+  /* `align` (horizontal): the bar sits at the start, or fills the width with equal tabs. */
+  .wk-glass-tabs--align-start { align-items: flex-start; }
+  .wk-glass-tabs--align-stretch { align-items: stretch; }
+  .wk-glass-tabs--align-stretch .wk-glass-tabs__bar { inline-size: 100%; }
   /* The bar flexes while held (UIKit: 1.0488), lens and all. */
   .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: scale(1.04); transition-duration: 314ms; }
   /* Equal columns: as wide as the widest tab when there is room (a shrink-to-fit grid sizes 1fr
@@ -141,15 +146,17 @@
   .wk-glass-tabs:not([data-ready]) .wk-glass-tabs__lens { display: none; }
 
   /* The resting selection: a soft capsule under the selected tab; it gives way to clear glass when lifted. */
+  /* Positioned by transform only (both axes), so a moving lens never triggers layout. Physical
+     left/top on purpose: the painted offsets are physical in both directions. */
   .wk-glass-tabs__pill, .wk-glass-tabs__shadow, .wk-glass-tabs__lens {
     position: absolute;
-    top: var(--_lt);
+    top: 0;
     left: 0;
-    inline-size: var(--_lw);
-    block-size: var(--_lh);
+    width: var(--_lw);
+    height: var(--_lh);
     border-radius: 999px;
     pointer-events: none;
-    transform: translateX(var(--_lx)) scale(var(--_sx), var(--_sy));
+    transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy));
     will-change: transform;
   }
   .wk-glass-tabs__pill {
@@ -187,12 +194,30 @@
   /* Laid out at its lifted size (--_grow on each side) and scaled down from it: drawn 1:1 when
      lifted. Scaling backdrop-filtered glass up blurs its rim and stretches its refraction map. */
   .wk-glass-tabs__lens {
-    top: calc(var(--_lt) - var(--_grow));
-    inline-size: calc(var(--_lw) + 2 * var(--_grow));
-    block-size: calc(var(--_lh) + 2 * var(--_grow));
-    transform: translateX(calc(var(--_lx) - var(--_grow))) scale(var(--_gx), var(--_gy));
+    width: calc(var(--_lw) + 2 * var(--_grow));
+    height: calc(var(--_lh) + 2 * var(--_grow));
+    transform: translate(calc(var(--_lx) - var(--_grow)), calc(var(--_lt) - var(--_grow))) scale(var(--_gx), var(--_gy));
   }
   .wk-glass-tabs__panel { align-self: stretch; outline: none; }
+  /* A swipeable panel keeps horizontal pans for its swipe (vertical ones still scroll the page). */
+  .wk-glass-tabs__panel--swipeable { touch-action: pan-y pinch-zoom; }
+
+  /* Vertical: the bar stands on the leading side of the panel (visionOS), one column of tabs as
+     wide as the widest. A sideways swipe on it scrolls the page; an up/down drag moves the lens. */
+  .wk-glass-tabs--vertical { flex-direction: row; align-items: flex-start; }
+  .wk-glass-tabs--vertical .wk-glass-tabs__frame { flex: none; }
+  .wk-glass-tabs--vertical .wk-glass-tabs__list, .wk-glass-tabs--vertical .wk-glass-tabs__copy-track {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wk-glass-tabs--vertical .wk-glass-tabs__list { touch-action: pan-x pinch-zoom; }
+  .wk-glass-tabs--vertical .wk-glass-tabs__panel { flex: 1 1 0; min-inline-size: 0; }
+  /* Inline rows read as a list: content at the start, a fixed inset instead of the centring struts. */
+  .wk-glass-tabs--vertical:not(.wk-glass-tabs--stacked) .wk-glass-tabs__tab,
+  .wk-glass-tabs--vertical:not(.wk-glass-tabs--stacked) .wk-glass-tabs__copy-tab { min-inline-size: 96px; }
+  .wk-glass-tabs--vertical:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face { justify-content: flex-start; gap: 10px; padding-inline: 14px 16px; }
+  .wk-glass-tabs--vertical:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::before,
+  .wk-glass-tabs--vertical:not(.wk-glass-tabs--stacked) .wk-glass-tabs__face::after { content: none; }
   .wk-glass-tabs__panel:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-glass-tabs-panel-enter-active { transition: opacity var(--wk-duration-short4) var(--wk-ease-standard); }
   .wk-glass-tabs-panel-leave-active { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard); }

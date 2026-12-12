@@ -8,6 +8,8 @@
  *    range under the pointer / focus. Desktop: a popover that commits once both ends are picked.
  *    Phones: a bottom sheet with Cancel / OK (selection staged until confirmed).
  *  - The two fields form a labelled `group`. Form values: `start-name` / `end-name` (ISO dates).
+ *  - `glass` (or the site-wide setting) makes both fields Liquid Glass, like WTextField's; the
+ *    calendar / clock surface stays opaque (dense, content-like UI is never glass).
  */
 import { datePlaceholder, formatDate, fromISODate, parseDate, toISODate, type Weekday } from '@wavekit/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
@@ -18,6 +20,7 @@ import WDialog from '../WDialog/WDialog.vue'
 import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import type { FieldSize, FieldVariant } from '../../utils/field.ts'
+import type { GlassPreference } from '../../context.ts'
 
 export type DateRange = [string | null, string | null]
 
@@ -33,6 +36,8 @@ const props = withDefaults(
     error?: string | boolean
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
     variant?: FieldVariant
+    /** Liquid Glass field (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. The calendar / clock stays opaque. */
+    glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
     min?: string
@@ -61,7 +66,7 @@ const props = withDefaults(
     label: undefined,
     helper: undefined,
     error: undefined,
-    variant: 'filled',
+    variant: 'filled', glass: undefined,
     size: 'md',
     min: undefined,
     max: undefined,
@@ -222,6 +227,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
       :label="t.start"
       :error="errors[0] || (error ? true : undefined)"
       :variant="variant"
+      :glass="glass"
       :size="size"
       :placeholder="placeholder"
       :disabled="disabled"
@@ -236,6 +242,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
       :label="t.end"
       :error="errors[1] || (error ? true : undefined)"
       :variant="variant"
+      :glass="glass"
       :size="size"
       :placeholder="placeholder"
       :disabled="disabled"

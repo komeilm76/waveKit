@@ -134,3 +134,22 @@ export const Glass: Story = {
     </div></div>`,
   }),
 }
+
+/** Glass at every size: on the thick md / lg / xl tracks the knob is an upright handle (at most 48 px along the track), so it never hides the value. */
+export const GlassSizes: Story = {
+  name: 'Glass, sizes',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSlider },
+    setup: () => ({ args, v: ref(40), sizes: ['xs', 'sm', 'md', 'lg', 'xl'] as const, upright: ['xs', 'md', 'xl'] as const }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-row" style="align-items: center; gap: 40px">
+      <div class="sb-col" style="inline-size: min(320px, 60vw)">
+        <WSlider v-for="s in sizes" :key="s" v-bind="args" v-model="v" :size="s" :label="'Size ' + s" />
+      </div>
+      <div class="sb-row" style="block-size: 220px; gap: 24px">
+        <WSlider v-for="s in upright" :key="s" v-bind="args" v-model="v" :size="s" orientation="vertical" :label="s" />
+      </div>
+    </div></div>`,
+  }),
+}

@@ -115,9 +115,9 @@ export const Vertical: Story = {
 }
 
 /**
- * **Liquid Glass** (`glass`, or the site-wide setting): horizontal tabs render WGlassTabs, the glass
- * tab bar with its draggable lens. Items, label, activation, icon layout, slots and events carry
- * over; vertical tabs stay opaque.
+ * **Liquid Glass** (`glass`, or the site-wide setting): the tabs render WGlassTabs, the glass tab bar
+ * with its draggable lens. Items, label, activation, orientation, icon layout, slots and events carry
+ * over. Set `orientation` to `vertical` for the glass column beside the panel (see *Glass, vertical*).
  */
 export const Glass: Story = {
   args: { glass: true },
@@ -126,5 +126,41 @@ export const Glass: Story = {
     components: { WTabs },
     setup: () => ({ args, tab: ref('recent') }),
     template: `<div class="sb-backdrop sb-backdrop--themed"><WTabs v-bind="args" v-model="tab" label="Library" :items="[{ value: 'recent', label: 'Recent' }, { value: 'shared', label: 'Shared' }, { value: 'browse', label: 'Browse' }]" /></div>`,
+  }),
+}
+
+/** Glass and vertical: a glass column on the leading side of the panel; ↑/↓ move, the lens slides up and down. */
+export const GlassVertical: Story = {
+  name: 'Glass, vertical',
+  args: { glass: true, orientation: 'vertical' },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => ({ args, tab: ref('flights'), iconTabs }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); place-items: stretch">
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Travel">
+        <template #default="{ item }">
+          <h3 style="margin: 8px 0">{{ item.label }}</h3>
+          <p style="margin: 0">Content for “{{ item.label }}”. Use ↑ and ↓ to move between the tabs.</p>
+        </template>
+      </WTabs>
+    </div>`,
+  }),
+}
+
+/** Glass keeps the bar's layout: `align` start (WTabs' default), center or stretch; secondary tabs keep inline icons. */
+export const GlassAlign: Story = {
+  name: 'Glass, align',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => ({ args, tab: ref('flights'), iconTabs }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); place-items: stretch; gap: 16px">
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Start" />
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Center" align="center" />
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Stretch" align="stretch" />
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Secondary" variant="secondary" />
+    </div>`,
   }),
 }

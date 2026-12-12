@@ -20,9 +20,15 @@
  * or on the first selected one until you have moved inside the group (multiple). A group of plain
  * actions (`select="none"`) keeps every button in the Tab order; `roving` opts it in (or a toggle
  * group out).
+ *
+ * `glass` (`true`, `'dark'`, `false`) is a scope for every button in the group, from `items` or the
+ * slot, as `<WThemeProvider glass>` would be: a button's own `glass` still wins. `connected` glass
+ * buttons keep the segmented shape, each a glass segment.
  */
 import { computed, onMounted, provide, ref, shallowReactive, watch } from 'vue'
+import { provideGlassScope } from '../../composables/useGlass.ts'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
+import type { GlassPreference } from '../../context.ts'
 import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import WButton from '../WButton/WButton.vue'
 import type { ButtonColor, ButtonSize, ButtonVariant } from '../WButton/types.ts'
@@ -39,6 +45,8 @@ const props = withDefaults(
     buttonVariant?: ButtonVariant
     color?: ButtonColor
     size?: ButtonSize
+    /** Liquid Glass for the group's buttons (`true`, `'dark'`); `false` opts them out of the site-wide setting. */
+    glass?: GlassPreference
     select?: 'none' | 'single' | 'multiple'
     /** Keep at least one selected; `'force'` also selects the first enabled button while none is. */
     mandatory?: boolean | 'force'
@@ -59,10 +67,11 @@ const props = withDefaults(
      */
     roving?: boolean
   }>(),
-  { items: () => [], variant: 'standard', buttonVariant: 'tonal', color: 'primary', size: 'md', select: 'none', mandatory: false, max: undefined, label: undefined, name: undefined, error: undefined, roving: undefined },
+  { items: () => [], variant: 'standard', buttonVariant: 'tonal', color: 'primary', size: 'md', glass: undefined, select: 'none', mandatory: false, max: undefined, label: undefined, name: undefined, error: undefined, roving: undefined },
 )
 const model = defineModel<ButtonGroupValue | ButtonGroupValue[] | null>({ default: null })
 /** `change` fires when a click changes the selection; `blur` once focus leaves the whole group. */
+provideGlassScope(() => props.glass)
 const emit = defineEmits<{
   click: [value: ButtonGroupValue, e: MouseEvent]
   change: [value: ButtonGroupValue | ButtonGroupValue[] | null]

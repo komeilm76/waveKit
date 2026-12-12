@@ -197,7 +197,8 @@
   [data-wk-reduced-motion='true'] .wk-dialog__panel--bounce { animation: none; }
 
   /* Liquid Glass (`glass`, or the site-wide setting): a thick glass layer behind the content
-     (.wk-glass-layer, also in the full-screen and sheet layouts); the panel paints nothing itself. */
+     (.wk-glass-layer, also in the size="full" and sheet layouts; the full-screen layout is opaque,
+     WDialog drops the glass there); the panel paints nothing itself. */
   .wk-dialog__panel.wk-dialog__panel--glass { isolation: isolate; background-color: transparent; box-shadow: none; }
   .wk-dialog__panel--glass-dark { color: #fff; }
   .wk-dialog__panel--glass-dark .wk-dialog__description { color: rgb(255 255 255 / 0.78); }

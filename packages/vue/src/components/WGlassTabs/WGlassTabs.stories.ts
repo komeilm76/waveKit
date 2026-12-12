@@ -64,6 +64,27 @@ export const WithPanels: Story = {
 }
 
 /**
+ * `orientation="vertical"`: a glass column on the leading side of the panel, as the visionOS tab bar
+ * (it moves to the right in RTL). The lens slides up and down; ↑/↓ move. Left: icons beside the
+ * labels (the vertical default). Right: `iconLayout="stacked"`, a narrow rail.
+ */
+export const Vertical: Story = {
+  render: () => ({
+    components: { WGlassTabs },
+    setup: () => ({ tab: ref('home'), rail: ref('explore'), bar }),
+    template: `<div class="sb-backdrop" style="border-radius: 0; min-block-size: 100vh; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); align-content: center; gap: 32px">
+      <WGlassTabs v-model="tab" :items="bar" label="Sections" orientation="vertical" tint="dark">
+        <template #default="{ item }">
+          <h3 style="color: white; font: 600 18px/1.4 var(--wk-font-sans); margin: 8px 0 4px">{{ item.label }}</h3>
+          <p style="color: white; font: 500 14px/1.5 var(--wk-font-sans); margin: 0">Use the up and down arrow keys, or drag the lens.</p>
+        </template>
+      </WGlassTabs>
+      <WGlassTabs v-model="rail" :items="bar" label="Sections (rail)" orientation="vertical" icon-layout="stacked" tint="dark" style="justify-self: center" />
+    </div>`,
+  }),
+}
+
+/**
  * Right to left, light glass: the arrow keys and the drag follow the reading direction. `light` glass keeps the theme's
  * text colour, so it sits on a scene that follows the colour mode (switch the theme); `dark` glass always has white
  * text, for dark content in either mode.

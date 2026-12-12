@@ -15,9 +15,10 @@
  * - `swipeable`: horizontal swipe on the panel switches tabs on touch devices, while vertical
  *   scrolling stays native (`touch-action: pan-y`).
  * - Direction-aware panel transitions (content slides in from the side you navigated to).
- * - `glass` (or the site-wide setting): horizontal tabs render WGlassTabs, the Liquid Glass tab bar
- *   with its draggable lens (items, label, activation, icon layout, slots and events carry over;
- *   variant, align, size and swipeable are the opaque bar's). Vertical tabs stay opaque.
+ * - `glass` (or the site-wide setting): the tabs render WGlassTabs, the Liquid Glass tab bar with
+ *   its draggable lens, horizontal or vertical. Items, label, activation, orientation, icon layout
+ *   (secondary tabs keep inline icons), align, swipeable, slots and events carry over; `size` does
+ *   not (the glass tab bar keeps its own heights: 62 px stacked, 48 px inline).
  */
 import { swipeIntent } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
@@ -42,7 +43,7 @@ const props = withDefaults(
     orientation?: 'horizontal' | 'vertical'
     /** Tab height: `sm` 32 px, `md` 40 px, `lg` 48 px (M3 default); +16 px with stacked icons. */
     size?: 'sm' | 'md' | 'lg'
-    /** Liquid Glass tab bar (WGlassTabs; horizontal only): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
+    /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
   }>(),
   { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },
@@ -67,9 +68,8 @@ const indicator = ref({ start: 0, end: 0, moving: 'none' as 'forward' | 'backwar
  * animating in from a full-length bar (measuring forces a style recalc, which would start a transition). */
 const settling = ref(true)
 const vertical = computed(() => props.orientation === 'vertical')
-const glassTint = useGlass(() => props.glass)
-/** The glass bar is a horizontal tab bar; vertical tabs stay opaque. */
-const glassBar = computed(() => (vertical.value ? null : glassTint.value))
+/** The glass bar (WGlassTabs) replaces the opaque one in either orientation. */
+const glassBar = useGlass(() => props.glass)
 /** Stacked icons read badly in a column, so vertical tabs default to inline icons. */
 const iconMode = computed(() => props.iconLayout ?? (props.variant === 'primary' && !vertical.value ? 'stacked' : 'inline'))
 
@@ -205,7 +205,10 @@ function onPanelUp(e: PointerEvent) {
     :items="items"
     :label="label"
     :activation="activation"
-    :icon-layout="iconLayout"
+    :icon-layout="iconLayout ?? (variant === 'secondary' ? 'inline' : undefined)"
+    :orientation="orientation"
+    :swipeable="swipeable"
+    :align="align"
     :tint="glassBar"
     @change="emit('change', $event)"
   >

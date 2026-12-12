@@ -20,7 +20,9 @@
  *   panel's content (`'dark'`: white text). The dialog is a layer of its own, so it follows the
  *   site-wide setting even when opened from inside another glass surface; its content does not
  *   (no glass inside glass). The panel fades its children, not itself: an ancestor with opacity
- *   below 1 would stop the glass refracting.
+ *   below 1 would stop the glass refracting. The basic, `size="full"` and sheet layouts are glass;
+ *   the full-screen layout is opaque (edge to edge it is the content layer, as an iOS 26 sheet at
+ *   full height).
  * - `beforeClose(reason)`: return `false` (or a promise of it) to keep the dialog open, e.g. to ask
  *   "Discard changes?" in a nested dialog first.
  */
@@ -53,7 +55,8 @@ import {
 } from '@wavekit/core'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useWaveKit, type GlassPreference } from '../../context.ts'
-import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import { GlassSurface } from '../../utils/GlassSurface.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
@@ -116,7 +119,6 @@ defineSlots<{
 
 const config = useWaveKit()
 const glassTint = useGlass(() => props.glass, { layer: true })
-provideGlassSurface(() => glassTint.value !== null)
 const reduced = useReducedMotion()
 const sizeClass = useWindowSizeClass()
 const scope = useThemeScope()
@@ -132,6 +134,12 @@ const dragY = ref(0)
 const isFull = computed(() => props.fullscreen === true || (props.fullscreen === 'compact' && sizeClass.value === 'compact'))
 // A full-screen dialog is never a sheet (it already covers the window).
 const asSheet = computed(() => !isFull.value && (props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact')))
+/**
+ * The panel's material: the glass, except in the full-screen layout. Edge to edge, the dialog is the
+ * content layer itself (as an iOS 26 sheet turns opaque at full height, and as WSearch's full-screen
+ * view): opaque, so its controls follow the site setting as they would on the page.
+ */
+const panelGlass = computed(() => (isFull.value ? null : glassTint.value))
 /** The body has scrolled: the full-screen header takes its on-scroll colour and elevation. */
 const scrolled = ref(false)
 function onBodyScroll(e: Event) {
@@ -302,6 +310,8 @@ const activatorProps = computed(() => ({
 
 <template>
   <slot name="activator" :props="activatorProps" :open="open" />
+  <!-- The surface rule reaches the panel only, not the activator (it sits on the page). -->
+  <GlassSurface :on="panelGlass !== null">
   <Teleport v-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <Transition
       :name="asSheet ? 'wk-dialog-sheet' : isFull ? 'wk-dialog-full' : 'wk-dialog'"
@@ -325,8 +335,8 @@ const activatorProps = computed(() => ({
             'wk-dialog__panel',
             `wk-dialog__panel--${size}`,
             {
-              'wk-dialog__panel--glass': glassTint,
-              'wk-dialog__panel--glass-dark': glassTint === 'dark',
+              'wk-dialog__panel--glass': panelGlass,
+              'wk-dialog__panel--glass-dark': panelGlass === 'dark',
               'wk-dialog__panel--bounce': bouncing,
               'wk-dialog__panel--fullscreen': isFull,
               'wk-dialog__panel--scrolled': isFull && scrolled,
@@ -339,7 +349,7 @@ const activatorProps = computed(() => ({
           tabindex="-1"
           @animationend="bouncing = false"
         >
-          <WGlass v-if="glassTint" as="span" class="wk-glass-layer wk-glass-layer--thick" radius="auto" :bezel="24" :thickness="40" :blur="8" :specular="0.6" :tint="glassTint" />
+          <WGlass v-if="panelGlass" as="span" class="wk-glass-layer wk-glass-layer--thick" radius="auto" :bezel="24" :thickness="40" :blur="8" :specular="0.6" :tint="panelGlass" />
           <div
             v-if="asSheet"
             class="wk-dialog__grabber"
@@ -402,4 +412,5 @@ const activatorProps = computed(() => ({
       </div>
     </Transition>
   </Teleport>
+  </GlassSurface>
 </template>

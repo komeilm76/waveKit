@@ -1,6 +1,6 @@
 import { resolveGlass, type GlassPreference, type GlassTint } from '@wavekit/core'
 import { computed, inject, provide, type ComputedRef, type InjectionKey } from 'vue'
-import { useWaveKit } from '../context.ts'
+import { WAVEKIT_KEY, useWaveKit } from '../context.ts'
 
 /**
  * Set by every glass surface for its content: `true` while the surface is glass. Glass refracts only
@@ -36,4 +36,21 @@ export function useGlass(local: () => GlassPreference | undefined, options: UseG
 /** Mark this component's content as sitting on (or off) a glass surface; see `GLASS_SURFACE_KEY`. */
 export function provideGlassSurface(on: () => boolean): void {
   provide(GLASS_SURFACE_KEY, computed(on))
+}
+
+/**
+ * A container's `glass` prop as a scope for the components it renders or slots (WButtonGroup's
+ * buttons, WSplitButton's buttons and menu): it stands in for the provider's `glass` below it, as
+ * `<WThemeProvider glass>` does, so their own props and the no-glass-inside-glass rule still apply.
+ * `undefined` leaves the provider's setting in place. The rest of the config is read through.
+ */
+export function provideGlassScope(local: () => GlassPreference | undefined): void {
+  const parent = useWaveKit()
+  provide(
+    WAVEKIT_KEY,
+    new Proxy(parent, {
+      // Read through the reactive parent itself (not with this proxy as receiver), so it tracks as usual.
+      get: (target, key) => (key === 'glass' && local() !== undefined ? local() : Reflect.get(target, key)),
+    }),
+  )
 }

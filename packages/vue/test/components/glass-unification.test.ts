@@ -28,6 +28,15 @@ import WTabs from '../../src/components/WTabs/WTabs.vue'
 import WTextField from '../../src/components/WTextField/WTextField.vue'
 import WThemeProvider from '../../src/components/WThemeProvider/WThemeProvider.vue'
 import WToolbar from '../../src/components/WToolbar/WToolbar.vue'
+import WDatePicker from '../../src/components/WDatePicker/WDatePicker.vue'
+import WButtonGroup from '../../src/components/WButtonGroup/WButtonGroup.vue'
+import WMenu from '../../src/components/WMenu/WMenu.vue'
+import WGlassTabs from '../../src/components/WGlassTabs/WGlassTabs.vue'
+import WSplitButton from '../../src/components/WSplitButton/WSplitButton.vue'
+import WDateRangePicker from '../../src/components/WDateRangePicker/WDateRangePicker.vue'
+import WTimePicker from '../../src/components/WTimePicker/WTimePicker.vue'
+import WTimeInput from '../../src/components/WTimeInput/WTimeInput.vue'
+import * as lib from '../../src/index.ts'
 import { useGlass } from '../../src/composables/useGlass.ts'
 import { createWaveKit } from '../../src/plugin.ts'
 
@@ -226,11 +235,18 @@ describe('bars', () => {
     expect(w.emitted('update:modelValue')?.[0]).toEqual(['b'])
     expect(onChange).toHaveBeenCalledWith('b')
   })
-  it('vertical tabs stay opaque under the site-wide setting', () => {
-    const w = inProvider(true, () => h(WTabs, { items: tabs, orientation: 'vertical' }))
-    expect(w.findComponent({ name: 'WGlassTabs' }).exists()).toBe(false)
-    expect(w.find('.wk-tabs--vertical').exists()).toBe(true)
+  it('vertical tabs take glass too (site-wide or their own prop): a vertical WGlassTabs, opt-out still opaque', () => {
+    const w = inProvider(true, () => h(WTabs, { items: tabs, orientation: 'vertical', label: 'Sections' }))
+    expect(w.find('.wk-glass-tabs--vertical').exists()).toBe(true)
+    expect(w.find('[role="tablist"]').attributes('aria-orientation')).toBe('vertical')
+    expect(w.find('.wk-tabs').exists()).toBe(false)
+    const own = track(mount(WTabs, { props: { items: tabs, orientation: 'vertical', glass: 'dark' } }))
+    expect(own.find('.wk-glass-tabs--vertical .wk-glass--dark').exists()).toBe(true)
+    const off = inProvider(true, () => h(WTabs, { items: tabs, orientation: 'vertical', glass: false }))
+    expect(off.find('.wk-tabs--vertical').exists()).toBe(true)
+    expect(off.find('.wk-glass-tabs').exists()).toBe(false)
   })
+
   it('WTabs slots reach WGlassTabs', () => {
     const w = track(mount(WTabs, { props: { items: tabs, glass: true }, slots: { 'panel-a': '<p class="pa">Alpha panel</p>' } }))
     expect(w.find('.pa').exists()).toBe(true)
@@ -273,6 +289,14 @@ describe('switch and slider', () => {
     expect(lens.props()).toMatchObject({ bezel: 32, thickness: 28, tint: 'none' })
     const thumb = w.find('[role="slider"]').element
     expect(thumb.firstElementChild?.classList.contains('wk-slider__lens')).toBe(true)
+  })
+  it('WSlider glass on thick tracks: the knob is an upright handle (at most 48 px along), its lens bezel fits it', () => {
+    const w = track(mount(WSlider, { props: { label: 'Volume', glass: true, size: 'xl' } }))
+    expect(w.findComponent({ name: 'WGlass' }).props()).toMatchObject({ bezel: 32, thickness: 28 })
+    const s = css('components/slider.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(s).toMatch(/--_knob-a:\s*min\(calc\(var\(--_track\) \* 1\.5 \+ 12px\), 48px\)/)
+    expect(s).toMatch(/\.wk-slider--glass \{[^}]*--_knob-l:\s*var\(--_knob-a\)[^}]*--_knob-t:\s*calc\(var\(--_track\) \+ 8px\)/)
+    expect(s).toMatch(/\.wk-slider--glass\.wk-slider--vertical \{ --_knob-l: calc\(var\(--_track\) \+ 8px\); --_knob-t: var\(--_knob-a\); \}/)
   })
   it('WSlider glass keeps the keyboard', async () => {
     const w = track(mount(WSlider, { props: { label: 'V', glass: true, modelValue: 10 } }))
@@ -395,5 +419,130 @@ describe('glass states (core CSS)', () => {
 
   it('sliding through a glass menu hides the pressed layer of the row the press began on', () => {
     expect(css('components/menu.css')).toContain(".wk-menu--glass.wk-menu--sliding .wk-menu__item:not([aria-disabled='true']):active::before { opacity: 0; }")
+  })
+})
+
+describe('scenario coverage', () => {
+  const pickers = { WDatePicker, WDateRangePicker, WTimePicker, WTimeInput } as const
+  it.each(Object.entries(pickers))('%s declares glass and hands it to every field it wraps (local, site-wide, opt-out)', (_n, C) => {
+    const own = track(mount(C as never, { props: { label: 'When', glass: 'dark' } } as never))
+    const fields = own.findAllComponents(WTextField)
+    expect(fields.length).toBeGreaterThan(0)
+    for (const f of fields) expect(f.find('.wk-field').classes()).toContain('wk-field--glass')
+    expect(own.find('.wk-glass--dark').exists()).toBe(true)
+    // declared, so it is not a stray attribute on the root
+    expect(own.attributes('glass')).toBeUndefined()
+    const site = inProvider(true, () => h(C as never, { label: 'When' }))
+    expect(site.findAll('.wk-field--glass').length).toBe(fields.length)
+    const off = inProvider(true, () => h(C as never, { label: 'When', glass: false }))
+    expect(off.find('.wk-field--glass').exists()).toBe(false)
+  })
+  it('WDialog: basic and size="full" panels are glass; the full-screen layout is opaque and its controls follow the site', async () => {
+    for (const props of [{}, { size: 'full' as const }]) {
+      const w = track(mount(WDialog, { props: { open: true, title: 'T', glass: true, ...props }, attachTo: document.body }))
+      await nextTick()
+      expect(document.body.querySelector('.wk-dialog__panel')?.classList.contains('wk-dialog__panel--glass')).toBe(true)
+      w.unmount()
+    }
+    inProvider(true, () => h(WDialog, { open: true, title: 'T', fullscreen: true }, { default: () => 'Body', actions: () => h(WButton, { variant: 'tonal' }, () => 'Later') }))
+    await nextTick()
+    const panel = document.body.querySelector('.wk-dialog__panel--fullscreen')!
+    expect(panel.classList.contains('wk-dialog__panel--glass')).toBe(false)
+    expect(panel.querySelector(':scope > .wk-glass-layer')).toBeNull()
+    expect(panel.querySelector('.wk-button--tonal')?.classList.contains('wk-button--glass')).toBe(true)
+  })
+  it('WButtonGroup glass is a scope for its buttons: from items and from the slot; a button\'s own prop wins; false opts out', () => {
+    const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+    const g = track(mount(WButtonGroup, { props: { items, glass: 'dark', variant: 'connected' } }))
+    const bs = g.findAll('.wk-button')
+    expect(bs.length).toBe(2)
+    for (const b of bs) expect(b.classes()).toContain('wk-button--glass')
+    expect(g.find('.wk-glass--dark').exists()).toBe(true)
+    const slotted = track(mount(WButtonGroup, { props: { glass: true }, slots: { default: () => [h(WButton, null, () => 'One'), h(WButton, { glass: false }, () => 'Two')] } }))
+    const [one, two] = slotted.findAll('.wk-button')
+    expect(one!.classes()).toContain('wk-button--glass')
+    expect(two!.classes()).not.toContain('wk-button--glass')
+    const off = inProvider(true, () => h(WButtonGroup, { items, glass: false }))
+    expect(off.find('.wk-button--glass').exists()).toBe(false)
+    // unset: the site-wide setting, as before
+    const site = inProvider(true, () => h(WButtonGroup, { items }))
+    expect(site.findAll('.wk-button--glass').length).toBe(2)
+  })
+  it('WSplitButton glass: both halves and its menu; inside a glass toolbar the halves stay plain (no glass in glass)', async () => {
+    const w = track(mount(WSplitButton, { props: { items: [{ value: 'a', label: 'Save as' }], glass: true }, attachTo: document.body, global: { stubs: { transition: false } } }))
+    const halves = w.findAll('.wk-button')
+    expect(halves.length).toBe(2)
+    for (const b of halves) expect(b.classes()).toContain('wk-button--glass')
+    await halves[1]!.trigger('click')
+    await nextTick()
+    await nextTick()
+    expect(document.body.querySelector('.wk-menu')?.classList.contains('wk-menu--glass')).toBe(true)
+    const inBar = track(mount(WToolbar, { props: { glass: true, label: 't' }, slots: { default: () => h(WSplitButton, { items: [{ value: 'a', label: 'x' }], glass: true }) } }))
+    expect(inBar.findAll('.wk-split-button .wk-button--glass').length).toBe(0)
+  })
+  it('a layer\'s surface reaches its panel, not its activator: a glass button opening a glass menu / dialog stays glass', async () => {
+    const menu = inProvider(true, () => h(WMenu, { items: [{ value: 'a', label: 'A' }] }, { activator: ({ props }: { props: Record<string, unknown> }) => h(WButton, props, () => 'Open') }))
+    expect(menu.find('.wk-button').classes()).toContain('wk-button--glass')
+    const dialog = inProvider(true, () => h(WDialog, { open: false, title: 'T' }, { activator: ({ props }: { props: Record<string, unknown> }) => h(WButton, props, () => 'Open') }))
+    expect(dialog.find('.wk-button').classes()).toContain('wk-button--glass')
+    // …and an opaque menu opened from a glass toolbar does not lift its trigger out of the bar's surface
+    const bar = inProvider(true, () => h(WToolbar, { label: 't' }, () => h(WMenu, { items: [{ value: 'a', label: 'A' }], glass: false }, { activator: ({ props }: { props: Record<string, unknown> }) => h(WButton, props, () => 'Open') })))
+    expect(bar.find('.wk-toolbar').classes()).toContain('wk-toolbar--glass')
+    expect(bar.find('.wk-button').classes()).not.toContain('wk-button--glass')
+  })
+  it('WTabs glass keeps the opaque bar\'s behaviour: swipeable panels (touch only), align, secondary inline icons', async () => {
+    const swipe = (el: Element, from: number, to: number, pointerType = 'touch') => {
+      el.dispatchEvent(new PointerEvent('pointerdown', { clientX: from, clientY: 10, pointerType, bubbles: true }))
+      el.dispatchEvent(new PointerEvent('pointerup', { clientX: to, clientY: 14, pointerType, bubbles: true }))
+    }
+    const w = track(mount(WTabs, { props: { items: tabs, glass: true, modelValue: 'a', 'onUpdate:modelValue': (v: string | number) => w.setProps({ modelValue: v }) }, slots: { default: '<p>panel</p>' } }))
+    const panel = w.find('.wk-glass-tabs__panel')
+    expect(panel.classes()).toContain('wk-glass-tabs__panel--swipeable')
+    swipe(panel.element, 200, 80)
+    await nextTick()
+    expect(w.emitted('update:modelValue')?.[0]).toEqual(['b'])
+    // a mouse drag never swipes (text selection stays possible)
+    swipe(w.find('.wk-glass-tabs__panel').element, 200, 20, 'mouse')
+    await nextTick()
+    expect(w.emitted('update:modelValue')).toHaveLength(1)
+    // off: no swipe class, no switching
+    const still = track(mount(WTabs, { props: { items: tabs, glass: true, swipeable: false }, slots: { default: '<p>panel</p>' } }))
+    expect(still.find('.wk-glass-tabs__panel').classes()).not.toContain('wk-glass-tabs__panel--swipeable')
+    // align carries over (WTabs' default is start; a standalone WGlassTabs stays centred)
+    expect(w.find('.wk-glass-tabs').classes()).toContain('wk-glass-tabs--align-start')
+    const stretch = track(mount(WTabs, { props: { items: tabs, glass: true, align: 'stretch' } }))
+    expect(stretch.find('.wk-glass-tabs').classes()).toContain('wk-glass-tabs--align-stretch')
+    const lone = track(mount(WGlassTabs, { props: { items: tabs } }))
+    expect(lone.classes().some((c) => c.startsWith('wk-glass-tabs--align'))).toBe(false)
+    // secondary tabs keep their inline icons on glass
+    const svg = '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0Z"/></svg>'
+    const iconTabs = tabs.map((t) => ({ ...t, icon: svg }))
+    expect(track(mount(WTabs, { props: { items: iconTabs, glass: true } })).find('.wk-glass-tabs').classes()).toContain('wk-glass-tabs--stacked')
+    expect(track(mount(WTabs, { props: { items: iconTabs, glass: true, variant: 'secondary' } })).find('.wk-glass-tabs').classes()).toContain('wk-glass-tabs--inline')
+    const g = css('components/glass-tabs.css')
+    expect(g).toContain('.wk-glass-tabs__panel--swipeable { touch-action: pan-y pinch-zoom; }')
+    expect(g).toContain('.wk-glass-tabs--align-stretch .wk-glass-tabs__bar { inline-size: 100%; }')
+  })
+  it('every glass prop takes the bare attribute: its runtime type puts Boolean first (<X glass> is on, not "")', () => {
+    const missing: string[] = []
+    for (const [name, c] of Object.entries(lib)) {
+      const def = (c as { props?: Record<string, { type?: unknown }> })?.props?.glass
+      if (!def) continue
+      const t = def.type
+      const types = (Array.isArray(t) ? t : [t]) as Array<{ name?: string } | null>
+      if (types[0]?.name !== 'Boolean') missing.push(`${name}: ${types.map((x) => x?.name ?? 'null').join('|')}`)
+    }
+    expect(missing).toEqual([])
+    const w = track(mount(defineComponent({ components: { WToolbar }, template: '<WToolbar glass label="t" />' })))
+    expect(w.find('.wk-toolbar').classes()).toContain('wk-toolbar--glass')
+  })
+  it('a multiline label floats from the first line to clear of the text (filled / underlined) or onto the outline', () => {
+    const f = css('components/field.css').replace(/\/\*[\s\S]*?\*\//g, '')
+    // the body (position: relative) is the label's containing block: the offset is from the text, not the container
+    expect(f).toMatch(/\.wk-field__body \{ position: relative;/)
+    expect(f).toMatch(/\.wk-field--multiline \.wk-field__label \{ inset-block-start: 4px; transform: none; \}/)
+    expect(f).toMatch(/\(\.wk-field--filled, \.wk-field--underlined\)\.wk-field--multiline:is\(\.wk-field--floated[^{]*\.wk-field__label \{ transform: translateY\(-19px\) scale\(0\.75\); \}/)
+    expect(f).toMatch(/\.wk-field--outlined\.wk-field--multiline:is\(\.wk-field--floated[^{]*\.wk-field__label \{ transform: translateX\(var\(--_label-x, 0px\)\) translateY\(calc\(var\(--_h\) \/ -2\)\) scale\(0\.75\); \}/)
+    expect(f).not.toMatch(/multiline \.wk-field__label \{ inset-block-start: calc\(var\(--_row-pt\)/)
   })
 })

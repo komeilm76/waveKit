@@ -10,9 +10,13 @@
  *  - Keyboard: both halves stay in the Tab order — they are two different actions, and a single
  *    tab stop would hide the menu from people who move with Tab or a screen reader's virtual
  *    cursor. → / ← (mirrored in RTL) also hop between the halves, as in a segmented control.
+ *  - `glass` (`true`, `'dark'`, `false`): both halves and the menu, as under `<WThemeProvider glass>`;
+ *    left unset, they follow the site-wide setting.
  */
 import { getDirection, navigationIntent } from '@wavekit/core'
 import { ref } from 'vue'
+import { provideGlassScope } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 import WButton from '../WButton/WButton.vue'
 import type { ButtonColor, ButtonSize } from '../WButton/types.ts'
 import WMenu from '../WMenu/WMenu.vue'
@@ -20,7 +24,7 @@ import type { MenuItem } from '../WMenu/types.ts'
 
 defineOptions({ name: 'WSplitButton' })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     label?: string
     items: MenuItem[]
@@ -31,11 +35,14 @@ withDefaults(
     menuLabel?: string
     /** Full width (the main action grows): `true` always, `'compact'` only in compact windows. */
     block?: boolean | 'compact'
+    /** Liquid Glass for both halves and the menu (`true`, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { label: undefined, variant: 'filled', color: 'primary', size: 'md', menuLabel: 'More options' },
+  { label: undefined, glass: undefined, variant: 'filled', color: 'primary', size: 'md', menuLabel: 'More options' },
 )
 const emit = defineEmits<{ click: [e: MouseEvent]; select: [value: string | number, item: MenuItem] }>()
 defineSlots<{ default?: () => unknown; leading?: () => unknown }>()
+provideGlassScope(() => props.glass)
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 
