@@ -102,6 +102,38 @@
   .wk-fab--tertiary { --_bg: var(--wk-color-tertiary); --_fg: var(--wk-color-on-tertiary); }
   .wk-fab--surface { --_bg: var(--wk-color-surface-container-high); --_fg: var(--wk-color-primary); }
 
+  /* Liquid Glass (`glass`, or the site-wide setting): a glass layer behind the icon, tinted with the
+     FAB's colour (iOS 26's prominent glass); `surface` is clear glass. The FAB paints no background or
+     shadow of its own (the layer would refract it) and keeps one shape, a circle or capsule: the
+     glass's maps are built for the radius it has, so the pressed corner morph is off and the press
+     is the uniform settle alone. Not clipped (the glass casts its shadow outside; the label track
+     and the ripple clip themselves). */
+  .wk-fab--glass {
+    --_radius: calc(var(--_size) / 2);
+    --_radius-pressed: calc(var(--_size) / 2);
+    overflow: visible;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  .wk-fab--glass > .wk-glass-layer { --_drop: 0 10px 28px -10px rgb(0 0 0 / 0.34); }
+  .wk-fab--glass:not(.wk-fab--surface, [aria-disabled='true']) > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_bg) 74%, transparent); }
+  /* The tint follows the FAB's colour changes (WFabMenu turns it primary) as the solid FAB's does. */
+  .wk-fab--glass > .wk-glass-layer > .wk-glass__lens > .wk-glass__backdrop { transition: background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
+  .wk-fab--glass.wk-fab--surface { --_fg: var(--wk-color-on-surface); }
+  .wk-fab--glass-dark.wk-fab--surface { --_fg: #fff; }
+  /* State layers above the glass (the layer is at z-index −1), the icon and label above them. */
+  .wk-fab--glass::before { z-index: 0; }
+  .wk-fab--glass > :is(.wk-fab__icon, .wk-fab__label-track) { position: relative; z-index: 1; }
+  .wk-fab--glass[data-pressed], .wk-fab--glass.wk-fab--lowered { box-shadow: none; }
+  @media (hover: hover) {
+    .wk-fab--glass:not([aria-disabled='true']):hover { box-shadow: none; }
+  }
+  /* Disabled glass: the glass stays, dimmed on the layer itself (opacity on the FAB would stop it
+     refracting); the tint goes and the icon dims its glass colour. */
+  .wk-fab--glass[aria-disabled='true'] { background-color: transparent; color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent); }
+  .wk-fab--glass-dark[aria-disabled='true'] { color: rgb(255 255 255 / 0.38); }
+  .wk-fab--glass[aria-disabled='true'] > .wk-glass-layer { opacity: 0.7; }
+
   .wk-fab--fixed {
     position: fixed;
     z-index: var(--wk-z-sticky);

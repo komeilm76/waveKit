@@ -49,3 +49,58 @@ export const Colours: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the FAB is prominent glass, tinted with its
+ * colour (primary while open), and every action is a capsule of clear glass. Opening, each action
+ * buds off as a round drop — closest first, 45 ms apart — rises into place with a small bob and
+ * flows out sideways from the FAB's edge into its capsule, its icon and label coming into focus inside
+ * it; closing sinks them back, farthest first. The glass is never stretched: the drop is cut out of
+ * the full-size capsule, so its corners are always half its height. Reduced motion: a 150 ms fade.
+ */
+export const Glass: Story = {
+  args: {
+    glass: true,
+    items: [
+      { value: 'mail', label: 'Email', icon: iconSvg(icons.mail) },
+      { value: 'share', label: 'Share link', icon: iconSvg(icons.share) },
+      { value: 'edit', label: 'Note', icon: iconSvg(icons.edit) },
+      { value: 'off', label: 'Archive (disabled)', disabled: true },
+    ],
+  },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'light', 'dark'] } },
+  render: (args) => ({
+    components: { WFabMenu },
+    setup: () => ({ args, last: ref('—') }),
+    template: `<section aria-label="Glass FAB menu" class="sb-backdrop sb-backdrop--themed" style="place-items:end;inline-size:min(92vw, 560px);box-sizing:border-box;min-block-size:440px">
+      <p style="position:absolute;inset-block-start:16px;inset-inline-start:24px;margin:0">Last: <strong>{{ last }}</strong></p>
+      <WFabMenu v-bind="args" @select="(v) => (last = v)" />
+    </section>`,
+  }),
+}
+
+/** Glass in every colour, and right to left (the actions flow out from the FAB's edge, now the left). */
+export const GlassColoursRtl: Story = {
+  name: 'Glass colours and RTL',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WFabMenu },
+    setup: () => ({ args, colors: ['primary-container', 'secondary-container', 'tertiary-container'] as const }),
+    template: `<section aria-label="Glass FAB menus" class="sb-col" style="gap:16px;inline-size:min(92vw, 720px)">
+      <div class="sb-backdrop sb-backdrop--themed" style="min-block-size:300px;place-items:end center">
+        <div style="display:flex;gap:24px;padding-inline-start:120px"><WFabMenu v-for="c in colors" :key="c" v-bind="args" :color="c" :label="'Create (' + c + ')'" /></div>
+      </div>
+      <div dir="rtl" class="sb-backdrop sb-backdrop--themed" style="min-block-size:300px;place-items:end">
+        <WFabMenu v-bind="args" label="إنشاء" :items="[{ value: 'mail', label: 'البريد' }, { value: 'share', label: 'مشاركة الرابط' }, { value: 'edit', label: 'ملاحظة' }]" />
+      </div>
+    </section>`,
+  }),
+}
+
+/** `glass="dark"`: dark glass with white content, for photos and video in either colour mode. */
+export const GlassDark: Story = {
+  name: 'Glass (dark)',
+  args: { ...Glass.args, glass: 'dark' },
+  render: Glass.render,
+}

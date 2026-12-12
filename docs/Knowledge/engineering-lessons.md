@@ -364,3 +364,12 @@ Full write-up: [Stability audit](./stability-audit.md). The short version:
   otherwise keyboard users cannot scroll it.
 - **Script focus after a touch gesture draws the keyboard ring.** Only move focus if it was already
   inside the widget; otherwise update the roving tab stop and leave focus alone.
+- **Guard what is rendered, not what is written.** The pill-radius guard checked rules whose
+  subject is an animated shape (`.wk-button`, `.wk-fab`), so `.wk-fab-menu--open .wk-fab-menu__fab`,
+  a `.wk-fab` by another name, slipped through with 9999 px. A state rule must never set a radius to
+  `--wk-radius-full` whatever its subject; the guard now says so. Trace radii per frame in Chrome:
+  the bug was obvious in a 20-sample trace and invisible in a still.
+- **A backdrop filter is rounded by its own element only.** An ancestor's rounded `overflow: hidden`
+  clips it to the ancestor's box, square corners included. Any glass whose visible shape is cut out
+  by a lens must either keep the cut equal to its own shape, or show a separately shaped layer while
+  it is cut (WFabMenu's frosted drop), and refract only once the cut is the whole shape.

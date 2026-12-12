@@ -418,3 +418,49 @@ The first drop was reported as jumpy. Measured in Chrome frame by frame (real-ti
 Also, invisible rows are no longer blurred.
 
 After the fix, a warm open paints a frame every 16–17 ms. The refraction layer matches the lens on every frame. The lean reads 0.1, 1.3, 5.2, 8.0, 7.0, 3.9, 1.3, −0.1, −0.4, 0. A cold open still pays once for building the maps and compiling the GPU filter, but it now slows down instead of skipping. In headless Chrome (software GL) that cost was 300 ms of raster; on hardware it is far less.
+
+## 17. The glass FAB and the glass FAB menu (2026-12)
+
+**WFab `glass`.** A thin glass layer behind the icon, tinted with the FAB's colour at 74 % (iOS 26's
+prominent glass, as the filled glass button); `surface` is clear glass. The FAB keeps one shape, a
+circle (or a capsule when extended), for two reasons: the glass's refraction and rim maps are
+built for the radius it has (WGlass rebuilds them only after a resize), and a changing radius on a
+spring is exactly the corner flicker of stability-audit rows 56 and 68. So the pressed corner
+morph is off, and the press is the uniform settle. Its shadow is the glass's `--_drop` (a host
+box-shadow would be refracted in). Disabled keeps the glass, untinted, at 70 %, with a 38 % icon.
+An extended glass FAB that collapses resizes its glass; the maps follow after WGlass's 60 ms
+rebuild, the shape stays a capsule of constant height throughout.
+
+**WFabMenu `glass`.** The FAB is glass (primary while open, its circle kept while pressed open),
+and every action is a capsule of clear thin glass (bezel 14, specular 0.55) behind its icon and
+label. They come out as drops (`WFabMenu/drops.ts`), one spring each:
+
+| | Opening | Closing |
+| --- | --- | --- |
+| Order | Closest first, 45 ms apart | Farthest first, 30 ms apart |
+| Spring | UIKit response 0.46 s, ζ 0.78 (a small bob as it lands, ≈ 3 %) | response 0.32 s, ζ 1 |
+| Start / end | A round bud at half size, 0.55 × its height below its place (at the FAB's top for the first) | Back into the bud, fading out as it goes |
+
+The drop at spring position t (`dropFrame`, pure and tested): it grows from half size by 0.7; it is
+up to 16 % narrower than tall while it moves fastest (sin² over t < 0.6), and from t = 0.3 to 0.92
+it flows out sideways from the FAB's edge into the capsule. Its corners are always half its shorter
+side, so the radius can never jump. The overshoot moves the whole action (an offset, never a
+transform), and never stretches it. The content comes into focus inside the drop from half-way
+(opacity from t 0.45, blur 3 → 0 px from 0.35); the shadow deepens as the capsule fills.
+
+**Rendering.** The glass is laid out at full size and never resized; the drop is a cut
+(`WGlass/clip.ts`, shared with WMenu's morph). But a cut lens cannot be the visible edge of a
+refraction in Chromium: a backdrop filter is rounded by its own element only, so an ancestor's
+rounded clip squares it (stability-audit row 69). While the drop is cut out, it is therefore frosted
+glass on a span of its own, `.wk-fab-menu__drop` (blur 5 px, saturate 160 %, the thin wash and
+hairline rim), which takes the drop's box and corners every frame. The refraction layer and the lit
+rim fade in only from t = 0.92 (`--_lensed`), when the cut is exactly the capsule, so the drop lands
+into a lens. Side by side at 3× the frosted drop and the lens read as one material, and the
+hand-off does not show. Neither the fade nor anything else is an opacity on an ancestor of the
+refraction layer (`--_fade` goes to each painted layer), and the action is never transformed.
+
+The list stays on screen while the drops sink back (`wk-fab-menu__list--settling`, set in the same
+render that hides the list), and takes no clicks. Interrupting continues from where each action
+is. Reduced motion: a 150 ms fade. Reduced transparency: the drop and then the glass are opaque.
+Stories: *Actions / FAB / Glass*, *Actions / FAB menu / Glass*, *Glass (dark)*, *Glass colours and
+RTL*.

@@ -2482,7 +2482,7 @@
     {
       "name": "WFab",
       "file": "src/components/WFab/WFab.vue",
-      "description": "WFab — floating action button (M3 Expressive sizes: 56 / 80 / 96 px) and extended FAB.\n\n - `label` makes it an **extended FAB**; `extended=false` (or `collapseOnScroll`) folds the\n   label away. The width animates with a grid `0fr → 1fr` track on a spatial spring, so\n   the icon stays put and the label *unrolls* — no measuring, no layout jank.\n - `visible` toggles with a scale + rotate spring (enter) / quick accelerate (exit).\n - Press: corners tighten and it settles slightly (lowered elevation), ripple from the\n   touch point; hover raises it on hover-capable devices only.\n - `fixed`: bottom-end corner, clear of the home indicator (`safe-area-inset-*`) and of a\n   bottom navigation bar via `--wk-fab-offset`.\n - Collapsed extended FABs keep the label as the accessible name.",
+      "description": "WFab — floating action button (M3 Expressive sizes: 56 / 80 / 96 px) and extended FAB.\n\n - `label` makes it an **extended FAB**; `extended=false` (or `collapseOnScroll`) folds the\n   label away. The width animates with a grid `0fr → 1fr` track on a spatial spring, so\n   the icon stays put and the label *unrolls* — no measuring, no layout jank.\n - `visible` toggles with a scale + rotate spring (enter) / quick accelerate (exit).\n - Press: corners tighten and it settles slightly (lowered elevation), ripple from the\n   touch point; hover raises it on hover-capable devices only.\n - `fixed`: bottom-end corner, clear of the home indicator (`safe-area-inset-*`) and of a\n   bottom navigation bar via `--wk-fab-offset`.\n - Collapsed extended FABs keep the label as the accessible name.\n - **Liquid Glass** (`glass`, or the site-wide `glass` setting): the surface becomes a glass layer\n   tinted with the FAB's colour (iOS 26's prominent glass; `surface` is clear glass). Glass keeps\n   one shape: a circle (a capsule when extended), with no corner morph on press — the refraction\n   map is built for the shape it has, so a changing radius would bend the rim out of true. Pressed,\n   it settles uniformly instead.",
       "props": [
         {
           "name": "label",
@@ -2563,6 +2563,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting."
         }
       ],
       "events": [
@@ -2584,7 +2591,7 @@
     {
       "name": "WFabMenu",
       "file": "src/components/WFabMenu/WFabMenu.vue",
-      "description": "WFabMenu — M3 Expressive FAB menu: the FAB opens a short stack of related actions.\n\n - The FAB morphs: icon cross-rotates into ✕, colour shifts to primary, corners round.\n - Actions spring out of the FAB with a 30 ms stagger (closest first) and fold back in\n   reverse order; reduced motion → a simple fade.\n - Toggle button with `aria-expanded` / `aria-controls`; the actions follow it in tab\n   order. Esc closes and refocuses the FAB; outside press closes; choosing an action\n   closes and emits `select`.\n - `opened` / `closed` fire when the actions have finished springing out / folding back.",
+      "description": "WFabMenu — M3 Expressive FAB menu: the FAB opens a short stack of related actions.\n\n - The FAB morphs: icon cross-rotates into ✕, colour shifts to primary, corners round.\n - Actions spring out of the FAB with a 30 ms stagger (closest first) and fold back in\n   reverse order; reduced motion → a simple fade.\n - Toggle button with `aria-expanded` / `aria-controls`; the actions follow it in tab\n   order. Esc closes and refocuses the FAB; outside press closes; choosing an action\n   closes and emits `select`.\n - `opened` / `closed` fire when the actions have finished springing out / folding back.\n - **Liquid Glass** (`glass`, or the site-wide `glass` setting): the FAB is prominent glass (tinted\n   with its colour, primary while open) and every action is a capsule of clear glass that buds off\n   the FAB as a drop and flows out into place (see `drops.ts`): its glass is laid out at full size\n   and never stretched, the corners are always half the drop's height, and the drop is frosted\n   glass of its own shape until it lands into the refracting capsule. Closing sinks them back,\n   farthest first.",
       "props": [
         {
           "name": "items",
@@ -2618,6 +2625,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting."
         },
         {
           "name": "open",

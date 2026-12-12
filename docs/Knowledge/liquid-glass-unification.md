@@ -123,6 +123,8 @@ app.use(createWaveKit({ glass: true }))          // the whole app ('dark': white
 | `WToolbar` | The bar is glass; `vibrant` tints it | regular |
 | `WTabs` | Renders `WGlassTabs` in either orientation (vertical: a glass column on the leading side, as the visionOS tab bar). Items, label, activation, icon layout (secondary keeps inline icons), align, swipeable, slots and events carry over; `size` does not (the glass bar keeps 62 / 48 px) | regular |
 | `WMenu` | Refractive panel with the morph from its opener | regular |
+| `WFab` | A layer behind the icon, tinted with the FAB's colour (iOS 26's prominent glass); `surface` is clear glass. One shape (a circle, or a capsule when extended): the pressed corner morph is off, the press is the uniform settle. Disabled keeps the glass untinted | thin |
+| `WFabMenu` | The FAB is prominent glass (primary while open); every action is a capsule of clear glass that buds off the FAB as a drop and flows out into place (liquid-glass.md §17) | thin |
 | `WCard` | A layer behind the content; `variant="glass"` stays as an alias | thick |
 | `WDialog` | Glass panel (basic, `size="full"`, sheet); its content stays plain. The full-screen layout is opaque: edge to edge it is the content layer (as an iOS 26 sheet at full height) | thick |
 

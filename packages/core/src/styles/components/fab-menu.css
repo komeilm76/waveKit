@@ -21,7 +21,11 @@
   .wk-fab-menu__icon--close { opacity: 0; transform: rotate(-90deg) scale(0.6); }
   .wk-fab-menu--open .wk-fab-menu__icon--open { opacity: 0; transform: rotate(90deg) scale(0.6); }
   .wk-fab-menu--open .wk-fab-menu__icon--close { opacity: 1; transform: none; }
-  .wk-fab-menu--open .wk-fab-menu__fab { --_bg: var(--wk-color-primary); --_fg: var(--wk-color-on-primary); border-radius: var(--wk-radius-full); }
+  /* Open, the FAB turns primary and round. A finite radius (half its size), never the 9999 px pill:
+     the corner radius rides an overshooting spring, interpolated as a number, so from 16 px towards
+     9999 px it was round in the first frame, and back it overshot below 0 into square corners for
+     ~150 ms before snapping to 16 px. Pressed while open, it tightens a little, as at rest. */
+  .wk-fab-menu--open .wk-fab-menu__fab { --_bg: var(--wk-color-primary); --_fg: var(--wk-color-on-primary); --_radius: calc(var(--_size) / 2); --_radius-pressed: calc(var(--_size) * 0.36); }
 
   /* The list is an overlay above the FAB: out of flow, so a closed menu takes only the FAB's room
      (in flow, its invisible items made an inline menu ~2× wider and taller than the button). */
@@ -81,7 +85,115 @@
   .wk-fab-menu__item:focus-visible { background-image: linear-gradient(color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent), color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent)); }
   .wk-fab-menu__item:not([aria-disabled='true']):active { box-shadow: var(--wk-elevation-1); background-image: linear-gradient(color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent), color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent)); }
   .wk-fab-menu__item[aria-disabled='true'] { opacity: 0.38; cursor: not-allowed; }
+  /* Liquid Glass actions (`glass`, or the site-wide setting): capsules of clear glass behind the
+     content, moved by script (WFabMenu drops.ts): each buds off as a drop and flows out into place.
+     Their glass is laid out at full size and the drop is cut out of it, so nothing here transitions
+     the transform or opacity, and the fade goes to the painted layers (--_fade: never an opacity on
+     an ancestor of the refraction layer, which would then refract nothing until fully opaque). */
+  .wk-fab-menu__item--glass {
+    position: relative;
+    isolation: isolate;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+    color: var(--wk-color-on-surface);
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+  .wk-fab-menu--open .wk-fab-menu__item--glass { transition: none; }
+  .wk-fab-menu__item--glass-dark { color: #fff; }
+  .wk-fab-menu__item--glass > .wk-glass-layer { --_drop: 0 8px 22px -10px rgb(0 0 0 / 0.3); }
+  .wk-fab-menu__item--glass > .wk-fab-menu__content { opacity: var(--_fade, 1); }
+  /* The refraction comes in only once the drop is the whole capsule (--_lensed, from the script):
+     Chromium clips a backdrop filter to its own element's box and corners, never to an ancestor's
+     rounded clip, so the refraction layer, cut out by its lens, showed the lens's square corners. */
+  .wk-fab-menu__item--glass > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-fab-menu__item--glass > .wk-glass:not(.wk-glass--layered) { opacity: calc(var(--_fade, 1) * var(--_lensed, 1)); }
+  /* The rim light: a filter, not opacity (WGlass owns its opacity, the rim's strength); while the
+     drop moves the script sets it from --_lensed instead (clipGlass). */
+  .wk-fab-menu__item--glass > .wk-glass > .wk-glass__rim { filter: opacity(var(--_fade, 1)); }
+  /* Until then the drop is frosted glass of its own shape: the script sets its box and corners (its
+     own, which its backdrop filter does follow), and it gives way to the lens as the capsule fills. */
+  .wk-fab-menu__drop {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.55),
+      inset 0 -1px 0 0 rgb(255 255 255 / 0.14),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.28);
+    -webkit-backdrop-filter: blur(5px) saturate(160%);
+    backdrop-filter: blur(5px) saturate(160%);
+    opacity: calc(var(--_fade, 1) * (1 - var(--_lensed, 1)));
+    pointer-events: none;
+  }
+  .wk-fab-menu__item--glass-dark > .wk-fab-menu__drop { background-color: var(--wk-glass-dark-thin); }
+  /* The shadow is cast by the drop (the script's cut: --_cut-*; a shadow is outside any clip, so the
+     full capsule's would show beside a narrower drop) and deepens as the capsule fills. */
+  .wk-fab-menu__item--glass > .wk-glass.wk-glass-layer::after {
+    inset-block: var(--_cut-t, 0px) 0;
+    inset-inline: var(--_cut-l, 0px) var(--_cut-r, 0px);
+    border-radius: var(--_cut-round, inherit);
+    opacity: calc((0.35 + 0.65 * var(--_landed, 1)) * var(--_fade, 1));
+  }
+  .wk-fab-menu__item--glass:dir(rtl) > .wk-glass.wk-glass-layer::after { inset-inline: var(--_cut-r, 0px) var(--_cut-l, 0px); }
+  /* The focus ring is drawn around the capsule, so it waits for it (Tab during the motion). */
+  .wk-fab-menu__item--glass:focus-visible { outline-color: color-mix(in oklab, var(--wk-focus-ring-color) calc(var(--_landed, 1) * 100%), transparent); }
+  .wk-fab-menu__content {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    block-size: 100%;
+    padding-inline: 16px 24px;
+    border-radius: inherit;
+  }
+  /* State layers inside the content (clipped to the drop with it), above the glass. */
+  .wk-fab-menu__content::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-fab-menu__item--glass, .wk-fab-menu__item--glass:focus-visible, .wk-fab-menu__item--glass:not([aria-disabled='true']):active { background-image: none; box-shadow: none; }
+  @media (hover: hover) {
+    .wk-fab-menu__item--glass:not([aria-disabled='true']):hover { background-image: none; box-shadow: none; }
+    .wk-fab-menu__item--glass:not([aria-disabled='true']):hover > .wk-fab-menu__content::before { opacity: var(--wk-state-hover); }
+  }
+  .wk-fab-menu__item--glass:focus-visible > .wk-fab-menu__content::before { opacity: var(--wk-state-focus); }
+  .wk-fab-menu__item--glass:not([aria-disabled='true']):active > .wk-fab-menu__content::before { opacity: var(--wk-state-pressed); }
+  /* Disabled glass: the glass stays (dimmed on the layer), the content dims. */
+  .wk-fab-menu__item--glass[aria-disabled='true'] { opacity: 1; }
+  .wk-fab-menu__item--glass[aria-disabled='true'] > .wk-fab-menu__content { color: color-mix(in oklab, currentColor 38%, transparent); }
+  .wk-fab-menu__item--glass[aria-disabled='true'] > .wk-glass-layer { opacity: 0.7; }
+  /* Sinking back, the hidden list stays on screen until the drops are in (the script says when). */
+  .wk-fab-menu--glass > .wk-fab-menu__list[hidden] { transition: none; }
+  .wk-fab-menu--glass > .wk-fab-menu__list--settling[hidden] { visibility: visible; }
+  /* The glass FAB keeps its circle when pressed open, as at rest (its maps are built for it). */
+  .wk-fab-menu--open .wk-fab-menu__fab.wk-fab--glass { --_radius-pressed: calc(var(--_size) / 2); }
+
   @media (prefers-reduced-motion: reduce) {
     .wk-fab-menu__item { transform: none; transition-property: opacity; }
+    .wk-fab-menu__item--glass { transition: none; }
+  }
+  /* Opaque glass: the drop is the opaque surface while it flows, the glass's own once it lands. */
+  @media (prefers-reduced-transparency: reduce) {
+    .wk-fab-menu__drop {
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      background-color: var(--wk-color-surface-container-high);
+    }
+    .wk-fab-menu__item--glass-dark > .wk-fab-menu__drop { background-color: rgb(28 28 30); }
+    .wk-fab-menu__item--glass > .wk-glass { opacity: var(--_lensed, 1); }
   }
 }

@@ -11,9 +11,17 @@
  *  - `fixed`: bottom-end corner, clear of the home indicator (`safe-area-inset-*`) and of a
  *    bottom navigation bar via `--wk-fab-offset`.
  *  - Collapsed extended FABs keep the label as the accessible name.
+ *  - **Liquid Glass** (`glass`, or the site-wide `glass` setting): the surface becomes a glass layer
+ *    tinted with the FAB's colour (iOS 26's prominent glass; `surface` is clear glass). Glass keeps
+ *    one shape: a circle (a capsule when extended), with no corner morph on press — the refraction
+ *    map is built for the shape it has, so a changing radius would bend the rim out of true. Pressed,
+ *    it settles uniformly instead.
  */
+import type { GlassPreference } from '@wavekit/core'
 import { computed, ref, useAttrs } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
 
 defineOptions({ name: 'WFab', inheritAttrs: false })
@@ -36,6 +44,8 @@ const props = withDefaults(
     lowered?: boolean
     disabled?: boolean
     href?: string
+    /** Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting. */
+    glass?: GlassPreference
   }>(),
   {
     label: undefined,
@@ -46,6 +56,7 @@ const props = withDefaults(
     scrollTarget: undefined,
     visible: true,
     href: undefined,
+    glass: undefined,
   },
 )
 const emit = defineEmits<{ click: [e: MouseEvent] }>()
@@ -58,6 +69,9 @@ useRipple(el, { disabled: () => Boolean(props.disabled) })
 const scroll = props.collapseOnScroll ? useScrollBehavior(() => props.scrollTarget) : null
 const showLabel = computed(() => Boolean(props.label) && props.extended && !(scroll?.value.hidden ?? false))
 // A collapsed extended FAB keeps its label as the accessible name; otherwise pass through.
+const glassTint = useGlass(() => props.glass)
+/** Thin glass, its bend kept in the rim (a quarter of the size) and clear of the icon. */
+const glassBezel = computed(() => ({ sm: 10, md: 14, lg: 18, xl: 20 })[props.size])
 const ariaLabel = computed(() => (props.label && !showLabel.value ? props.label : (attrs['aria-label'] as string | undefined)))
 
 function onClick(e: MouseEvent) {
@@ -82,7 +96,14 @@ function onClick(e: MouseEvent) {
         'wk-fab',
         `wk-fab--${size}`,
         `wk-fab--${color}`,
-        { 'wk-fab--extended': label, 'wk-fab--collapsed': label && !showLabel, 'wk-fab--fixed': fixed, 'wk-fab--lowered': lowered },
+        {
+          'wk-fab--extended': label,
+          'wk-fab--collapsed': label && !showLabel,
+          'wk-fab--fixed': fixed,
+          'wk-fab--lowered': lowered,
+          'wk-fab--glass': glassTint,
+          'wk-fab--glass-dark': glassTint === 'dark',
+        },
       ]"
       :aria-label="ariaLabel"
       :aria-disabled="disabled ? 'true' : undefined"
@@ -93,6 +114,17 @@ function onClick(e: MouseEvent) {
       @pointerleave="pressed = false"
       @pointercancel="pressed = false"
     >
+      <WGlass
+        v-if="glassTint"
+        as="span"
+        class="wk-glass-layer wk-glass-layer--thin"
+        radius="auto"
+        :bezel="glassBezel"
+        :thickness="glassBezel * 1.5"
+        :blur="2"
+        :specular="0.6"
+        :tint="glassTint"
+      />
       <span class="wk-fab__icon" aria-hidden="true">
         <slot name="icon"><span v-if="icon" class="wk-fab__svg" v-html="icon" /></slot>
       </span>

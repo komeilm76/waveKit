@@ -68,3 +68,34 @@ export const CollapseOnScroll: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): a glass layer behind the icon, tinted with the
+ * FAB's colour (iOS 26's prominent glass); `surface` is clear glass. It keeps one shape — a circle, or
+ * a capsule when extended — so its refraction stays true, and the press is the uniform settle.
+ * Disabled keeps the glass, untinted, with a dimmed icon. `glass="dark"` carries white over photos.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WFab },
+    setup: () => ({ args, add: iconSvg(icons.add), edit: iconSvg(icons.edit), colors: ['primary-container', 'secondary-container', 'tertiary-container', 'primary', 'surface'] as const }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-col" style="gap:24px;align-items:center">
+      <div class="sb-row" style="align-items:center;gap:20px">
+        <WFab :icon="add" size="sm" :glass="args.glass" aria-label="Small FAB" />
+        <WFab :icon="add" size="md" :glass="args.glass" aria-label="FAB" />
+        <WFab :icon="add" size="lg" :glass="args.glass" aria-label="Medium FAB" />
+        <WFab :icon="add" size="xl" :glass="args.glass" aria-label="Large FAB" />
+      </div>
+      <div class="sb-row" style="align-items:center;gap:16px">
+        <WFab v-for="c in colors" :key="c" :icon="add" :color="c" :glass="args.glass" :aria-label="'Add (' + c + ')'" />
+        <WFab :icon="add" :glass="args.glass" disabled aria-label="Add (disabled)" />
+      </div>
+      <div class="sb-row" style="align-items:center;gap:16px">
+        <WFab :icon="edit" label="Compose" extended :glass="args.glass" />
+        <WFab :icon="edit" label="Compose" extended color="surface" :glass="args.glass" />
+      </div>
+    </div></div>`,
+  }),
+}

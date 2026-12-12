@@ -317,6 +317,16 @@ describe('shape morphs', () => {
       .map((r) => `${r.file}: ${r.selector}`)
     expect(offenders).toEqual([])
   })
+  it('a radius a state sets (open, selected, current, pressed, expanded, hovered…) is finite, whatever the subject class: WFabMenu set 9999px on `.wk-fab-menu__fab`, which is a `.wk-fab` (an animated shape) the rule above cannot see', () => {
+    const state = /--(open|active|selected|checked|expanded|pressed|current|dragging|lifted|extended|collapsed|focused|on)\b|\[data-pressed|\[aria-(expanded|pressed|checked|selected|current)|:hover|:active|:focus|:checked|\[open\]|\[data-state/
+    const offenders = all
+      .filter((r) => state.test(r.selector))
+      .filter((r) => /(?:border(?:-[\w-]+)?-radius|--_radius[\w-]*|--_inner)\s*:\s*[^;]*(?:--wk-radius-full|9999px)/.test(r.body))
+      .map((r) => `${r.file}: ${r.selector}`)
+    expect(offenders).toEqual([])
+    // The FAB menu's open FAB: round by half its size, pressed a little tighter.
+    expect(css('fab-menu')).toMatch(/\.wk-fab-menu--open \.wk-fab-menu__fab \{[^}]*--_radius: calc\(var\(--_size\) \/ 2\);[^}]*--_radius-pressed: calc\(var\(--_size\) \* 0\.36\);/)
+  })
 })
 
 describe('touch', () => {
