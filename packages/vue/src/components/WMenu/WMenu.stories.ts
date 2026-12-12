@@ -17,6 +17,7 @@ const meta = {
   component: WMenu,
   args: { items, placement: 'bottom-start', keepOpen: false, disabled: false },
   argTypes: {
+    glassMotion: { control: 'inline-radio', options: ['grow', 'drop'] },
     placement: { control: 'select', options: ['bottom-start', 'bottom', 'bottom-end', 'top-start', 'top', 'top-end', 'left-start', 'left', 'left-end', 'right-start', 'right', 'right-end'] },
   },
   parameters: {
@@ -151,6 +152,43 @@ export const Glass: Story = {
       <div style="margin-block-start: auto; align-self: start">
         <WMenu v-bind="args" label="Sort" @select="(v) => (last = v)">
           <template #activator="{ props }"><WButton v-bind="props" variant="glass">Sort</WButton></template>
+        </WMenu>
+      </div>
+    </div>`,
+  }),
+}
+
+/**
+ * The **drop** motion (`glass-motion="drop"`), the iOS opening as Glisse measured it frame by frame. The button's glass
+ * draws in, falls away as a drop leaning back towards the button (an egg, narrow towards it) and fills out into the
+ * card, squaring its corners up last. The button's icon goes with it and is lost in the glass, and the rows come into
+ * focus inside. Closing runs it back, slower, and is over as it reaches the button. The menu at the foot rises the same
+ * way. Each pair compares the two motions, so you can open them side by side.
+ */
+export const GlassDrop: Story = {
+  args: { items: glassItems, glass: true, glassMotion: 'drop' },
+  parameters: { layout: 'fullscreen' },
+  render: (args) => ({
+    components: { WMenu, WButton },
+    setup: () => ({ args, last: ref('—'), ic: iconSvg(icons.more) }),
+    template: `<div class="sb-backdrop" style="border-radius: 0; box-sizing: border-box; min-block-size: 100vh; display: flex; flex-direction: column; align-items: stretch; gap: 24px; padding: 24px">
+      <div style="display: flex; gap: 16px; justify-content: space-between">
+        <WMenu v-bind="args" label="Actions" @select="(v) => (last = v)">
+          <template #activator="{ props }"><WButton v-bind="props" variant="glass">Actions</WButton></template>
+        </WMenu>
+        <div style="display: flex; gap: 16px">
+          <WMenu v-bind="args" glass-motion="grow" glass="dark" placement="bottom-end" label="More (grow)" @select="(v) => (last = v)">
+            <template #activator="{ props }"><WButton v-bind="props" variant="glass" glass="dark" icon aria-label="More (grow)"><span v-html="ic" /></WButton></template>
+          </WMenu>
+          <WMenu v-bind="args" glass="dark" placement="bottom-end" label="More" @select="(v) => (last = v)">
+            <template #activator="{ props }"><WButton v-bind="props" variant="glass" glass="dark" icon aria-label="More"><span v-html="ic" /></WButton></template>
+          </WMenu>
+        </div>
+      </div>
+      <p style="color: white; margin: 0">Last action: <strong>{{ last }}</strong> · right: grow, then drop</p>
+      <div style="margin-block-start: auto; display: flex; gap: 16px; align-self: start">
+        <WMenu v-bind="args" label="Sort" @select="(v) => (last = v)">
+          <template #activator="{ props }"><WButton v-bind="props" variant="glass" icon aria-label="Sort"><span v-html="ic" /></WButton></template>
         </WMenu>
       </div>
     </div>`,

@@ -18,6 +18,10 @@
  * the button's position (its top-start corner on the button's, for `bottom-start`; it flips up near
  * the bottom of the screen), morphing from the button's own rect and corner radius into the full
  * menu, while the button is hidden; on dismissal it folds back into the button, which reappears.
+ * `glassMotion` picks how it comes out: `grow` (default) grows the glass out of the button;
+ * `drop` is the iOS opening as Glisse measured it: the button's glass draws in, falls away as a drop
+ * leaning back towards it, and fills out into the card, carrying the button's icon until it is lost
+ * in the glass, with the rows coming into focus inside; closing runs it back.
  * Submenus cascade beside their item as usual. A highlight slides between the rows, and the menu
  * gets the continuous swipe:
  * press the button, slide onto an item without lifting, let go to choose it (a press that starts on
@@ -34,7 +38,7 @@ import type { GlassPreference } from '../../context.ts'
 import WPopover, { type PopoverCloseReason } from '../WPopover/WPopover.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { createGlassMorph } from './morph.ts'
-import type { MenuItem } from './types.ts'
+import type { GlassMenuMotion, MenuItem } from './types.ts'
 
 defineOptions({ name: 'WMenu' })
 
@@ -57,10 +61,12 @@ const props = withDefaults(
      * own, so also when opened from inside another glass surface); `false` opts out.
      */
     glass?: GlassPreference
+    /** How a glass menu comes out of its button: `grow` (the glass grows out of it) or `drop` (it falls away from it as a drop and fills out, as on iOS). Submenus always cascade. */
+    glassMotion?: GlassMenuMotion
     /** Where the menu is teleported (a selector), or `false` to render it in place. Submenus go to the same target (to `body` when rendered in place: inside the parent surface they would be clipped). */
     teleport?: string | false
   }>(),
-  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: undefined, teleport: 'body' },
+  { placement: 'bottom-start', label: undefined, anchor: undefined, glass: undefined, glassMotion: 'grow', teleport: 'body' },
 )
 const open = defineModel<boolean>('open', { default: false })
 const emit = defineEmits<{
@@ -119,6 +125,7 @@ const morph = createGlassMorph({
   hideSource: () => !props.anchor,
   reduced: () => reduced.value,
   radius: 24,
+  motion: () => props.glassMotion,
 })
 onBeforeUnmount(morph.dispose)
 

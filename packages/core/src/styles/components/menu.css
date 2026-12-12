@@ -69,6 +69,16 @@
       0 20px 48px -12px rgb(0 0 0 / 0.4);
     pointer-events: none;
   }
+  /* The drop motion (glassMotion="drop") carries the button's icon out with the glass for a moment,
+     blurring as it is lost in it (script-placed in the surface's own coordinates). */
+  .wk-menu__glyph {
+    position: absolute;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .wk-menu__glyph > svg { display: block; flex: none; }
   /* Menus stay legible over anything: the light glass carries the theme's surface tint (so it adapts
      to the theme, and never flips with the content behind it). */
   .wk-menu__glass.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); color: var(--wk-color-on-surface); }

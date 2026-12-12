@@ -6,7 +6,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WMenu from '../../src/components/WMenu/WMenu.vue'
-import { createGlassMorph, cornerRadius } from '../../src/components/WMenu/morph.ts'
+import { createGlassMorph, cornerRadius, DROP_TILT, dropFrame, sampleCurve, type DropGeometry } from '../../src/components/WMenu/morph.ts'
 import { setMedia } from '../helpers.ts'
 
 const items = [
@@ -376,5 +376,213 @@ describe('createGlassMorph helpers', () => {
     expect(a.style.opacity).toBe('0')
     m.dispose()
     expect(a.style.opacity).toBe('0.5')
+  })
+})
+
+describe('the drop frame (glassMotion="drop", after Glisse’s measured iOS menu)', () => {
+  /** The 100 × 40 button at the panel's top-start corner, a 20 px capsule; the panel 180 × 270, 24 px corners. */
+  const geo = (o: Partial<DropGeometry> = {}): DropGeometry => ({
+    width: 180,
+    height: 270,
+    anchor: { left: 0, top: 0, right: 100, bottom: 40 },
+    anchorRadius: 20,
+    radius: 24,
+    leaving: false,
+    ...o,
+  })
+  const box = (f: ReturnType<typeof dropFrame>) => [f.left, f.top, f.width, f.height].map((v) => Math.round(v * 1000) / 1000)
+
+  it('starts as the button (its box and corners, the glass not yet shown) and lands as the panel', () => {
+    const a = dropFrame(0, geo())
+    expect(box(a)).toEqual([0, 0, 100, 40])
+    expect([a.corner, a.head, a.foot, a.lean]).toEqual([20, 20, 20, 0])
+    expect([a.surfaceOpacity, a.anchorOpacity, a.glyph.opacity, a.content.opacity]).toEqual([0, 1, 1, 0])
+    const z = dropFrame(1, geo())
+    expect(box(z)).toEqual([0, 0, 180, 270])
+    expect([z.corner, z.head, z.foot, z.lean, z.landed]).toEqual([24, 24, 24, 0, 1])
+    expect([z.surfaceOpacity, z.anchorOpacity, z.glyph.opacity]).toEqual([1, 0, 0])
+    expect(z.content).toEqual({ opacity: 1, blur: 0, scale: 1, left: 0, top: 0 })
+    // The spring's overshoot never shows (closing runs it through its start).
+    expect(dropFrame(1.05, geo())).toEqual(z)
+    expect(dropFrame(-0.2, geo())).toEqual(a)
+  })
+
+  it('draws in, falls below the button leaning back towards it, as an egg narrow at its head', () => {
+    const f = dropFrame(0.25, geo())
+    expect(f.width).toBeLessThan(100) // drawn in
+    expect(f.top).toBeGreaterThan(0) // fallen
+    expect(f.height).toBeGreaterThan(f.width) // taller than wide while it falls
+    expect(Math.abs(f.lean)).toBeCloseTo(sampleCurve(DROP_TILT, 0.25), 6)
+    expect(f.lean).toBeLessThan(0) // held by its left edge: it turns anticlockwise, back towards the button
+    expect(f.head).toBeGreaterThan(f.foot)
+    expect(f.landed).toBe(0) // a capsule, not yet the card's corners
+    expect(f.corner).toBeCloseTo(Math.min(f.width, f.height) / 2, 6)
+    // The fall comes back up: it lands at the panel's top.
+    const falls = [0.1, 0.3, 0.5, 0.7, 0.85, 0.95].map((t) => dropFrame(t, geo()).top)
+    expect(Math.max(...falls)).toBeGreaterThan(40)
+    expect(falls.at(-1)!).toBeLessThan(Math.max(...falls))
+  })
+
+  it('a wide button grows tall gradually: no jump on the first frames', () => {
+    let last = dropFrame(0, geo()).height
+    for (let t = 0.01; t <= 0.2; t += 0.01) {
+      const h = dropFrame(t, geo()).height
+      expect(h - last).toBeLessThan(12)
+      last = h
+    }
+  })
+
+  it('mirrors for a panel held by the button’s right edge (bottom-end, or start in RTL)', () => {
+    const right = geo({ anchor: { left: 80, top: 0, right: 180, bottom: 40 } })
+    for (const t of [0.1, 0.25, 0.5, 0.8]) {
+      const l = dropFrame(t, geo())
+      const r = dropFrame(t, right)
+      expect(r.heldRight).toBe(true)
+      expect(r.left).toBeCloseTo(180 - l.left - l.width, 6)
+      expect([r.top, r.width, r.height]).toEqual([l.top, l.width, l.height])
+      expect(r.lean).toBeCloseTo(-l.lean, 9)
+      expect(r.content.left).toBeCloseTo(180 - l.content.left - 180 * l.content.scale, 6)
+    }
+  })
+
+  it('rises from the button’s foot where the panel opens upwards: the motion turned over', () => {
+    const up = geo({ anchor: { left: 0, top: 230, right: 100, bottom: 270 } })
+    for (const t of [0.1, 0.25, 0.5, 0.8]) {
+      const d = dropFrame(t, geo())
+      const u = dropFrame(t, up)
+      expect(u.up).toBe(true)
+      expect(u.top).toBeCloseTo(270 - d.top - d.height, 6)
+      expect(u.lean).toBeCloseTo(-d.lean, 9)
+      expect(u.foot).toBeCloseTo(d.head, 6) // narrow towards the button, below
+      expect(u.content.top + 270 * u.content.scale).toBeCloseTo(u.top + u.height, 6) // laid out from its foot
+    }
+  })
+
+  it('the rows: larger than the glass until it is most of the card’s width, coming into focus; closing they go first', () => {
+    const early = dropFrame(0.2, geo())
+    expect(early.content.opacity).toBe(0)
+    const mid = dropFrame(0.5, geo())
+    expect(mid.content.scale).toBeCloseTo(Math.min(1, (1.3 * mid.width) / 180), 9)
+    expect(mid.content.blur).toBeGreaterThan(0)
+    expect(mid.content.left + (180 * mid.content.scale) / 2).toBeCloseTo(mid.left + mid.width / 2, 6) // about its middle
+    expect(mid.content.top).toBeCloseTo(mid.top, 9) // from its top
+    expect(dropFrame(0.5, geo({ leaving: true })).content.opacity).toBeLessThan(mid.content.opacity)
+    // The button's icon is lost in the glass early.
+    expect(dropFrame(0.25, geo()).glyph.opacity).toBe(0)
+  })
+})
+
+describe('WMenu glass — the drop in the menu', () => {
+  const lit = () => {
+    // What WGlass renders once its rim light is painted (jsdom has no canvas to paint it).
+    const span = document.createElement('span')
+    span.className = 'wk-glass__rim'
+    glass().insertBefore(span, glass().querySelector(':scope > .wk-glass__content'))
+    return span
+  }
+
+  it('falls out of the button: its icon travels with it, it leans, the button fades frame by frame; then the inline styles go', async () => {
+    const { trigger } = mountMenu({ glassMotion: 'drop' })
+    await openMenu(trigger)
+    const rimLight = lit()
+    const glyph = surface()!.querySelector<HTMLElement>('.wk-menu__glyph')!
+    expect(glyph.textContent).toBe('Actions')
+    expect(glyph.getAttribute('aria-hidden')).toBe('true')
+    expect(trigger.style.transition).toBe('none')
+    const leans: number[] = []
+    for (let i = 0; i < 4; i++) {
+      await frames(16)
+      leans.push(parseFloat(surface()!.style.rotate) || 0)
+    }
+    expect(Math.min(...leans)).toBeLessThan(-3) // held at its start: anticlockwise
+    expect(trigger.style.opacity).toBe('0')
+    expect(glass().style.clipPath).toMatch(/^inset\(.* round .*px \/ .*px .*px .*px .*px\)$/) // an egg's radii
+    expect(rim().style.borderRadius).toContain('/')
+    expect(rimLight.style.filter).toBe('opacity(0)') // the card's lit rim waits for it to land
+    expect(rimLight.style.clipPath).toMatch(/^inset\(/)
+    expect(list().style.transform).toMatch(/^translate\(.*\) scale\(.*\)$/)
+    await frames(1500)
+    expect(surface()!.querySelector('.wk-menu__glyph')).toBeNull()
+    for (const v of [glass().style.clipPath, rim().style.inset, rim().style.borderRadius, surface()!.style.rotate, surface()!.style.translate, surface()!.style.opacity, list().style.transform, list().style.filter, list().style.opacity, rimLight.style.filter, rimLight.style.clipPath]) expect(v).toBe('')
+  })
+
+  it('closing runs it back, slower, carrying the icon back into the button, and is over as it reaches it', async () => {
+    const { trigger, open, w } = mountMenu({ glassMotion: 'drop' })
+    trigger.style.opacity = '0.9' // an author style survives
+    await openMenu(trigger)
+    await frames(1500)
+    open.value = false
+    await nextTick()
+    await nextTick()
+    expect(surface()!.querySelector('.wk-menu__glyph')).not.toBeNull()
+    const glyphs: number[] = []
+    let n = 0
+    while (surface() && n < 60) {
+      await frames(16)
+      n++
+      const g = surface()?.querySelector<HTMLElement>('.wk-menu__glyph')
+      if (g) glyphs.push(parseFloat(g.style.opacity))
+    }
+    expect(surface()).toBeNull()
+    expect(n).toBeGreaterThan(10) // slower than it opened…
+    expect(n).toBeLessThan(30) // …and over at once, not settling about the button
+    expect(Math.max(...glyphs)).toBeGreaterThan(0.5)
+    expect(trigger.style.opacity).toBe('0.9')
+    expect(w.findComponent(WMenu).emitted('closed')).toHaveLength(1)
+  })
+
+  it('the grow morph also keeps the card’s lit rim off until it lands', async () => {
+    const { trigger } = mountMenu()
+    await openMenu(trigger)
+    const rimLight = lit()
+    await frames(32)
+    expect(rimLight.style.filter).toBe('opacity(0)')
+    await frames(1500)
+    expect(rimLight.style.filter).toBe('')
+    expect(rimLight.style.clipPath).toBe('')
+  })
+
+  it('reduced motion: the drop is a cross-fade as well (nothing falls, no icon)', async () => {
+    setMedia('(prefers-reduced-motion: reduce)', true)
+    const { trigger } = mountMenu({ glassMotion: 'drop' })
+    await openMenu(trigger)
+    await frames(32)
+    expect(surface()!.querySelector('.wk-menu__glyph')).toBeNull()
+    expect(surface()!.style.rotate).toBe('')
+    expect(glass().style.clipPath).toBe('')
+    expect(trigger.style.opacity).toBe('0')
+  })
+
+  it('an icon button lends the drop its icon, not its text', async () => {
+    const open = ref(false)
+    const Host = defineComponent({
+      setup: () => () =>
+        h(WMenu, { items, label: 'More', glass: true, glassMotion: 'drop', open: open.value, 'onUpdate:open': (v: boolean) => (open.value = v) }, {
+          activator: ({ props: p }: ActivatorProps) =>
+            h('button', { ...p, id: 'trigger', 'aria-label': 'More', ref: (el: unknown) => el && ((el as HTMLElement).getBoundingClientRect = () => rect(BUTTON)) }, [
+              h('svg', { id: 'dots', viewBox: '0 0 24 24' }, [h('circle', { cx: 12, cy: 12, r: 2 })]),
+              h('span', 'More'),
+            ]),
+        }),
+    })
+    mounted.push(mount(Host, { attachTo: document.body, global: real }))
+    document.getElementById('trigger')!.click()
+    await nextTick()
+    await nextTick()
+    const glyph = surface()!.querySelector('.wk-menu__glyph')!
+    expect(glyph.querySelector('svg circle')).not.toBeNull()
+    expect(glyph.querySelector('#dots')).toBeNull() // ids are not duplicated
+    expect(glyph.textContent).toBe('')
+  })
+
+  it('unmounting mid-drop removes the icon and gives the button back', async () => {
+    const { trigger, w } = mountMenu({ glassMotion: 'drop' })
+    trigger.style.opacity = '0.7'
+    await openMenu(trigger)
+    await frames(32)
+    w.unmount()
+    mounted.splice(mounted.indexOf(w), 1)
+    expect(document.querySelector('.wk-menu__glyph')).toBeNull()
+    expect(trigger.style.opacity).toBe('0.7')
   })
 })

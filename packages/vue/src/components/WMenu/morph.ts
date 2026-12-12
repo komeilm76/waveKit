@@ -15,9 +15,23 @@
  *   the whole panel about the button's centre, never a gap in the glass.
  * - The rows fade in once the glass is mostly open, and out before it folds away.
  * - Reduced motion: nothing grows or stretches; the panel and the button cross-fade in place.
+ *
+ * Two motions (`WMenu glassMotion`):
+ * - `grow` (default): the clip grows out of the button on two springs, as above.
+ * - `drop`: the iOS opening as Glisse measured it frame by frame (see `dropFrame`): the button's
+ *   glass draws in, falls away as a drop leaning back towards the button, fills out into a capsule
+ *   and squares up into the card last; the button's icon goes with it and is lost in it, and the
+ *   rows are laid out inside, clipped to it and coming into focus. Closing runs it back, slower.
+ *
+ * Either way the glass's lit rim (painted for the whole card) stays off while the shape moves (the
+ * rim layer's hairlines are its edge) and comes in as it lands, so the card it settles as is the one
+ * it already looks.
  */
 import { layoutRect, SpringSimulation, type SpringConfig } from '@wavekit/core'
 import type { PopoverMotion } from '../WPopover/WPopover.vue'
+import type { GlassMenuMotion } from './types.ts'
+
+export type { GlassMenuMotion }
 
 /** UIKit-style spring: `response` (s) and damping fraction. */
 function uikit(response: number, dampingFraction: number): SpringConfig {
@@ -27,6 +41,135 @@ function uikit(response: number, dampingFraction: number): SpringConfig {
 export const MORPH_OPEN_X = uikit(0.36, 0.72)
 export const MORPH_OPEN_Y = uikit(0.44, 0.76)
 export const MORPH_CLOSE = uikit(0.3, 1)
+
+
+/** The drop's spring, opening: Glisse's (stiffness 600, damping 46; ζ ≈ 0.94, read as settled in ≈ 250 ms). */
+export const DROP_OPEN: SpringConfig = { stiffness: 600, damping: 46, mass: 1 }
+/** Closing: slower and springier (ζ ≈ 0.7), and over as it first passes its start (≈ 300 ms): gone at once. */
+export const DROP_CLOSE: SpringConfig = { stiffness: 121, damping: 15.4, mass: 1 }
+
+/*
+ * Read off an iOS menu opening frame by frame against how far the spring has run, a twentieth at a
+ * time (Glisse): how far the glass's top has fallen below the button's, of the furthest it falls;
+ * how far its outer edge has drawn in; and how many degrees it leans.
+ */
+export const DROP_FALL = [0, 0.02, 0.07, 0.13, 0.21, 0.3, 0.38, 0.47, 0.56, 0.65, 0.73, 0.82, 0.89, 0.95, 0.99, 1, 0.98, 0.92, 0.78, 0.5, 0]
+export const DROP_INSET = [0, 0.07, 0.24, 0.46, 0.69, 0.88, 1, 0.98, 0.89, 0.8, 0.72, 0.64, 0.57, 0.52, 0.42, 0.31, 0.21, 0.1, 0, 0, 0]
+export const DROP_TILT = [0, 0.4, 0.8, 4.5, 9.5, 11.1, 10.1, 8.4, 6.8, 4.9, 2.9, 1.9, 1.1, 0.2, 0, 0, 0, 0, 0, 0, 0]
+const LEAN = Math.max(...DROP_TILT)
+
+/** A sampled curve at `at` (0 … 1), linear between samples. */
+export function sampleCurve(points: readonly number[], at: number): number {
+  const x = Math.min(1, Math.max(0, at)) * (points.length - 1)
+  const i = Math.min(points.length - 2, Math.floor(x))
+  return points[i]! + (points[i + 1]! - points[i]!) * (x - i)
+}
+
+export interface DropGeometry {
+  /** The open panel's size. */
+  width: number
+  height: number
+  /** The button's box in the panel's coordinates (the panel covers it). */
+  anchor: { left: number; top: number; right: number; bottom: number }
+  /** The button's corner radius and the open panel's. */
+  anchorRadius: number
+  radius: number
+  leaving: boolean
+}
+
+export interface DropFrame {
+  /** The glass's box in the panel's coordinates. */
+  left: number
+  top: number
+  width: number
+  height: number
+  /** Degrees, clockwise. */
+  lean: number
+  /** Corner radii: horizontal for all four, vertical at the top (`head`) and the bottom (`foot`). */
+  corner: number
+  head: number
+  foot: number
+  /** 0 … 1 as the corners come to the card's: the lit rim comes in with it. */
+  landed: number
+  /** Held by the button's right edge (else its left), rising from its foot (else falling from its top). */
+  heldRight: boolean
+  up: boolean
+  surfaceOpacity: number
+  anchorOpacity: number
+  glyph: { opacity: number; blur: number; scale: number }
+  /** The rows: laid out from the glass's top (its foot, rising) about its middle at `scale`. */
+  content: { opacity: number; blur: number; scale: number; left: number; top: number }
+}
+
+/**
+ * One frame of the drop, at spring value `value` (0 = the button, 1 = the open panel), after Glisse's
+ * menu (iOS measured): the glass draws in to about two thirds before it grows; falls away as far as
+ * the curve says, leaning back towards the button; taller than it is wide while it falls (an egg,
+ * narrow at its head, towards the button); a capsule whose corners tighten to the card's only as it
+ * lands. Held by the button edge the panel is aligned to, so it works for either alignment, either
+ * direction and a panel that rises from the button's foot.
+ */
+export function dropFrame(value: number, g: DropGeometry): DropFrame {
+  const t = clamp01(value)
+  const W = g.width
+  const H = g.height
+  const a = g.anchor
+  const aw = Math.max(1, a.right - a.left)
+  const ah = Math.max(1, a.bottom - a.top)
+  const heldRight = Math.abs(W - a.right) < Math.abs(a.left)
+  const up = Math.abs(H - a.bottom) < Math.abs(a.top)
+  const side = (heldRight ? 1 : -1) * (up ? -1 : 1)
+  const drop = Math.min(1.85 * ah, 0.3 * Math.max(0, H - ah))
+  const dip = t < 0.4 ? Math.sin((Math.PI * t) / 0.4) ** 2 : 0
+  const grown = clamp01((t - 0.27) / 0.73) ** 1.45
+  const width = Math.min(W, aw * (1 - 0.32 * dip) + (W - aw) * grown)
+  const fall = drop * sampleCurve(DROP_FALL, t)
+  const fallTop = a.top * (1 - grown) + fall
+  const riseFoot = a.bottom + (H - a.bottom) * grown - fall
+  const room = up ? riseFoot : H - fallTop
+  // Taller than it is wide while it falls (Glisse's drop), grown into from the button's own height:
+  // the same for a round button, and no jump at the start for a wide one.
+  const k = clamp01(t / 0.18)
+  const tall = Math.min(ah + (width * (1 + 0.45 * k * clamp01((0.9 - t) / 0.4)) - ah) * k, room)
+  const height = Math.min(H, Math.max(ah * (1 - 0.2 * dip) + (H - ah) * grown, tall))
+  const top = clamp(up ? riseFoot - height : fallTop, 0, H - height)
+  const pull = 0.41 * aw * sampleCurve(DROP_INSET, t)
+  const left = clamp(heldRight ? a.right + (W - a.right) * grown - pull - width : a.left * (1 - grown) + pull, 0, W - width)
+  const tilt = sampleCurve(DROP_TILT, t)
+  // From the button's own corners to a capsule at once, to the card's as it lands.
+  const capsule = Math.min(width, height) / 2
+  const start = Math.min(capsule, g.anchorRadius + (capsule - g.anchorRadius) * clamp01(t / 0.12))
+  const landed = clamp01((t - 0.9) / 0.09) ** 2
+  const corner = Math.min(start + (g.radius - start) * landed, width / 2, height / 2)
+  const egg = tilt / LEAN
+  const head = corner + ((up ? 0.38 : 0.62) * height - corner) * egg
+  const foot = corner + ((up ? 0.62 : 0.38) * height - corner) * egg
+  // The rows are larger than the glass they're in until it is most of the card's width.
+  const scale = W ? Math.min(1, (1.3 * width) / W) : 1
+  return {
+    left,
+    top,
+    width,
+    height,
+    lean: side * tilt || 0, // never -0
+    corner,
+    head,
+    foot,
+    landed,
+    heldRight,
+    up,
+    surfaceOpacity: clamp01(t / 0.08),
+    anchorOpacity: 1 - clamp01(t / 0.08),
+    glyph: { opacity: 1 - clamp01((t - 0.06) / 0.16), blur: 5 * clamp01(t / 0.2), scale: width / aw },
+    content: {
+      opacity: g.leaving ? clamp01((t - 0.55) / 0.45) : clamp01((t - 0.3) / 0.4),
+      blur: t < 0.3 ? 0 : 6 * (1 - grown),
+      scale,
+      left: left + (width - W * scale) / 2,
+      top: up ? top + height - H * scale : top,
+    },
+  }
+}
 /** Reduced-motion cross-fade (ms). */
 const FADE_MS = 150
 /** How much of an overshoot past full size shows as a stretch of the panel. */
@@ -40,11 +183,18 @@ export interface GlassMorphOptions {
   reduced: () => boolean
   /** The open panel's corner radius (px). */
   radius: number
+  /** Which motion a run starts with (default `grow`). */
+  motion?: () => GlassMenuMotion
 }
 
 interface Run {
+  kind: GlassMenuMotion
   x: SpringSimulation
   y: SpringSimulation
+  /** The drop's one spring. */
+  t: SpringSimulation
+  /** The button's icon, carried by the drop. */
+  glyph: HTMLElement | null
   /** Reduced-motion fade progress, 0 … 1. */
   fade: number
   phase: 'enter' | 'leave'
@@ -69,13 +219,14 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
   const runs = new Map<HTMLElement, Run>()
   let hidden: { el: HTMLElement; opacity: string; transition: string } | null = null
 
-  function hideAnchor() {
+  /** `perFrame`: the drop sets the button's opacity frame by frame (it fades as the glass leaves it). */
+  function hideAnchor(perFrame = false) {
     const a = o.anchor()
     if (!a || !o.hideSource()) return
     if (hidden && hidden.el !== a) showAnchor()
     if (!hidden) hidden = { el: a, opacity: a.style.opacity, transition: a.style.transition }
-    a.style.transition = 'opacity 90ms linear'
-    a.style.opacity = '0'
+    a.style.transition = perFrame ? 'none' : 'opacity 90ms linear'
+    if (!perFrame) a.style.opacity = '0'
     // Hidden under the glass, the button keeps its resting shape: its press feedback (WButton's
     // smaller, squarer pressed state) would otherwise leak into the morph's start and jump on release.
     a.setAttribute('data-wk-morph-source', '')
@@ -100,12 +251,22 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     }
   }
 
-  /** Clip the glass to `sides` (px in from the top, right, bottom and left) with corner `rad`, or unclip. */
-  function clipGlass(glass: HTMLElement, sides: [number, number, number, number] | null, rad = 0) {
+  /**
+   * Clip the glass to `sides` (px in from the top, right, bottom and left) with corners `rad` (px, or
+   * a border-radius value), or unclip. The lit rim, painted for the whole card, shows only as much
+   * as `landed` (0 … 1): while the shape moves, the rim layer's hairlines are its edge.
+   */
+  function clipGlass(glass: HTMLElement, sides: [number, number, number, number] | null, rad: number | string = 0, landed = 1) {
     const lens = glass.querySelector<HTMLElement>(':scope > .wk-glass__lens')
     const backdrop = lens?.querySelector<HTMLElement>(':scope > .wk-glass__backdrop')
     const inner = glass.querySelector<HTMLElement>(':scope > .wk-glass__content')
-    const round = `${Math.max(0, rad)}px`
+    const lit = glass.querySelector<HTMLElement>(':scope > .wk-glass__rim')
+    const round = typeof rad === 'string' ? rad : `${Math.max(0, rad)}px`
+    if (lit) {
+      // A filter, not opacity: WGlass owns the span's opacity (the rim's strength). A leaf: no backdrop root.
+      lit.style.clipPath = sides ? `inset(${sides.map((v) => `${v}px`).join(' ')} round ${round})` : ''
+      lit.style.filter = sides && landed < 1 ? `opacity(${Math.round(landed * 1000) / 1000})` : ''
+    }
     if (lens && backdrop) {
       // Adhering glass: the lens takes the shape (its rounded overflow clip), and the refraction layer
       // is shifted back by as much, so it stays where it was and its filter keeps its geometry. A
@@ -129,16 +290,139 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     }
   }
 
-  function clear(el: HTMLElement) {
+  function clear(el: HTMLElement, run?: Run) {
     const { glass, rim, content } = parts(el)
     el.style.opacity = ''
     el.style.scale = ''
-    if (glass) clipGlass(glass, null)
+    el.style.rotate = ''
+    el.style.translate = ''
+    if (glass) {
+      clipGlass(glass, null)
+      const inner = glass.querySelector<HTMLElement>(':scope > .wk-glass__content')
+      if (inner) inner.style.overflow = ''
+    }
     if (rim) {
       rim.style.inset = ''
       rim.style.borderRadius = ''
     }
-    if (content) content.style.opacity = ''
+    if (content) {
+      content.style.opacity = ''
+      content.style.transform = ''
+      content.style.transformOrigin = ''
+      content.style.filter = ''
+    }
+    run?.glyph?.remove()
+    if (run) run.glyph = null
+  }
+
+  /** Where the button is in the surface's coordinates (its layout box: a press scale never moves the start). */
+  function anchorBox(el: HTMLElement, W: number, H: number) {
+    const r = el.getBoundingClientRect()
+    const sx = parseFloat(el.style.left)
+    const sy = parseFloat(el.style.top)
+    const left = Number.isFinite(sx) ? sx : r.left
+    const top = Number.isFinite(sy) ? sy : r.top
+    const anchor = o.anchor()
+    const box = anchor ? layoutRect(anchor) : null
+    if (!box) return { anchor, box: { left: W / 2, right: W / 2, top: 0, bottom: 0 } }
+    return {
+      anchor,
+      box: {
+        left: clamp(box.x - left, 0, W),
+        right: clamp(box.x + box.width - left, 0, W),
+        top: clamp(box.y - top, 0, H),
+        bottom: clamp(box.y + box.height - top, 0, H),
+      },
+    }
+  }
+
+  /** The button's icon (its first SVG, else its text), to travel with the drop. */
+  function makeGlyph(el: HTMLElement): HTMLElement | null {
+    const a = o.anchor()
+    if (!a || !o.hideSource()) return null
+    const glyph = document.createElement('span')
+    glyph.className = 'wk-menu__glyph'
+    glyph.setAttribute('aria-hidden', 'true')
+    const cs = getComputedStyle(a)
+    const svg = a.querySelector('svg')
+    if (svg) {
+      const copy = svg.cloneNode(true) as SVGElement
+      const ss = getComputedStyle(svg)
+      copy.removeAttribute('id')
+      copy.style.width = ss.width
+      copy.style.height = ss.height
+      glyph.append(copy)
+    } else {
+      glyph.textContent = (a.textContent ?? '').trim()
+      glyph.style.font = cs.font
+      glyph.style.letterSpacing = cs.letterSpacing
+      glyph.style.whiteSpace = 'nowrap'
+    }
+    glyph.style.color = cs.color
+    // Physical: the drop is placed in the surface's own (left-to-right) coordinates.
+    glyph.style.left = '0'
+    glyph.style.top = '0'
+    el.append(glyph)
+    return glyph
+  }
+
+  function paintDrop(el: HTMLElement, run: Run) {
+    const { glass, rim, content } = parts(el)
+    const W = el.offsetWidth
+    const H = el.offsetHeight
+    const { anchor, box } = anchorBox(el, W, H)
+    const ar = anchor ? cornerRadius(anchor, box.right - box.left, box.bottom - box.top) : 0
+    const f = dropFrame(run.t.position, { width: W, height: H, anchor: box, anchorRadius: ar, radius: o.radius, leaving: run.phase === 'leave' })
+    const sides: [number, number, number, number] = [f.top, W - f.left - f.width, H - f.top - f.height, f.left]
+    const radii = `${f.corner}px / ${f.head}px ${f.head}px ${f.foot}px ${f.foot}px`
+    if (glass) {
+      clipGlass(glass, sides, radii, f.landed)
+      // The rows are laid out past the glass for a moment: clipped, never a scrollbar.
+      const inner = glass.querySelector<HTMLElement>(':scope > .wk-glass__content')
+      if (inner) inner.style.overflow = 'hidden'
+    }
+    if (rim) {
+      rim.style.inset = sides.map((v) => `${v}px`).join(' ')
+      rim.style.borderRadius = radii
+    }
+    // Lean about the drop's centre. The surface's transform-origin is WPopover's (the button's
+    // centre), so the turn about it is moved back: translate = d − R·d, d = centre − origin.
+    const cx = f.left + f.width / 2
+    const cy = f.top + f.height / 2
+    const [ox = 0, oy = 0] = getComputedStyle(el).transformOrigin.split(' ').map((v) => parseFloat(v) || 0)
+    const th = (f.lean * Math.PI) / 180
+    const dx = cx - ox
+    const dy = cy - oy
+    el.style.scale = ''
+    el.style.rotate = f.lean ? `${Math.round(f.lean * 1000) / 1000}deg` : ''
+    el.style.translate = f.lean ? `${dx - (dx * Math.cos(th) - dy * Math.sin(th))}px ${dy - (dx * Math.sin(th) + dy * Math.cos(th))}px` : ''
+    el.style.opacity = String(f.surfaceOpacity)
+    if (hidden) hidden.el.style.opacity = String(f.anchorOpacity)
+    const g = run.glyph
+    if (g) {
+      const gw = box.right - box.left
+      const gh = box.bottom - box.top
+      g.style.width = `${gw}px`
+      g.style.height = `${gh}px`
+      g.style.opacity = String(f.glyph.opacity)
+      g.style.filter = f.glyph.blur ? `blur(${f.glyph.blur}px)` : ''
+      g.style.transform = `translate(${cx - gw / 2}px, ${cy - gh / 2}px) scale(${f.glyph.scale})`
+      g.style.visibility = f.glyph.opacity > 0 ? '' : 'hidden'
+    }
+    if (content) {
+      // From the list's own place in the surface to the drop's layout of it (origin: its top-left).
+      let lx = 0
+      let ly = 0
+      for (let n: HTMLElement | null = content; n && n !== el; n = n.offsetParent as HTMLElement | null) {
+        lx += n.offsetLeft
+        ly += n.offsetTop
+      }
+      const c = f.content
+      content.style.opacity = String(c.opacity)
+      content.style.transformOrigin = '0 0'
+      content.style.transform = `translate(${c.left + lx * c.scale - lx}px, ${c.top + ly * c.scale - ly}px) scale(${c.scale})`
+      content.style.filter = c.blur > 0.01 ? `blur(${Math.round(c.blur * 100) / 100}px)` : ''
+    }
   }
 
   function paint(el: HTMLElement, run: Run) {
@@ -147,6 +431,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
       el.style.opacity = String(run.fade)
       return
     }
+    if (run.kind === 'drop') return paintDrop(el, run)
     const px = run.x.position
     const py = run.y.position
     const W = el.offsetWidth
@@ -182,7 +467,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     const q = Math.min(qx, qy)
     const rad = Math.min(ar + (o.radius - ar) * q, (x1 - x0) / 2, (y1 - y0) / 2)
     const inset = `${y0}px ${W - x1}px ${H - y1}px ${x0}px`
-    if (glass) clipGlass(glass, [y0, W - x1, H - y1, x0], rad)
+    if (glass) clipGlass(glass, [y0, W - x1, H - y1, x0], rad, clamp01((q - 0.85) / 0.15) ** 2)
     if (rim) {
       rim.style.inset = inset
       rim.style.borderRadius = `${Math.max(0, rad)}px`
@@ -203,14 +488,17 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     if (o.reduced()) {
       run.fade = clamp01(run.fade + ((run.phase === 'enter' ? 1 : -1) * dt * 1000) / FADE_MS)
       moving = run.phase === 'enter' ? run.fade < 1 : run.fade > 0
+    } else if (run.kind === 'drop') {
+      // Closing is over as the spring first passes its start: the glass is gone at once.
+      moving = run.t.step(dt) && !(run.phase === 'leave' && run.t.position <= 0)
     } else {
       const mx = run.x.step(dt)
       const my = run.y.step(dt)
       // Folded away: the glass is invisible long before the springs fully rest.
       moving = (mx || my) && !(run.phase === 'leave' && Math.max(run.x.position, run.y.position) < 0.01)
     }
-    // The button comes back as the glass collapses into it.
-    if (run.phase === 'leave' && (o.reduced() ? run.fade < 0.5 : Math.min(run.x.position, run.y.position) < 0.3)) showAnchor()
+    // The button comes back as the glass collapses into it (the drop fades it in frame by frame).
+    if (run.phase === 'leave' && (o.reduced() ? run.fade < 0.5 : run.kind === 'grow' && Math.min(run.x.position, run.y.position) < 0.3)) showAnchor()
     paint(el, run)
     if (moving) {
       run.raf = requestAnimationFrame(() => frame(el, run))
@@ -220,8 +508,12 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     const done = run.done
     run.done = null
     runs.delete(el)
-    if (run.phase === 'enter') clear(el)
-    else showAnchor()
+    if (run.phase === 'enter') clear(el, run)
+    else {
+      run.glyph?.remove()
+      run.glyph = null
+      showAnchor()
+    }
     done?.()
   }
 
@@ -231,8 +523,11 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     if (!run) {
       const from = phase === 'enter' ? 0 : 1
       run = {
+        kind: o.motion?.() ?? 'grow',
         x: new SpringSimulation(MORPH_OPEN_X, from, { restDelta: 0.002, restSpeed: 0.02 }),
         y: new SpringSimulation(MORPH_OPEN_Y, from, { restDelta: 0.002, restSpeed: 0.02 }),
+        t: new SpringSimulation(DROP_OPEN, from, { restDelta: 0.0005, restSpeed: 0.005 }),
+        glyph: null,
         fade: from,
         phase,
         done: null,
@@ -249,6 +544,12 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     run.y.config = phase === 'enter' ? MORPH_OPEN_Y : MORPH_CLOSE
     run.x.setTarget(target)
     run.y.setTarget(target)
+    run.t.config = phase === 'enter' ? DROP_OPEN : DROP_CLOSE
+    run.t.setTarget(target)
+    if (run.kind === 'drop' && !o.reduced()) {
+      hideAnchor(true)
+      if (!run.glyph?.isConnected) run.glyph = makeGlyph(el)
+    }
     run.last = performance.now()
     paint(el, run) // the first frame already shows the morph's start, never the full panel
     if (typeof requestAnimationFrame === 'undefined') return frame(el, run)
@@ -267,7 +568,7 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
   return {
     enter(el, done) {
       el.style.pointerEvents = '' // a surface re-entering (v-show, a reused element) takes input again
-      hideAnchor()
+      if ((runs.get(el)?.kind ?? o.motion?.() ?? 'grow') === 'grow' || o.reduced()) hideAnchor()
       start(el, 'enter', done)
     },
     leave(el, done) {
@@ -278,7 +579,10 @@ export function createGlassMorph(o: GlassMorphOptions): PopoverMotion & { dispos
     // Interrupted (closed while opening): keep the springs, so the leave continues from here.
     cancel: stop,
     dispose() {
-      for (const el of runs.keys()) stop(el)
+      for (const [el, run] of runs) {
+        stop(el)
+        run.glyph?.remove()
+      }
       runs.clear()
       showAnchor()
     },

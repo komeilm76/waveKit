@@ -355,3 +355,49 @@ A material change tweens the optics (`animateGlassOptics`: 520 ms on the emphasi
 - **Never** glass on glass (HIG), and keep glass to the functional layer: a page of glass cards loses the effect.
 
 Stories: *Components / Card / Glass Materials* (eight configurations side by side) and *Glass Material Lab* (every setting live, a tour, and the code to copy).
+
+## 15. The drop: a second way for the glass menu to open (2026-12, from Glisse)
+
+`<WMenu glass glass-motion="drop">` opens the menu the way iOS does, as Glisse measured it frame by frame (`src/menu.tsx`). The default, `grow`, is unchanged (§9): the glass grows out of the button on two springs. Submenus cascade with either.
+
+### What happens
+
+The button's glass **becomes a drop**:
+
+1. It draws in to about two thirds (width × 0.68, height × 0.8 at the deepest, a `sin²` dip over the first 40 % of the spring's run).
+2. It falls away below the button along a measured curve (`DROP_FALL`, furthest at 75 %, back at the top by the end), as far as `min(1.85 × button height, 0.3 × (panel height − button height))`.
+3. While falling it **leans back towards the button**, up to 11.1° (`DROP_TILT`, peaking at a quarter of the run). It is taller than it is wide (up to 1.45 × its width) and **egg-shaped**: its vertical corner radii are 62 % of its height at the head (towards the button) and 38 % at the foot.
+4. Its outer edge draws in by up to 0.41 × the button's width (`DROP_INSET`), then it fills out as a capsule (`grown = ((t − 0.27) / 0.73)^1.45`) and **squares up into the card's corners only in the last 10 %**.
+5. The button's icon (its first SVG, else its text, with no duplicate ids) travels with the glass at the drop's centre, scaling with it and blurring to 5 px. It is lost by 22 %. The button itself fades in the first 8 %, frame by frame.
+6. The rows are laid out inside from the drop's top (from its foot when it rises), about its middle, at `min(1, 1.3 × drop width / panel width)`. They are clipped to the drop and come into focus (blur 6 px → 0, opacity from 30 % to 70 %).
+
+Closing runs it back. When leaving, the rows go first (they are fully shown only above 55 %), and the icon comes back into the glass before the button reappears.
+
+### Springs
+
+| | stiffness | damping | ζ | Reads as |
+| --- | --- | --- | --- | --- |
+| Open (`DROP_OPEN`) | 600 | 46 | 0.94 | Leans within ~80 ms, lands in ~200 ms |
+| Close (`DROP_CLOSE`) | 121 | 15.4 | 0.70 | Slower and springier; **over as it first passes its start** (~270 ms), so the glass is gone at once rather than settling about the button |
+
+Interrupting either way continues from where the glass is.
+
+### Generalised from Glisse
+
+Glisse's card always sits at its trigger's top corner, under a round 40 px button. Ours places the panel by `computePosition({ cover })`, so the motion is defined against the button's box in the panel:
+
+- It is held by whichever button edge the panel is aligned to: `bottom-start`, `bottom-end`, and both mirrored in RTL. The lean turns accordingly.
+- It rises from the button's foot when the panel flips up, which is the motion turned over.
+- From a shifted panel, the held edge travels to the panel's edge as the drop grows.
+- **A wide (text) button:** Glisse's "taller than wide" term equals the width already at the start, which is harmless for a round trigger but would make a 100 × 40 button jump to 100 px tall on the first frame. The tallness is grown into from the button's own height over the same span (0 → 18 %); for a round button this is identical.
+- The button's own corner radius blends to a capsule over the first 12 %.
+
+### Rendering
+
+The same as the grow morph: the glass panel is never resized, so its refraction map stays valid. The drop is the lens's inset and **elliptical border radii** (`r / head head foot foot`), and the rim layer takes the same geometry. The lean is the surface's `rotate` about the drop's centre. WPopover owns `transform-origin` (the button's centre), so the turn is moved back with `translate = d − R·d`, where `d = centre − origin`. During the drop the rows' scroller clips instead of scrolling, because the rows are laid out past the glass for a moment.
+
+**Lit rim, for both motions (fix).** The glass's rim light (§13) is painted for the whole card and is a sibling of the lens, so the morph's shape did not reach it: mid-morph, the card's full-size rim showed around the small shape. As in Glisse, it is now clipped to the shape and stays off while the shape moves; the rim layer's hairlines are its edge. It comes in as it lands (`filter: opacity(landed²)` over the last 10 %, a filter because WGlass owns the span's opacity), so the card it settles as is the one it already looks.
+
+Reduced motion: both motions are a 150 ms cross-fade in place, and nothing falls.
+
+Story: *Components / Menu / Glass Drop*. The two buttons at the top end compare `grow` and `drop` side by side, and the menu at the foot rises.

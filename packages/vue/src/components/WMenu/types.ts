@@ -15,3 +15,6 @@ export interface MenuItem {
   /** Nested items → this item opens a submenu (→ / Enter / hover / tap). */
   children?: MenuItem[]
 }
+
+/** How a root glass menu comes out of its button: `grow` (the glass grows out of it) or `drop` (it falls away as a drop and fills out, as on iOS). */
+export type GlassMenuMotion = 'grow' | 'drop'
