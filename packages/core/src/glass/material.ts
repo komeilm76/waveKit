@@ -266,6 +266,18 @@ export function lensScale(extent: number, zoom: number): number {
 }
 
 /**
+ * The per-axis contraction the lens map applies to the backdrop (`MapOptions.contract` in
+ * `displacement.ts`): along each axis a point samples the backdrop at `c + (p − c) × f`, so the
+ * composed rim pull (lens zoom, then bevel) may fall at most `f` px per px before it inverts and
+ * mirrors the backdrop. The saddle's bevel maps take this so their convex side can be capped against
+ * the fold; `zoom` is the material's.
+ */
+export function axesContract(axes: readonly [number, number], zoom: number): readonly [number, number] {
+  const z = 1 / Math.max(0.5, zoom) - 1
+  return [1 + axes[0] * z, 1 + axes[1] * z]
+}
+
+/**
  * A tileable grain for matte glass: fine white and dark specks on transparent, deterministic (the
  * same texture on every render and in tests). `size` px square.
  */

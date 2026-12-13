@@ -242,6 +242,19 @@ export interface MapOptions {
    * profile's largest displacement.
    */
   axes?: readonly [number, number]
+  /**
+   * The composed per-axis lens factors, `[fx, fy]` (`axesContract`): how far the whole-surface lens
+   * map contracts the backdrop along each axis, `1 + ax × (1 / zoom − 1)`. When present, the convex
+   * side's rim pull is capped so the *composed* mapping — lens zoom, then bevel — never inverts:
+   * walking outward the pull may grow by at most `f − FOLD_MIN_SCALE` px per px, so the rim keeps a
+   * local scale of `FOLD_MIN_SCALE` (a 4:1 squeeze, as the ray-traced path's `minScale`) instead of
+   * mirroring the backdrop across a band. Only a convex side needs this — a concave side reaches
+   * outward and cannot fold. The system bevel folds the outermost pixels on purpose (the liquid
+   * edge), but a saddle composes it with the lens zoom, and together they mirrored the whole band
+   * across the crisp wallpaper past the bar's ends. Saddles pass this; every other map leaves it
+   * out and stays byte-identical.
+   */
+  contract?: readonly [number, number]
 }
 
 /** The profile at a fractional position in the bezel (0 = outer edge … 1 = flat top), linearly
@@ -253,6 +266,36 @@ function profileAt(profile: RefractionProfile, t: number): number {
   const a = profile.magnitudes[i] ?? 0
   const b = profile.magnitudes[Math.min(last, i + 1)] ?? a
   return a + (b - a) * (x - i)
+}
+
+/** The smallest local scale a guarded rim may keep (`MapOptions.contract`), as the ray-traced path's
+ * `minScale`: below it the rim mirrors the backdrop instead of squeezing it. */
+export const FOLD_MIN_SCALE = 0.25
+
+/**
+ * A convex side's rim pull with the fold cap applied: walked outward from the flat top, the pull may
+ * grow by at most `f − FOLD_MIN_SCALE` px per px, so composed with a lens map that contracts the
+ * backdrop at `f` the sampled position keeps moving inward (local scale ≥ `FOLD_MIN_SCALE`) instead
+ * of inverting and mirroring a band. The cap only ever lowers the pull towards the rim (the raw
+ * system bevel falls ~11 px per px in its first pixel, far past any budget), keeping the mid-band
+ * byte-equal to the raw profile. Quarter-px table, read linearly; `axis` is the side's signed bend
+ * (positive — a concave side reaches outward and cannot fold).
+ */
+function cappedPull(profile: RefractionProfile, bezel: number, axis: number, f: number, gain: ((inset: number) => number) | undefined): (inset: number) => number {
+  const step = 0.25
+  const n = Math.ceil(bezel / step)
+  const rate = Math.max(0.05, f - FOLD_MIN_SCALE) * step
+  const tab = new Float64Array(n + 1)
+  const raw = (t: number) => profileAt(profile, t / bezel) * (gain ? gain(Math.min(t, bezel)) : 1) * axis
+  tab[n] = raw(n * step)
+  for (let i = n - 1; i >= 0; i--) tab[i] = Math.min(raw(i * step), tab[i + 1]! + rate)
+  return (t: number) => {
+    const x = clamp(t, 0, bezel) / step
+    const i = Math.floor(x)
+    const a = tab[i]!
+    const b = tab[Math.min(i + 1, n)]!
+    return a + (b - a) * (x - i)
+  }
 }
 
 /**
@@ -269,12 +312,16 @@ function softNormal(px: number, py: number, w: number, h: number, radius: ShapeR
 
 /** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
  * to a full channel (shared by maps that are meant to be used with one filter scale). */
-function paintMap({ width, height, radius, bezel, profile, axes }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+function paintMap({ width, height, radius, bezel, profile, axes, contract }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
   const [ax, ay] = axes ?? [1, 1]
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const data = new Uint8ClampedArray(w * h * 4)
   const max = norm || 1
+  // The fold guard (saddles): the convex sides' pull, capped so lens zoom + bevel never invert
+  // (see MapOptions.contract). Concave sides reach outward and cannot fold; they stay raw.
+  const pullX = contract && ax > 0 ? cappedPull(profile, bezel, ax, contract[0], gain) : null
+  const pullY = contract && ay > 0 ? cappedPull(profile, bezel, ay, contract[1], gain) : null
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const i = (py * w + px) * 4
@@ -284,8 +331,13 @@ function paintMap({ width, height, radius, bezel, profile, axes }: MapOptions, n
       if (inset >= 0 && inset < bezel) {
         const { nx, ny } = softNormal(px + 0.5, py + 0.5, w, h, radius, bezel)
         // Convex glass keeps its rays inside: the rim shows what lies further in (the inward normal).
-        // Per axis (a saddle): the bend blends with the rim's direction, always along the normal.
-        const m = ((profileAt(profile, inset / bezel) * (gain ? gain(inset) : 1)) / max) * (ax * nx * nx + ay * ny * ny)
+        // Per axis (a saddle): the bend blends with the rim's direction, always along the normal; a
+        // guarded convex side reads its capped pull instead of the raw profile.
+        const g = gain ? gain(inset) : 1
+        const raw = profileAt(profile, inset / bezel)
+        const m = (pullX || pullY
+          ? (pullX ? pullX(inset) * nx * nx : raw * g * ax * nx * nx) + (pullY ? pullY(inset) * ny * ny : raw * g * ay * ny * ny)
+          : raw * g * (ax * nx * nx + ay * ny * ny)) / max
         vx = -nx * m
         vy = -ny * m
       }

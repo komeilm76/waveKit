@@ -56,6 +56,7 @@ import {
   createLensMap,
   animateGlassOptics,
   energizeGlassOptics,
+  axesContract,
   lensScale,
   saddleAxes,
   resolveGlassMaterial,
@@ -303,6 +304,9 @@ function build() {
   // A saddle bends each axis its own way (materials only: see `saddle`).
   const saddle = mat && props.saddle ? props.saddle : null
   const axes = saddle ? saddleAxes(saddle) : undefined
+  // A saddle's convex rim composes the lens zoom with the bevel pull; pass the per-axis factors so
+  // the painter caps the pull and the pair never folds (mirrored bands round the ends' corners).
+  const contract = axes && mat ? axesContract(axes, mat.optics.zoom) : undefined
   lens.value = mat
     ? cachedMap(`lens|${w}x${h}${saddle ? `|saddle-${saddle}` : ''}`, () => {
         const m = createLensMap({ width: w, height: h, axes })
@@ -311,11 +315,11 @@ function build() {
       })
     : null
   const key = bevel
-    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}`
+    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}`
     : `maps|magnify|${w}x${h}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
   maps.value = cachedMap(key, (): Maps | null => {
     const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
-    const opts = { width: w, height: h, radius, bezel, profile, axes } as const
+    const opts = { width: w, height: h, radius, bezel, profile, axes, contract } as const
     if (dispersion > 0) {
       const d = createDispersionMaps({ ...opts, amount: dispersion })
       const r = toDataUrl(d.r, d.width, d.height)
@@ -392,7 +396,7 @@ onBeforeUnmount(() => {
   stopTween()
 })
 watch(
-  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, resolved.value === null, resolved.value?.dispersion],
+  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, resolved.value === null, resolved.value?.dispersion, resolved.value?.optics.zoom],
   schedule,
 )
 

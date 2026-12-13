@@ -33,6 +33,7 @@ import {
   createLensMap,
   createRimLightMap,
   energizeGlassOptics,
+  axesContract,
   GLASS_MAX_OUTWARD,
   GLASS_MIN_ZOOM,
   lensScale,
@@ -284,6 +285,9 @@ export function WGlass({
       // A saddle bends each axis its own way (materials only: see `saddle`).
       const sad = mat && saddle ? saddle : null
       const axes = sad ? saddleAxes(sad) : undefined
+      // A saddle's convex rim composes the lens zoom with the bevel pull; pass the per-axis factors
+      // so the painter caps the pull and the pair never folds (mirrored bands round the corners).
+      const contract = axes && resolved ? axesContract(axes, resolved.optics.zoom) : undefined
       setLens(
         mat
           ? cachedMap(`lens|${w}x${h}${sad ? `|saddle-${sad}` : ''}`, () => {
@@ -294,10 +298,10 @@ export function WGlass({
           : null,
       )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
+      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
       const built = cachedMap(key, (): Maps | null => {
         const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
-        const opts = { width: w, height: h, radius: r, bezel: b, profile, axes } as const
+        const opts = { width: w, height: h, radius: r, bezel: b, profile, axes, contract } as const
         if (disp > 0) {
           const d = createDispersionMaps({ ...opts, amount: disp })
           const red = toDataUrl(d.r, d.width, d.height)
@@ -311,7 +315,7 @@ export function WGlass({
       })
       setMaps(built)
     },
-    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, matDispersion],
+    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, matDispersion, resolved?.optics.zoom],
   )
 
   useEffect(() => {

@@ -11,6 +11,7 @@ import {
   surfaceFunctions,
   systemProfile,
 } from '../src/glass/displacement.ts'
+import { axesContract, createLensMap, lensScale, saddleAxes } from '../src/glass/material.ts'
 
 describe('surface functions', () => {
   it('convex surfaces rise from 0 at the edge to 1 at the end of the bezel', () => {
@@ -222,6 +223,72 @@ describe('dispersion maps', () => {
     const none = createDispersionMaps({ ...opts, amount: 0 })
     expect(none.r).toEqual(none.g)
     expect(none.b).toEqual(none.g)
+  })
+})
+
+describe('saddle fold guard (contract)', () => {
+  // The tabs saddle's geometry: a 110 × 62 capsule, bezel 16, the clear regular material
+  // (zoom 1.05), subtle dispersion — the composition that mirrored the backdrop across the
+  // rim past the bar's ends (the convex side: lens zoom, then bevel, folds when their slopes
+  // sum past 1; liquid-glass.md §23).
+  const W = 110
+  const H = 62
+  const BEZEL = 16
+  const profile = systemProfile({ bezel: BEZEL, bend: 1 })
+  const axes = saddleAxes('x')
+  const zoom = 1.05
+  const contract = axesContract(axes, zoom)
+  const guarded = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, contract, amount: 0.3 })
+  const raw = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, amount: 0.3 })
+  const lens = createLensMap({ width: W, height: H, axes })
+  const ls = lensScale(lens.extent, zoom)
+  const bs = guarded.scale
+
+  // Composed sample position: the filter chain renders the backdrop at p + lens, then p + bevel.
+  // Walking inward from a rim along `u`, the projected position `t + disp` must strictly increase —
+  // a step that retreats inverts the mapping and mirrors the backdrop across a band (the folded rim).
+  const walk = (arr: Uint8ClampedArray, from: readonly [number, number], u: readonly [number, number], bend = 1) => {
+    const ul = Math.hypot(u[0], u[1])!
+    const ux = u[0] / ul
+    const uy = u[1] / ul
+    let prev: number | null = null
+    let worst = Infinity
+    for (let s = 0; s <= BEZEL; s += 1) {
+      const px = Math.round(from[0] + ux * s)
+      const py = Math.round(from[1] + uy * s)
+      const i = (py * W + px) * 4
+      const dx = (ls * (lens.data[i]! - 128) + bs * bend * (arr[i]! - 128)) / 255
+      const dy = (ls * (lens.data[i + 1]! - 128) + bs * bend * (arr[i + 1]! - 128)) / 255
+      const along = (px - from[0]) * ux + (py - from[1]) * uy + dx * ux + dy * uy
+      if (prev !== null) worst = Math.min(worst, along - prev)
+      prev = along
+    }
+    return worst!
+  }
+
+  it('the composed convex rim (lens zoom, then bevel) never retreats — no mirrored band', () => {
+    // Left rim, centre row: the convex side that folded.
+    expect(walk(guarded.g, [1, 31], [1, 0])).toBeGreaterThanOrEqual(-0.05)
+    // 45° into the top-left corner, where the two bends meet.
+    expect(walk(guarded.g, [12, 12], [1, 1])).toBeGreaterThanOrEqual(-0.05)
+    // Energised (live bend 1.15) still composes fold-free.
+    expect(walk(guarded.g, [1, 31], [1, 0], 1.15)).toBeGreaterThanOrEqual(-0.05)
+  })
+  it('without the guard the same rim folds (the defect this guards against)', () => {
+    expect(walk(raw.g, [1, 31], [1, 0])).toBeLessThan(-0.3)
+  })
+  it('the concave side is untouched: its outward reach is the raw profile', () => {
+    // Top rim, centre column: the concave axis reaches outward and cannot fold; the guard
+    // must not bend it.
+    for (const py of [0, 2, 5]) {
+      const i = (py * W + 55) * 4
+      expect(guarded.g[i + 1]!).toBeCloseTo(raw.g[i + 1]!, 0)
+    }
+  })
+  it('the cap only lowers the pull near the rim: the mid-band keeps the raw profile', () => {
+    const at = (arr: Uint8ClampedArray, px: number) => arr[(31 * W + px) * 4]!
+    expect(at(guarded.g, 1)).toBeLessThan(at(raw.g, 1)) // inward pull: a lower pull sits nearer 128
+    expect(at(guarded.g, 12)).toBe(at(raw.g, 12))
   })
 })
 
