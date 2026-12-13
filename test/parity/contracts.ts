@@ -70,6 +70,7 @@ export const contracts: Contract[] = [
       { name: 'toggles on click', props: { label: 'Wi-Fi', icons: true }, act: click('[role="switch"]') },
       { name: 'glass bubble', model: true, props: { label: 'Wi-Fi', glass: true } },
       { name: 'dark glass, small', props: { label: 'Wi-Fi', glass: 'dark', size: 'sm' } },
+      { name: 'concave glass', model: true, props: { label: 'Wi-Fi', glass: true, glassCurvature: 'concave' } },
     ],
   },
   {

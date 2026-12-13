@@ -45,8 +45,9 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg'
     /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    glassCurvature?: 'convex' | 'concave'
   }>(),
-  { variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },
+  { glassCurvature: 'convex', variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -210,6 +211,7 @@ function onPanelUp(e: PointerEvent) {
     :swipeable="swipeable"
     :align="align"
     :tint="glassBar"
+    :curvature="glassCurvature"
     @change="emit('change', $event)"
   >
     <template v-for="(_, name) in $slots" #[name]="p">

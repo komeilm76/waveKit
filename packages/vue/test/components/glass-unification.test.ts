@@ -254,6 +254,30 @@ describe('bars', () => {
   })
 })
 
+describe('tabs: convex and concave glass', () => {
+  it('WTabs passes glassCurvature to the glass bar; convex (default) keeps the ray-traced dome', async () => {
+    const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+    const w = track(mount(WTabs, { props: { items, glass: true } }))
+    const bar = () => w.findComponent(WGlassTabs)
+    expect(bar().props('curvature')).toBe('convex')
+    expect(bar().classes()).not.toContain('wk-glass-tabs--concave')
+    const lens = () => w.findAllComponents({ name: 'WGlass' }).find((g) => g.classes().includes('wk-glass-tabs__lens'))!
+    expect(lens().props()).toMatchObject({ edge: 'magnify', surface: 'convex-circle', bezel: 24, feather: 0.6 })
+    expect(lens().props('material')).toBeUndefined()
+    await w.setProps({ glassCurvature: 'concave' })
+    expect(bar().props('curvature')).toBe('concave')
+    expect(bar().classes()).toContain('wk-glass-tabs--concave')
+    // a concave material on a padded layer; a narrower band than the dome's, so its outward reach stays short
+    expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 16, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } })
+    expect(lens().attributes('aria-hidden')).toBe('true')
+  })
+  it('the concave selection rests sunk into the bar, light and dark', () => {
+    const s = css('components/glass-tabs.css')
+    expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__pill {\n    box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55);')
+    expect(s).toContain('.wk-glass-tabs--concave .wk-glass--dark .wk-glass-tabs__pill {\n    box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);')
+  })
+})
+
 describe('switch and slider', () => {
   it('WSwitch glass: a convex bubble in the thumb, sized from the knob, clear (no wash)', () => {
     const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true } }))
@@ -262,6 +286,29 @@ describe('switch and slider', () => {
     expect(bubble.classes()).toContain('wk-switch__bubble')
     expect(bubble.props()).toMatchObject({ surface: 'convex-circle', tint: 'none', bezel: 14, thickness: 12 })
     expect(bubble.element.parentElement?.classList.contains('wk-switch__thumb')).toBe(true)
+  })
+  it('WSwitch glassCurvature: convex (default) is the ray-traced dome; concave a thin concave material (it refracts on a padded layer)', async () => {
+    const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true } }))
+    expect(w.classes()).not.toContain('wk-switch--glass-concave')
+    expect(w.findComponent({ name: 'WGlass' }).props('material')).toBeUndefined()
+    await w.setProps({ glassCurvature: 'concave' })
+    expect(w.classes()).toContain('wk-switch--glass-concave')
+    const bubble = w.findComponent({ name: 'WGlass' })
+    expect(w.findAllComponents({ name: 'WGlass' })).toHaveLength(1)
+    expect(bubble.classes()).toContain('wk-switch__bubble')
+    // A concave rim samples outward: on the magnify path (filtered on the element) it would read nothing there.
+    expect(bubble.props()).toMatchObject({ edge: 'bevel', radius: 'auto', bezel: 14, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } })
+    expect(bubble.element.parentElement?.classList.contains('wk-switch__thumb')).toBe(true)
+    await w.setProps({ glass: false })
+    expect(w.classes()).not.toContain('wk-switch--glass-concave') // no glass, no variant
+    expect(w.find('.wk-switch__bubble').exists()).toBe(false)
+  })
+  it('a concave glass switch: the bubble is lit from below, the resting knob dimpled (not when disabled or mixed)', () => {
+    const s = css('components/switch.css')
+    expect(s).toMatch(/\.wk-switch--glass-concave \.wk-switch__bubble\.wk-glass \{\s*box-shadow:[^}]*inset 0 2px 3px rgb\(0 0 0 \/ 0\.16\)[^}]*inset 0 -1px 2px rgb\(255 255 255 \/ 0\.7\)/)
+    expect(s).toMatch(/\.wk-switch--glass-concave:not\(\.wk-switch--disabled, \.wk-switch--indeterminate\) \.wk-switch__handle \{[^}]*inset 0 2px 4px rgb\(0 0 0 \/ 0\.2\)/)
+    // after the plain glass knob, which it overrides at the same specificity
+    expect(s.indexOf('.wk-switch--glass-concave:not(')).toBeGreaterThan(s.indexOf('.wk-switch--glass:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {'))
   })
   it('WSwitch: the outset knob gets a smaller bubble; glass off removes it', async () => {
     const w = track(mount(WSwitch, { props: { label: 'A', glass: true, variant: 'outset' } }))

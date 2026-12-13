@@ -187,7 +187,7 @@ export const Indeterminate: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] } },
   render: (args) => ({
     components: { WSwitch },
     setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: false }) }),
@@ -202,5 +202,34 @@ export const Glass: Story = {
       <WSwitch v-bind="args" :model-value="false" label="Some on" indeterminate />
       <WSwitch v-bind="args" v-model="s.c" label="Outset, square" variant="outset" shape="square" />
     </div></div>`,
+  }),
+}
+
+/**
+ * `glassCurvature`: the shape of the glass. `convex` (default) is the dome above, which magnifies the
+ * track; `concave` is a dish that shrinks it, its rim reaching outward and lit from below, and its
+ * resting knob is dimpled. Press and hold a switch in each column to compare the glass.
+ */
+export const GlassConcave: Story = {
+  name: 'Glass, concave',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSwitch },
+    setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: true, e: false, f: true }) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail))">
+      <div style="display: flex; flex-wrap: wrap; gap: 32px; justify-content: center">
+        <section aria-label="Convex" class="sb-col">
+          <WSwitch v-bind="args" v-model="s.a" label="Convex" size="lg" glass-curvature="convex" />
+          <WSwitch v-bind="args" v-model="s.b" label="Icons" icons glass-curvature="convex" />
+          <WSwitch v-bind="args" v-model="s.c" label="Outset" variant="outset" glass-curvature="convex" />
+        </section>
+        <section aria-label="Concave" class="sb-col">
+          <WSwitch v-bind="args" v-model="s.d" label="Concave" size="lg" glass-curvature="concave" />
+          <WSwitch v-bind="args" v-model="s.e" label="Icons" icons glass-curvature="concave" />
+          <WSwitch v-bind="args" v-model="s.f" label="Outset" variant="outset" glass-curvature="concave" />
+        </section>
+      </div>
+    </div>`,
   }),
 }

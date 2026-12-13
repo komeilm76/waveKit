@@ -320,6 +320,24 @@ describe('WGlassTabs', () => {
       expect(lift()).toBeLessThan(0.02)
     })
 
+    it('lifted, a convex lens magnifies the tab under it and a concave one shrinks it', async () => {
+      for (const curvature of ['convex', 'concave'] as const) {
+        const { tabs, root } = mountTabs({ curvature })
+        await flush()
+        const mag = () => parseFloat(root().style.getPropertyValue('--_mag'))
+        expect(mag()).toBe(1) // at rest neither
+        tabs()[2]!.dispatchEvent(pointer('pointerdown', { clientX: cx(2), clientY: 30 }))
+        tabs()[2]!.dispatchEvent(pointer('pointerup', { clientX: cx(2), clientY: 30 }))
+        tabs()[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+        await flush()
+        await new Promise((r) => setTimeout(r, 120))
+        if (curvature === 'convex') expect(mag()).toBeGreaterThan(1.04)
+        else expect(mag()).toBeLessThan(0.97)
+        expect(mag()).toBeGreaterThan(0.89) // a concave lens shrinks it by a tenth at most
+        expect(mag()).toBeLessThan(1.17)
+      }
+    })
+
     it('no lift for a keyboard "click" (detail 0), the selected tab, or under reduced motion', async () => {
       const { tabs, root } = mountTabs()
       await flush()

@@ -28,6 +28,8 @@
  *   a white knob; while pressed or dragged it swells into a clear convex bubble the track colour
  *   refracts through (the bubble is laid out at its swollen size and scaled down at rest, so the
  *   glass is drawn 1:1). Every size, variant, shape and state keeps working.
+ * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
+ *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled.
  */
 import { dragSlop } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
@@ -75,8 +77,11 @@ const props = withDefaults(
     loading?: boolean
     /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it, and the resting knob is dimpled. */
+    glassCurvature?: 'convex' | 'concave'
   }>(),
   {
+    glassCurvature: 'convex',
     size: 'md',
     orientation: 'horizontal',
     variant: 'inset',
@@ -113,6 +118,8 @@ const on = computed(() => isOn(model.value))
 const locked = computed(() => props.disabled || props.readonly || props.loading)
 const glassTint = useGlass(() => props.glass)
 /** Nominal knob box (px) per variant and size, as in switch.css: the bubble's bezel and depth scale with it. */
+/** The concave bubble: clear, unfrosted, thin (its rim reaches outward only a little). */
+const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
 const KNOB = { inset: { xs: 20, sm: 24, md: 32, lg: 40, xl: 48 }, outset: { xs: 14, sm: 16, md: 20, lg: 26, xl: 30 } } as const
 const bubble = computed(() => {
   const knob = KNOB[props.variant][props.size]
@@ -259,6 +266,7 @@ defineExpose({ focus: useExposedFocus() })
         'wk-switch--indeterminate': indeterminate,
         'wk-switch--glass': glassTint,
         'wk-switch--glass-dark': glassTint === 'dark',
+        'wk-switch--glass-concave': glassTint && glassCurvature === 'concave',
       },
       $attrs.class,
     ]"
@@ -300,9 +308,20 @@ defineExpose({ focus: useExposedFocus() })
             <path v-else d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6Z" />
           </svg>
         </span>
-        <!-- The pressed bubble: convex, clear (no wash), a slight red/blue split at its rim. -->
+        <!-- The pressed bubble, concave: a dish (a concave material: its rim reaches outward, which a
+             filter on the element itself could not show, so it refracts on a padded inner layer). -->
         <WGlass
-          v-if="glassTint"
+          v-if="glassTint && glassCurvature === 'concave'"
+          as="span"
+          class="wk-switch__bubble"
+          radius="auto"
+          :bezel="bubble.bezel"
+          :material="CONCAVE"
+          tint="none"
+        />
+        <!-- The pressed bubble, convex: clear (no wash), a slight red/blue split at its rim. -->
+        <WGlass
+          v-else-if="glassTint"
           as="span"
           class="wk-switch__bubble"
           edge="magnify"

@@ -41,6 +41,25 @@ describe('WSwitch', () => {
   })
 })
 
+describe('WSwitch glassCurvature', () => {
+  it('convex (default) is the ray-traced dome; concave a thin concave material, and only with glass', () => {
+    const { container, rerender } = render(<WSwitch label="Wi-Fi" glass />)
+    const root = () => container.querySelector('.wk-switch')!
+    const bubbles = () => container.querySelectorAll('.wk-switch__bubble')
+    expect(root().classList.contains('wk-switch--glass-concave')).toBe(false)
+    expect(bubbles()).toHaveLength(1)
+    expect(bubbles()[0]!.classList.contains('wk-glass--material')).toBe(false)
+    rerender(<WSwitch label="Wi-Fi" glass glassCurvature="concave" />)
+    expect(root().classList.contains('wk-switch--glass-concave')).toBe(true)
+    expect(bubbles()).toHaveLength(1)
+    expect([...bubbles()[0]!.classList]).toEqual(expect.arrayContaining(['wk-glass--material', 'wk-glass--curve-concave', 'wk-glass--depth-thin', 'wk-glass--clarity-clear']))
+    expect(bubbles()[0]!.parentElement!.classList.contains('wk-switch__thumb')).toBe(true)
+    rerender(<WSwitch label="Wi-Fi" glass={false} glassCurvature="concave" />)
+    expect(root().classList.contains('wk-switch--glass-concave')).toBe(false)
+    expect(bubbles()).toHaveLength(0)
+  })
+})
+
 describe('WCheckbox', () => {
   it('toggles a boolean model', () => {
     const onCheckedChange = vi.fn()

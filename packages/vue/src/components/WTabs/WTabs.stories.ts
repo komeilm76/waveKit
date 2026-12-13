@@ -121,7 +121,7 @@ export const Vertical: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('recent') }),
@@ -129,11 +129,31 @@ export const Glass: Story = {
   }),
 }
 
+/**
+ * `glassCurvature`: the shape of the lens that carries the selection. `convex` (default, iOS 26) is a
+ * dome: it magnifies the tab under it and its rim pulls the backdrop in. `concave` is a dish pressed
+ * into the bar: it shrinks the tab under it, its rim reaches outward, and the resting selection sits
+ * sunk in. Drag the lens or click a tab to see the glass.
+ */
+export const GlassConcave: Story = {
+  name: 'Glass, concave',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => ({ args, tab: ref('flights'), iconTabs }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 16px">
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Convex" glass-curvature="convex" />
+      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Concave" glass-curvature="concave" />
+    </div>`,
+  }),
+}
+
 /** Glass and vertical: a glass column on the leading side of the panel; ↑/↓ move, the lens slides up and down. */
 export const GlassVertical: Story = {
   name: 'Glass, vertical',
   args: { glass: true, orientation: 'vertical' },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),
@@ -152,7 +172,7 @@ export const GlassVertical: Story = {
 export const GlassAlign: Story = {
   name: 'Glass, align',
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),

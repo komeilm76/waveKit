@@ -9,6 +9,8 @@
  * - `glass` (or the site-wide setting): Liquid Glass. The track loses its outline and the handle is
  *   a white knob; while pressed or dragged it swells into a clear convex bubble the track colour
  *   refracts through (laid out at its swollen size and scaled down at rest, so it is drawn 1:1).
+ * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
+ *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled.
  */
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
 import type { GlassPreference } from '@wavekit/core'
@@ -18,7 +20,7 @@ import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
 import { WGlass } from '../WGlass/WGlass.tsx'
 
-export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'glass' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
+export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'glass' | 'glassCurvature' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
   checked?: boolean
   defaultChecked?: boolean
   onCheckedChange?: (checked: boolean) => void
@@ -32,11 +34,16 @@ export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked
   haptics?: boolean
   /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
   glass?: GlassPreference
+  /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it, and the resting knob is dimpled. */
+  glassCurvature?: 'convex' | 'concave'
   id?: string
   className?: string
   style?: CSSProperties
   children?: ReactNode
 }
+
+/** The concave bubble: clear, unfrosted, thin (its rim reaches outward only a little). */
+const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
 
 export function WSwitch({
   checked,
@@ -50,6 +57,7 @@ export function WSwitch({
   name,
   haptics = true,
   glass,
+  glassCurvature = 'convex',
   id,
   className,
   style,
@@ -126,7 +134,7 @@ export function WSwitch({
     // Like Vue (`inheritAttrs: false`): className/style style the wrapper, every other prop
     // (aria-*, data-*, handlers…) belongs to the actual control.
     <label
-      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark' }, className)}
+      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark', 'wk-switch--glass-concave': !!glassTint && glassCurvature === 'concave' }, className)}
       style={style}
       htmlFor={switchId}
     >
@@ -153,8 +161,11 @@ export function WSwitch({
               </svg>
             )}
           </span>
-          {/* The pressed bubble: convex, clear (no wash), a slight red/blue split at its rim. */}
-          {glassTint && (
+          {/* The pressed bubble, concave: a dish (a concave material: its rim reaches outward, which a
+              filter on the element itself could not show, so it refracts on a padded inner layer). */}
+          {glassTint && glassCurvature === 'concave' && <WGlass as="span" className="wk-switch__bubble" radius="auto" bezel={Math.round(knob * 0.44)} material={CONCAVE} tint="none" />}
+          {/* The pressed bubble, convex: clear (no wash), a slight red/blue split at its rim. */}
+          {glassTint && glassCurvature !== 'concave' && (
             <WGlass
               as="span"
               className="wk-switch__bubble"

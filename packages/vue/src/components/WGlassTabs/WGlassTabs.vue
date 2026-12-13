@@ -53,8 +53,9 @@ const props = withDefaults(
     swipeable?: boolean
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
+    curvature?: 'convex' | 'concave'
   }>(),
-  { label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },
+  { curvature: 'convex', label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -78,6 +79,8 @@ const DROP = uikit(0.36, 0.6)
 /** The lifted lens grows this much on every side (px), and magnifies the item under it. */
 const GROW = 8
 const MAGNIFY = 0.16
+/** How much a concave lens shrinks the tab under it, lifted. */
+const MINIFY = 0.1
 
 const uid = useId()
 const slots = useSlots()
@@ -98,6 +101,7 @@ const ready = ref(false)
 const pressed = ref(false)
 const dragging = ref(false)
 
+const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
 const vertical = computed(() => props.orientation === 'vertical')
 /** Stacked icons make a tall column, so vertical bars default to inline icons (as WTabs). */
 const layout = computed(() => props.iconLayout ?? (!vertical.value && props.items.some((i) => i.icon) ? 'stacked' : 'inline'))
@@ -207,7 +211,7 @@ function paint() {
   s.setProperty('--_gx', String((w * sx) / (w + grow * 2)))
   s.setProperty('--_gy', String((h * sy) / (h + grow * 2)))
   s.setProperty('--_lift', String(Math.min(1, Math.max(0, lift))))
-  s.setProperty('--_mag', String(1 + g * MAGNIFY))
+  s.setProperty('--_mag', String(props.curvature === 'concave' ? 1 - g * MINIFY : 1 + g * MAGNIFY))
   // The lens as drawn (scaled about its centre), in list coordinates.
   const lw = w * sx
   const lh = h * sy
@@ -516,6 +520,7 @@ onBeforeUnmount(() => {
         'wk-glass-tabs--pressed': pressed,
         'wk-glass-tabs--dragging': dragging,
         'wk-glass-tabs--draggable': draggable,
+        'wk-glass-tabs--concave': curvature === 'concave',
       },
     ]"
     :data-ready="ready ? '' : undefined"
@@ -584,6 +589,18 @@ onBeforeUnmount(() => {
          backdrop to half, not a quarter), a feathered outline, a highlight just inside it, and a
          slight red/blue split where content crosses the rim. See liquid-glass.md §10. -->
     <WGlass
+      v-if="curvature === 'concave'"
+      as="span"
+      class="wk-glass-tabs__lens"
+      aria-hidden="true"
+      :radius="999"
+      :bezel="16"
+      :feather="0.6"
+      :material="CONCAVE"
+      tint="none"
+    />
+    <WGlass
+      v-else
       as="span"
       class="wk-glass-tabs__lens"
       edge="magnify"

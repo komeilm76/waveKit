@@ -297,6 +297,19 @@
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
+  /* Concave (`glassCurvature="concave"`): a dish, so the light falls the other way — shaded under its
+     upper rim, a light lip on its lower one. At rest the knob is dimpled the same way. */
+  .wk-switch--glass-concave .wk-switch__bubble.wk-glass {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.5),
+      inset 0 2px 3px rgb(0 0 0 / 0.16),
+      inset 0 -1px 2px rgb(255 255 255 / 0.7),
+      0 4px 12px rgb(0 0 0 / 0.2);
+  }
+  .wk-switch--glass-concave:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {
+    background-image: radial-gradient(100% 100% at 50% 62%, transparent 50%, rgb(0 0 0 / 0.07));
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3), inset 0 2px 4px rgb(0 0 0 / 0.2), inset 0 -1px 1px #fff;
+  }
   .wk-switch--glass.wk-switch--square .wk-switch__bubble.wk-glass { border-radius: calc(var(--_handle-r) * 2); }
   .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass { opacity: 1; scale: 1; }
   /* Pressed: the knob gives way to the bubble, and the halo would only cloud the glass. */
