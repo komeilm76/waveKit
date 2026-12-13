@@ -485,11 +485,14 @@ onMounted(() => {
     resizeObserver.observe(list.value)
   }
 })
-watch(
-  () => [props.items, layout.value, props.orientation],
-  () => nextTick(() => remeasure(true)),
-  { deep: true },
-)
+/**
+ * What the items put on screen, as a value: an inline `:items="[…]"` is a new array on every render
+ * of the parent (a selection re-renders it), and remeasuring then jumped the lens to the new tab
+ * instead of letting it slide there. Only a real change (a tab added, renamed, re-iconed, badged or
+ * disabled) remeasures.
+ */
+const itemsKey = computed(() => JSON.stringify(props.items.map((i) => [i.value, i.label, i.icon ?? null, i.badge ?? null, !!i.disabled])))
+watch([itemsKey, layout, () => props.orientation], () => nextTick(() => remeasure(true)))
 watch(vertical, (v) => {
   cancelPress()
   drag = createDragSession({ axis: v ? 'y' : 'x' })

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mount, type VueWrapper } from '@vue/test-utils'
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WGlassTabs from '../../src/components/WGlassTabs/WGlassTabs.vue'
 import type { TabItem } from '../../src/components/WTabs/types.ts'
@@ -250,6 +250,60 @@ describe('WGlassTabs', () => {
       expect(mid).toBeLessThan(PAD + W * 3)
       await new Promise((r) => setTimeout(r, 1200))
       expect(lensX()).toBeCloseTo(PAD + W * 3, 0)
+    })
+
+    /** A parent that writes `:items="[…]"` inline: a new (equal) array on every render. */
+    function mountInline() {
+      const model = ref<string | number>('home')
+      const extra = ref<TabItem[]>([])
+      const rename = ref('')
+      const Host = defineComponent({
+        setup: () => () =>
+          h(WGlassTabs, {
+            items: [...items.map((i) => ({ ...i, label: i.value === 'inbox' && rename.value ? rename.value : i.label })), ...extra.value],
+            label: 'Sections',
+            modelValue: model.value,
+            'onUpdate:modelValue': (v: string | number) => (model.value = v),
+          }),
+      })
+      const w = mount(Host, { attachTo: document.body })
+      mounted.push(w)
+      const list = w.find('.wk-glass-tabs__list').element as HTMLElement
+      list.getBoundingClientRect = () => ({ left: 0, top: 0, width: listW(list), height: listH(list), right: listW(list), bottom: listH(list), x: 0, y: 0, toJSON: () => ({}) })
+      const lensX = () => parseFloat((w.find('.wk-glass-tabs').element as HTMLElement).style.getPropertyValue('--_lx'))
+      const tabs = () => w.findAll<HTMLButtonElement>('[role="tab"]').map((t) => t.element)
+      return { w, model, extra, rename, lensX, tabs }
+    }
+
+    it('items written inline (a new equal array each render) do not cut the slide short: the lens still springs', async () => {
+      const { tabs, lensX, model } = mountInline()
+      await flush()
+      tabs()[3]!.click() // the selection re-renders the parent, which passes a new items array
+      await flush()
+      expect(model.value).toBe('profile')
+      await new Promise((r) => setTimeout(r, 50))
+      const mid = lensX()
+      expect(mid).toBeGreaterThan(PAD) // it left…
+      expect(mid).toBeLessThan(PAD + W * 3) // …and has not jumped to the end
+      await new Promise((r) => setTimeout(r, 1200))
+      expect(lensX()).toBeCloseTo(PAD + W * 3, 0)
+    })
+
+    it('only a real change of the items remeasures the tabs (renamed, added), not a new equal array', async () => {
+      const { w, extra, rename } = mountInline()
+      await flush()
+      const reads = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get')
+      await w.vm.$forceUpdate()
+      await flush()
+      expect(reads).not.toHaveBeenCalled()
+      rename.value = 'Messages'
+      await flush()
+      expect(reads).toHaveBeenCalled()
+      reads.mockClear()
+      extra.value = [{ value: 'more', label: 'More' }]
+      await flush()
+      expect(reads.mock.calls.length).toBeGreaterThanOrEqual(5) // all five tabs measured
+      reads.mockRestore()
     })
 
     it('a mouse click travels like a tap: the lens lifts into glass on the way, then drops', async () => {
