@@ -350,14 +350,11 @@ describe('WGlassTabs', () => {
         await flush()
         await new Promise((r) => setTimeout(r, 120))
         expect(parseFloat(v('--_lift'))).toBeGreaterThan(0.3)
-        if (curvature === 'convex') {
-          expect(v('--_grow')).toBe('10px') // laid out at the lifted size (outset: the bar's padding + 6)
-          expect(parseFloat(v('--_sy'))).toBeGreaterThan(1) // drawn larger than the tab: it overhangs the bar
-        } else {
-          // Grown, the dish would overlap the bar's edge, and its minifying lens would pull that edge in.
-          expect(v('--_grow')).toBe('0px') // laid out at rest size
-          expect(parseFloat(v('--_sy'))).toBeLessThan(1)
-        }
+        // Every curvature now defaults to outset: the dish too (its deeper, regular-thickness rim
+        // and outward reach read like the saddles'; an inset dish drew a timid grey pill beside
+        // them). Grown, the minifying lens still only ever scales down.
+        expect(v('--_grow')).toBe('10px') // laid out at the lifted size (outset: the bar's padding + 6)
+        expect(parseFloat(v('--_sy'))).toBeGreaterThan(1) // drawn larger than the tab: it overhangs the bar
         // Across its travel the glass is laid out at its largest and only scaled down (upscaled, its
         // rim blurs); along it, it stretches with the speed while moving.
         expect(parseFloat(v('--_gy'))).toBeLessThanOrEqual(1)
@@ -430,8 +427,8 @@ describe('WGlassTabs', () => {
       expect(css).toContain('.wk-glass-tabs--vertical .wk-glass-tabs__copy-track { transform: scale(var(--_mag-across), var(--_mag)); }')
     })
 
-    it('bubble defaults to outset on a convex or saddle lens and inset on a concave one (their looks before the prop)', async () => {
-      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'inset'], ['saddle', 'outset'], ['saddle-inverse', 'outset']] as const) {
+    it('every curvature defaults to outset (their looks before the prop)', async () => {
+      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'outset'], ['saddle', 'outset'], ['saddle-inverse', 'outset']] as const) {
         const { root } = mountTabs({ curvature })
         await flush()
         expect(root().classList.contains(`wk-glass-tabs--bubble-${bubble}`), curvature).toBe(true)

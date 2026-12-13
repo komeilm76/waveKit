@@ -108,7 +108,17 @@ const FINISH = {
 } as const
 const DISPERSION = { none: 0, subtle: 0.3, prism: 0.75 } as const
 /** Concave glass reaches outward a little less far than convex reaches in: further, the rim smears. */
-const CONCAVE_REACH = 0.85
+/** The saddle's concave axis reaches outward by this share of the convex reach (as a concave material does). */
+export const CONCAVE_REACH = 0.85
+/**
+ * The saddle's convex-axis gain. The convex side bends inward, and an inward bend shows the rim what
+ * lies further in — over text it duplicates the glyphs near the edge into the rim band (measured on
+ * the tabs bubble: a smeared clone of the neighbouring label at each end). The concave side bends
+ * outward, which only reveals what is beyond the rim, so it carries the stronger gain. Swept on the
+ * tabs bubble over a photo wallpaper: 0.5 reads barely as a saddle, 1.0 duplicates the glyphs, and
+ * 0.75 keeps a readable inward bend without duplication (liquid-glass.md §25).
+ */
+export const SADDLE_CONVEX = 0.75
 /** Zoom per unit of thickness: convex magnifies, concave minifies. */
 const MAGNIFY = 0.05
 const MINIFY = 0.06
@@ -220,7 +230,7 @@ export function animateGlassOptics(from: GlassOptics, to: GlassOptics, { duratio
  * minifies along the other, its rim bending in at two ends and out at the other two.
  */
 export function saddleAxes(convex: 'x' | 'y'): readonly [number, number] {
-  return convex === 'x' ? [1, -CONCAVE_REACH] : [-CONCAVE_REACH, 1]
+  return convex === 'x' ? [SADDLE_CONVEX, -CONCAVE_REACH] : [-CONCAVE_REACH, SADDLE_CONVEX]
 }
 
 /**

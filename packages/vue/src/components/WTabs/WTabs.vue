@@ -50,7 +50,7 @@ const props = withDefaults(
     glass?: GlassPreference
     /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `saddle` is convex along the bar and concave across it, widening the tab and flattening it; `saddle-inverse` is concave along the bar and convex across it, narrowing the tab and stretching it tall. At rest the selected pill looks the same for all three. */
     glassCurvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
-    /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `inset` when concave, `outset` otherwise. */
+    /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
   { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },

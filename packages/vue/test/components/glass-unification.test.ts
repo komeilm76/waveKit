@@ -298,18 +298,18 @@ describe('tabs: convex and concave glass', () => {
     await w.setProps({ glassCurvature: 'concave' })
     expect(bar().props('curvature')).toBe('concave')
     expect(bar().classes()).toContain('wk-glass-tabs--concave')
-    // a concave material on a padded layer; a narrow band (12), so its outward reach stays inside the bar
-    expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 12, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } })
+    // a concave material on a padded layer; the regular thickness and a wide band (16) so the dish bends as much as the saddles (§25)
+    expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 16, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'regular', frost: 'none' } })
     expect(lens().attributes('aria-hidden')).toBe('true')
   })
-  it('WTabs passes glassBubble to the glass bar; unset, the bar picks it from the curvature', async () => {
+  it('WTabs passes glassBubble to the glass bar; unset, every curvature picks outset (§25)', async () => {
     const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
     const w = track(mount(WTabs, { props: { items, glass: true } }))
     const bar = () => w.findComponent(WGlassTabs)
     expect(bar().props('bubble')).toBeUndefined()
     expect(bar().classes()).toContain('wk-glass-tabs--bubble-outset')
     await w.setProps({ glassCurvature: 'concave' })
-    expect(bar().classes()).toContain('wk-glass-tabs--bubble-inset')
+    expect(bar().classes()).toContain('wk-glass-tabs--bubble-outset')
     for (const glassBubble of ['inset', 'onset', 'outset'] as const) {
       for (const glassCurvature of ['convex', 'concave'] as const) {
         await w.setProps({ glassBubble, glassCurvature })

@@ -27,7 +27,7 @@
  *   in at the top and bottom. A saddle's rim passes smoothly from one bend to the other through each
  *   corner. At rest every curvature shows the same soft pill.
  * - `bubble`: the lifted lens's size against the bar. `inset` settles inside the tab, `onset` reaches
- *   the bar's edge, `outset` rises past it. Default: `inset` for a concave lens, `outset` otherwise.
+ *   the bar's edge, `outset` rises past it. Default: `outset` for every curvature.
  *   Every size works with every curvature.
  * - `orientation="vertical"`: a vertical glass capsule on the leading side of the panel (as the
  *   visionOS tab bar), the lens slides up and down, ↑/↓ move, and a sideways swipe scrolls the page.
@@ -66,7 +66,7 @@ const props = withDefaults(
     align?: 'start' | 'center' | 'stretch'
     /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
     curvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
-    /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` when convex, `inset` when concave. */
+    /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     bubble?: 'inset' | 'onset' | 'outset'
   }>(),
   { curvature: 'convex', bubble: undefined, label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },
@@ -124,7 +124,7 @@ const ready = ref(false)
 const pressed = ref(false)
 const dragging = ref(false)
 
-const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
+const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'regular', frost: 'none' } as const
 /** The saddle's rim band (px): wide enough to read as a lens along the bar, narrow enough that its
  * outward reach across the bar stays close to the bar's edge. */
 const SADDLE_BEZEL = 16
@@ -132,7 +132,7 @@ const SADDLE_BEZEL = 16
  * for `saddle-inverse` (WGlass `saddle` names the convex axis). */
 const SADDLE = { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' } as const
 const vertical = computed(() => props.orientation === 'vertical')
-const bubbleSize = computed(() => props.bubble ?? (props.curvature === 'concave' ? 'inset' : 'outset'))
+const bubbleSize = computed(() => props.bubble ?? 'outset')
 /** Stacked icons make a tall column, so vertical bars default to inline icons (as WTabs). */
 const layout = computed(() => props.iconLayout ?? (!vertical.value && props.items.some((i) => i.icon) ? 'stacked' : 'inline'))
 /**
@@ -654,7 +654,7 @@ onBeforeUnmount(() => {
       class="wk-glass-tabs__lens"
       aria-hidden="true"
       :radius="999"
-      :bezel="12"
+      :bezel="16"
       :feather="0.6"
       :material="CONCAVE"
       tint="none"

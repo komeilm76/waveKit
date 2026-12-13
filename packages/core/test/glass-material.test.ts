@@ -12,6 +12,8 @@ import {
   mixGlassOptics,
   resolveGlassMaterial,
   resolveGlassSpec,
+  CONCAVE_REACH,
+  SADDLE_CONVEX,
   saddleAxes,
   sameGlassOptics,
   type GlassMaterial,
@@ -161,9 +163,12 @@ describe('lens map and grain', () => {
     expect(m.data[3]).toBe(255)
   })
 
-  it('a saddle lens map keeps the slope along its convex axis and reverses and shortens it across (CONCAVE_REACH)', () => {
-    expect(saddleAxes('x')).toEqual([1, -0.85])
-    expect(saddleAxes('y')).toEqual([-0.85, 1])
+  it('a saddle lens map keeps the slope along its convex axis (gentler: an inward bend duplicates glyphs near the rim) and reverses and shortens across (CONCAVE_REACH)', () => {
+    // Pinned numbers, not the imported consts: a gain change (the §25 sweep) must fail here.
+    expect(SADDLE_CONVEX).toBe(0.75)
+    expect(CONCAVE_REACH).toBe(0.85)
+    expect(saddleAxes('x')).toEqual([0.75, -0.85])
+    expect(saddleAxes('y')).toEqual([-0.85, 0.75])
     const plain = createLensMap({ width: 200, height: 100 })
     expect(createLensMap({ width: 200, height: 100, axes: [1, 1] }).data).toEqual(plain.data) // default unchanged
     for (const convex of ['x', 'y'] as const) {
@@ -171,7 +176,7 @@ describe('lens map and grain', () => {
       expect(m.extent).toBe(200)
       const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * 200 + x) * 4 + c]!
       const slope = (d: Uint8ClampedArray, c: 0 | 1) => (c === 0 ? at(d, 150, 50, 0) - at(d, 50, 50, 0) : at(d, 100, 90, 1) - at(d, 100, 10, 1))
-      const [ax, ay] = convex === 'x' ? [1, -0.85] : [-0.85, 1]
+      const [ax, ay] = convex === 'x' ? [0.75, -0.85] : [-0.85, 0.75]
       expect(slope(m.data, 0) / slope(plain.data, 0)).toBeCloseTo(ax, 1)
       expect(slope(m.data, 1) / slope(plain.data, 1)).toBeCloseTo(ay, 1)
       expect(at(m.data, 100, 50, 0)).toBeCloseTo(128, -0.5) // still centred
