@@ -332,9 +332,34 @@ describe('WGlassTabs', () => {
         await flush()
         await new Promise((r) => setTimeout(r, 120))
         if (curvature === 'convex') expect(mag()).toBeGreaterThan(1.04)
-        else expect(mag()).toBeLessThan(0.97)
-        expect(mag()).toBeGreaterThan(0.89) // a concave lens shrinks it by a tenth at most
+        else expect(mag()).toBeLessThan(0.99)
+        expect(mag()).toBeGreaterThanOrEqual(0.94) // the copy shrinks by 6 % at most (the dish's own lens adds the rest)
         expect(mag()).toBeLessThan(1.17)
+      }
+    })
+
+    it('lifted, a convex lens rises out of the bar (grows past the tab); a concave dish settles into it', async () => {
+      for (const curvature of ['convex', 'concave'] as const) {
+        const { tabs, root } = mountTabs({ curvature })
+        await flush()
+        const v = (k: string) => root().style.getPropertyValue(k)
+        tabs()[2]!.dispatchEvent(pointer('pointerdown', { clientX: cx(2), clientY: 30 }))
+        tabs()[2]!.dispatchEvent(pointer('pointerup', { clientX: cx(2), clientY: 30 }))
+        tabs()[2]!.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }))
+        await flush()
+        await new Promise((r) => setTimeout(r, 120))
+        expect(parseFloat(v('--_lift'))).toBeGreaterThan(0.3)
+        if (curvature === 'convex') {
+          expect(v('--_grow')).toBe('8px') // laid out at the lifted size
+          expect(parseFloat(v('--_sy'))).toBeGreaterThan(1) // drawn larger than the tab: it overhangs the bar
+        } else {
+          // Grown, the dish would overlap the bar's edge, and its minifying lens would pull that edge in.
+          expect(v('--_grow')).toBe('0px') // laid out at rest size
+          expect(parseFloat(v('--_sy'))).toBeLessThan(1)
+        }
+        // Across its travel the glass is laid out at its largest and only scaled down (upscaled, its
+        // rim blurs); along it, it stretches with the speed while moving.
+        expect(parseFloat(v('--_gy'))).toBeLessThanOrEqual(1)
       }
     })
 

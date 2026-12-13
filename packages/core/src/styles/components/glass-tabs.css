@@ -45,6 +45,8 @@
   .wk-glass-tabs--align-stretch .wk-glass-tabs__bar { inline-size: 100%; }
   /* The bar flexes while held (UIKit: 1.0488), lens and all. */
   .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: scale(1.04); transition-duration: 314ms; }
+  /* Concave: a press gives way (the bar sinks a little under the finger) where convex glass swells. */
+  .wk-glass-tabs--concave.wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: scale(0.98); }
   /* Equal columns: as wide as the widest tab when there is room (a shrink-to-fit grid sizes 1fr
      tracks from the largest max-content), sharing the width when there is not (labels ellipsize,
      the bar never overflows a narrow phone). */
@@ -166,10 +168,10 @@
   /* Concave (`curvature="concave"`): the resting selection is a dish sunk into the bar — shaded
      under its upper rim, catching the light on its lower one — where the convex pill sits flush. */
   .wk-glass-tabs--concave .wk-glass-tabs__pill {
-    box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.7);
   }
   .wk-glass-tabs--concave .wk-glass--dark .wk-glass-tabs__pill {
-    box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);
   }
   /* The tinted copy of every tab, clipped to the lens and magnified about its centre. */
   .wk-glass-tabs__copy {
@@ -199,6 +201,14 @@
   .wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: none; }
   /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the bar). */
   .wk-glass-tabs__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
+  /* Concave: the dish is sunk, so it casts nothing: shade under its upper rim, a light lip below —
+     the resting pill's shading, so the hand-off between the two (one fades as the other shows) is seamless. */
+  .wk-glass-tabs--concave .wk-glass-tabs__shadow {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.2)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.7));
+  }
+  .wk-glass-tabs--concave .wk-glass--dark ~ .wk-glass-tabs__shadow {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.4)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.22));
+  }
   /* Laid out at its lifted size (--_grow on each side) and scaled down from it: drawn 1:1 when
      lifted. Scaling backdrop-filtered glass up blurs its rim and stretches its refraction map. */
   .wk-glass-tabs__lens {
@@ -231,7 +241,7 @@
   .wk-glass-tabs-panel-leave-active { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard); }
   .wk-glass-tabs-panel-enter-from, .wk-glass-tabs-panel-leave-to { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
-    .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; }
+    .wk-glass-tabs.wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; } /* outranks the concave press */
   }
   [data-wk-reduced-motion='true'] .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; }
 }

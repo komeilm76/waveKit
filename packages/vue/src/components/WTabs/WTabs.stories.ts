@@ -131,9 +131,10 @@ export const Glass: Story = {
 
 /**
  * `glassCurvature`: the shape of the lens that carries the selection. `convex` (default, iOS 26) is a
- * dome: it magnifies the tab under it and its rim pulls the backdrop in. `concave` is a dish pressed
- * into the bar: it shrinks the tab under it, its rim reaches outward, and the resting selection sits
- * sunk in. Drag the lens or click a tab to see the glass.
+ * dome that rises out of the bar: it grows, magnifies the tab under it, casts a shadow, and a press
+ * swells the bar. `concave` is a dish pressed into it: it settles inside the bar, shrinks the tab
+ * under it, is shaded inside instead of casting a shadow, a press sinks the bar a little, and the
+ * resting selection sits sunk in. Drag the lens or click a tab to see the glass.
  */
 export const GlassConcave: Story = {
   name: 'Glass, concave',
@@ -141,10 +142,12 @@ export const GlassConcave: Story = {
   argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
   render: (args) => ({
     components: { WTabs },
-    setup: () => ({ args, tab: ref('flights'), iconTabs }),
-    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 16px">
-      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Convex" glass-curvature="convex" />
-      <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Concave" glass-curvature="concave" />
+    setup: () => ({ args, convex: ref('flights'), concave: ref('flights'), iconTabs }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
+      <p class="sb-label" style="margin: 0">Convex (default)</p>
+      <WTabs v-bind="args" v-model="convex" :items="iconTabs" label="Convex" glass-curvature="convex" />
+      <p class="sb-label" style="margin: 16px 0 0">Concave</p>
+      <WTabs v-bind="args" v-model="concave" :items="iconTabs" label="Concave" glass-curvature="concave" />
     </div>`,
   }),
 }

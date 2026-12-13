@@ -298,14 +298,28 @@ describe('tabs: convex and concave glass', () => {
     await w.setProps({ glassCurvature: 'concave' })
     expect(bar().props('curvature')).toBe('concave')
     expect(bar().classes()).toContain('wk-glass-tabs--concave')
-    // a concave material on a padded layer; a narrower band than the dome's, so its outward reach stays short
-    expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 16, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } })
+    // a concave material on a padded layer; a narrow band (12), so its outward reach stays inside the bar
+    expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 12, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } })
     expect(lens().attributes('aria-hidden')).toBe('true')
   })
-  it('the concave selection rests sunk into the bar, light and dark', () => {
+  it('the concave selection rests sunk into the bar, and the lifted dish keeps that shading (no drop shadow), light and dark', () => {
     const s = css('components/glass-tabs.css')
-    expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__pill {\n    box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.16), inset 0 -1px 0 rgb(255 255 255 / 0.55);')
-    expect(s).toContain('.wk-glass-tabs--concave .wk-glass--dark .wk-glass-tabs__pill {\n    box-shadow: inset 0 1.5px 3px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);')
+    expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__pill {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.7);')
+    expect(s).toContain('.wk-glass-tabs--concave .wk-glass--dark .wk-glass-tabs__pill {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);')
+    // the same shading, faded in with the lift as the pill fades out: a seamless hand-off
+    expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__shadow {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.2)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.7));')
+    expect(s).toContain('.wk-glass-tabs--concave .wk-glass--dark ~ .wk-glass-tabs__shadow {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.4)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.22));')
+  })
+  it('a press swells a convex bar and sinks a concave one; reduced motion stops both', () => {
+    const s = css('components/glass-tabs.css')
+    expect(s).toContain('.wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: scale(1.04);')
+    expect(s).toContain('.wk-glass-tabs--concave.wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: scale(0.98); }')
+    // the reduced-motion resets must outrank the concave rule (0,3,0) and come after it
+    const concaveAt = s.indexOf('.wk-glass-tabs--concave.wk-glass-tabs--pressed .wk-glass-tabs__frame')
+    for (const reset of ['.wk-glass-tabs.wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; }', "[data-wk-reduced-motion='true'] .wk-glass-tabs--pressed .wk-glass-tabs__frame { transform: none; }"]) {
+      expect(s.indexOf(reset)).toBeGreaterThan(concaveAt)
+    }
+    expect(s).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.wk-glass-tabs\.wk-glass-tabs--pressed \.wk-glass-tabs__frame \{ transform: none; \}/)
   })
 })
 

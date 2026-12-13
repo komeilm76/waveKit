@@ -80,8 +80,14 @@ const DROP = uikit(0.36, 0.6)
 /** The lifted lens grows this much on every side (px), and magnifies the item under it. */
 const GROW = 8
 const MAGNIFY = 0.16
-/** How much a concave lens shrinks the tab under it, lifted. */
-const MINIFY = 0.1
+/**
+ * Concave: the dish settles this much into the bar on every side (px) instead of growing out of it.
+ * Grown, it would overlap the bar's edge (the list pads 4 px), and a minifying lens pulls whatever
+ * it overlaps inwards: the bar's edge would show as a second line inside it.
+ */
+const CONCAVE_GROW = -2
+/** How much the concave copy shrinks, lifted; the dish's own lens (zoom 0.961) brings it to ≈ 0.9. */
+const MINIFY = 0.06
 
 const uid = useId()
 const slots = useSlots()
@@ -187,8 +193,9 @@ function paint() {
   const g = reduced.value ? 0 : Math.max(0, lift)
   // It stretches along its travel and narrows across it.
   const stretch = reduced.value ? 0 : Math.min(0.2, Math.abs(xSim.velocity) / 5000)
-  const sMain = (1 + (g * GROW * 2) / lensW) * (1 + stretch)
-  const sCross = (1 + (g * GROW * 2) / lensH) * (1 - stretch * 0.5)
+  const growBy = props.curvature === 'concave' ? CONCAVE_GROW : GROW
+  const sMain = (1 + (g * growBy * 2) / lensW) * (1 + stretch)
+  const sCross = (1 + (g * growBy * 2) / lensH) * (1 - stretch * 0.5)
   // The lens at rest, physical: left/top, width/height and scale.
   const v = vertical.value
   const x = v ? crossStart : pos
@@ -206,8 +213,9 @@ function paint() {
   s.setProperty('--_sy', String(sy))
   // The glass lens is laid out at its lifted size and scaled down from it, so when lifted (the only
   // time it shows) it is drawn 1:1. Upscaling a backdrop-filtered element blurs its rim into a halo
-  // over the neighbouring tabs and stretches its refraction map out of shape.
-  const grow = reduced.value ? 0 : GROW
+  // over the neighbouring tabs and stretches its refraction map out of shape. A concave dish settles
+  // smaller than its rest size, so it is laid out at rest size: it too only ever scales down.
+  const grow = reduced.value ? 0 : Math.max(0, growBy)
   s.setProperty('--_grow', `${grow}px`)
   s.setProperty('--_gx', String((w * sx) / (w + grow * 2)))
   s.setProperty('--_gy', String((h * sy) / (h + grow * 2)))
@@ -595,7 +603,7 @@ onBeforeUnmount(() => {
       class="wk-glass-tabs__lens"
       aria-hidden="true"
       :radius="999"
-      :bezel="16"
+      :bezel="12"
       :feather="0.6"
       :material="CONCAVE"
       tint="none"
