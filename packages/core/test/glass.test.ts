@@ -106,12 +106,55 @@ describe('displacement map', () => {
     const s = createDisplacementMap({ width: 120, height: 60, radius: 30, bezel: 16, profile, axes: [1, -0.6] })
     expect(s.scale).toBe(map.scale)
     const sp = (x: number, y: number) => [s.data[(y * 120 + x) * 4]!, s.data[(y * 120 + x) * 4 + 1]!]
-    expect(sp(3, 30)[0]).toBe(px(3, 30)[0]) // left end: inward as before
-    expect(sp(116, 30)[0]).toBe(px(116, 30)[0])
+    // At a round end's equator the true normal leans ~1° off the axis, and the bend follows the
+    // rim's direction, so the push is trimmed by that lean's share (~0.06%): within a byte.
+    expect(Math.abs(sp(3, 30)[0]! - px(3, 30)[0]!)).toBeLessThanOrEqual(1) // left end: inward as before
+    expect(Math.abs(sp(116, 30)[0]! - px(116, 30)[0]!)).toBeLessThanOrEqual(1)
     expect(sp(60, 3)[1]).toBeLessThan(128) // top edge: outward (−y)
     expect(sp(60, 56)[1]).toBeGreaterThan(128) // bottom edge: outward (+y)
     expect(128 - sp(60, 3)[1]!).toBeCloseTo((px(60, 3)[1]! - 128) * 0.6, -0.5)
     expect(sp(60, 30)).toEqual([128, 128])
+  })
+  it('blends a saddle round each corner along the normal: no sideways push, a smooth sign change', () => {
+    // Around the top-left corner arc (radius 20, centred (20, 20)) of a saddle `[1, -0.6]`: the rim
+    // turns from the convex x side to the concave y side. The bend must stay along the normal (the
+    // old per-axis component scaling pushed sideways round the corner, as strongly as the bend
+    // itself) and pass smoothly from inward to outward through zero on the diagonal.
+    const s = createDisplacementMap({ width: 120, height: 60, radius: 20, bezel: 16, profile, axes: [1, -0.6] })
+    const v = (x: number, y: number) => {
+      const i = (y * 120 + x) * 4
+      return [s.data[i]! - 128, s.data[i + 1]! - 128] as const
+    }
+    const inset = 8 // mid-bezel, where the push is strongest
+    const r = 20
+    // Bilinear read of the map at an exact point (pixel centres sit at +0.5), in push units.
+    const sample = (x: number, y: number) => {
+      const gx = x - 0.5
+      const gy = y - 0.5
+      const x0 = Math.floor(gx)
+      const y0 = Math.floor(gy)
+      const fx = gx - x0
+      const fy = gy - y0
+      const ch = (px: number, py: number, k: number) => s.data[(py * 120 + px) * 4 + k]! - 128
+      const lerp = (a: number, b: number, t: number) => a + (b - a) * t
+      const vx = lerp(lerp(ch(x0, y0, 0), ch(x0 + 1, y0, 0), fx), lerp(ch(x0, y0 + 1, 0), ch(x0 + 1, y0 + 1, 0), fx), fy) / 127
+      const vy = lerp(lerp(ch(x0, y0, 1), ch(x0 + 1, y0, 1), fx), lerp(ch(x0, y0 + 1, 1), ch(x0 + 1, y0 + 1, 1), fx), fy) / 127
+      return [vx, vy] as const
+    }
+    const samples = Array.from({ length: 19 }, (_, k) => {
+      const a = (Math.PI / 2) * (k / 18) // 0 = facing left (−x) … 90° = facing up (−y)
+      const ux = -Math.cos(a)
+      const uy = -Math.sin(a)
+      const [vx, vy] = sample(20 + ux * (r - inset), 20 + uy * (r - inset))
+      return { radial: vx * ux + vy * uy, tangential: vx * -uy + vy * ux }
+    })
+    for (const q of samples) expect(Math.abs(q.tangential)).toBeLessThan(0.02) // along the normal (bilinear noise ≈ 0.004)
+    expect(samples[0]!.radial).toBeLessThan(-0.1) // convex end: inward
+    expect(samples[18]!.radial).toBeGreaterThan(0.1) // concave side: outward
+    for (let k = 1; k < 19; k++) expect(samples[k]!.radial).toBeGreaterThanOrEqual(samples[k - 1]!.radial - 1e-9)
+    const crossing = samples.findIndex((q) => q.radial > 0)
+    expect(crossing).toBeGreaterThan(4) // the bend crosses zero well inside the arc, not at its ends
+    expect(crossing).toBeLessThan(14)
   })
   it('is neutral (128,128) in the flat centre', () => {
     expect(px(60, 30).slice(0, 2)).toEqual([128, 128])

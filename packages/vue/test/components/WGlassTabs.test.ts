@@ -366,7 +366,7 @@ describe('WGlassTabs', () => {
 
     it('bubble sizes the lifted lens for every curvature: inset inside the tab, onset to the bar edge, outset past it', async () => {
       for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 6]] as const) {
-        for (const curvature of ['convex', 'concave', 'saddle'] as const) {
+        for (const curvature of ['convex', 'concave', 'saddle', 'saddle-inverse'] as const) {
           const { list, root, tabs } = mountTabs({ bubble, curvature })
           await flush()
           const at = `${curvature} ${bubble}`
@@ -390,12 +390,15 @@ describe('WGlassTabs', () => {
           expect(v('--_px'), at).toBeCloseTo(v('--_sx'), 6)
           expect(v('--_py'), at).toBeCloseTo(v('--_sy'), 6)
           // A convex lens magnifies only when it is at least the tab's size (a magnified tab would
-          // outgrow an inset lens and lose its label's edges); a concave one always shrinks. Across
-          // the bar a saddle shrinks as a concave one does; the others zoom the same both ways.
-          if (curvature === 'concave') expect(v('--_mag'), at).toBeCloseTo(0.94, 2)
+          // outgrow an inset lens and lose its label's edges); a concave one always shrinks. A
+          // saddle is the mix: convex along the bar, concave across it (`saddle-inverse` the other
+          // way round), each axis zooming as its side of the glass does.
+          const minifies = curvature === 'concave' || curvature === 'saddle-inverse'
+          if (minifies) expect(v('--_mag'), at).toBeCloseTo(0.94, 2)
           else if (bubble === 'inset') expect(v('--_mag'), at).toBe(1)
           else expect(v('--_mag'), at).toBeCloseTo(1.16, 2)
           if (curvature === 'saddle') expect(v('--_mag-across'), at).toBeCloseTo(0.94, 2)
+          else if (curvature === 'saddle-inverse') expect(v('--_mag-across'), at).toBeCloseTo(bubble === 'inset' ? 1 : 1.16, 2)
           else expect(v('--_mag-across'), at).toBe(v('--_mag'))
           list.dispatchEvent(pointer('pointerup', { clientX: cx(0) + 30, clientY: 30 }))
           await flush()
@@ -428,11 +431,33 @@ describe('WGlassTabs', () => {
     })
 
     it('bubble defaults to outset on a convex or saddle lens and inset on a concave one (their looks before the prop)', async () => {
-      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'inset'], ['saddle', 'outset']] as const) {
+      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'inset'], ['saddle', 'outset'], ['saddle-inverse', 'outset']] as const) {
         const { root } = mountTabs({ curvature })
         await flush()
         expect(root().classList.contains(`wk-glass-tabs--bubble-${bubble}`), curvature).toBe(true)
         expect(root().className.match(/wk-glass-tabs--bubble-/g), curvature).toHaveLength(1)
+      }
+    })
+
+    it('saddle-inverse: the other saddle, concave along the bar (its lens bends the other way; the convex axis turns with a vertical bar); its tinted copy narrows and stretches', async () => {
+      for (const orientation of ['horizontal', 'vertical'] as const) {
+        const { w, root } = mountTabs({ curvature: 'saddle-inverse', orientation })
+        await flush()
+        expect(root().classList.contains('wk-glass-tabs--saddle-inverse'), orientation).toBe(true)
+        expect(root().classList.contains('wk-glass-tabs--saddle'), orientation).toBe(false)
+        expect(root().classList.contains('wk-glass-tabs--concave'), orientation).toBe(false)
+        const lens = w.findAllComponents(WGlass).find((g) => g.classes('wk-glass-tabs__lens'))!
+        // WGlass `saddle` names the convex axis: across the bar here (y), along it once vertical (x).
+        expect(lens.props('saddle'), orientation).toBe(orientation === 'vertical' ? 'x' : 'y')
+        expect(lens.props('material'), orientation).toMatchObject({ preset: 'clear', curvature: 'convex', frost: 'none' })
+        expect([lens.props('tint'), lens.props('radius')], orientation).toEqual(['none', 999])
+        expect(w.findAllComponents(WGlass).filter((g) => g.classes('wk-glass-tabs__lens')), orientation).toHaveLength(1)
+      }
+      // A plain saddle keeps its own axis: along a horizontal bar (x), across a vertical one (y).
+      for (const [curvature, orientation, axis] of [['saddle', 'horizontal', 'x'], ['saddle', 'vertical', 'y']] as const) {
+        const { w } = mountTabs({ curvature, orientation })
+        await flush()
+        expect(w.findAllComponents(WGlass).find((g) => g.classes('wk-glass-tabs__lens'))!.props('saddle'), curvature + ' ' + orientation).toBe(axis)
       }
     })
 

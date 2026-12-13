@@ -232,10 +232,14 @@ export interface MapOptions {
   bezel: number
   profile: RefractionProfile
   /**
-   * The bend per axis, `[x, y]` (default `[1, 1]`): each multiplies that component of the rim's
-   * displacement. A negative one turns that axis concave (the rim reaches outward along it), so
-   * `[1, -k]` is a saddle: convex across the width, concave across the height (`saddleAxes`).
-   * Each within ±1, as the map is normalised to the profile's largest displacement.
+   * The bend per axis, `[x, y]` (default `[1, 1]`): the rim's bend where it faces along x (the ends)
+   * and along y (the top and bottom). A negative one turns that side concave (the rim reaches
+   * outward), so `[1, -k]` is a saddle: convex at the ends, concave at the top and bottom
+   * (`saddleAxes`). Between them the bend follows the rim's direction, `x·nx² + y·ny²`, and stays
+   * along the normal: through each corner it passes smoothly from one to the other through zero,
+   * never pushing sideways along the rim (scaling the two components on their own did, as strongly
+   * as the bend itself, a smear round every corner). Each within ±1, as the map is normalised to the
+   * profile's largest displacement.
    */
   axes?: readonly [number, number]
 }
@@ -280,9 +284,10 @@ function paintMap({ width, height, radius, bezel, profile, axes }: MapOptions, n
       if (inset >= 0 && inset < bezel) {
         const { nx, ny } = softNormal(px + 0.5, py + 0.5, w, h, radius, bezel)
         // Convex glass keeps its rays inside: the rim shows what lies further in (the inward normal).
-        const m = (profileAt(profile, inset / bezel) * (gain ? gain(inset) : 1)) / max
-        vx = -nx * m * ax
-        vy = -ny * m * ay
+        // Per axis (a saddle): the bend blends with the rim's direction, always along the normal.
+        const m = ((profileAt(profile, inset / bezel) * (gain ? gain(inset) : 1)) / max) * (ax * nx * nx + ay * ny * ny)
+        vx = -nx * m
+        vy = -ny * m
       }
       data[i] = 128 + vx * 127
       data[i + 1] = 128 + vy * 127

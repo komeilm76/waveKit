@@ -121,7 +121,7 @@ export const Vertical: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('recent') }),
@@ -166,7 +166,7 @@ export const GlassBubbleSizes: Story = {
     components: { WTabs },
     setup: () => ({
       args,
-      rows: (['convex', 'concave', 'saddle'] as const).flatMap((curvature) => (['inset', 'onset', 'outset'] as const).map((bubble) => ({ curvature, bubble, model: ref('flights') }))),
+      rows: (['convex', 'concave', 'saddle', 'saddle-inverse'] as const).flatMap((curvature) => (['inset', 'onset', 'outset'] as const).map((bubble) => ({ curvature, bubble, model: ref('flights') }))),
       iconTabs,
     }),
     template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
@@ -179,24 +179,37 @@ export const GlassBubbleSizes: Story = {
 }
 
 /**
- * `glassCurvature="saddle"`: convex along the bar and concave across it, as iOS 26's lifted tab bubble
- * reads. The tab under it widens and flattens; its rim bends inward at the round ends and outward at
- * the top and bottom, drawing the bar's edges into the glass. At rest it is the same pill as the
- * other curvatures. Drag the lens, or click a tab, to lift it; the vertical bar turns the saddle with
- * its travel.
+ * The saddles. `glassCurvature="saddle"`: convex along the bar and concave across it, as iOS 26's
+ * lifted tab bubble reads. The tab under it widens and flattens; its rim bends inward at the round
+ * ends and outward at the top and bottom, drawing the bar's edges into the glass.
+ * `glassCurvature="saddle-inverse"` is the other way round: concave along the bar, convex across it.
+ * The tab narrows and stretches tall; the rim bends outward at the ends, drawing the neighbouring
+ * tabs in, and inward at the top and bottom. On both, the rim passes from one bend to the other
+ * smoothly through each corner. At rest they are the same pill as the other curvatures. Drag a lens,
+ * or click a tab, to lift it; a vertical bar turns its saddle with its travel.
  */
 export const GlassSaddle: Story = {
   name: 'Glass, saddle',
-  args: { glass: true, glassCurvature: 'saddle' },
+  args: { glass: true },
   argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
-    setup: () => ({ args, h: ref('flights'), v: ref('flights'), iconTabs }),
+    setup: () => ({
+      args,
+      rows: ([['saddle', 'Saddle'], ['saddle-inverse', 'Inverse saddle']] as const).map(([curvature, label]) => ({ curvature, label, h: ref('flights'), v: ref('flights') })),
+      iconTabs,
+    }),
     template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
-      <p class="sb-label" style="margin: 0">Saddle</p>
-      <WTabs v-bind="args" v-model="h" :items="iconTabs" label="Saddle" />
-      <p class="sb-label" style="margin: 16px 0 0">Saddle, vertical</p>
-      <WTabs v-bind="args" v-model="v" :items="iconTabs" label="Saddle, vertical" orientation="vertical" />
+      <template v-for="(row, i) in rows" :key="row.curvature">
+        <p class="sb-label" :style="{ margin: i ? '16px 0 0' : '0' }">{{ row.label }}</p>
+        <WTabs v-bind="args" v-model="row.h.value" :items="iconTabs" :label="row.label" :glass-curvature="row.curvature" />
+      </template>
+      <div style="display: flex; gap: 24px; flex-wrap: wrap; margin-block-start: 16px">
+        <div v-for="row in rows" :key="row.curvature" style="display: grid; gap: 8px">
+          <p class="sb-label" style="margin: 0">{{ row.label }}, vertical</p>
+          <WTabs v-bind="args" v-model="row.v.value" :items="iconTabs" :label="row.label + ', vertical'" :glass-curvature="row.curvature" orientation="vertical" />
+        </div>
+      </div>
     </div>`,
   }),
 }
@@ -205,7 +218,7 @@ export const GlassSaddle: Story = {
 export const GlassVertical: Story = {
   name: 'Glass, vertical',
   args: { glass: true, orientation: 'vertical' },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),
@@ -224,7 +237,7 @@ export const GlassVertical: Story = {
 export const GlassAlign: Story = {
   name: 'Glass, align',
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),

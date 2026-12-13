@@ -22,7 +22,10 @@
  * - `curvature`: `convex` (default) is a dome that magnifies the tab under it; `concave` a dish that
  *   shrinks it; `saddle` is convex along the bar and concave across it (as iOS 26's lifted tab
  *   bubble reads): it widens the tab under it and flattens it, its rim bending in at the ends and
- *   out at the top and bottom. At rest every curvature shows the same soft pill.
+ *   out at the top and bottom. `saddle-inverse` is the other way round, concave along the bar and
+ *   convex across it: it narrows the tab and stretches it tall, its rim bending out at the ends and
+ *   in at the top and bottom. A saddle's rim passes smoothly from one bend to the other through each
+ *   corner. At rest every curvature shows the same soft pill.
  * - `bubble`: the lifted lens's size against the bar. `inset` settles inside the tab, `onset` reaches
  *   the bar's edge, `outset` rises past it. Default: `inset` for a concave lens, `outset` otherwise.
  *   Every size works with every curvature.
@@ -62,7 +65,7 @@ const props = withDefaults(
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
     /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
-    curvature?: 'convex' | 'concave' | 'saddle'
+    curvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
     /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` when convex, `inset` when concave. */
     bubble?: 'inset' | 'onset' | 'outset'
   }>(),
@@ -125,7 +128,8 @@ const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', fros
 /** The saddle's rim band (px): wide enough to read as a lens along the bar, narrow enough that its
  * outward reach across the bar stays close to the bar's edge. */
 const SADDLE_BEZEL = 16
-/** The saddle lens: a clear convex material, its bend turned concave across the bar (WGlass `saddle`). */
+/** The saddle lens: a clear convex material, its bend turned concave across the bar, or along it
+ * for `saddle-inverse` (WGlass `saddle` names the convex axis). */
 const SADDLE = { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' } as const
 const vertical = computed(() => props.orientation === 'vertical')
 const bubbleSize = computed(() => props.bubble ?? (props.curvature === 'concave' ? 'inset' : 'outset'))
@@ -250,12 +254,16 @@ function paint() {
   // inside the tab, and a magnified tab would outgrow it and lose its label's edges to the rim (its
   // rim still bends what is under it). Minifying always fits.
   const magnify = growBy >= 0 ? MAGNIFY : 0
-  // Along the bar (--_mag) and across it (--_mag-across): the same, except for a saddle, convex
-  // along the bar and concave across it, which widens the tab and flattens it.
+  // Along the bar (--_mag) and across it (--_mag-across): the same, except for a saddle. Convex
+  // along the bar and concave across it (`saddle`) widens the tab and flattens it; the inverse
+  // narrows it and stretches it tall.
   const curvature = props.curvature
-  const along = curvature === 'concave' ? 1 - g * MINIFY : 1 + g * magnify
+  const magnified = 1 + g * magnify
+  const minified = 1 - g * MINIFY
+  const along = curvature === 'concave' || curvature === 'saddle-inverse' ? minified : magnified
+  const across = curvature === 'saddle' ? minified : curvature === 'saddle-inverse' ? magnified : along
   s.setProperty('--_mag', String(along))
-  s.setProperty('--_mag-across', String(curvature === 'saddle' ? 1 - g * MINIFY : along))
+  s.setProperty('--_mag-across', String(across))
   // The lens as drawn (scaled about its centre), in list coordinates.
   const lw = w * sx
   const lh = h * sy
@@ -568,6 +576,7 @@ onBeforeUnmount(() => {
         'wk-glass-tabs--draggable': draggable,
         'wk-glass-tabs--concave': curvature === 'concave',
         'wk-glass-tabs--saddle': curvature === 'saddle',
+        'wk-glass-tabs--saddle-inverse': curvature === 'saddle-inverse',
       },
       `wk-glass-tabs--bubble-${bubbleSize}`,
     ]"
@@ -647,9 +656,10 @@ onBeforeUnmount(() => {
       :material="CONCAVE"
       tint="none"
     />
-    <!-- Saddle: convex along the bar, concave across it (the bar's travel axis turns with it). -->
+    <!-- Saddle: convex along the bar and concave across it, or the inverse (the bar's travel axis
+         turns with it). -->
     <WGlass
-      v-else-if="curvature === 'saddle'"
+      v-else-if="curvature === 'saddle' || curvature === 'saddle-inverse'"
       as="span"
       class="wk-glass-tabs__lens"
       aria-hidden="true"
@@ -657,7 +667,7 @@ onBeforeUnmount(() => {
       :bezel="SADDLE_BEZEL"
       :feather="0.6"
       :material="SADDLE"
-      :saddle="vertical ? 'y' : 'x'"
+      :saddle="(curvature === 'saddle') !== vertical ? 'x' : 'y'"
       tint="none"
     />
     <WGlass
