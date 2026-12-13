@@ -300,11 +300,27 @@
   /* Concave (`glassCurvature="concave"`): a dish, so the light falls the other way — shaded under its
      upper rim, a light lip on its lower one. At rest the knob is dimpled the same way. */
   .wk-switch--glass-concave .wk-switch__bubble.wk-glass {
-    box-shadow:
+    --_drop:
       inset 0 0 0 1px rgb(255 255 255 / 0.5),
       inset 0 2px 3px rgb(0 0 0 / 0.16),
       inset 0 -1px 2px rgb(255 255 255 / 0.7),
       0 4px 12px rgb(0 0 0 / 0.2);
+  }
+  /* The concave bubble is layered glass (a material), which refracts on an inner layer. An opacity on
+     the bubble would make it a backdrop root, and that layer would refract nothing until the fade had
+     ended: the dish showed the track unbent, then snapped into glass. So it stays opaque (and paints
+     nothing itself) and its painted parts fade: the refraction layer and the ::after (its shading,
+     --_drop above, where the material draws its shadow); the rim, sheen and grain by a filter, as
+     WGlass owns their opacity. The swell stays a scale on the bubble. */
+  .wk-switch__bubble.wk-glass.wk-glass--layered { opacity: 1; background-color: transparent; box-shadow: none; }
+  .wk-switch__bubble.wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-switch__bubble.wk-glass--layered::after {
+    opacity: 0;
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-switch__bubble.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) {
+    filter: opacity(0);
+    transition: filter var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-switch--glass-concave:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {
     background-image: radial-gradient(100% 100% at 50% 62%, transparent 50%, rgb(0 0 0 / 0.07));
@@ -312,6 +328,9 @@
   }
   .wk-switch--glass.wk-switch--square .wk-switch__bubble.wk-glass { border-radius: calc(var(--_handle-r) * 2); }
   .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass { opacity: 1; scale: 1; }
+  .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass--layered::after { opacity: 1; }
+  .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(1); }
   /* Pressed: the knob gives way to the bubble, and the halo would only cloud the glass. */
   .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__handle { opacity: 0; }
   .wk-switch--glass .wk-switch__track[data-pressed] .wk-switch__thumb::before { opacity: 0; }
@@ -324,11 +343,20 @@
     .wk-switch--outset .wk-switch__track { border: 1px solid CanvasText; }
     .wk-switch--outset .wk-switch__handle { border: 1px solid CanvasText; }
   }
+  /* Opaque glass and forced colours draw no refraction layer, and paint on the bubble itself (its
+     opaque background, its forced edge), which would then stay at rest: there the whole bubble fades. */
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .wk-switch__bubble.wk-glass.wk-glass--layered { opacity: 0; }
+    .wk-switch__bubble.wk-glass.wk-glass--layered::after { opacity: 1; transition: none; }
+    .wk-switch__bubble.wk-glass.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: none; transition: none; }
+  }
 
   @media (prefers-reduced-motion: reduce) {
     .wk-switch__thumb, .wk-switch__handle, .wk-switch__icon > path { transition-duration: 0ms; }
     /* The bubble cross-fades in place instead of swelling. */
     .wk-switch__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
+    .wk-switch__bubble.wk-glass--layered :is(.wk-glass__lens > .wk-glass__backdrop, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain),
+    .wk-switch__bubble.wk-glass--layered::after { transition-duration: 150ms; }
     /* busy must stay visible: slower, not stopped */
     .wk-switch__spinner { animation-duration: 2.4s; }
   }
@@ -337,4 +365,6 @@
   [data-wk-reduced-motion='true'] .wk-switch__icon > path { transition-duration: 0ms; }
   [data-wk-reduced-motion='true'] .wk-switch__spinner { animation-duration: 2.4s; }
   [data-wk-reduced-motion='true'] .wk-switch__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
+  [data-wk-reduced-motion='true'] .wk-switch__bubble.wk-glass--layered :is(.wk-glass__lens > .wk-glass__backdrop, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain),
+  [data-wk-reduced-motion='true'] .wk-switch__bubble.wk-glass--layered::after { transition-duration: 150ms; }
 }

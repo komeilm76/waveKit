@@ -176,6 +176,20 @@
   .wk-card--outlined.wk-card--disabled { border-color: color-mix(in srgb, var(--wk-color-outline) 12%, transparent); }
   .wk-card--glass.wk-card--disabled { --_bg-disabled: transparent; border-color: transparent; }
   .wk-card--glass.wk-card--disabled > .wk-glass-layer { opacity: 0.7; }
+  /* Layered glass (a material, the default) refracts on an inner layer, which an opacity on the glass
+     would cut off (it would be a backdrop root): the disabled card went flat. So its painted parts
+     dim instead — the refraction layer and the ::after shadow; the rim, sheen and grain by a filter,
+     as WGlass owns their opacity. Opaque glass and forced colours have no refraction layer and paint
+     on the glass itself: there it dims as a whole. */
+  .wk-card--glass.wk-card--disabled > .wk-glass-layer.wk-glass--layered { opacity: 1; }
+  .wk-card--glass.wk-card--disabled > .wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-card--glass.wk-card--disabled > .wk-glass--layered::after { opacity: 0.7; }
+  .wk-card--glass.wk-card--disabled > .wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(0.7); }
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .wk-card--glass.wk-card--disabled > .wk-glass-layer.wk-glass--layered { opacity: 0.7; }
+    .wk-card--glass.wk-card--disabled > .wk-glass--layered::after { opacity: 1; }
+    .wk-card--glass.wk-card--disabled > .wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: none; }
+  }
   .wk-card--disabled > :is(.wk-card__media, .wk-card__header, .wk-card__body) { opacity: var(--wk-state-disabled-content); }
   .wk-card__overlay:disabled, .wk-card__overlay[aria-disabled='true'] { cursor: default; }
 

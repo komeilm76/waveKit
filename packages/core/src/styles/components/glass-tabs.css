@@ -199,6 +199,22 @@
   }
   /* No shadow on the lens itself: its feathered mask clips everything it paints, shadows included. */
   .wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: none; }
+  /* Concave: the dish is layered glass (a material), which refracts on an inner layer. An opacity on
+     the lens would make it a backdrop root, and that layer would refract nothing until the lift had
+     fully settled at 1: the dish showed the tabs unbent while it rose, then snapped into glass. So the
+     lens stays opaque and its painted parts fade with the lift: the refraction layer (with its wash)
+     and the ::after shadow; the rim, sheen and grain by a filter, as WGlass owns their opacity. */
+  .wk-glass-tabs__lens.wk-glass.wk-glass--layered { opacity: 1; }
+  .wk-glass-tabs__lens.wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-glass-tabs__lens.wk-glass--layered::after { opacity: var(--_lift); }
+  .wk-glass-tabs__lens.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(var(--_lift)); }
+  /* Opaque glass and forced colours draw no refraction layer, and paint on the lens itself (its opaque
+     background, its forced edge), which would then stay at rest: there the whole lens fades again. */
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .wk-glass-tabs__lens.wk-glass.wk-glass--layered { opacity: var(--_lift); }
+    .wk-glass-tabs__lens.wk-glass--layered::after { opacity: 1; }
+    .wk-glass-tabs__lens.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: none; }
+  }
   /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the bar). */
   .wk-glass-tabs__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
   /* Concave: the dish is sunk, so it casts nothing: shade under its upper rim, a light lip below —

@@ -323,6 +323,64 @@ describe('tabs: convex and concave glass', () => {
   })
 })
 
+describe('layered glass fades by its parts, never as a whole', () => {
+  // An opacity below 1 on a layered glass (a material) makes it a backdrop root: its refraction layer
+  // then refracts nothing. The concave dish showed the content unbent until a fade had ended, then
+  // snapped into glass; a disabled glass card went flat.
+  const bare = (name: string) => css(name).replace(/\/\*[\s\S]*?\*\//g, '')
+  const fallback = '@media (prefers-reduced-transparency: reduce), (forced-colors: active) {'
+  it('tabs: the concave lens (a material) stays opaque and its parts follow the lift', () => {
+    const w = track(mount(WTabs, { props: { items: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }], glass: true, glassCurvature: 'concave' } }))
+    // a material: wherever it refracts, WGlass layers it (`.wk-glass--layered`), which the rules target
+    expect(w.findAllComponents({ name: 'WGlass' }).find((g) => g.classes().includes('wk-glass-tabs__lens'))!.props('material')).toBeDefined()
+    const s = bare('components/glass-tabs.css')
+    const lens = s.indexOf('.wk-glass-tabs__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: none; }')
+    const opaque = s.indexOf('.wk-glass-tabs__lens.wk-glass.wk-glass--layered { opacity: 1; }')
+    expect(lens).toBeGreaterThan(-1) // the convex lens (glass of its own) still fades as a whole
+    expect(opaque).toBeGreaterThan(lens) // same weight plus one class, and later
+    expect(s).toContain('.wk-glass-tabs__lens.wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,\n  .wk-glass-tabs__lens.wk-glass--layered::after { opacity: var(--_lift); }')
+    expect(s).toContain('.wk-glass-tabs__lens.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(var(--_lift)); }')
+    // opaque glass and forced colours draw no refraction layer and paint on the lens: it fades whole again
+    const fb = s.indexOf(fallback)
+    expect(fb).toBeGreaterThan(opaque)
+    expect(s.slice(fb)).toMatch(/^[^}]*\{\s*\.wk-glass-tabs__lens\.wk-glass\.wk-glass--layered \{ opacity: var\(--_lift\); \}\s*\.wk-glass-tabs__lens\.wk-glass--layered::after \{ opacity: 1; \}\s*\.wk-glass-tabs__lens\.wk-glass--layered > :is\(\.wk-glass__rim, \.wk-glass__sheen, \.wk-glass__grain\) \{ filter: none; \}/)
+  })
+  it('switch: the concave bubble (a material) stays opaque, its parts show on press, and cross-fade in 150 ms under reduced motion', () => {
+    const w = track(mount(WSwitch, { props: { label: 'A', glass: true, glassCurvature: 'concave' } }))
+    expect(w.findComponent({ name: 'WGlass' }).props('material')).toBeDefined()
+    const s = bare('components/switch.css')
+    const base = s.indexOf('.wk-switch__bubble.wk-glass {')
+    const opaque = s.indexOf('.wk-switch__bubble.wk-glass.wk-glass--layered { opacity: 1; background-color: transparent; box-shadow: none; }')
+    expect(opaque).toBeGreaterThan(base)
+    expect(s).toMatch(/\.wk-switch__bubble\.wk-glass--layered > \.wk-glass__lens > \.wk-glass__backdrop,\s*\.wk-switch__bubble\.wk-glass--layered::after \{\s*opacity: 0;\s*transition: opacity var\(--wk-spring-fast-effects-duration\) var\(--wk-spring-fast-effects\);/)
+    expect(s).toMatch(/\.wk-switch__bubble\.wk-glass--layered > :is\(\.wk-glass__rim, \.wk-glass__sheen, \.wk-glass__grain\) \{\s*filter: opacity\(0\);\s*transition: filter /)
+    const pressed = '.wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__bubble.wk-glass--layered'
+    expect(s).toContain(`${pressed} > .wk-glass__lens > .wk-glass__backdrop,\n  ${pressed}::after { opacity: 1; }`)
+    expect(s).toContain(`${pressed} > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(1); }`)
+    const fb = s.indexOf(fallback)
+    expect(fb).toBeGreaterThan(opaque)
+    expect(s.slice(fb)).toMatch(/^[^}]*\{\s*\.wk-switch__bubble\.wk-glass\.wk-glass--layered \{ opacity: 0; \}/)
+    // reduced motion: the parts fade with the bubble (150 ms), in the media query and under the provider flag
+    const parts = '.wk-switch__bubble.wk-glass--layered :is(.wk-glass__lens > .wk-glass__backdrop, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain)'
+    expect(s).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*\.wk-switch__bubble\.wk-glass--layered :is\(\.wk-glass__lens > \.wk-glass__backdrop, [^{]*\.wk-switch__bubble\.wk-glass--layered::after \{ transition-duration: 150ms; \}/)
+    expect(s).toContain(`[data-wk-reduced-motion='true'] ${parts},\n  [data-wk-reduced-motion='true'] .wk-switch__bubble.wk-glass--layered::after { transition-duration: 150ms; }`)
+  })
+  it('card: a disabled glass card dims its glass by its parts, so it keeps refracting', () => {
+    const w = track(mount(WCard, { props: { glass: true, disabled: true } }))
+    expect(w.classes()).toContain('wk-card--disabled')
+    expect(w.findComponent({ name: 'WGlass' }).props('material')).toBe('clear') // a material by default
+    const s = bare('components/card.css')
+    const whole = s.indexOf('.wk-card--glass.wk-card--disabled > .wk-glass-layer { opacity: 0.7; }')
+    const opaque = s.indexOf('.wk-card--glass.wk-card--disabled > .wk-glass-layer.wk-glass--layered { opacity: 1; }')
+    expect(opaque).toBeGreaterThan(whole)
+    expect(s).toContain('.wk-card--glass.wk-card--disabled > .wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,\n  .wk-card--glass.wk-card--disabled > .wk-glass--layered::after { opacity: 0.7; }')
+    expect(s).toContain('.wk-card--glass.wk-card--disabled > .wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(0.7); }')
+    const fb = s.indexOf(fallback)
+    expect(fb).toBeGreaterThan(opaque)
+    expect(s.slice(fb)).toMatch(/^[^}]*\{\s*\.wk-card--glass\.wk-card--disabled > \.wk-glass-layer\.wk-glass--layered \{ opacity: 0\.7; \}\s*\.wk-card--glass\.wk-card--disabled > \.wk-glass--layered::after \{ opacity: 1; \}/)
+  })
+})
+
 describe('switch and slider', () => {
   it('WSwitch glass: a convex bubble in the thumb, sized from the knob, clear (no wash)', () => {
     const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true } }))
@@ -350,7 +408,8 @@ describe('switch and slider', () => {
   })
   it('a concave glass switch: the bubble is lit from below, the resting knob dimpled (not when disabled or mixed)', () => {
     const s = css('components/switch.css')
-    expect(s).toMatch(/\.wk-switch--glass-concave \.wk-switch__bubble\.wk-glass \{\s*box-shadow:[^}]*inset 0 2px 3px rgb\(0 0 0 \/ 0\.16\)[^}]*inset 0 -1px 2px rgb\(255 255 255 \/ 0\.7\)/)
+    // its shading is the material's own shadow (--_drop, drawn by ::after): a layered glass paints no box-shadow
+    expect(s).toMatch(/\.wk-switch--glass-concave \.wk-switch__bubble\.wk-glass \{\s*--_drop:[^}]*inset 0 2px 3px rgb\(0 0 0 \/ 0\.16\)[^}]*inset 0 -1px 2px rgb\(255 255 255 \/ 0\.7\)/)
     expect(s).toMatch(/\.wk-switch--glass-concave:not\(\.wk-switch--disabled, \.wk-switch--indeterminate\) \.wk-switch__handle \{[^}]*inset 0 2px 4px rgb\(0 0 0 \/ 0\.2\)/)
     // after the plain glass knob, which it overrides at the same specificity
     expect(s.indexOf('.wk-switch--glass-concave:not(')).toBeGreaterThan(s.indexOf('.wk-switch--glass:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {'))
