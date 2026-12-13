@@ -464,3 +464,68 @@ render that hides the list), and takes no clicks. Interrupting continues from wh
 is. Reduced motion: a 150 ms fade. Reduced transparency: the drop and then the glass are opaque.
 Stories: *Actions / FAB / Glass*, *Actions / FAB menu / Glass*, *Glass (dark)*, *Glass colours and
 RTL*.
+
+## 18. Glass chips, alerts, snackbars and the range slider (2026-12)
+
+Four more components take `glass` (`true` / `'light'` / `'dark'` / `false`) and follow the site-wide
+setting. Each one is built like the button and the FAB: the host paints no background, border or
+shadow (the glass would refract them in). It is `isolation: isolate`, never a backdrop root (no
+opacity below 1, filter, mask or clip-path), and a `.wk-glass-layer` sits first inside it.
+
+| | Material | Tint | Precedence |
+| --- | --- | --- | --- |
+| `WChip` | thin; bezel 7 / 8 / 10 / 12 / 14 px (xs → xl), thickness 1.5 × | Selected: `--_bg` at 78 %. Coloured, unselected (not filter): its colour at 16 % (dark 26 %) over the wash. A coloured filter chip stays clear with a coloured outline | Content of a glass surface: plain inside a glass card or toolbar unless its own prop. `WChipGroup glass` is a scope (as `WButtonGroup`) |
+| `WAlert` | regular; bezel 14 (dense 12), thickness 22 (18) | Tonal: the container colour at 72 %. Filled: the type's colour at 80 % with its on-colour text. Outlined: clear, a 1 px outline in the type's colour | A surface: `provideGlassSurface`, so its action buttons stay plain |
+| `WSnackbar`, `WSnackbarHost`, `WSnackbarQueue` | regular | Error: error container at 74 %, no accent bar | A floating layer (`layer: true`): glass inside a glass card when the site setting says so |
+| `WRangeSlider` | clear lens per knob | none | Same as `WSlider` |
+
+**Chip.** The edge is an outline 1 px inside (`outline-offset: -1px`), so it is drawn over the glass
+rather than refracted by it, and a transparent `--_border` hides it where the chip had none. Text
+keeps the chip's colours; dark glass is white. Disabled stays glass (an opacity on the chip would
+stop the refraction): text and outline at 38 %, the layer at 70 %. The scrolling `WChipGroup`
+drops its edge-fade mask while it holds glass chips (a mask is a backdrop root, which would turn
+every chip into frosted glass of the row).
+
+**Alert.** The layer overhangs the border box by 1 px (`inset: -1px`) so the corners meet the
+rounded edge. Dark glass: white text, the type's colour at 30 % in the dark wash for tonal, the
+icon at 42 % of the type's colour in white. Plain text and outlined action buttons take the white
+(the theme primary is lost on dark glass); a filled action button keeps its own colours. Opening
+and closing (`<Transition wk-alert>`) never fade the alert: its root stays at opacity 1, and the
+content, the refraction layer, the glass's `::after` drop and the rim (with `filter: opacity()`,
+since WGlass owns its opacity) fade instead.
+
+**Snackbar.** A capsule: radius 24 px with `padding-inline: 20px 4px` (12 px at the end when there is
+no button), so the 40 px action and close buttons are concentric with it. The glass's own
+`--_drop` (0 12px 32px −12px, 36 %) is the shadow. The action is the primary colour (the error
+colour on errors); on dark glass both are mixed with white at 32 %. The message itself stays at
+opacity 1 throughout enter, leave and swipe; `var(--_o)` (the swipe fade) and the transition
+opacities go to the painted parts, as on the alert. A message closed without a swipe now leaves
+8 px downwards (stability-audit row 70).
+
+**Range slider.** Each knob carries the slider's lens (`WSlider/glass.ts`: `SLIDER_KNOB` and
+`sliderLens(size)`, shared so both sliders refract identically at every size). Only the knob being
+dragged swells (`.wk-slider__thumb--active`), the other stays a white knob; the vertical swell and
+its reduced-motion form key off the same class.
+
+**Preferences.**
+- *Reduced transparency:* tinted glass becomes the solid colour its text was chosen for (selected
+  chip, tonal and filled alert, error snackbar); the rest is the opaque glass of `preferences.css`.
+- *More contrast:* the same tints, opaque (`--_wash … !important`).
+- *Forced colours:* one edge (the host's border, or the chip button's), not a second one 1 px inside
+  it. Text is named in system colours (`CanvasText`, `ButtonText` for the snackbar's buttons, the
+  chip and the dark alert's plain buttons, `GrayText` when disabled) rather than left to the
+  browser's override, since the glass colours (white, on-colour) were chosen for a tint that is gone.
+
+**Checking forced colours in headless Chromium.** `emulateMediaFeatures([{ name: 'forced-colors',
+value: 'active' }])` only matches the media query; it does not force any colour. An element with
+author `color: #fff; background: #888` keeps both on screen while `getComputedStyle` reports
+`color: rgb(0 0 0)`; `-webkit-text-fill-color` shows the colour actually painted. So a screenshot
+shows what *our* forced-colours rules do, not what Windows would do, and computed `color` cannot be
+trusted there. (Also: the Storybook dev server can keep serving a stale `index.css` after
+`preferences.css` changes; touch the import chain and check the served module.)
+
+**Known gaps.** React has no glass `WChip` yet (the parity suite compares the non-glass DOM). In
+forced colours an input chip's remove button sits outside the chip button's edge; that predates
+glass (the forced edge is on `.wk-chip__action`). Stories: *Components / Chip / Glass* and *Glass
+(dark)*, *Alert / Glass* and *Glass (dark)*, *Snackbar / Glass* and *Glass (dark)*, *RangeSlider /
+Glass*. Tests: `packages/vue/test/components/glass-feedback.test.ts`.

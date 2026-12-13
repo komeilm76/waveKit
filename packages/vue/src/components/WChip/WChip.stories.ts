@@ -136,3 +136,60 @@ export const FilterWithIcon: Story = {
     </WChipGroup>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, the chip group's `glass`, or the site-wide setting): thin clear glass,
+ * the chip's shape kept. Selected chips are tinted glass (the selected container, see-through);
+ * coloured chips carry a light tint of their colour, and an unselected coloured filter chip keeps
+ * its coloured outline. Disabled stays glass, untinted. A scrolling row of glass chips drops its
+ * edge fade (a mask would hide the page from the glass). `glass="dark"` carries white over photos.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WChip, WChipGroup },
+    setup: () => ({
+      args,
+      sizes,
+      avatar,
+      add: iconSvg(icons.add),
+      mail: iconSvg(icons.mail),
+      amenities: ref<string[]>(['wifi', 'pool']),
+      status: ref<string[]>(['success']),
+      people: ref(['ada@example.com', 'grace@example.com']),
+      events: ref<string[]>(['Outdoors']),
+      colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] as const,
+    }),
+    template: `<section aria-label="Glass chips" class="sb-backdrop sb-backdrop--themed"><div class="sb-col" style="gap: 18px; inline-size: min(600px, 100%)">
+      <WChipGroup v-model="amenities" multiple layout="wrap" label="Amenities" :glass="args.glass">
+        <WChip variant="filter" value="wifi" label="Wi-Fi" />
+        <WChip variant="filter" value="pool" label="Pool" />
+        <WChip variant="filter" value="parking" label="Parking" />
+        <WChip variant="filter" value="mail" label="Mail room"><template #leading><span v-html="mail" /></template></WChip>
+        <WChip variant="filter" value="pets" label="Pets" disabled />
+      </WChipGroup>
+      <div class="sb-row">
+        <WChip :glass="args.glass" label="Add to calendar"><template #leading><span v-html="add" /></template></WChip>
+        <WChip :glass="args.glass" variant="suggestion" label="On my way" />
+        <WChip :glass="args.glass" elevated label="Elevated" />
+        <WChip :glass="args.glass" label="Disabled" disabled />
+        <WChip v-for="p in people" :key="p" :glass="args.glass" variant="input" :label="p" @remove="people = people.filter((x) => x !== p)" />
+        <WChip :glass="args.glass" variant="input" label="Ada Lovelace"><template #leading><img :src="avatar" alt="" /></template></WChip>
+      </div>
+      <div class="sb-row"><WChip v-for="c in colors" :key="c" :glass="args.glass" :color="c" :label="c" /></div>
+      <WChipGroup v-model="status" multiple layout="wrap" label="Status filter" :glass="args.glass">
+        <WChip v-for="c in colors" :key="c" variant="filter" :color="c" :value="c" :label="c" />
+      </WChipGroup>
+      <div class="sb-row" style="align-items: center">
+        <WChip v-for="s in sizes" :key="s" :size="s" :glass="args.glass" variant="filter" :selected="s === 'md' || s === 'xl'" :label="'Size ' + s" />
+      </div>
+      <WChipGroup v-model="events" multiple layout="scroll" label="Event filters" :glass="args.glass" style="inline-size: min(360px, 100%)">
+        <WChip v-for="t in ['Today', 'This week', 'Free entry', 'Outdoors', 'Family', 'Accessible', 'Late night']" :key="t" variant="filter" :value="t" :label="t" />
+      </WChipGroup>
+    </div></section>`,
+  }),
+}
+
+/** Dark glass: white text over the photo; selected and coloured chips keep their tints. */
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

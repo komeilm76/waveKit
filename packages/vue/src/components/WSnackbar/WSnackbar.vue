@@ -20,8 +20,10 @@
  * `dismiss` says which. Setting v-model to `false` closes it, or takes it out of the line while it
  * waits (no `dismiss` then: that was your decision). `text` / `action` update live while shown;
  * `duration`, `closable`, `politeness` and `mode` are read when it opens.
+ *
+ * `glass` (or the site-wide setting): a capsule of Liquid Glass (WSnackbarHost).
  */
-import type { Toast, ToastDismissReason, ToastQueue } from '@wavekit/core'
+import type { GlassPreference, Toast, ToastDismissReason, ToastQueue } from '@wavekit/core'
 import { inject, onBeforeUnmount, onMounted, useId, watch } from 'vue'
 import { getGlobalSnackbarQueue, SNACKBAR_KEY } from '../../composables/useSnackbar.ts'
 import WSnackbarHost from './WSnackbarHost.vue'
@@ -47,8 +49,10 @@ const props = withDefaults(
     teleport?: string | false
     /** The queue to take turns in (default: the app's, as `useSnackbar()`). */
     queue?: ToastQueue
+    /** Liquid Glass capsule: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { text: '', action: undefined, duration: undefined, closable: undefined, politeness: 'polite', mode: 'instant', position: 'bottom', closeLabel: 'Dismiss', teleport: 'body', queue: undefined },
+  { text: '', action: undefined, duration: undefined, closable: undefined, politeness: 'polite', mode: 'instant', position: 'bottom', closeLabel: 'Dismiss', teleport: 'body', queue: undefined, glass: undefined },
 )
 /** Open (shown, or waiting for its turn in `queue` mode). */
 const model = defineModel<boolean>({ default: false })
@@ -110,7 +114,7 @@ defineExpose({
 </script>
 
 <template>
-  <WSnackbarHost :queue="queue" :include="mine" :position="position" :close-label="closeLabel" :teleport="teleport">
+  <WSnackbarHost :queue="queue" :include="mine" :position="position" :close-label="closeLabel" :teleport="teleport" :glass="glass">
     <template #default="{ toast, dismiss }">
       <span class="wk-snackbar__message"><slot :dismiss="dismiss">{{ text }}</slot></span>
       <button v-if="action" type="button" class="wk-snackbar__action" @click="queue.action(toast.id)">{{ action }}</button>

@@ -73,4 +73,59 @@
   @media (prefers-reduced-motion: reduce) { .wk-alert-enter-from, .wk-alert-leave-to { transform: none; } }
   [data-wk-reduced-motion='true'] :is(.wk-alert-enter-from, .wk-alert-leave-to) { transform: none; }
   @media (forced-colors: active) { .wk-alert { border-color: CanvasText; } }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting): a panel of regular glass behind the content
+     (.wk-glass-layer). The alert paints no background or border of its own (the layer would refract
+     them in); the layer covers its 1 px border box, so the glass is the alert's full shape.
+       - tonal: glass tinted with the type's container (see-through), its on-container text;
+       - filled: tinted with the type's colour (prominent glass), its on-colour text;
+       - outlined: clear glass with an edge in the type's colour, drawn over the glass (an outline
+         paints above the content; a border would sit under the layer).
+     Dark glass (`'dark'`): white text, the type's colour mixed into the dark wash; filled keeps its
+     tint. ── */
+  .wk-alert--glass {
+    position: relative;
+    isolation: isolate;
+    border-color: transparent;
+    background-color: transparent;
+  }
+  .wk-alert--glass > .wk-glass-layer.wk-glass { inset: -1px; }
+  .wk-alert--glass.wk-alert--tonal > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_container) 72%, transparent); }
+  .wk-alert--glass.wk-alert--filled > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_c) 80%, transparent); }
+  .wk-alert--glass.wk-alert--outlined { outline: 1px solid var(--_c); outline-offset: -1px; }
+  .wk-alert--glass-dark:is(.wk-alert--tonal, .wk-alert--outlined) { color: #fff; }
+  .wk-alert--glass-dark.wk-alert--tonal > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_c) 30%, var(--wk-glass-dark-regular)); }
+  .wk-alert--glass-dark:is(.wk-alert--tonal, .wk-alert--outlined) .wk-alert__icon { color: color-mix(in oklab, var(--_c) 42%, #fff); }
+  /* Its plain text and outlined action buttons keep the theme colour, which is lost on dark glass:
+     they take the alert's white (a filled button keeps its own colours). */
+  .wk-alert--glass-dark:is(.wk-alert--tonal, .wk-alert--outlined) .wk-alert__actions :is(.wk-button--text, .wk-button--outlined) { --_fg: #fff; }
+  .wk-alert--glass-dark.wk-alert--outlined { outline-color: color-mix(in oklab, var(--_c) 70%, #fff); }
+  /* Forced colours: the system draws the edge (the glass's colours and light are dropped). */
+  @media (forced-colors: active) { .wk-alert.wk-alert--glass { border-color: CanvasText; outline: none; } }
+
+  /* Motion: the glass alert fades through its painted parts — the content, the refraction layer
+     (layered glass) or the glass itself (fallback), the rim light (a filter: WGlass owns its
+     opacity) and the shadow — never as a whole: an opacity on an ancestor of the refraction layer
+     makes it a backdrop root, and the glass would refract nothing until the fade ends. The scale
+     stays on the alert (a transform is not a backdrop root). */
+  .wk-alert--glass:is(.wk-alert-enter-from, .wk-alert-leave-to) { opacity: 1; }
+  .wk-alert--glass:is(.wk-alert-enter-from, .wk-alert-leave-to) > :not(.wk-glass),
+  .wk-alert--glass:is(.wk-alert-enter-from, .wk-alert-leave-to) > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-alert--glass:is(.wk-alert-enter-from, .wk-alert-leave-to) > .wk-glass:not(.wk-glass--layered),
+  .wk-alert--glass:is(.wk-alert-enter-from, .wk-alert-leave-to) > .wk-glass.wk-glass--layered::after { opacity: 0; }
+  .wk-alert--glass:is(.wk-alert-enter-from, .wk-alert-leave-to) > .wk-glass > .wk-glass__rim { filter: opacity(0); }
+  .wk-alert--glass.wk-alert-enter-active > :not(.wk-glass),
+  .wk-alert--glass.wk-alert-enter-active > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-alert--glass.wk-alert-enter-active > .wk-glass:not(.wk-glass--layered),
+  .wk-alert--glass.wk-alert-enter-active > .wk-glass.wk-glass--layered::after,
+  .wk-alert--glass.wk-alert-enter-active > .wk-glass > .wk-glass__rim {
+    transition: opacity var(--wk-duration-short4) linear, filter var(--wk-duration-short4) linear;
+  }
+  .wk-alert--glass.wk-alert-leave-active > :not(.wk-glass),
+  .wk-alert--glass.wk-alert-leave-active > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-alert--glass.wk-alert-leave-active > .wk-glass:not(.wk-glass--layered),
+  .wk-alert--glass.wk-alert-leave-active > .wk-glass.wk-glass--layered::after,
+  .wk-alert--glass.wk-alert-leave-active > .wk-glass > .wk-glass__rim {
+    transition: opacity var(--wk-duration-short3) linear, filter var(--wk-duration-short3) linear;
+  }
 }

@@ -216,7 +216,9 @@
      at rest, so its refraction map is drawn 1:1 when it shows. Disabled may dim the whole slider:
      a disabled knob never turns to glass. Along the track the knob is 1.5 tracks + 12 px but never
      longer than the sm knob (48 px): on the thick md / lg / xl tracks it turns into an upright glass
-     handle (as M3 Expressive's handle) instead of a capsule that hides the value it marks. ── */
+     handle (as M3 Expressive's handle) instead of a capsule that hides the value it marks.
+     WRangeSlider (`.wk-slider--range`) has two knobs: the one being dragged swells
+     (`.wk-slider__thumb--active`; its root never takes --active), the other stays a white knob. ── */
   .wk-slider--glass {
     --_knob-a: min(calc(var(--_track) * 1.5 + 12px), 48px);
     --_knob-l: var(--_knob-a); /* along the track */
@@ -252,7 +254,8 @@
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__lens.wk-glass { box-shadow: 0 1.5px 6px rgb(0 0 0 / 0.3), inset 0 0 0 3px var(--wk-color-error); }
-  .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass {
+  .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass,
+  .wk-slider--glass .wk-slider__thumb--active .wk-slider__lens.wk-glass {
     scale: 1;
     background-color: rgb(255 255 255 / 0.06);
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55), inset 0 1px 2px rgb(255 255 255 / 0.7), 0 4px 14px rgb(0 0 0 / 0.22);
@@ -266,17 +269,18 @@
     inset-inline: calc(var(--_knob-l) * -0.29);
     scale: calc(1 / 1.58) calc(1 / 1.5);
   }
-  .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: 1; }
+  .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass,
+  .wk-slider--glass.wk-slider--vertical .wk-slider__thumb--active .wk-slider__lens.wk-glass { scale: 1; }
   /* The value bubble keeps its 8 px off the swollen lens (it reaches 0.29 knob past the thumb box). */
   .wk-slider--glass .wk-slider__bubble { inset-block-end: calc(100% + 8px + var(--_knob-t) * 0.29); }
   .wk-slider--glass.wk-slider--vertical .wk-slider__bubble { inset-block-end: 50%; inset-inline-end: calc(100% + 8px + var(--_knob-l) * 0.29); }
   @media (prefers-reduced-motion: reduce) {
     /* The lens clears in place instead of swelling. */
-    .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }
-    .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.58) calc(1 / 1.5); }
+    :is(.wk-slider--glass.wk-slider--active, .wk-slider--glass .wk-slider__thumb--active) .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }
+    :is(.wk-slider--glass.wk-slider--vertical.wk-slider--active, .wk-slider--glass.wk-slider--vertical .wk-slider__thumb--active) .wk-slider__lens.wk-glass { scale: calc(1 / 1.58) calc(1 / 1.5); }
   }
-  [data-wk-reduced-motion='true'] .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }
-  [data-wk-reduced-motion='true'] .wk-slider--glass.wk-slider--vertical.wk-slider--active .wk-slider__lens.wk-glass { scale: calc(1 / 1.58) calc(1 / 1.5); }
+  [data-wk-reduced-motion='true'] :is(.wk-slider--glass.wk-slider--active, .wk-slider--glass .wk-slider__thumb--active) .wk-slider__lens.wk-glass { scale: calc(1 / 1.5) calc(1 / 1.58); }
+  [data-wk-reduced-motion='true'] :is(.wk-slider--glass.wk-slider--vertical.wk-slider--active, .wk-slider--glass.wk-slider--vertical .wk-slider__thumb--active) .wk-slider__lens.wk-glass { scale: calc(1 / 1.58) calc(1 / 1.5); }
 
   .wk-slider--disabled { opacity: 0.38; }
   .wk-slider--disabled .wk-slider__hit { cursor: not-allowed; }

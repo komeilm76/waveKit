@@ -23,7 +23,7 @@
  *  - `dismiss` / `action` events report every message's outcome; the default slot replaces the
  *    message content (`{ toast, dismiss }`). Unmounting drops whatever is still waiting.
  */
-import { createToastQueue, type Toast, type ToastDismissReason, type ToastOptions } from '@wavekit/core'
+import { createToastQueue, type GlassPreference, type Toast, type ToastDismissReason, type ToastOptions } from '@wavekit/core'
 import { onBeforeUnmount, watch } from 'vue'
 import WSnackbarHost from './WSnackbarHost.vue'
 
@@ -46,8 +46,10 @@ const props = withDefaults(
     position?: 'bottom' | 'bottom-start' | 'bottom-end' | 'top'
     closeLabel?: string
     teleport?: string | false
+    /** Liquid Glass messages (`true`, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { duration: 4000, actionDuration: 7000, maxQueue: 10, totalVisible: 3, gap: 8, closable: undefined, position: 'bottom', closeLabel: 'Dismiss', teleport: 'body' },
+  { duration: 4000, actionDuration: 7000, maxQueue: 10, totalVisible: 3, gap: 8, closable: undefined, position: 'bottom', closeLabel: 'Dismiss', teleport: 'body', glass: undefined },
 )
 const model = defineModel<Array<string | ToastOptions>>({ default: () => [] })
 const emit = defineEmits<{
@@ -109,7 +111,7 @@ defineExpose({
 </script>
 
 <template>
-  <WSnackbarHost :queue="queue" :gap="gap" :position="position" :close-label="closeLabel" :teleport="teleport">
+  <WSnackbarHost :queue="queue" :gap="gap" :position="position" :close-label="closeLabel" :teleport="teleport" :glass="glass">
     <template v-if="$slots.default" #default="p">
       <slot v-bind="p" />
     </template>

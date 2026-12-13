@@ -17,6 +17,9 @@
     mask: linear-gradient(to right, transparent, #000 16px, #000 calc(100% - 16px), transparent);
     padding-inline: 16px;
   }
+  /* Glass chips need the page behind them: a mask makes the row a backdrop root, and the glass would
+     refract nothing but the row itself. The row keeps its 16 px inset and scrolls without the fade. */
+  .wk-chip-group--scroll:has(> .wk-chip--glass) { -webkit-mask: none; mask: none; }
   .wk-chip-group--scroll::-webkit-scrollbar { display: none; }
   .wk-chip-group--scroll > * { scroll-snap-align: start; flex: none; }
   /* Error (form validation): chip outlines take the error colour. */

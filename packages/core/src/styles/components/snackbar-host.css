@@ -88,11 +88,84 @@
       transform var(--wk-duration-short4) var(--wk-ease-emphasized-accelerate),
       opacity var(--wk-duration-short4) linear;
   }
-  .wk-snackbar-leave-to { opacity: 0; transform: translate3d(var(--_exit-x), 8px, 0); }
+  .wk-snackbar-leave-to { opacity: 0; transform: translate3d(var(--_exit-x, 0), 8px, 0); }
   .wk-snackbar-host--top .wk-snackbar-enter-from { transform: translate3d(0, -24px, 0) scale(0.96); }
   @media (prefers-reduced-motion: reduce) {
     .wk-snackbar-enter-from, .wk-snackbar-leave-to { transform: none; }
   }
   [data-wk-reduced-motion='true'] .wk-snackbar-enter-from,
   [data-wk-reduced-motion='true'] .wk-snackbar-leave-to { transform: none; }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting): a capsule of regular glass behind the
+     content (.wk-glass-layer) in place of the inverse surface. The message paints no background or
+     shadow of its own (the layer would refract them in; the shadow is the glass's). 24 px corners:
+     a one-line message is a capsule, and its 40 px buttons, 4 px in, are concentric with it.
+     Assertive messages are tinted with the error container (no accent bar: a border would sit under
+     the glass, outside its shape). The action takes the theme's primary (lightened on dark glass). ── */
+  .wk-snackbar--glass {
+    position: relative;
+    isolation: isolate;
+    padding-inline: 20px 4px;
+    border-radius: 24px;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--wk-color-on-surface);
+  }
+  /* Without buttons the message keeps the same 20 px on both sides (its own 8 px + 12 px). */
+  .wk-snackbar--glass:not(:has(> button)) { padding-inline-end: 12px; }
+  .wk-snackbar--glass > .wk-glass-layer { --_drop: 0 12px 32px -12px rgb(0 0 0 / 0.36); }
+  .wk-snackbar--glass .wk-snackbar__action { color: var(--wk-color-primary); }
+  .wk-snackbar--glass-dark { color: #fff; }
+  .wk-snackbar--glass-dark .wk-snackbar__action { color: color-mix(in oklab, var(--wk-color-primary) 32%, #fff); }
+  .wk-snackbar--glass.wk-snackbar--error { border-inline-start: 0; color: var(--wk-color-on-error-container); }
+  .wk-snackbar--glass.wk-snackbar--error > .wk-glass-layer { --_wash: color-mix(in oklab, var(--wk-color-error-container) 74%, transparent); }
+  .wk-snackbar--glass.wk-snackbar--error .wk-snackbar__action { color: var(--wk-color-error); }
+  .wk-snackbar--glass-dark.wk-snackbar--error { color: #fff; }
+  .wk-snackbar--glass-dark.wk-snackbar--error > .wk-glass-layer { --_wash: color-mix(in oklab, var(--wk-color-error) 30%, var(--wk-glass-dark-regular)); }
+  .wk-snackbar--glass-dark.wk-snackbar--error .wk-snackbar__action { color: color-mix(in oklab, var(--wk-color-error) 32%, #fff); }
+
+  /* Motion: a glass message never fades as a whole (an opacity on an ancestor of the refraction layer
+     makes it a backdrop root, and the glass would refract nothing until the fade ends). Its painted
+     parts fade instead — the content, the refraction layer (layered glass) or the glass itself
+     (fallback), the shadow, and the rim light (a filter: WGlass owns its opacity) — on entering, on
+     leaving, and with the swipe (--_o). The movement stays a transform on the message. */
+  .wk-snackbar.wk-snackbar--glass { opacity: 1; }
+  .wk-snackbar--glass > :not(.wk-glass),
+  .wk-snackbar--glass > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-snackbar--glass > .wk-glass:not(.wk-glass--layered),
+  .wk-snackbar--glass > .wk-glass.wk-glass--layered::after {
+    opacity: var(--_o, 1);
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-snackbar--glass > .wk-glass > .wk-glass__rim {
+    filter: opacity(var(--_o, 1));
+    transition: filter var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-snackbar--glass:is(.wk-snackbar-enter-from, .wk-snackbar-leave-to) > :not(.wk-glass),
+  .wk-snackbar--glass:is(.wk-snackbar-enter-from, .wk-snackbar-leave-to) > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-snackbar--glass:is(.wk-snackbar-enter-from, .wk-snackbar-leave-to) > .wk-glass:not(.wk-glass--layered),
+  .wk-snackbar--glass:is(.wk-snackbar-enter-from, .wk-snackbar-leave-to) > .wk-glass.wk-glass--layered::after { opacity: 0; }
+  .wk-snackbar--glass:is(.wk-snackbar-enter-from, .wk-snackbar-leave-to) > .wk-glass > .wk-glass__rim { filter: opacity(0); }
+  .wk-snackbar--glass.wk-snackbar-enter-active > :not(.wk-glass),
+  .wk-snackbar--glass.wk-snackbar-enter-active > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-snackbar--glass.wk-snackbar-enter-active > .wk-glass:not(.wk-glass--layered),
+  .wk-snackbar--glass.wk-snackbar-enter-active > .wk-glass.wk-glass--layered::after,
+  .wk-snackbar--glass.wk-snackbar-enter-active > .wk-glass > .wk-glass__rim {
+    transition:
+      opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      filter var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  .wk-snackbar--glass.wk-snackbar-leave-active > :not(.wk-glass),
+  .wk-snackbar--glass.wk-snackbar-leave-active > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-snackbar--glass.wk-snackbar-leave-active > .wk-glass:not(.wk-glass--layered),
+  .wk-snackbar--glass.wk-snackbar-leave-active > .wk-glass.wk-glass--layered::after,
+  .wk-snackbar--glass.wk-snackbar-leave-active > .wk-glass > .wk-glass__rim {
+    transition: opacity var(--wk-duration-short4) linear, filter var(--wk-duration-short4) linear;
+  }
+  /* The swipe fade follows the finger. */
+  .wk-snackbar--glass.wk-snackbar--dragging > :not(.wk-glass),
+  .wk-snackbar--glass.wk-snackbar--dragging > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-snackbar--glass.wk-snackbar--dragging > .wk-glass:not(.wk-glass--layered),
+  .wk-snackbar--glass.wk-snackbar--dragging > .wk-glass.wk-glass--layered::after,
+  .wk-snackbar--glass.wk-snackbar--dragging > .wk-glass > .wk-glass__rim { transition: none; }
 }

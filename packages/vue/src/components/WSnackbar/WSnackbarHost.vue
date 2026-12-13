@@ -20,13 +20,19 @@
  *    by Tab, and the message stays while focused.
  *  - `include` picks the messages it renders; by default all but the ones a `WSnackbar` renders
  *    itself (they share the slot, so the two never overlap).
+ *  - **Liquid Glass** (`glass`, or the site-wide setting): each message is a capsule of regular glass
+ *    (adaptive, or `'dark'` with white text) in place of the inverse surface; assertive messages are
+ *    tinted with the error container. A floating layer: it follows the site-wide setting wherever
+ *    it is declared. It fades through its content and glass, never as a whole (no refraction lost).
  */
-import { createDragSession, getDirection, shouldDismiss, type Toast, type ToastQueue } from '@wavekit/core'
+import { createDragSession, getDirection, shouldDismiss, type GlassPreference, type Toast, type ToastQueue } from '@wavekit/core'
 import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, provide, reactive, ref, shallowRef, useId } from 'vue'
 import { getGlobalSnackbarQueue, SNACKBAR_KEY } from '../../composables/useSnackbar.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WSnackbarHost' })
 
@@ -44,8 +50,10 @@ const props = withDefaults(
     gap?: number
     /** Which messages this host renders (default: every one not owned by a `WSnackbar`). */
     include?: (toast: Toast) => boolean
+    /** Liquid Glass messages: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { position: 'bottom', closeLabel: 'Dismiss', teleport: 'body', queue: undefined, gap: 8, include: undefined },
+  { position: 'bottom', closeLabel: 'Dismiss', teleport: 'body', queue: undefined, gap: 8, include: undefined, glass: undefined },
 )
 defineSlots<{ default?: (p: { toast: Toast; dismiss: () => void }) => unknown }>()
 
@@ -53,6 +61,8 @@ const queue = props.queue ?? getGlobalSnackbarQueue()
 provide(SNACKBAR_KEY, queue)
 const scope = useThemeScope()
 const reduced = useReducedMotion()
+/** A floating layer: above whatever it was declared in, so it follows the site-wide setting. */
+const glassTint = useGlass(() => props.glass, { layer: true })
 
 const all = shallowRef<readonly Toast[]>(queue.visible)
 const items = computed(() => all.value.filter(props.include ?? ((t) => !t.owner)))
@@ -242,6 +252,8 @@ const regions = [
                   'wk-snackbar--error': region.politeness === 'assertive',
                   'wk-snackbar--dragging': drag.id === t.id && drag.dragging,
                   'wk-snackbar--multiline': t.message.length > 60,
+                  'wk-snackbar--glass': glassTint,
+                  'wk-snackbar--glass-dark': glassTint === 'dark',
                 },
               ]"
               :style="itemStyle(t, i)"
@@ -255,6 +267,16 @@ const regions = [
               @pointercancel="cancel($event, t)"
               @lostpointercapture.self="cancel($event, t)"
             >
+              <WGlass
+                v-if="glassTint"
+                class="wk-glass-layer wk-glass-layer--regular"
+                radius="auto"
+                :bezel="14"
+                :thickness="21"
+                :blur="2"
+                :specular="0.5"
+                :tint="glassTint"
+              />
               <slot :toast="t" :dismiss="() => queue.dismiss(t.id, 'close')">
                 <span class="wk-snackbar__message">{{ t.message }}</span>
                 <button v-if="t.action" type="button" class="wk-snackbar__action" @click="queue.action(t.id)">

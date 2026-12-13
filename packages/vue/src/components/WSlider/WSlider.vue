@@ -35,6 +35,7 @@ import type { GlassPreference } from '../../context.ts'
 import { focusFromPointer, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { sliderLens } from './glass.ts'
 import { normalizeMarks, type SliderMark } from './marks.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the thumb, which is
@@ -105,13 +106,8 @@ const tickCount = computed(() => {
 
 const vertical = computed(() => props.orientation === 'vertical')
 const glassTint = useGlass(() => props.glass)
-/**
- * The knob's shorter side per size, as in slider.css: min(track + 8 px across, 1.5 tracks + 12 px
- * capped at 48 px along). The lens's bezel and depth scale with it (a bezel past half the short side
- * would bend the whole lens).
- */
-const KNOB = { xs: 24, sm: 32, md: 48, lg: 48, xl: 48 } as const
-const lens = computed(() => ({ bezel: Math.round(KNOB[props.size] * 0.67), thickness: Math.round(KNOB[props.size] * 0.58) }))
+/** The lens's bezel and depth, scaled with the knob (see glass.ts). */
+const lens = computed(() => sliderLens(props.size))
 
 /* Inset icon: only on tracks thick enough to hold it, and not for centred sliders (no single start). */
 const showIcon = computed(() => !!props.icon && !props.centered && (props.size === 'md' || props.size === 'lg' || props.size === 'xl'))

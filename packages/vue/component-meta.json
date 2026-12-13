@@ -1300,7 +1300,7 @@
     {
       "name": "WChip",
       "file": "src/components/WChip/WChip.vue",
-      "description": "WChip — M3 chip in four flavours:\n - `assist`     (default) a button for a contextual action (\"Add to calendar\")\n - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,\n                width change animated so neighbours slide instead of jumping\n - `input`      a piece of user input (\"john@doe.com\") with a remove button; Backspace /\n                Delete on the focused chip removes it (like editing text); focus then moves to\n                the previous chip (Backspace) or the next one (Delete / the remove button)\n - `suggestion` a quick reply / suggested query\n\nInside WChipGroup, filter chips are driven by the group's v-model via `value`.\n\nSizes `xs`–`xl` (24 / 28 / 32 / 40 / 48 px; `md` is M3's 32 px chip) scale the icons, avatar,\npadding and type; the 48 px touch target stays. `color` tints the chip for tags and statuses\n(selected: the colour's container). Links: `href`, or `to` for client-side routing.",
+      "description": "WChip — M3 chip in four flavours:\n - `assist`     (default) a button for a contextual action (\"Add to calendar\")\n - `filter`     a toggle: `aria-pressed`, check mark that grows in with a spatial spring,\n                width change animated so neighbours slide instead of jumping\n - `input`      a piece of user input (\"john@doe.com\") with a remove button; Backspace /\n                Delete on the focused chip removes it (like editing text); focus then moves to\n                the previous chip (Backspace) or the next one (Delete / the remove button)\n - `suggestion` a quick reply / suggested query\n\nInside WChipGroup, filter chips are driven by the group's v-model via `value`.\n\nSizes `xs`–`xl` (24 / 28 / 32 / 40 / 48 px; `md` is M3's 32 px chip) scale the icons, avatar,\npadding and type; the 48 px touch target stays. `color` tints the chip for tags and statuses\n(selected: the colour's container). Links: `href`, or `to` for client-side routing.\n\n**Liquid Glass** (`glass`, the chip group's `glass`, or the site-wide setting): the chip becomes\nthin clear glass, its shape kept. Selected chips are tinted glass (the selected container,\nsee-through), coloured chips carry a light tint of their colour, and an unselected coloured\nfilter chip keeps its coloured outline. Disabled glass stays glass (dimmed), untinted.",
       "props": [
         {
           "name": "variant",
@@ -1371,6 +1371,13 @@
           "description": "Tints the chip (tags, statuses); selected chips take the colour's container."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the chip group / site-wide setting."
+        },
+        {
           "name": "selected",
           "type": "boolean",
           "required": false,
@@ -1417,7 +1424,7 @@
     {
       "name": "WChipGroup",
       "file": "src/components/WChipGroup/WChipGroup.vue",
-      "description": "WChipGroup — groups filter chips under one v-model (single value or array).\n\nLayout adapts to the device: `scroll` (default on compact windows) keeps chips on a single\nline that scrolls horizontally with scroll-snap and edge fades — the pattern people know\nfrom every mobile app — while `wrap` (default elsewhere) lets them flow onto new lines.\n\nKeyboard: one tab stop for the whole group (roving tabindex). ←/→ (mirrored in RTL), Home and\nEnd move between chips, Space/Enter toggles. Tab enters on the selected chip (single), or on the\nfirst selected one until focus has been inside (multiple). `:roving=\"false\"` puts every chip in\nthe Tab order again.",
+      "description": "WChipGroup — groups filter chips under one v-model (single value or array).\n\nLayout adapts to the device: `scroll` (default on compact windows) keeps chips on a single\nline that scrolls horizontally with scroll-snap and edge fades — the pattern people know\nfrom every mobile app — while `wrap` (default elsewhere) lets them flow onto new lines.\n\nKeyboard: one tab stop for the whole group (roving tabindex). ←/→ (mirrored in RTL), Home and\nEnd move between chips, Space/Enter toggles. Tab enters on the selected chip (single), or on the\nfirst selected one until focus has been inside (multiple). `:roving=\"false\"` puts every chip in\nthe Tab order again.\n\n`glass` (`true`, `'dark'`, `false`) is a scope for its chips, as `<WThemeProvider glass>` would be:\na chip's own `glass` still wins. A scrolling row of glass chips drops its edge fade (a mask would\nhide the page from the glass).",
       "props": [
         {
           "name": "multiple",
@@ -1478,6 +1485,13 @@
           "required": false,
           "default": "undefined",
           "description": "Size of the chips that don't set their own (`xs`–`xl`)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass for its chips (`true`, `'dark'`); `false` opts them out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -5204,7 +5218,7 @@
     {
       "name": "WRangeSlider",
       "file": "src/components/WRangeSlider/WRangeSlider.vue",
-      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward, and grabbing collapsed\n  thumbs picks the one you then drag toward. Grabbing a thumb off-centre never moves it.\n- Touch waits for the touch slop: horizontal starts a drag, vertical is a page scroll (no value\n  change), a tap jumps on release. If the browser takes over (pointercancel), the range reverts.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).\n- Variants (same as WSlider): `size` xs–xl, `orientation=\"vertical\"` (the range grows upward; a\n  vertical touch drag adjusts it, a horizontal one scrolls the page; arrows never mirror on the\n  vertical axis) and `marks` (stop dots, optionally labelled; pressing a label jumps the closer thumb there).",
+      "description": "WRangeSlider — two-thumb range slider (M3 range slider; WAI-ARIA multi-thumb slider pattern).\n\n- `v-model` is a `[start, end]` tuple; the thumbs never cross (`minDistance` keeps them apart).\n- Pointer: pressing the track grabs the closer thumb and drags it (pointer capture); pressing\n  between two collapsed thumbs picks the direction you pressed toward, and grabbing collapsed\n  thumbs picks the one you then drag toward. Grabbing a thumb off-centre never moves it.\n- Touch waits for the touch slop: horizontal starts a drag, vertical is a page scroll (no value\n  change), a tap jumps on release. If the browser takes over (pointercancel), the range reverts.\n- Each thumb is its own `role=\"slider\"` tab stop with a name (\"Minimum\"/\"Maximum\", see `labels`)\n  and dynamic `aria-valuemin`/`aria-valuemax` (the other thumb is its limit), inside a\n  `role=\"group\"` labelled by `label`.\n- Keyboard per thumb: arrows ±step, PageUp/PageDown ±10 %, Home/End to the thumb's limits. RTL aware.\n- `change` fires on commit and only when the range actually changed, like a native range input.\n- Forms: with `name`, two hidden inputs share the name (`FormData.getAll(name)` → [start, end]).\n- Variants (same as WSlider): `size` xs–xl, `orientation=\"vertical\"` (the range grows upward; a\n  vertical touch drag adjusts it, a horizontal one scrolls the page; arrows never mirror on the\n  vertical axis) and `marks` (stop dots, optionally labelled; pressing a label jumps the closer thumb there).\n- `glass` (or the site-wide setting): Liquid Glass, as WSlider. A translucent track and two white\n  knobs centred on their values; the one being dragged swells into a clear lens, so the fill (and\n  the other knob, when close) refracts through it. The track keeps half a knob of room at each end.",
       "props": [
         {
           "name": "min",
@@ -5308,6 +5322,13 @@
           "required": false,
           "default": "undefined",
           "description": "Stop dots on the track, optionally labelled: `[0, 50, 100]` or `[{ value: 0, label: 'Free' }, …]`."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass knobs (`true`, `'dark'` for white text); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -5681,7 +5702,7 @@
     {
       "name": "WAlert",
       "file": "src/components/WAlert/WAlert.vue",
-      "description": "WAlert — an inline message about the page or a task: info, success, warning or error.\n\n - Variants: `tonal` (container colours, default), `filled` (strong colour) and `outlined`.\n - `title`/`text` props or slots, a type icon (`icon=false` hides it, the `icon` slot replaces it),\n   an `actions` slot, and an optional close button (`closable`, `v-model:open`).\n - Live region by type: `error`/`warning` use `role=\"alert\"` (assertive), `info`/`success` use\n   `role=\"status\"` (polite). `role` overrides it, e.g. `role=\"none\"` for alerts present at load\n   that shouldn't be announced.\n - Forced colours: a border keeps the shape visible. The close button is a 48 px touch target.",
+      "description": "WAlert — an inline message about the page or a task: info, success, warning or error.\n\n - Variants: `tonal` (container colours, default), `filled` (strong colour) and `outlined`.\n - `title`/`text` props or slots, a type icon (`icon=false` hides it, the `icon` slot replaces it),\n   an `actions` slot, and an optional close button (`closable`, `v-model:open`).\n - Live region by type: `error`/`warning` use `role=\"alert\"` (assertive), `info`/`success` use\n   `role=\"status\"` (polite). `role` overrides it, e.g. `role=\"none\"` for alerts present at load\n   that shouldn't be announced.\n - Forced colours: a border keeps the shape visible. The close button is a 48 px touch target.\n - **Liquid Glass** (`glass`, or the site-wide setting): the alert is a panel of regular glass.\n   `tonal` is glass tinted with the type's container, `filled` with the type's colour (prominent\n   glass), `outlined` is clear glass with an edge in the type's colour. Its content (action\n   buttons) stays plain: no glass on glass. It fades through its content and glass, never as a\n   whole, so it refracts from the first frame.",
       "props": [
         {
           "name": "type",
@@ -5743,6 +5764,13 @@
           "type": "boolean",
           "required": false,
           "description": "Compact padding."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass panel: `true` (adaptive), `'light'`, `'dark'` (white text) or `false`; unset follows the site-wide setting."
         },
         {
           "name": "open",
@@ -7707,7 +7735,7 @@
     {
       "name": "WSnackbar",
       "file": "src/components/WSnackbar/WSnackbar.vue",
-      "description": "WSnackbar — the simple snackbar: `v-model` opens it, it closes itself.\n\n```vue\n<WSnackbar v-model=\"saved\" text=\"Draft saved\" action=\"Undo\" @action=\"undo\" />\n```\n\nTwo modes for when another snackbar is already on screen:\n - `instant` (default): it shows the moment it opens, and the snackbar on screen makes way\n   (that one closes with reason `replaced`).\n - `queue`: it waits until the snackbar on screen has gone (first come, first served).\n\nIt takes its turn in the app's snackbar queue — the one `useSnackbar()` and `WSnackbarHost` use\n(or `queue`) — so it never overlaps their messages or another WSnackbar, and it renders itself:\nno host is needed (a host on the same queue leaves it alone). Timing, pausing (hover, focus,\ntouch, hidden tab), swipe to dismiss and the persistent live regions are the host's.\n\nIt closes (v-model → `false`) on timeout, action, close button, swipe or replacement, and\n`dismiss` says which. Setting v-model to `false` closes it, or takes it out of the line while it\nwaits (no `dismiss` then: that was your decision). `text` / `action` update live while shown;\n`duration`, `closable`, `politeness` and `mode` are read when it opens.",
+      "description": "WSnackbar — the simple snackbar: `v-model` opens it, it closes itself.\n\n```vue\n<WSnackbar v-model=\"saved\" text=\"Draft saved\" action=\"Undo\" @action=\"undo\" />\n```\n\nTwo modes for when another snackbar is already on screen:\n - `instant` (default): it shows the moment it opens, and the snackbar on screen makes way\n   (that one closes with reason `replaced`).\n - `queue`: it waits until the snackbar on screen has gone (first come, first served).\n\nIt takes its turn in the app's snackbar queue — the one `useSnackbar()` and `WSnackbarHost` use\n(or `queue`) — so it never overlaps their messages or another WSnackbar, and it renders itself:\nno host is needed (a host on the same queue leaves it alone). Timing, pausing (hover, focus,\ntouch, hidden tab), swipe to dismiss and the persistent live regions are the host's.\n\nIt closes (v-model → `false`) on timeout, action, close button, swipe or replacement, and\n`dismiss` says which. Setting v-model to `false` closes it, or takes it out of the line while it\nwaits (no `dismiss` then: that was your decision). `text` / `action` update live while shown;\n`duration`, `closable`, `politeness` and `mode` are read when it opens.\n\n`glass` (or the site-wide setting): a capsule of Liquid Glass (WSnackbarHost).",
       "props": [
         {
           "name": "text",
@@ -7780,6 +7808,13 @@
           "description": "The queue to take turns in (default: the app's, as `useSnackbar()`)."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass capsule: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting."
+        },
+        {
           "name": "modelValue",
           "type": "boolean",
           "required": false,
@@ -7818,7 +7853,7 @@
     {
       "name": "WSnackbarHost",
       "file": "src/components/WSnackbar/WSnackbarHost.vue",
-      "description": "WSnackbarHost — renders the snackbar queue (place once, near the app root).\n\n - Persistent live regions: one `role=\"status\"` (polite) and one `role=\"alert\"`\n   (assertive) are always in the DOM, and messages are inserted *into* them. Screen\n   readers ignore live regions that are created together with their content.\n - Renders every visible message of its queue: one by default (M3), a stack when the queue\n   allows several (`createToastQueue({ maxVisible })`, WSnackbarQueue's `totalVisible`). Newest\n   nearest the screen edge, `gap` px apart; the others glide to their new place when one goes.\n - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden (named queue\n   holds: a message promoted while the tab is hidden waits; a message that goes away releases the\n   hover / focus / drag holds it had — no pointerleave / focusout fires for removed nodes;\n   unmounting releases all of them).\n - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,\n   and the exit continues in the swipe direction. Without a swipe it leaves downward.\n - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`\n   lifts it above a bottom navigation bar or FAB.\n - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable\n   by Tab, and the message stays while focused.\n - `include` picks the messages it renders; by default all but the ones a `WSnackbar` renders\n   itself (they share the slot, so the two never overlap).",
+      "description": "WSnackbarHost — renders the snackbar queue (place once, near the app root).\n\n - Persistent live regions: one `role=\"status\"` (polite) and one `role=\"alert\"`\n   (assertive) are always in the DOM, and messages are inserted *into* them. Screen\n   readers ignore live regions that are created together with their content.\n - Renders every visible message of its queue: one by default (M3), a stack when the queue\n   allows several (`createToastQueue({ maxVisible })`, WSnackbarQueue's `totalVisible`). Newest\n   nearest the screen edge, `gap` px apart; the others glide to their new place when one goes.\n - Timer pauses on hover, keyboard focus, touch, and while the tab is hidden (named queue\n   holds: a message promoted while the tab is hidden waits; a message that goes away releases the\n   hover / focus / drag holds it had — no pointerleave / focusout fires for removed nodes;\n   unmounting releases all of them).\n - Swipe horizontally to dismiss (touch / pen / mouse drag), with velocity-aware release,\n   and the exit continues in the swipe direction. Without a swipe it leaves downward.\n - Bottom-centre; full-width with margins on compact windows. `--wk-snackbar-offset`\n   lifts it above a bottom navigation bar or FAB.\n - Never steals focus. F6 / a keyboard shortcut is not needed: the action is reachable\n   by Tab, and the message stays while focused.\n - `include` picks the messages it renders; by default all but the ones a `WSnackbar` renders\n   itself (they share the slot, so the two never overlap).\n - **Liquid Glass** (`glass`, or the site-wide setting): each message is a capsule of regular glass\n   (adaptive, or `'dark'` with white text) in place of the inverse surface; assertive messages are\n   tinted with the error container. A floating layer: it follows the site-wide setting wherever\n   it is declared. It fades through its content and glass, never as a whole (no refraction lost).",
       "props": [
         {
           "name": "queue",
@@ -7861,6 +7896,13 @@
           "required": false,
           "default": "undefined",
           "description": "Which messages this host renders (default: every one not owned by a `WSnackbar`)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass messages: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting."
         }
       ],
       "events": [],
@@ -7940,6 +7982,13 @@
           "required": false,
           "default": "\"body\"",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass messages (`true`, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",

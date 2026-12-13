@@ -157,6 +157,33 @@
       outline: 1px dashed CanvasText;
     }
 
+    /* Glass on a host that has its own forced edge (the alert's and snackbar's border, the chip's
+       button border): one line, not a second one 1 px inside it. */
+    :is(.wk-chip--glass, .wk-alert--glass, .wk-snackbar--glass) > .wk-glass-layer {
+      border: 0;
+    }
+    .wk-chip--glass {
+      outline: none;
+    }
+    /* Glass hosts chose their text for the tint behind it (white on dark glass, on-colour on a filled
+       alert). The tint is gone here, so name the system colours rather than rely on the browser to
+       override ours: the same weight as the glass colour rules, later in the cascade. */
+    .wk-alert.wk-alert--glass,
+    .wk-alert.wk-alert--glass .wk-alert__icon,
+    .wk-snackbar.wk-snackbar--glass {
+      color: CanvasText;
+    }
+    .wk-snackbar.wk-snackbar--glass :is(.wk-snackbar__action, .wk-snackbar__close),
+    .wk-chip.wk-chip--glass:not(.wk-chip--disabled) {
+      color: ButtonText;
+    }
+    .wk-chip.wk-chip--glass.wk-chip--disabled {
+      color: GrayText;
+    }
+    .wk-alert.wk-alert--glass-dark .wk-alert__actions :is(.wk-button--text, .wk-button--outlined) {
+      --_fg: ButtonText;
+    }
+
     /* Decorative effects carry no information. */
     :is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) {
       display: none;
@@ -184,6 +211,22 @@
     }
     .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer {
       background-color: var(--wk-color-primary-container) !important;
+    }
+    /* Tinted glass chips, alerts and error snackbars: the solid colour their text was chosen for. */
+    .wk-chip--glass.wk-chip--selected:not(.wk-chip--disabled) > .wk-glass-layer {
+      background-color: var(--_bg) !important;
+    }
+    .wk-chip--glass.wk-chip--colored:not(.wk-chip--selected, .wk-chip--filter, .wk-chip--disabled, .wk-chip--glass-dark) > .wk-glass-layer {
+      background-color: color-mix(in oklab, var(--_c) 12%, var(--wk-color-surface-container-high)) !important;
+    }
+    .wk-alert--glass.wk-alert--tonal:not(.wk-alert--glass-dark) > .wk-glass-layer {
+      background-color: var(--_container) !important;
+    }
+    .wk-alert--glass.wk-alert--filled > .wk-glass-layer {
+      background-color: var(--_c) !important;
+    }
+    .wk-snackbar--glass.wk-snackbar--error:not(.wk-snackbar--glass-dark) > .wk-glass-layer {
+      background-color: var(--wk-color-error-container) !important;
     }
     .wk-glass-field:not(.wk-glass-field--flat) :is(.wk-glass-field__label, .wk-glass-field__support:not(:empty)) {
       backdrop-filter: none;
@@ -244,6 +287,18 @@
     }
     .wk-toolbar--glass.wk-toolbar--vibrant .wk-toolbar__bar > .wk-glass-layer {
       --_wash: var(--wk-color-primary-container) !important;
+    }
+    .wk-chip--glass.wk-chip--selected:not(.wk-chip--disabled) > .wk-glass-layer {
+      --_wash: var(--_bg) !important;
+    }
+    .wk-alert--glass.wk-alert--tonal:not(.wk-alert--glass-dark) > .wk-glass-layer {
+      --_wash: var(--_container) !important;
+    }
+    .wk-alert--glass.wk-alert--filled > .wk-glass-layer {
+      --_wash: var(--_c) !important;
+    }
+    .wk-snackbar--glass.wk-snackbar--error:not(.wk-snackbar--glass-dark) > .wk-glass-layer {
+      --_wash: var(--wk-color-error-container) !important;
     }
   }
 }

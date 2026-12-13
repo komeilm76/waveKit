@@ -17,11 +17,18 @@
  * - Variants (same as WSlider): `size` xs–xl, `orientation="vertical"` (the range grows upward; a
  *   vertical touch drag adjusts it, a horizontal one scrolls the page; arrows never mirror on the
  *   vertical axis) and `marks` (stop dots, optionally labelled; pressing a label jumps the closer thumb there).
+ * - `glass` (or the site-wide setting): Liquid Glass, as WSlider. A translucent track and two white
+ *   knobs centred on their values; the one being dragged swells into a clear lens, so the fill (and
+ *   the other knob, when close) refracts through it. The track keeps half a knob of room at each end.
  */
 import { clamp, closestThumb, dragSlop, getDirection, moveRangeThumb, normalizeRange, sliderKeyTarget, thumbBounds, trackRatio, type RangeValue } from '@wavekit/core'
 import { computed, ref, useId } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 import { focusFromPointer, focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
+import WGlass from '../WGlass/WGlass.vue'
+import { sliderLens } from '../WSlider/glass.ts'
 import { normalizeMarks, type SliderMark } from '../WSlider/marks.ts'
 
 // class/style go on the root; other attributes (data-*, listeners) on the group element.
@@ -51,8 +58,10 @@ const props = withDefaults(
     orientation?: 'horizontal' | 'vertical'
     /** Stop dots on the track, optionally labelled: `[0, 50, 100]` or `[{ value: 0, label: 'Free' }, …]`. */
     marks?: SliderMark[]
+    /** Liquid Glass knobs (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { min: 0, max: 100, step: 1, minDistance: 0, bubble: true, label: undefined, format: undefined, name: undefined, labels: () => ({}), error: undefined, size: 'xs', orientation: 'horizontal', marks: undefined },
+  { min: 0, max: 100, step: 1, minDistance: 0, bubble: true, label: undefined, format: undefined, name: undefined, labels: () => ({}), error: undefined, size: 'xs', orientation: 'horizontal', marks: undefined, glass: undefined },
 )
 const model = defineModel<RangeValue>({ default: () => [0, 100] })
 /** `blur` fires once focus leaves both thumbs (moving between them is not a blur). */
@@ -91,6 +100,9 @@ const tickCount = computed(() => {
   return props.ticks && n <= 20 ? n : 0
 })
 const vertical = computed(() => props.orientation === 'vertical')
+const glassTint = useGlass(() => props.glass)
+/** The lens in each knob, the same glass as WSlider's at this size. */
+const lens = computed(() => sliderLens(props.size))
 // The vertical axis is never mirrored in RTL.
 const isRtl = () => (!vertical.value && track.value ? getComputedStyle(track.value).direction === 'rtl' : false)
 /** The pointer coordinate along the slider axis. */
@@ -281,6 +293,8 @@ defineExpose({ focus: useExposedFocus() })
         'wk-slider--error': !!error,
         'wk-slider--vertical': vertical,
         'wk-slider--marks': hasLabels,
+        'wk-slider--glass': glassTint,
+        'wk-slider--glass-dark': glassTint === 'dark',
       },
       $attrs.class,
     ]"
@@ -333,6 +347,21 @@ defineExpose({ focus: useExposedFocus() })
         @focus="focused = thumb"
         @blur="focused = keyed = null"
       >
+        <WGlass
+          v-if="glassTint"
+          as="span"
+          class="wk-slider__lens"
+          edge="magnify"
+          surface="convex-circle"
+          radius="auto"
+          :bezel="lens.bezel"
+          :thickness="lens.thickness"
+          :min-scale="0.5"
+          :blur="0"
+          :specular="0.7"
+          :dispersion="0.3"
+          tint="none"
+        />
         <span v-if="bubble" class="wk-slider__bubble" aria-hidden="true">{{ display(value[thumb]) }}</span>
       </span>
       <span v-if="hasLabels" class="wk-slider__marks" aria-hidden="true">

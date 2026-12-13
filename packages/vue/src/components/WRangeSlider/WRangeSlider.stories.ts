@@ -71,3 +71,29 @@ export const Vertical: Story = {
   }),
 }
 
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting), as WSlider: a translucent track and two white
+ * knobs centred on their values. The knob being dragged swells into a clear lens, so the fill (and
+ * the other knob, when close) refracts through it. The track keeps half a knob of room at each end;
+ * on the thick tracks the knobs are upright handles. Keyboard, marks, the bubble and the vertical
+ * orientation work as on the standard range slider.
+ */
+export const Glass: Story = {
+  args: { glass: true, format: price },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WRangeSlider },
+    setup: () => ({ args, a: ref<[number, number]>([200, 650]), b: ref<[number, number]>([300, 700]), c: ref<[number, number]>([20, 60]), d: ref<[number, number]>([400, 400]) }),
+    template: `<section aria-label="Glass range sliders" class="sb-backdrop sb-backdrop--themed"><div class="sb-row" style="align-items: center; gap: 40px">
+      <div class="sb-col" style="inline-size: min(320px, 60vw); gap: 28px">
+        <WRangeSlider v-bind="args" v-model="a" label="Price" />
+        <WRangeSlider v-bind="args" v-model="b" label="Price (md)" size="md" />
+        <WRangeSlider v-bind="args" v-model="d" label="Collapsed" size="sm" :marks="[0, 500, 1000]" />
+        <WRangeSlider v-bind="args" :model-value="[250, 750]" label="Disabled" disabled />
+        <WRangeSlider v-bind="args" :model-value="[100, 900]" label="Budget" error="At most 800" />
+      </div>
+      <div style="block-size: 220px"><WRangeSlider v-bind="args" v-model="c" :min="0" :max="100" :step="1" :format="undefined" label="Level" orientation="vertical" /></div>
+    </div></section>`,
+  }),
+}

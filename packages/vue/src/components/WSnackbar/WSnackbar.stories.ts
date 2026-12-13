@@ -106,3 +106,37 @@ export const SimpleVModel: Story = {
   }),
 }
 
+
+const glassMessages = () => [
+  { message: 'Photo saved to Library', closable: false },
+  { message: 'Message archived', action: 'Undo' },
+  { message: 'Upload failed: check your connection', action: 'Retry', politeness: 'assertive' as const },
+  { message: 'Your changes were synced to every device signed in to this account.', action: 'Details' },
+]
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): each message is a capsule of regular glass in
+ * place of the inverse surface (24 px corners; its 40 px buttons, 4 px in, are concentric).
+ * Assertive messages are tinted with the error container. A floating layer: it follows the
+ * site-wide setting wherever it is declared. It fades and swipes through its content and glass,
+ * never as a whole, so it refracts from the first frame to the last. Here the stack is rendered in
+ * place (`teleport` off) over the photo.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WSnackbarQueue, WButton },
+    setup: () => {
+      const messages = ref(glassMessages())
+      return { args, messages, again: () => (messages.value = glassMessages()) }
+    },
+    template: `<section aria-label="Glass snackbars" class="sb-backdrop sb-backdrop--themed" style="contain: layout; box-sizing: border-box; inline-size: min(640px, var(--sb-avail, 100vw)); min-block-size: 500px; align-items: start">
+      <WButton variant="tonal" glass @click="again">Show them again</WButton>
+      <WSnackbarQueue v-model="messages" :glass="args.glass" :position="args.position" :teleport="false" :total-visible="4" :duration="0" :action-duration="0" />
+    </section>`,
+  }),
+}
+
+/** Dark glass: white text, the action lightened; the error tint mixed into the dark wash. */
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

@@ -14,10 +14,18 @@
  * Sizes `xs`–`xl` (24 / 28 / 32 / 40 / 48 px; `md` is M3's 32 px chip) scale the icons, avatar,
  * padding and type; the 48 px touch target stays. `color` tints the chip for tags and statuses
  * (selected: the colour's container). Links: `href`, or `to` for client-side routing.
+ *
+ * **Liquid Glass** (`glass`, the chip group's `glass`, or the site-wide setting): the chip becomes
+ * thin clear glass, its shape kept. Selected chips are tinted glass (the selected container,
+ * see-through), coloured chips carry a light tint of their colour, and an unselected coloured
+ * filter chip keeps its coloured outline. Disabled glass stays glass (dimmed), untinted.
  */
 import { computed, inject, nextTick, onUnmounted, ref } from 'vue'
+import type { GlassPreference } from '@wavekit/core'
+import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import { CHIP_GROUP_KEY, type ChipSize, type ChipValue } from '../WChipGroup/context.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the action element.
@@ -39,8 +47,10 @@ const props = withDefaults(
     size?: ChipSize
     /** Tints the chip (tags, statuses); selected chips take the colour's container. */
     color?: 'primary' | 'secondary' | 'tertiary' | 'error' | 'success' | 'warning'
+    /** Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the chip group / site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { variant: 'assist', label: undefined, value: undefined, removeLabel: undefined, href: undefined, to: undefined, size: undefined, color: undefined },
+  { variant: 'assist', label: undefined, value: undefined, removeLabel: undefined, href: undefined, to: undefined, size: undefined, color: undefined, glass: undefined },
 )
 const selected = defineModel<boolean>('selected', { default: false })
 const emit = defineEmits<{ click: [e: MouseEvent]; remove: [] }>()
@@ -73,6 +83,9 @@ const actionAttrs = computed(() => {
 const isFilter = computed(() => props.variant === 'filter')
 const chipSize = computed<ChipSize>(() => props.size ?? group?.size?.value ?? 'md')
 const isOn = computed(() => (isFilter.value && group && props.value !== undefined ? group.isSelected(props.value) : selected.value))
+const glassTint = useGlass(() => props.glass)
+/** Thin glass, its bend kept in the rim (three tenths of the height) and clear of the label. */
+const glassBezel = computed(() => ({ xs: 7, sm: 8, md: 10, lg: 12, xl: 14 })[chipSize.value])
 
 function onClick(e: MouseEvent) {
   if (isDisabled.value) return
@@ -132,11 +145,24 @@ function onKeydown(e: KeyboardEvent) {
         'wk-chip--has-leading': $slots.leading || (isFilter && isOn),
         [`wk-chip--${chipSize}`]: chipSize !== 'md',
         [`wk-chip--${color} wk-chip--colored`]: !!color,
+        'wk-chip--glass': glassTint,
+        'wk-chip--glass-dark': glassTint === 'dark',
       },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
   >
+    <WGlass
+      v-if="glassTint"
+      as="span"
+      class="wk-glass-layer wk-glass-layer--thin"
+      radius="auto"
+      :bezel="glassBezel"
+      :thickness="glassBezel * 1.5"
+      :blur="2"
+      :specular="0.55"
+      :tint="glassTint"
+    />
     <component
       :is="tag"
       :ref="setRoot"

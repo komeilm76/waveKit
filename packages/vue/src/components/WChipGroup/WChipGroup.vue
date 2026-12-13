@@ -10,8 +10,14 @@
  * End move between chips, Space/Enter toggles. Tab enters on the selected chip (single), or on the
  * first selected one until focus has been inside (multiple). `:roving="false"` puts every chip in
  * the Tab order again.
+ *
+ * `glass` (`true`, `'dark'`, `false`) is a scope for its chips, as `<WThemeProvider glass>` would be:
+ * a chip's own `glass` still wins. A scrolling row of glass chips drops its edge fade (a mask would
+ * hide the page from the glass).
  */
+import type { GlassPreference } from '@wavekit/core'
 import { computed, provide, ref, toRef } from 'vue'
+import { provideGlassScope } from '../../composables/useGlass.ts'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
@@ -38,13 +44,17 @@ const props = withDefaults(
     roving?: boolean
     /** Size of the chips that don't set their own (`xs`–`xl`). */
     size?: ChipSize
+    /** Liquid Glass for its chips (`true`, `'dark'`); `false` opts them out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true, size: undefined },
+  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true, size: undefined, glass: undefined },
 )
 const model = defineModel<ChipValue | ChipValue[] | null>({ default: null })
 /** `blur` fires once focus leaves the whole group (moving between chips is not a blur). */
 const emit = defineEmits<{ change: [value: ChipValue | ChipValue[] | null]; blur: [e: FocusEvent] }>()
 defineSlots<{ default?: () => unknown }>()
+
+provideGlassScope(() => props.glass)
 
 const root = ref<HTMLElement | null>(null)
 const formValues = computed(() => (Array.isArray(model.value) ? model.value : model.value == null ? [] : [model.value]))

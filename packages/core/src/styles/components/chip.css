@@ -121,4 +121,44 @@
 
   .wk-chip--disabled { opacity: 0.38; }
   .wk-chip--disabled .wk-chip__action { cursor: not-allowed; }
+
+  /* ── Liquid Glass (`glass`, the chip group's, or the site-wide setting): thin clear glass behind
+     the content (.wk-glass-layer), the chip's shape kept. The chip paints no background or shadow of
+     its own (the layer would refract them in); its edge, where it has one, is an outline drawn over
+     the glass. Text takes the glass's colour (on-surface, white on dark glass): the theme's
+     on-surface-variant is too faint on an arbitrary backdrop.
+       - selected: tinted glass, the selected container (--_bg) see-through, its on-colour text;
+       - coloured: a light tint of the colour and its on-container text (white on dark glass);
+         an unselected coloured filter chip stays clear with its coloured outline, so selected and
+         unselected never look alike;
+       - disabled: still glass, dimmed on the layer (opacity on the chip would stop the refraction),
+         untinted, with 38 % text. ── */
+  .wk-chip--glass {
+    --_border: transparent;
+    isolation: isolate;
+    background-color: transparent;
+    box-shadow: none;
+    outline: 1px solid var(--_border);
+    outline-offset: -1px;
+  }
+  .wk-chip--glass:not(.wk-chip--selected, .wk-chip--colored) { --_fg: var(--wk-color-on-surface); }
+  .wk-chip--glass-dark:not(.wk-chip--selected, .wk-chip--colored) { --_fg: #fff; }
+  .wk-chip.wk-chip--glass.wk-chip--colored:not(.wk-chip--selected) { --_fg: var(--_on-container); }
+  .wk-chip.wk-chip--glass-dark.wk-chip--colored:not(.wk-chip--selected) { --_fg: #fff; }
+  .wk-chip--glass.wk-chip--selected:not(.wk-chip--disabled) > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_bg) 78%, transparent); }
+  .wk-chip--glass.wk-chip--colored:not(.wk-chip--selected, .wk-chip--filter, .wk-chip--disabled) > .wk-glass-layer {
+    --_wash: color-mix(in oklab, var(--_c) 16%, color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thin), transparent));
+  }
+  .wk-chip--glass-dark.wk-chip--colored:not(.wk-chip--selected, .wk-chip--filter, .wk-chip--disabled) > .wk-glass-layer {
+    --_wash: color-mix(in oklab, var(--_c) 26%, var(--wk-glass-dark-thin));
+  }
+  /* The tint follows selection as the solid chip's background does. */
+  .wk-chip--glass > .wk-glass-layer > .wk-glass__lens > .wk-glass__backdrop { transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects); }
+  .wk-chip.wk-chip--glass.wk-chip--disabled {
+    opacity: 1;
+    color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent);
+    outline-color: color-mix(in oklab, var(--_border) 38%, transparent);
+  }
+  .wk-chip.wk-chip--glass-dark.wk-chip--disabled { color: rgb(255 255 255 / 0.38); }
+  .wk-chip--glass.wk-chip--disabled > .wk-glass-layer { opacity: 0.7; }
 }
