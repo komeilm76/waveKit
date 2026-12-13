@@ -62,16 +62,31 @@ export const Colours: Story = {
   }),
 }
 
-/** `glass`: both halves and the menu are Liquid Glass (left unset, they follow the site-wide setting). */
+/**
+ * `glass`: both halves and the menu are Liquid Glass (left unset, they follow the site-wide setting).
+ * Every variant: the glass of each half follows its own corners (round outside, tight inside), so the
+ * rim reads the same width all round and the two halves match.
+ */
 export const Glass: Story = {
   args: { glass: true },
   argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
   render: (args) => ({
     components: { WSplitButton },
-    setup: () => ({ args }),
-    template: `<div class="sb-backdrop sb-backdrop--themed"><div class="sb-row" style="gap: 16px">
-      <WSplitButton v-bind="args">Save</WSplitButton>
-      <WSplitButton v-bind="args" variant="tonal">Save</WSplitButton>
-    </div></div>`,
+    setup: () => ({ args, variants: ['filled', 'tonal', 'outlined', 'elevated'] as const }),
+    template: `<section
+      aria-label="Glass split buttons"
+      :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"
+      style="box-sizing: border-box; inline-size: min(640px, var(--sb-avail, 100vw))"
+    >
+      <div class="sb-col" style="align-items: flex-start">
+        <div v-for="v in variants" :key="v" class="sb-row" style="gap: 16px">
+          <WSplitButton v-bind="args" :variant="v">Save</WSplitButton>
+          <WSplitButton v-bind="args" :variant="v" size="lg">Save</WSplitButton>
+        </div>
+      </div>
+    </section>`,
   }),
 }
+
+/** Dark glass: white labels and chevrons over dark or busy backdrops. */
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

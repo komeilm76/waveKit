@@ -20,6 +20,11 @@
  */
 import {
   animateGlassOptics,
+  clampShapeRadius,
+  radiusFromCorners,
+  radiusKey,
+  shapeMaskUrl,
+  type ShapeRadius,
   bevelBand,
   createDispersionMaps,
   createDisplacementMap,
@@ -131,14 +136,16 @@ function maskStyle(url: string, at: number, size?: { w: number; h: number }): CS
   }
 }
 
-/** The corner radius in px: the prop, or (`auto`) the element's computed top-start corner. */
-function radiusPx(radius: number | 'auto', node: HTMLElement | null, w: number, h: number): number {
+/**
+ * The corner radius in px: the prop, or (`auto`) the element's computed corners. Physical corners,
+ * which the browser has already resolved from logical ones for the writing direction. One number
+ * when all four agree (the usual case: maps and their cache keys stay as they were).
+ */
+function radiusPx(radius: number | 'auto', node: HTMLElement | null, w: number, h: number): ShapeRadius {
   if (radius !== 'auto') return radius
-  const cs = node ? getComputedStyle(node) : null
-  const first = ((cs?.borderStartStartRadius || cs?.borderTopLeftRadius) ?? '').split(' ')[0] ?? ''
-  const n = parseFloat(first)
-  if (!Number.isFinite(n)) return 0
-  return first.endsWith('%') ? (n / 100) * Math.min(w, h) : n
+  if (!node) return 0
+  const cs = getComputedStyle(node)
+  return radiusFromCorners([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius], w, h)
 }
 
 export function WGlass({
@@ -241,16 +248,19 @@ export function WGlass({
         ) + 1
   const matDispersion = resolved ? resolved.dispersion : null
 
+  /** The corners the maps were last built for (`auto`), and a tick that rebuilds when they change. */
+  const builtRadius = useRef('')
+  const [cornerTick, setCornerTick] = useState(0)
+  const sizeRef = useRef(size)
+  sizeRef.current = size
+
   const build = useCallback(
     (w: number, h: number) => {
-      const r = Math.min(radiusPx(radius, el.current, w, h), w / 2, h / 2)
-      setMask(feather > 0 && w >= 4 && h >= 4 ? cachedMap(`mask|${w}x${h}|${r}|${feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius: r, feather }), Math.round(w), Math.round(h))) : null)
-      const rr = Math.max(0, r)
-      setShape(
-        w >= 1 && h >= 1
-          ? `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="${rr}" ry="${rr}"/></svg>`)}`
-          : null,
-      )
+      const r = clampShapeRadius(radiusPx(radius, el.current, w, h), w, h)
+      builtRadius.current = radiusKey(r)
+      setMask(feather > 0 && w >= 4 && h >= 4 ? cachedMap(`mask|${w}x${h}|${radiusKey(r)}|${feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius: r, feather }), Math.round(w), Math.round(h))) : null)
+      // The shape's mask: a rounded rect, or a path when its corners differ (a split button's half).
+      setShape(shapeMaskUrl(w, h, r))
       const b = Math.max(0, Math.min(bezel === 'auto' ? bevelBand(w, h) : bezel, w / 2, h / 2))
       // A feathered outline fades its outer ~1.5 feather px in: the light peaks there, not on the edge pixel.
       const hairlineAt = feather > 0 ? Math.max(1, feather * 2) : 0
@@ -258,7 +268,7 @@ export function WGlass({
       const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
       setRim(
         w >= 4 && h >= 4
-          ? cachedMap(`rim|${w}x${h}|${r}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)))
+          ? cachedMap(`rim|${w}x${h}|${radiusKey(r)}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)))
           : null,
       )
       if (!supportsSvgBackdropFilter() || fallback || w < 4 || h < 4) return setMaps(null)
@@ -277,7 +287,7 @@ export function WGlass({
           : null,
       )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const key = bevel ? `maps|bevel|${w}x${h}|${r}|${b}|${bnd}|${disp}` : `maps|magnify|${w}x${h}|${r}|${b}|${thickness}|${surface}|${minScale}|${disp}`
+      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
       const built = cachedMap(key, (): Maps | null => {
         const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
         const opts = { width: w, height: h, radius: r, bezel: b, profile } as const
@@ -320,11 +330,42 @@ export function WGlass({
     }
   }, [])
 
-  // Rebuild (debounced) when the size or the geometry props change.
+  /*
+   * `auto` radius: corners can change without a resize (a selected segment of a connected button
+   * group morphs to round, a selected round toggle to square), which the size observer never sees.
+   * Watch the glass and its host (a layer inherits the host's corners) for the attribute changes
+   * that restyle them and for the end of a corner transition, and rebuild once the computed corners
+   * differ from the ones the maps were built for. Its own style is not watched: this component writes
+   * it (a material's tween does every frame).
+   */
+  useEffect(() => {
+    const node = el.current
+    if (radius !== 'auto' || !node || typeof MutationObserver === 'undefined') return
+    const host = node.parentElement
+    const check = () => {
+      const { w, h } = sizeRef.current
+      if (radiusKey(clampShapeRadius(radiusPx('auto', node, w, h), w, h)) !== builtRadius.current) setCornerTick((t) => t + 1)
+    }
+    const onEnd = (e: TransitionEvent) => {
+      if (e.propertyName.endsWith('radius')) check()
+    }
+    const mo = new MutationObserver(check)
+    mo.observe(node, { attributes: true, attributeFilter: ['class'] })
+    if (host) mo.observe(host, { attributes: true, attributeFilter: ['class', 'style', 'data-pressed'] })
+    node.addEventListener('transitionend', onEnd)
+    host?.addEventListener('transitionend', onEnd)
+    return () => {
+      mo.disconnect()
+      node.removeEventListener('transitionend', onEnd)
+      host?.removeEventListener('transitionend', onEnd)
+    }
+  }, [radius])
+
+  // Rebuild (debounced) when the size, the geometry props or (auto) the corners change.
   useEffect(() => {
     const t = setTimeout(() => build(size.w, size.h), 60)
     return () => clearTimeout(t)
-  }, [size.w, size.h, build])
+  }, [size.w, size.h, build, cornerTick])
 
   const at = pad
   /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */

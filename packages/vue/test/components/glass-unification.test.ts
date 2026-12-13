@@ -411,6 +411,17 @@ describe('glass states (core CSS)', () => {
     expect(s).toContain(".wk-button--glass-dark[aria-disabled='true']:not(.wk-button--loading) { --_fg: #fff; }")
   })
 
+  it('a pressed glass button keeps its resting corners (its maps are built for them); others morph', () => {
+    const button = css('components/button.css')
+    expect(button).toContain('.wk-button[data-pressed] {\n    transform: scale(0.96);\n    border-radius: var(--_radius-pressed);')
+    expect(button).toContain('.wk-button--glass[data-pressed] { border-radius: var(--_radius); }')
+    // later than the morph: the same specificity as `.wk-button[data-pressed]`, so order decides
+    expect(button.indexOf('.wk-button--glass[data-pressed]')).toBeGreaterThan(button.indexOf('.wk-button[data-pressed] {'))
+    const group = css('components/button-group.css')
+    expect(group).toContain('.wk-button-group--connected > .wk-button[data-pressed] { transform: scale(0.97); }')
+    expect(group).toContain('.wk-button-group--connected > .wk-button[data-pressed]:not(.wk-button--glass) { border-radius: var(--_inner); }')
+  })
+
   it('an outset glass switch that is on has the white glass knob over a primary track', () => {
     const s = css('components/switch.css')
     const on = ".wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate)"

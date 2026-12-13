@@ -5,6 +5,7 @@
 import { act, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { WGlass } from '../../src/index.ts'
+import { clearGlassMapCache } from '../../src/components/WGlass/cache.ts'
 
 const CHROME_UA = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const originalUA = navigator.userAgent
@@ -39,6 +40,17 @@ async function renderGlass(props: Record<string, unknown> = {}) {
     vi.advanceTimersByTime(80)
   })
   return r.container.firstElementChild as HTMLElement
+}
+
+/** Mutation records arrive as a microtask; their state update renders when the act ends, and only
+ *  then is the debounced rebuild scheduled. */
+async function settle() {
+  await act(async () => {
+    await Promise.resolve()
+  })
+  await act(async () => {
+    vi.advanceTimersByTime(80)
+  })
 }
 
 describe('WGlass refraction (Chromium)', () => {
@@ -81,5 +93,57 @@ describe('WGlass refraction (Chromium)', () => {
     const filter = el.querySelector('filter')!
     expect(el.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.id})`)
     expect(filter.getAttribute('width')).toBe('200')
+  })
+
+  it('radius="auto" rebuilds when the corners change without a resize (host restyled, corner transition ends)', async () => {
+    clearGlassMapCache()
+    let corners = ['12px', '12px', '12px', '12px']
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(() => {
+      const [tl, tr, br, bl] = corners
+      return { borderStartStartRadius: tl, borderTopLeftRadius: tl, borderTopRightRadius: tr, borderBottomRightRadius: br, borderBottomLeftRadius: bl } as unknown as CSSStyleDeclaration
+    })
+    const el = await renderGlass({ radius: 'auto' })
+    const host = el.parentElement!
+    const mask = () => decodeURIComponent(el.querySelector<HTMLElement>('.wk-glass__backdrop')!.style.maskImage)
+    const map = () => el.querySelector('feImage')!.getAttribute('href')
+    expect(mask()).toContain('<rect')
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    // the host restyled with the same corners (a hover class): nothing is rebuilt
+    host.classList.add('hovered')
+    await settle()
+    expect(toDataURL).not.toHaveBeenCalled()
+    // the host restyled to mixed corners (a segment deselected), at the same size
+    const first = map()
+    corners = ['24px', '8px', '8px', '24px']
+    host.classList.add('selected')
+    await settle()
+    expect(mask()).toContain('<path')
+    expect(map()).not.toBe(first)
+    // corners that change without an attribute change are caught when their transition ends
+    const calls = toDataURL.mock.calls.length
+    corners = ['8px', '8px', '8px', '8px']
+    const ended = (property: string) => Object.assign(new Event('transitionend'), { propertyName: property })
+    host.dispatchEvent(ended('opacity'))
+    await settle()
+    expect(toDataURL.mock.calls.length).toBe(calls)
+    host.dispatchEvent(ended('border-top-right-radius'))
+    await settle()
+    expect(mask()).toContain('<rect')
+    expect(toDataURL.mock.calls.length).toBeGreaterThan(calls)
+  })
+
+  it('an explicit radius ignores the host\'s corners; unmount stops watching them', async () => {
+    clearGlassMapCache()
+    const el = await renderGlass({ radius: 12 })
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation(() => ({ borderTopLeftRadius: '30px' }) as unknown as CSSStyleDeclaration)
+    el.parentElement!.classList.add('selected')
+    await settle()
+    expect(toDataURL).not.toHaveBeenCalled()
+    expect(style).not.toHaveBeenCalled() // not even read: the host's restyles are not watched
+    const r = render(<WGlass radius="auto">Hi</WGlass>)
+    const remove = vi.spyOn(r.container, 'removeEventListener')
+    r.unmount()
+    expect(remove).toHaveBeenCalledWith('transitionend', expect.any(Function))
   })
 })

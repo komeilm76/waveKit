@@ -344,8 +344,10 @@ describe('WGlass map cache, radius="auto" and markup', () => {
   })
 
   it('radius="auto" reads the computed corner radius (px or %) and sets no --wk-glass-radius', async () => {
+    // All four physical corners, as an engine reports them (equal corners resolve to one radius).
+    const corners = (r: string) => ({ borderStartStartRadius: r, borderTopLeftRadius: r, borderTopRightRadius: r, borderBottomRightRadius: r, borderBottomLeftRadius: r }) as unknown as CSSStyleDeclaration
     const style = vi.spyOn(window, 'getComputedStyle')
-    style.mockImplementation(() => ({ borderStartStartRadius: '12px', borderTopLeftRadius: '12px' }) as unknown as CSSStyleDeclaration)
+    style.mockImplementation(() => corners('12px'))
     const w = mountGlass({ radius: 'auto' })
     await nextTick()
     expect(el(w).style.getPropertyValue('--wk-glass-radius')).toBe('')
@@ -355,13 +357,76 @@ describe('WGlass map cache, radius="auto" and markup', () => {
     mountGlass({ radius: 12 })
     await nextTick()
     expect(toDataURL).not.toHaveBeenCalled()
-    style.mockImplementation(() => ({ borderStartStartRadius: '50%', borderTopLeftRadius: '50%' }) as unknown as CSSStyleDeclaration)
+    style.mockImplementation(() => corners('50%'))
     mountGlass({ radius: 'auto' })
     await nextTick()
     const before = toDataURL.mock.calls.length
     mountGlass({ radius: 50 }) // 50 % of min(200, 100) = 50 px
     await nextTick()
     expect(toDataURL.mock.calls.length).toBe(before)
+  })
+
+  it('radius="auto" rebuilds when the corners change without a resize (host restyled, corner transition ends)', async () => {
+    let corners = ['12px', '12px', '12px', '12px']
+    vi.spyOn(window, 'getComputedStyle').mockImplementation(() => {
+      const [tl, tr, br, bl] = corners
+      return { borderStartStartRadius: tl, borderTopLeftRadius: tl, borderTopRightRadius: tr, borderBottomRightRadius: br, borderBottomLeftRadius: bl } as unknown as CSSStyleDeclaration
+    })
+    const w = mountGlass({ radius: 'auto' })
+    await nextTick()
+    const host = el(w).parentElement!
+    const mask = () => decodeURIComponent(w.find<HTMLElement>('.wk-glass__backdrop').element.style.maskImage)
+    const map = () => w.findAll('feImage')[0]!.attributes('href')
+    const settle = async () => {
+      await Promise.resolve() // mutation records are delivered as a microtask
+      vi.advanceTimersByTime(80)
+      await nextTick()
+    }
+    expect(mask()).toContain('<rect')
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    // the host restyled with the same corners (a hover class): nothing is rebuilt
+    host.classList.add('hovered')
+    await settle()
+    expect(toDataURL).not.toHaveBeenCalled()
+    // the host restyled to mixed corners (a segment deselected), at the same size
+    const first = map()
+    corners = ['24px', '8px', '8px', '24px']
+    host.classList.add('selected')
+    await settle()
+    expect(mask()).toContain('<path')
+    expect(map()).not.toBe(first)
+    // corners that change without an attribute change are caught when their transition ends
+    const calls = toDataURL.mock.calls.length
+    corners = ['8px', '8px', '8px', '8px']
+    const ended = (property: string) => Object.assign(new Event('transitionend'), { propertyName: property })
+    host.dispatchEvent(ended('opacity'))
+    await settle()
+    expect(toDataURL.mock.calls.length).toBe(calls)
+    host.dispatchEvent(ended('border-top-right-radius'))
+    await settle()
+    expect(mask()).toContain('<rect')
+    expect(toDataURL.mock.calls.length).toBeGreaterThan(calls)
+  })
+
+  it('an explicit radius ignores the host\'s corners; unmount stops watching them', async () => {
+    const w = mountGlass({ radius: 12 })
+    await nextTick()
+    const host = el(w).parentElement!
+    const toDataURL = vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL')
+    const style = vi.spyOn(window, 'getComputedStyle').mockImplementation(() => ({ borderTopLeftRadius: '30px' }) as unknown as CSSStyleDeclaration)
+    host.classList.add('selected')
+    await Promise.resolve()
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(toDataURL).not.toHaveBeenCalled()
+    expect(style).not.toHaveBeenCalled() // not even read: the host's restyles are not watched
+    const auto = mountGlass({ radius: 'auto' })
+    await nextTick()
+    const autoHost = el(auto).parentElement!
+    const remove = vi.spyOn(autoHost, 'removeEventListener')
+    auto.unmount()
+    mounted.splice(mounted.indexOf(auto), 1)
+    expect(remove).toHaveBeenCalledWith('transitionend', expect.any(Function))
   })
 
   it('wraps its content in a span when rendered as a phrasing element (a div cannot sit in a button)', () => {

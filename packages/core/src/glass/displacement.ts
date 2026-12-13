@@ -159,11 +159,76 @@ export function systemProfile({ bezel, bend = 1, samples = 127 }: SystemProfileO
   return { magnitudes, maxDisplacement: reach, samples }
 }
 
+/**
+ * Corner radii in px, one per corner in CSS order: top-left, top-right, bottom-right, bottom-left
+ * (physical corners, as `getComputedStyle` resolves logical ones for the writing direction). For a
+ * shape whose corners differ: a split button's halves, a connected button group's ends.
+ */
+export type CornerRadii = readonly [number, number, number, number]
+
+/** One radius for every corner, or one per corner (see `CornerRadii`). */
+export type ShapeRadius = number | CornerRadii
+
+/** The four radii of a `ShapeRadius`, each clamped to half the smaller side (as CSS draws them). */
+export function cornerRadii(radius: ShapeRadius, width: number, height: number): CornerRadii {
+  const max = Math.max(0, Math.min(width, height) / 2)
+  const c = (r: number) => clamp(Number.isFinite(r) ? r : 0, 0, max)
+  return typeof radius === 'number' ? [c(radius), c(radius), c(radius), c(radius)] : [c(radius[0]), c(radius[1]), c(radius[2]), c(radius[3])]
+}
+
+/** A stable text key for a `ShapeRadius` (map caches): a uniform shape keeps its plain number. */
+export function radiusKey(radius: ShapeRadius): string {
+  if (typeof radius === 'number') return String(radius)
+  const [a, b, c, d] = radius
+  return a === b && b === c && c === d ? String(a) : radius.join('/')
+}
+
+/** An SVG path of the rounded rectangle (per-corner radii), for an image mask of the shape. */
+export function roundedRectPath(width: number, height: number, radius: ShapeRadius): string {
+  const [tl, tr, br, bl] = cornerRadii(radius, width, height)
+  const w = width
+  const h = height
+  const arc = (r: number, x: number, y: number) => (r > 0 ? `A${r} ${r} 0 0 1 ${x} ${y}` : `L${x} ${y}`)
+  return `M${tl} 0H${w - tr}${arc(tr, w, tr)}V${h - br}${arc(br, w - br, h)}H${bl}${arc(bl, 0, h - bl)}V${tl}${arc(tl, tl, 0)}Z`
+}
+
+/** The radius clamped to the shape (half the smaller side); per corner only when the corners differ. */
+export function clampShapeRadius(radius: ShapeRadius, width: number, height: number): ShapeRadius {
+  const m = Math.max(0, Math.min(width, height) / 2)
+  if (typeof radius === 'number') return clamp(radius, 0, m)
+  const c = cornerRadii(radius, width, height)
+  return c[0] === c[1] && c[1] === c[2] && c[2] === c[3] ? c[0] : c
+}
+
+/**
+ * The shape radius from computed corner values in CSS order (`getComputedStyle`'s
+ * `borderTopLeftRadius`, `…TopRight…`, `…BottomRight…`, `…BottomLeft…`): `8px`, `50%`, or
+ * `8px 12px` (the horizontal radius is used). One number when all four agree.
+ */
+export function radiusFromCorners(corners: readonly (string | null | undefined)[], width: number, height: number): ShapeRadius {
+  const px = (raw: string | null | undefined) => {
+    const first = (raw ?? '').trim().split(/\s+/)[0] ?? ''
+    const n = parseFloat(first)
+    if (!Number.isFinite(n)) return 0
+    return first.endsWith('%') ? (n / 100) * Math.min(width, height) : n
+  }
+  const [tl, tr, br, bl] = [px(corners[0]), px(corners[1]), px(corners[2]), px(corners[3])] as const
+  return tl === tr && tr === br && br === bl ? tl : [tl, tr, br, bl]
+}
+
+/** A data-URL SVG of the shape (a rounded rect, or a path when the corners differ), for `mask-image`. */
+export function shapeMaskUrl(width: number, height: number, radius: ShapeRadius): string | null {
+  if (!(width >= 1 && height >= 1)) return null
+  const r = clampShapeRadius(radius, width, height)
+  const outline = typeof r === 'number' ? `<rect width="${width}" height="${height}" rx="${r}" ry="${r}"/>` : `<path d="${roundedRectPath(width, height, r)}"/>`
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">${outline}</svg>`)}`
+}
+
 export interface MapOptions {
   width: number
   height: number
-  /** Corner radius in px (clamped to half the smallest side). */
-  radius: number
+  /** Corner radius in px, or one per corner (clamped to half the smallest side). */
+  radius: ShapeRadius
   bezel: number
   profile: RefractionProfile
 }
@@ -185,8 +250,10 @@ function profileAt(profile: RefractionProfile, t: number): number {
  * normal to the top's along the diagonal, which prints a seam (an X) through the rim of every corner;
  * the softened normal turns smoothly across it. The distance (and so the profile) stays the true one.
  */
-function softNormal(px: number, py: number, w: number, h: number, radius: number, soft: number) {
-  return roundedRectBorder(px, py, w, h, Math.max(radius, soft))
+function softNormal(px: number, py: number, w: number, h: number, radius: ShapeRadius, soft: number) {
+  if (typeof radius === 'number') return roundedRectBorder(px, py, w, h, Math.max(radius, soft))
+  const [tl, tr, br, bl] = cornerRadii(radius, w, h)
+  return roundedRectBorder(px, py, w, h, [Math.max(tl, soft), Math.max(tr, soft), Math.max(br, soft), Math.max(bl, soft)])
 }
 
 /** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
@@ -238,13 +305,22 @@ interface BorderSample {
   ny: number
 }
 
-/** Signed-distance query for a rounded rectangle centred in the map. */
-export function roundedRectBorder(px: number, py: number, width: number, height: number, radius: number): BorderSample {
+/**
+ * Signed-distance query for a rounded rectangle centred in the map. With per-corner radii each
+ * quadrant is measured against its own corner (the quadrant's sides are straight up to that corner),
+ * so a shape with a round end and a tight end gets its rim, light and bend along its real outline.
+ */
+export function roundedRectBorder(px: number, py: number, width: number, height: number, radius: ShapeRadius): BorderSample {
   const hw = width / 2
   const hh = height / 2
-  const r = clamp(radius, 0, Math.min(hw, hh))
   const x = px - hw
   const y = py - hh
+  let r: number
+  if (typeof radius === 'number') r = clamp(radius, 0, Math.min(hw, hh))
+  else {
+    const [tl, tr, br, bl] = cornerRadii(radius, width, height)
+    r = y < 0 ? (x < 0 ? tl : tr) : x < 0 ? bl : br
+  }
   const qx = Math.abs(x) - (hw - r)
   const qy = Math.abs(y) - (hh - r)
   const ox = Math.max(qx, 0)
@@ -322,7 +398,7 @@ export function createDispersionMaps(options: DispersionOptions): DispersionMaps
 export interface EdgeMaskOptions {
   width: number
   height: number
-  radius: number
+  radius: ShapeRadius
   /** Softness in px (≈ the standard deviation of a blur of the outline). */
   feather: number
 }
@@ -362,7 +438,7 @@ export function createEdgeMask({ width, height, radius, feather }: EdgeMaskOptio
 export interface SpecularOptions {
   width: number
   height: number
-  radius: number
+  radius: ShapeRadius
   bezel: number
   /** Light direction in degrees (0 = from the right, -90 = from the top). Default -60. */
   angle?: number
@@ -407,7 +483,7 @@ export function createSpecularMap({ width, height, radius, bezel, angle = -60, i
 export interface RimLightOptions {
   width: number
   height: number
-  radius: number
+  radius: ShapeRadius
   /** Width of the band that bends, in px: the light turns round the corners as the bend does (with corners at least this round). */
   bezel: number
   /** Direction the key light comes from, in degrees (0 = from the right, −90 = from the top). Default −135: the upper left. */

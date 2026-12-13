@@ -34,13 +34,19 @@
  * the maps. `energized` (pointer over or pressing) deepens the lens and brightens the light, as
  * Apple's glass energises under the finger. Reduced motion: changes apply at once.
  *
- * `radius="auto"` reads the element's own computed corner radius when the maps are built, so glass
+ * `radius="auto"` reads the element's own computed corner radii when the maps are built, so glass
  * used as a component's background layer (`.wk-glass-layer`, `border-radius: inherit`) follows the
- * theme's roundness. Maps are shared between surfaces of the same geometry (a cache of data URLs),
+ * theme's roundness, corner by corner: a split button's half (a round end and a tight end) gets its
+ * shape, rim light and bend along its real outline. Maps are shared between surfaces of the same geometry (a cache of data URLs),
  * so a row of identical glass buttons builds them once. Content on this glass does not follow the
  * site-wide glass switch (glass inside glass refracts only the panel).
  */
 import {
+  clampShapeRadius,
+  radiusFromCorners,
+  radiusKey,
+  shapeMaskUrl,
+  type ShapeRadius,
   createDispersionMaps,
   createDisplacementMap,
   createEdgeMask,
@@ -239,35 +245,38 @@ function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null
   return canvas.toDataURL()
 }
 
-/** The corner radius in px: the prop, or (`auto`) the element's computed top-start corner. */
-function radiusPx(w: number, h: number): number {
+/**
+ * The corner radius in px: the prop, or (`auto`) the element's computed corners. Physical corners,
+ * which the browser has already resolved from logical ones for the writing direction. One number
+ * when all four agree (the usual case: maps and their cache keys stay as they were).
+ */
+function radiusPx(w: number, h: number): ShapeRadius {
   if (props.radius !== 'auto') return props.radius
-  const raw = el.value ? getComputedStyle(el.value).borderStartStartRadius || getComputedStyle(el.value).borderTopLeftRadius : ''
-  const first = raw.split(' ')[0] ?? ''
-  const n = parseFloat(first)
-  if (!Number.isFinite(n)) return 0
-  return first.endsWith('%') ? (n / 100) * Math.min(w, h) : n
+  if (!el.value) return 0
+  const cs = getComputedStyle(el.value)
+  return radiusFromCorners([cs.borderTopLeftRadius, cs.borderTopRightRadius, cs.borderBottomRightRadius, cs.borderBottomLeftRadius], w, h)
 }
 
-function buildMask(w: number, h: number, r: number) {
+function buildMask(w: number, h: number, r: ShapeRadius) {
   if (props.feather <= 0 || w < 4 || h < 4) {
     mask.value = null
     return
   }
-  const radius = Math.min(r, w / 2, h / 2)
-  mask.value = cachedMap(`mask|${w}x${h}|${radius}|${props.feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius, feather: props.feather }), Math.round(w), Math.round(h)))
+  const radius = clampShapeRadius(r, w, h)
+  mask.value = cachedMap(`mask|${w}x${h}|${radiusKey(radius)}|${props.feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius, feather: props.feather }), Math.round(w), Math.round(h)))
 }
+
+/** The corners the maps were last built for (`auto`): see `watchCorners`. */
+let builtRadius = ''
 
 function build() {
   const { w, h } = size.value
   const r = radiusPx(w, h)
   buildMask(w, h, r)
-  const rr = Math.max(0, Math.min(r, w / 2, h / 2))
-  shape.value =
-    w >= 1 && h >= 1
-      ? `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><rect width="${w}" height="${h}" rx="${rr}" ry="${rr}"/></svg>`)}`
-      : null
-  const radius = Math.min(r, w / 2, h / 2)
+  const radius = clampShapeRadius(r, w, h)
+  builtRadius = radiusKey(radius)
+  // The shape's mask: a rounded rect, or a path when its corners differ (a split button's half).
+  shape.value = shapeMaskUrl(w, h, radius)
   const bezel = Math.max(0, Math.min(props.bezel === 'auto' ? bevelBand(w, h) : props.bezel, w / 2, h / 2))
   // A feathered outline fades its outer ~1.5 feather px in: the light peaks there, not on the edge pixel.
   const hairlineAt = props.feather > 0 ? Math.max(1, props.feather * 2) : 0
@@ -275,7 +284,7 @@ function build() {
   const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
   rim.value =
     w >= 4 && h >= 4
-      ? cachedMap(`rim|${w}x${h}|${radius}|${bezel}|${hairlineAt}|${res}`, () =>
+      ? cachedMap(`rim|${w}x${h}|${radiusKey(radius)}|${bezel}|${hairlineAt}|${res}`, () =>
           toDataUrl(createRimLightMap({ width: w, height: h, radius, bezel, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)),
         )
       : null
@@ -296,8 +305,8 @@ function build() {
       })
     : null
   const key = bevel
-    ? `maps|bevel|${w}x${h}|${radius}|${bezel}|${bend}|${dispersion}`
-    : `maps|magnify|${w}x${h}|${radius}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
+    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}`
+    : `maps|magnify|${w}x${h}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
   maps.value = cachedMap(key, (): Maps | null => {
     const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
     const opts = { width: w, height: h, radius, bezel, profile } as const
@@ -339,9 +348,40 @@ onMounted(() => {
     }
   })
   ro.observe(el.value)
+  watchCorners(el.value)
 })
+
+/**
+ * `auto` radius: corners can change without a resize (a selected segment of a connected button
+ * group morphs to round, a selected round toggle to square), which the size observer never sees.
+ * Watch the glass and its host (a layer inherits the host's corners) for the attribute changes that
+ * restyle them and for the end of a corner transition, and rebuild once the computed corners differ
+ * from the ones the maps were built for. Mid-transition the maps keep the old corners; the end
+ * settles them.
+ */
+let mo: MutationObserver | null = null
+let host: HTMLElement | null = null
+function onCornerTransition(e: TransitionEvent) {
+  if (e.propertyName.endsWith('radius')) checkCorners()
+}
+function checkCorners() {
+  if (props.radius !== 'auto' || !el.value) return
+  const { w, h } = size.value
+  if (radiusKey(clampShapeRadius(radiusPx(w, h), w, h)) !== builtRadius) schedule()
+}
+function watchCorners(node: HTMLElement) {
+  if (typeof MutationObserver === 'undefined') return
+  host = node.parentElement
+  mo = new MutationObserver(checkCorners)
+  // Its own style is not watched: WGlass writes it (a material's tween does every frame).
+  mo.observe(node, { attributes: true, attributeFilter: ['class'] })
+  if (host) mo.observe(host, { attributes: true, attributeFilter: ['class', 'style', 'data-pressed'] })
+  for (const t of [node, host]) t?.addEventListener('transitionend', onCornerTransition)
+}
 onBeforeUnmount(() => {
   ro?.disconnect()
+  mo?.disconnect()
+  for (const t of [el.value, host]) t?.removeEventListener('transitionend', onCornerTransition)
   if (timer) clearTimeout(timer)
   stopTween()
 })

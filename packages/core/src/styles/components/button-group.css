@@ -46,7 +46,9 @@
   /* First / last *button* (hidden form inputs may follow). */
   .wk-button-group--connected > .wk-button:not(:where(:has(~ .wk-button))) { border-start-end-radius: var(--_radius); border-end-end-radius: var(--_radius); }
   .wk-button-group--connected > .wk-button.wk-button--selected { border-radius: var(--_radius); }
-  .wk-button-group--connected > .wk-button[data-pressed] { transform: scale(0.97); border-radius: var(--_inner); }
+  .wk-button-group--connected > .wk-button[data-pressed] { transform: scale(0.97); }
+  /* Glass keeps its resting corners while pressed (its maps are built for them; see button.css). */
+  .wk-button-group--connected > .wk-button[data-pressed]:not(.wk-button--glass) { border-radius: var(--_inner); }
 
   @media (prefers-reduced-motion: reduce) {
     .wk-button-group--standard > .wk-button[data-pressed],
