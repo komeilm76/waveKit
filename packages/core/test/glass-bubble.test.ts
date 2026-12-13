@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { switchBubbleGap, switchBubbleOptics, switchBubbleThickness } from '../src/index.ts'
+import { lensDragScale, switchBubbleGap, switchBubbleOptics, switchBubbleThickness } from '../src/index.ts'
 
 // Knob box and track thickness (px) per size, as switch.css: the inset variant's track is its knob.
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const
@@ -42,6 +42,37 @@ describe('glass bubble sizes (switch)', () => {
           expect(switchBubbleOptics(bubble, k, dims.track[i]!).bezel).toBeLessThanOrEqual(switchBubbleThickness(bubble, k, dims.track[i]!) / 2)
         }
       })
+    }
+  })
+})
+
+describe('lensDragScale (the tabs lens while it moves)', () => {
+  // The glass is laid out 2 × max(0, growBy) larger than the tab and only ever drawn 1:1 or smaller.
+  it('at rest the lifted lens draws exactly 1:1 with its layout (outset)', () => {
+    expect(lensDragScale(76, 10, 1, 0)).toBeCloseTo(96 / 76, 12)
+    expect(lensDragScale(54, 10, 1, 0)).toBeCloseTo(74 / 54, 12)
+  })
+  it('the speed stretch shares the layout budget instead of adding to it: never upscaled', () => {
+    // full lift, fast: the budget is spent, so the stretch gives way — drawn stays at the layout
+    expect(lensDragScale(76, 10, 1, 0.2)).toBeCloseTo(96 / 76, 12)
+    expect(lensDragScale(76, 10, 1, 0.02)).toBeCloseTo(96 / 76, 12)
+    // mid-lift, fast: same cap
+    expect(lensDragScale(76, 10, 0.4, 0.2)).toBeCloseTo(96 / 76, 12)
+    // slow mid-lift: the natural (uncapped) scale
+    expect(lensDragScale(76, 10, 0.4, 0)).toBeCloseTo(1 + (0.4 * 20) / 76, 12)
+  })
+  it('an inset lens (laid out at rest size, negative growBy) never stretches past its layout', () => {
+    expect(lensDragScale(76, -2, 1, 0.2)).toBe(1)
+    expect(lensDragScale(76, -2, 1, 0)).toBeCloseTo(72 / 76, 12)
+    expect(lensDragScale(76, -2, 0, 0.2)).toBe(1)
+  })
+  it('monotone in growth: the bubble only ever grows with the lift', () => {
+    let last = 0
+    for (let g = 0; g <= 1.0001; g += 0.05) {
+      const v = lensDragScale(76, 10, g, 0.15)
+      expect(v).toBeGreaterThanOrEqual(last - 1e-12)
+      expect(v).toBeLessThanOrEqual(96 / 76 + 1e-12)
+      last = v
     }
   })
 })

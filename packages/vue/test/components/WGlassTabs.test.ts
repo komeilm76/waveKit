@@ -439,6 +439,29 @@ describe('WGlassTabs', () => {
       }
     })
 
+    it('dragging fast never draws the glass above its layout: the speed stretch shares the growth budget', async () => {
+      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 6]] as const) {
+        const { list, root, tabs } = mountTabs({ bubble })
+        await flush()
+        const at = bubble
+        const v = (k: string) => parseFloat(root().style.getPropertyValue(k))
+        tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: cx(0), clientY: 30 }))
+        // A brisk drag: wide jumps so the chase spring builds speed.
+        for (let k = 1; k <= 8; k++) {
+          list.dispatchEvent(pointer('pointermove', { clientX: cx(0) + 14 * k, clientY: 30 }))
+          await new Promise((r) => setTimeout(r, 16))
+        }
+        expect(v('--_lift'), at).toBeGreaterThan(0.3)
+        // The drawn lens (--_lw × --_sx) never exceeds the laid-out glass (--_lw + 2 × --_grow):
+        // upscaling a backdrop-filtered element blurs its rim into a halo and smears its map.
+        expect(v('--_lw') * v('--_sx'), at).toBeLessThanOrEqual(v('--_lw') + 2 * Math.max(0, growBy) + 1e-6)
+        expect(v('--_gx'), at).toBeLessThanOrEqual(1 + 1e-9)
+        expect(v('--_gy'), at).toBeLessThanOrEqual(1 + 1e-9)
+        list.dispatchEvent(pointer('pointerup', { clientX: cx(0) + 120, clientY: 30 }))
+        await flush()
+      }
+    })
+
     it('saddle-inverse: the other saddle, concave along the bar (its lens bends the other way; the convex axis turns with a vertical bar); its tinted copy narrows and stretches', async () => {
       for (const orientation of ['horizontal', 'vertical'] as const) {
         const { w, root } = mountTabs({ curvature: 'saddle-inverse', orientation })

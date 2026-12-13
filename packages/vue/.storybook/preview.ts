@@ -1,8 +1,9 @@
 import { setup, type Preview } from '@storybook/vue3-vite'
-import { h } from 'vue'
+import { h, onMounted, onUpdated, ref } from 'vue'
 import WThemeProvider from '../src/components/WThemeProvider/WThemeProvider.vue'
 import '../src/styles/index.css'
 import './preview.css'
+import { wallpaperOptions, wallpaperStyle } from './wallpapers'
 
 // Every story is its own Vue app, and `useId()` counts from `v-0` in each: on a Docs page (all stories
 // at once) ids repeated, so `label for`, `aria-describedby` and `aria-controls` reached another story.
@@ -63,22 +64,48 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    wallpaper: {
+      description: 'Showcase background behind the demo board (photo wallpapers for the glass)',
+      toolbar: {
+        title: 'Wallpaper',
+        icon: 'photo',
+        items: wallpaperOptions.map((id) => ({ value: id, title: id === 'stripes' ? 'Demo stripes' : id[0]!.toUpperCase() + id.slice(1) })),
+        dynamicTitle: true,
+      },
+    },
   },
-  initialGlobals: { theme: 'light', motion: 'expressive', reducedMotion: 'user', dir: 'ltr' },
+  initialGlobals: { theme: 'light', motion: 'expressive', reducedMotion: 'user', dir: 'ltr', wallpaper: 'stripes' },
   decorators: [
     (story, ctx) => ({
-      setup: () => () =>
-        h(
-          WThemeProvider,
-          {
-            class: ['sb-wk-root', ctx.parameters.layout === 'fullscreen' && 'sb-wk-root--full'],
-            theme: ctx.globals.theme,
-            motion: ctx.globals.motion,
-            reducedMotion: ctx.globals.reducedMotion,
-            dir: ctx.globals.dir,
-          },
-          () => h(story()),
-        ),
+      setup: () => {
+        // The wallpaper paints the story's own demo backdrop (`sb-backdrop--themed`), so every
+        // showcase story switches backgrounds from the toolbar. Applied after mount (the backdrop
+        // is the story's inner element) and again on updates (globals change re-renders this).
+        const root = ref<{ $el?: HTMLElement } | null>(null)
+        const apply = () => {
+          const host = root.value?.$el
+          const bg = wallpaperStyle(ctx.globals.wallpaper as string | undefined)
+          host?.querySelectorAll<HTMLElement>('.sb-backdrop--themed').forEach((el) => {
+            if (bg) el.style.background = bg.background
+            else el.style.removeProperty('background')
+          })
+        }
+        onMounted(apply)
+        onUpdated(apply)
+        return () =>
+          h(
+            WThemeProvider,
+            {
+              ref: root,
+              class: ['sb-wk-root', ctx.parameters.layout === 'fullscreen' && 'sb-wk-root--full'],
+              theme: ctx.globals.theme,
+              motion: ctx.globals.motion,
+              reducedMotion: ctx.globals.reducedMotion,
+              dir: ctx.globals.dir,
+            },
+            () => h(story()),
+          )
+      },
     }),
   ],
   parameters: {

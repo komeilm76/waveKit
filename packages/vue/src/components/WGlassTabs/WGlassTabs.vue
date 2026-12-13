@@ -39,7 +39,7 @@
  *   `swipeable`: a horizontal swipe on the panel moves to the next / previous tab on touch (as
  *   WTabs'), while vertical swipes scroll the page.
  */
-import { SpringSimulation, createDragSession, getDirection, rubberBand, suppressNextClick, swipeIntent, type SpringConfig } from '@wavekit/core'
+import { SpringSimulation, createDragSession, getDirection, lensDragScale, rubberBand, suppressNextClick, swipeIntent, type SpringConfig } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import WGlass from '../WGlass/WGlass.vue'
@@ -220,7 +220,10 @@ function paint() {
   const stretch = reduced.value ? 0 : Math.min(0.2, Math.abs(xSim.velocity) / 5000)
   const size = bubbleSize.value
   const growBy = size === 'inset' ? INSET_GROW : size === 'onset' ? crossStart : crossStart + OUTSET_OVERHANG
-  const sMain = (1 + (gs * growBy * 2) / lensW) * (1 + stretch)
+  // Along the bar the stretch shares the growth's layout budget (`lensDragScale`): the glass is only
+  // ever drawn 1:1 or smaller, never upscaled — upscaling a backdrop-filtered element blurred its
+  // rim into a halo and smeared its map while the bubble moved fast.
+  const sMain = lensDragScale(lensW, growBy, gs, stretch)
   const sCross = (1 + (gs * growBy * 2) / lensH) * (1 - stretch * 0.5)
   const pMain = (1 + (g * growBy * 2) / lensW) * (1 + stretch)
   const pCross = (1 + (g * growBy * 2) / lensH) * (1 - stretch * 0.5)
