@@ -9,7 +9,7 @@
  *  - Reduced motion: the wave stops travelling and indeterminate becomes a slow pulse.
  */
 import type { HTMLAttributes } from 'react'
-import { svgToDataUrl, wavyCirclePath, wavyLineTile } from '@wavekit/core'
+import { svgToDataUrl, wavyCirclePath, wavyLineTile, wavyRingWaves } from '@wavekit/core'
 import type { CSSProperties } from 'react'
 import { cx } from '../../internal/cx.ts'
 
@@ -77,7 +77,7 @@ export function WProgress({ value, max = 100, indeterminate = false, type = 'lin
   const c = size / 2
   const r = c - thickness / 2 - (wavy ? amp * 0.6 : 0)
   const circle = `M${c} ${c - r}a${r} ${r} 0 1 1 0 ${2 * r}a${r} ${r} 0 1 1 0 ${-2 * r}`
-  const ringPath = wavy ? wavyCirclePath(c, c, r, amp * 0.6, Math.max(6, Math.round((2 * Math.PI * r) / 14))) : circle
+  const ringPath = wavy ? wavyCirclePath(c, c, r, amp * 0.6, wavyRingWaves(r, thickness)) : circle
   const gap = (thickness * 1.5) / (2 * Math.PI * r)
   return (
     <div

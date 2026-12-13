@@ -19,6 +19,8 @@ import WSelect from '../WSelect/WSelect.vue'
 import WSlider from '../WSlider/WSlider.vue'
 import WSwitch from '../WSwitch/WSwitch.vue'
 import WTimePicker from '../WTimePicker/WTimePicker.vue'
+import WRating from '../WRating/WRating.vue'
+import WThemeProvider from '../WThemeProvider/WThemeProvider.vue'
 import WForm from './WForm.vue'
 
 const meta = {
@@ -76,55 +78,56 @@ export const SignUp: Story = {
   }),
 }
 
-/**
- * Every form control takes the same `v-bind="form.field(name)"`: `error` (string → message +
- * aria-describedby, boolean → state only), one `blur` per control (groups too), and `name` for
- * native submission. Submit empty to see all errors; focus lands on the first invalid control.
- */
-export const EveryControl: Story = {
-  args: { form: undefined as never },
-  render: () => ({
-    components: { WForm, WTextField, WCheckbox, WSwitch, WSelect, WDatePicker, WDateRangePicker, WTimePicker, WRadioGroup, WRadio, WChipGroup, WChip, WButtonGroup, WSlider, WRangeSlider, WScrollField, WFileUpload, WButton },
-    setup: () => {
-      const result = ref('')
-      const need = (msg: string) => (v: unknown) => (v === null || v === false || v === '' || (Array.isArray(v) && (v.length === 0 || v.every((x) => x === null))) ? msg : true)
-      const form = useForm({
-        initialValues: {
-          plan: null as string | null,
-          fruit: null as string | null,
-          stay: [null, null] as [string | null, string | null],
-          time: null as string | null,
-          tags: [] as string[],
-          view: null as string | null,
-          volume: 0,
-          price: [0, 100] as [number, number],
-          guests: 0,
-          files: [] as File[],
-          alerts: false,
-          terms: false,
-        },
-        rules: {
-          plan: [need('Choose a plan')],
-          fruit: [need('Pick a fruit')],
-          stay: [need('Choose your dates')],
-          time: [need('Choose an arrival time')],
-          tags: [need('Pick at least one tag')],
-          view: [need('Pick a view')],
-          volume: [(v: number) => v >= 10 || 'Turn it up to at least 10'],
-          price: [(v: [number, number]) => v[1] - v[0] <= 60 || 'Narrow the range to 60 or less'],
-          guests: [(v: number) => v >= 1 || 'At least one guest'],
-          files: [need('Attach a document')],
-          alerts: [(v: boolean) => v || 'Alerts are required for this plan'],
-          terms: [(v: boolean) => v || 'Please accept the terms'],
-        },
-        onSubmit: (values) => {
-          result.value = JSON.stringify({ ...values, files: values.files.map((f) => f.name) })
-        },
-      })
-      return { form, result, fruits: [{ value: 'apple', label: 'Apple' }, { value: 'pear', label: 'Pear' }] }
-    },
-    template: `
-      <WForm :form="form" style="display: grid; gap: 20px; max-inline-size: 420px">
+/** The form of *Every control*, shared with its glass versions (`glass`: the site-wide setting
+ *  through `<WThemeProvider>`, on a backdrop the glass can show). */
+const everyControl = (glass?: true | 'dark') => () => ({
+  components: { WForm, WTextField, WCheckbox, WSwitch, WSelect, WDatePicker, WDateRangePicker, WTimePicker, WRadioGroup, WRadio, WChipGroup, WChip, WButtonGroup, WSlider, WRangeSlider, WScrollField, WFileUpload, WRating, WButton, WThemeProvider },
+  setup: () => {
+    const result = ref('')
+    const need = (msg: string) => (v: unknown) => (v === null || v === false || v === '' || v === 0 || (Array.isArray(v) && (v.length === 0 || v.every((x) => x === null))) ? msg : true)
+    const form = useForm({
+      initialValues: {
+        name: '',
+        plan: null as string | null,
+        fruit: null as string | null,
+        stay: [null, null] as [string | null, string | null],
+        time: null as string | null,
+        tags: [] as string[],
+        view: null as string | null,
+        volume: 0,
+        price: [0, 100] as [number, number],
+        guests: 0,
+        files: [] as File[],
+        stars: 0,
+        alerts: false,
+        terms: false,
+      },
+      rules: {
+        name: [rules.required('Enter your name')],
+        plan: [need('Choose a plan')],
+        fruit: [need('Pick a fruit')],
+        stay: [need('Choose your dates')],
+        time: [need('Choose an arrival time')],
+        tags: [need('Pick at least one tag')],
+        view: [need('Pick a view')],
+        volume: [(v: number) => v >= 10 || 'Turn it up to at least 10'],
+        price: [(v: [number, number]) => v[1] - v[0] <= 60 || 'Narrow the range to 60 or less'],
+        guests: [(v: number) => v >= 1 || 'At least one guest'],
+        files: [need('Attach a document')],
+        stars: [need('Rate your last stay')],
+        alerts: [(v: boolean) => v || 'Alerts are required for this plan'],
+        terms: [(v: boolean) => v || 'Please accept the terms'],
+      },
+      onSubmit: (values) => {
+        result.value = JSON.stringify({ ...values, files: values.files.map((f) => f.name) })
+      },
+    })
+    return { form, result, glass, fruits: [{ value: 'apple', label: 'Apple' }, { value: 'pear', label: 'Pear' }] }
+  },
+  template: `${glass ? `<section aria-label="Glass form" :class="['sb-backdrop', glass === 'dark' ? '' : 'sb-backdrop--themed']" style="inline-size: min(640px, var(--sb-avail, 100vw)); align-items: start" :style="{ color: glass === 'dark' ? '#fff' : undefined }">
+    <WThemeProvider :glass="glass" :app="false" style="display: contents">` : ''}
+      <WForm :form="form" style="display: grid; gap: 20px; inline-size: min(420px, 100%); max-inline-size: 420px">
+        <WTextField v-bind="form.field('name')" label="Name" autocomplete="name" />
         <WRadioGroup v-bind="form.field('plan')" label="Plan" helper="You can change it later">
           <WRadio value="basic" label="Basic" /><WRadio value="pro" label="Pro" />
         </WRadioGroup>
@@ -139,10 +142,45 @@ export const EveryControl: Story = {
         <WRangeSlider v-bind="form.field('price')" label="Price" />
         <WScrollField v-bind="form.field('guests')" label="Guests" :min="0" :max="12" />
         <WFileUpload v-bind="form.field('files')" />
+        <div style="display: grid; gap: 4px; justify-items: start">
+          <span aria-hidden="true">Your last stay</span>
+          <WRating v-bind="form.field('stars')" label="Your last stay" :aria-describedby="typeof form.field('stars').error === 'string' ? 'every-stars-error' : undefined" />
+          <p v-if="typeof form.field('stars').error === 'string'" id="every-stars-error" class="wk-support-text wk-support-text--error" :style="{ margin: 0, color: glass === 'dark' ? '#ffb4ab' : undefined }">{{ form.field('stars').error }}</p>
+        </div>
         <WSwitch v-bind="form.field('alerts')" label="Booking alerts" />
         <WCheckbox v-bind="form.field('terms')" label="I accept the terms" />
         <WButton type="submit">Book</WButton>
-        <output v-if="result">{{ result }}</output>
-      </WForm>`,
-  }),
+        <output v-if="result" style="overflow-wrap: anywhere">{{ result }}</output>
+      </WForm>${glass ? `
+    </WThemeProvider>
+  </section>` : ''}`,
+})
+
+/**
+ * Every form control takes the same `v-bind="form.field(name)"`: `error` (string → message +
+ * aria-describedby, boolean → state only), one `blur` per control (groups too), and `name` for
+ * native submission. Submit empty to see all errors; focus lands on the first invalid control.
+ * (A rating does not render its message: the form shows it beside the stars.)
+ */
+export const EveryControl: Story = {
+  args: { form: undefined as never },
+  render: everyControl(),
+}
+
+/**
+ * *Every control* in **Liquid Glass**, through the site-wide setting (`<WThemeProvider glass>`) as an
+ * app would turn it on: every control takes its glass form and keeps the same validation, focus
+ * order and error timing. Submit empty to see each control's glass error state.
+ */
+export const EveryControlGlass: Story = {
+  name: 'Every control (glass)',
+  args: { form: undefined as never },
+  render: everyControl(true),
+}
+
+/** The same in dark glass: white text and light error colours over a dark backdrop. */
+export const EveryControlGlassDark: Story = {
+  name: 'Every control (glass, dark)',
+  args: { form: undefined as never },
+  render: everyControl('dark'),
 }

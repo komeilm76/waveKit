@@ -316,6 +316,14 @@
     .wk-field--glass-dark :is(.wk-field__support-text:not(:empty), .wk-field__counter) {
       background-color: rgb(28 28 30);
     }
+    .wk-date-range-picker--glass .wk-date-range-picker__supporting-text {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      background-color: var(--wk-color-surface-container-high);
+    }
+    .wk-date-range-picker--glass-dark .wk-date-range-picker__supporting-text {
+      background-color: rgb(28 28 30);
+    }
     .wk-search__popover--glass {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;

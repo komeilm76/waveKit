@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { svgToDataUrl, wavyCirclePath, wavyLineTile } from '../src/shapes/wave.ts'
+import { svgToDataUrl, wavyCirclePath, wavyLineTile, wavyRingWaves } from '../src/shapes/wave.ts'
 import { getInitials, hashString } from '../src/utils/text.ts'
 
 function points(d: string) {
@@ -17,9 +17,23 @@ describe('wavyCirclePath', () => {
     expect(Math.min(...radii)).toBeGreaterThanOrEqual(15.99)
     expect(Math.max(...radii) - Math.min(...radii)).toBeGreaterThan(3.9)
   })
+  it('samples 24 points per wave (12 showed corners on a thick stroke)', () => {
+    expect(points(wavyCirclePath(48, 48, 40, 3, 9))).toHaveLength(9 * 24 + 1)
+  })
   it('amplitude 0 is a plain circle', () => {
     const radii = points(wavyCirclePath(0, 0, 10, 0, 6)).map(([x, y]) => Math.hypot(x, y))
     radii.forEach((r) => expect(r).toBeCloseTo(10, 1))
+  })
+})
+
+describe('wavyRingWaves', () => {
+  it('one wave per 14 px at the default 4 px stroke, longer waves for a thicker one', () => {
+    const r = 40.4 // the 96 px ring
+    expect(wavyRingWaves(r, 4)).toBe(Math.round((2 * Math.PI * r) / 14))
+    expect(wavyRingWaves(r, 8)).toBe(Math.round((2 * Math.PI * r) / 28))
+    // The stroke never folds over itself: a wavelength stays at least 3.5 strokes long.
+    for (const t of [2, 4, 6, 8, 12]) expect((2 * Math.PI * r) / wavyRingWaves(r, t)).toBeGreaterThanOrEqual(t * 3.5 - 1)
+    expect(wavyRingWaves(5, 4)).toBe(6)
   })
 })
 

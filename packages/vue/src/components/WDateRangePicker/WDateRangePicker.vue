@@ -13,6 +13,7 @@
  */
 import { datePlaceholder, formatDate, fromISODate, parseDate, toISODate, type Weekday } from '@wavekit/core'
 import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import { focusLeaves } from '../../utils/focus.ts'
 import WCalendar from '../WCalendar/WCalendar.vue'
@@ -96,6 +97,8 @@ const t = computed(() => ({
   ok: props.labels.ok ?? 'OK',
 }))
 const labelId = `wk-date-range-${useId()}`
+/** The fields resolve the same tint; the group's label and message follow it (they sit over the backdrop too). */
+const glassTint = useGlass(() => props.glass)
 const sizeClass = useWindowSizeClass()
 const asSheet = computed(() => props.sheet === 'always' || (props.sheet === 'auto' && sizeClass.value === 'compact'))
 const placeholder = computed(() => datePlaceholder(props.locale))
@@ -214,7 +217,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
 <template>
   <div
     ref="wrap"
-    class="wk-date-picker wk-date-range-picker"
+    :class="['wk-date-picker', 'wk-date-range-picker', { 'wk-date-range-picker--glass': !!glassTint, 'wk-date-range-picker--glass-dark': glassTint === 'dark' }]"
     role="group"
     :aria-labelledby="label ? labelId : undefined"
     :aria-label="label ? undefined : t.open"
@@ -268,7 +271,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
         </button>
       </template>
     </WTextField>
-    <p v-if="groupError || helper" :id="`${labelId}-support`" class="wk-date-range-picker__supporting" :class="{ 'wk-date-range-picker__supporting--error': groupError }">{{ groupError ?? helper }}</p>
+    <p v-if="groupError || helper" :id="`${labelId}-support`" class="wk-date-range-picker__supporting" :class="{ 'wk-date-range-picker__supporting--error': groupError }"><span class="wk-date-range-picker__supporting-text">{{ groupError ?? helper }}</span></p>
     <input v-if="startName" type="hidden" :name="startName" :value="model[0] ?? ''" />
     <input v-if="endName" type="hidden" :name="endName" :value="model[1] ?? ''" />
 

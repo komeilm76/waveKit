@@ -10,9 +10,9 @@ const round = (n: number) => Math.round(n * 100) / 100
 /**
  * Closed wavy ring: radius oscillates `r + amplitude·sin(waves·θ)`. The path starts at
  * 12 o'clock and runs clockwise, so `stroke-dashoffset` fills it like a normal ring.
- * `steps` line segments are plenty smooth at progress-indicator sizes (≥ 8 per wave).
+ * `steps` line segments (24 per wave by default): with 12 the corners showed on a thick stroke.
  */
-export function wavyCirclePath(cx: number, cy: number, r: number, amplitude: number, waves: number, steps = Math.max(48, Math.round(waves) * 12)): string {
+export function wavyCirclePath(cx: number, cy: number, r: number, amplitude: number, waves: number, steps = Math.max(96, Math.round(waves) * 24)): string {
   const n = Math.round(waves)
   let d = ''
   for (let i = 0; i <= steps; i++) {
@@ -23,6 +23,15 @@ export function wavyCirclePath(cx: number, cy: number, r: number, amplitude: num
     d += `${i === 0 ? 'M' : 'L'}${round(x)} ${round(y)}`
   }
   return `${d}Z`
+}
+
+/**
+ * How many waves a wavy ring of radius `r` carries: one per 14 px of circumference at the default
+ * 4 px stroke, and longer waves as the stroke thickens (3.5 × thickness), as the linear wave does.
+ * With a fixed 14 px a thick stroke folded over itself into a jagged band.
+ */
+export function wavyRingWaves(r: number, thickness: number): number {
+  return Math.max(6, Math.round((2 * Math.PI * r) / Math.max(14, thickness * 3.5)))
 }
 
 /**

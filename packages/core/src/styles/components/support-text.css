@@ -20,4 +20,9 @@
      and reserve the space, so the input never covers the text and the track does not move. */
   .wk-glass-slider:has(> .wk-support-text) { margin-block-end: 20px; }
   .wk-glass-slider > .wk-support-text { position: absolute; inset-block-start: 100%; inset-inline-start: 0; white-space: nowrap; }
+  /* Dark glass (white text over a photo or a dark page): the helper in white, the error in the light
+     error tone. The theme's on-surface-variant and error are dark and vanished there (the slider's,
+     range slider's and switch's messages). */
+  :is(.wk-checkbox--glass-dark, .wk-switch--glass-dark, .wk-slider--glass-dark, .wk-scroll-field--glass-dark, .wk-file-upload--glass-dark) > .wk-support-text { color: rgb(255 255 255 / 0.78); }
+  :is(.wk-checkbox--glass-dark, .wk-switch--glass-dark, .wk-slider--glass-dark, .wk-scroll-field--glass-dark, .wk-file-upload--glass-dark) > .wk-support-text--error { color: #ffb4ab; }
 }

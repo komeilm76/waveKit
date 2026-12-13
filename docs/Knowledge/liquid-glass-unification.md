@@ -120,9 +120,9 @@ app.use(createWaveKit({ glass: true }))          // the whole app ('dark': white
 | `WSwitch` | Outline-free track; the white knob swells into a clear convex bubble while pressed or dragged | clear, no wash |
 | `WCheckbox`, `WRadio`, `WRadioGroup` | The box / ring is a frosted glass bead, filled with tinted glass when checked; a clear convex lens swells over it while pressed. `WRadioGroup glass` is a scope for its radios (liquid-glass.md §19) | bead (CSS frost) + clear lens |
 | `WOtpInput` | Frosted glass tiles: the active one lifts with an accent rim, characters drop in, a light follows the pointer through them; error wobbles the row | tiles (CSS frost) |
-| `WScrollField` | The wheel is a pane of glass, the selected band a tinted lens that swells while the wheel moves | thin |
+| `WScrollField` | The wheel is a pane of glass, the selected band a tinted lens that magnifies the passing rows, swells while the wheel moves and stretches with its speed; the wheel settles on a spring | thin |
 | `WFileUpload` | The drop zone is a pane of glass edged by a dashed light; a file over it swells and lights it; glass-bead buttons, frosted file rows | thin |
-| `WRating` | A capsule of glass behind the stars; filled stars glow; a clear lens swells over a pressed star | thin + clear lens |
+| `WRating` | A capsule of glass behind the stars; the default star is glass itself (clear frosted glass when empty, a tinted gem when filled, a specular hairline rim); the score flows star to star and new stars pop; a clear lens swells over a pressed star | thin + clear lens |
 | `WConfirmEdit` | `glass` passes to its two buttons | thin |
 | `WSlider` | Translucent track; the white knob swells into a clear lens while dragged. The track leaves half a knob at each end. Along the track the knob is at most 48 px: on md / lg / xl it is an upright handle | clear, no wash |
 | `WRangeSlider` | As `WSlider`, with a lens in each knob; only the knob being dragged swells (liquid-glass.md §18) | clear, no wash |

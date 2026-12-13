@@ -64,9 +64,10 @@
   .wk-glass-slider__input { appearance: none; -webkit-appearance: none; background: transparent; }
   .wk-glass-slider__input::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; inline-size: var(--_thumb-w); block-size: var(--_thumb-h); }
   .wk-glass-slider__input::-moz-range-thumb { inline-size: var(--_thumb-w); block-size: var(--_thumb-h); border: 0; }
-  /* 3 px ring, 3 px off the resting thumb, drawn on the scaled-down layout box. */
+  /* 3 px ring, 3 px off the resting thumb, drawn on the scaled-down layout box (× ~0.65), so the
+     focus-ring width is divided by it. */
   .wk-glass-slider:has(.wk-glass-slider__input:focus-visible) .wk-glass-slider__thumb.wk-glass {
-    outline: 4.6px solid var(--wk-color-primary);
+    outline: calc(var(--wk-focus-ring-width) / 0.65) solid var(--wk-focus-ring-color);
     outline-offset: 4.6px;
   }
   @media (prefers-reduced-motion: reduce) {

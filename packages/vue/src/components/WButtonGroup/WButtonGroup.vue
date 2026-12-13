@@ -26,7 +26,7 @@
  * buttons keep the segmented shape, each a glass segment.
  */
 import { computed, onMounted, provide, ref, shallowReactive, watch } from 'vue'
-import { provideGlassScope } from '../../composables/useGlass.ts'
+import { provideGlassScope, useGlass } from '../../composables/useGlass.ts'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import type { GlassPreference } from '../../context.ts'
 import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
@@ -74,6 +74,8 @@ const props = withDefaults(
 const model = defineModel<ButtonGroupValue | ButtonGroupValue[] | null>({ default: null })
 /** `change` fires when a click changes the selection; `blur` once focus leaves the whole group. */
 provideGlassScope(() => props.glass)
+/** The group's own tint (its error outline sits over the backdrop, beside the glass buttons). */
+const glassTint = useGlass(() => props.glass)
 const emit = defineEmits<{
   click: [value: ButtonGroupValue, e: MouseEvent]
   change: [value: ButtonGroupValue | ButtonGroupValue[] | null]
@@ -181,7 +183,7 @@ defineExpose({ focus: useExposedFocus() })
     role="group"
     :aria-label="label"
     :aria-invalid="error ? 'true' : undefined"
-    :class="['wk-button-group', `wk-button-group--${variant}`, `wk-button-group--${size}`, { 'wk-button-group--block': block === true, 'wk-button-group--block-compact': block === 'compact', 'wk-button-group--error': !!error }]"
+    :class="['wk-button-group', `wk-button-group--${variant}`, `wk-button-group--${size}`, { 'wk-button-group--block': block === true, 'wk-button-group--block-compact': block === 'compact', 'wk-button-group--error': !!error, 'wk-button-group--glass-dark': glassTint === 'dark' }]"
     @focusin="onFocusIn"
     @keydown="roving.onKeydown"
     @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"

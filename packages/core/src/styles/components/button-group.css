@@ -55,4 +55,6 @@
   }
   /* Error (form validation): an error-coloured outline around the group (kept in forced colours). */
   .wk-button-group--error { outline: 1px solid var(--wk-color-error); outline-offset: 3px; border-radius: var(--wk-radius-md); }
+  /* Dark glass: the light error tone (the theme's red vanishes on a dark backdrop). */
+  .wk-button-group--glass-dark.wk-button-group--error { outline-color: #ffb4ab; }
 }

@@ -123,7 +123,7 @@
     .wk-glass-alert__action:not(:disabled):hover { background-color: color-mix(in srgb, currentColor 16%, transparent); }
     .wk-glass-alert__action--preferred:not(:disabled):hover { background-color: color-mix(in srgb, var(--wk-color-primary) 88%, var(--wk-color-on-primary)); }
   }
-  .wk-glass-alert__action:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 2px; }
+  .wk-glass-alert__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: var(--wk-focus-ring-offset); }
   .wk-glass-alert__action--preferred:focus-visible { outline-color: var(--wk-color-on-surface); }
   /* Pressed: the button under the finger lights up and dips. While sliding between buttons the
      highlight follows the pointer (`--pressed`), not `:active`, which sticks to the first button. */

@@ -43,11 +43,11 @@
     transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial), box-shadow var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   /* State layer as an inset shadow in the content colour (the button has no pseudo-element to spare). */
-  @media (hover: hover) { .wk-file-upload__button:hover { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent); } }
-  .wk-file-upload__button:focus-visible { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent); }
-  .wk-file-upload__button:active { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
+  @media (hover: hover) { .wk-file-upload__button:not(:disabled):hover { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-hover) * 100%), transparent); } }
+  .wk-file-upload__button:not(:disabled):focus-visible { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-focus) * 100%), transparent); }
+  .wk-file-upload__button:not(:disabled):active { box-shadow: inset 0 0 0 100vmax color-mix(in oklab, currentColor calc(var(--wk-state-pressed) * 100%), transparent); }
   .wk-file-upload__button--tonal { background-color: var(--wk-color-secondary-container); color: var(--wk-color-on-secondary-container); }
-  .wk-file-upload__button:active { scale: 0.96; }
+  .wk-file-upload__button:not(:disabled):active { scale: 0.96; }
   .wk-file-upload__button:focus-visible, .wk-file-upload__remove:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-file-upload__messages:empty { display: none; }
   .wk-file-upload__message { margin: 0; color: var(--wk-color-error); font: var(--wk-type-body-sm-weight) var(--wk-type-body-sm-size) / 1.5 var(--wk-font-sans); }
@@ -100,7 +100,7 @@
   .wk-file-upload-item-enter-from { opacity: 0; transform: translateY(-8px) scale(0.98); }
   .wk-file-upload-item-leave-to { opacity: 0; }
   @media (prefers-reduced-motion: reduce) {
-    .wk-file-upload__zone--over, .wk-file-upload__button:active { scale: 1; }
+    .wk-file-upload__zone--over, .wk-file-upload__button:not(:disabled):active { scale: 1; }
     .wk-file-upload-item-enter-from { transform: none; }
   }
 
@@ -194,11 +194,12 @@
     box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45), inset 0 1px 0.5px rgb(255 255 255 / 0.7), 0 2px 8px -3px rgb(0 0 0 / 0.25);
   }
   .wk-file-upload--glass-dark .wk-file-upload__button--tonal { background-color: rgb(255 255 255 / 0.14); color: #fff; }
-  @media (hover: hover) {
-    .wk-file-upload--glass .wk-file-upload__button:hover { filter: brightness(1.08); }
-  }
-  .wk-file-upload--glass .wk-file-upload__button:focus-visible { filter: brightness(1.08); }
-  .wk-file-upload.wk-file-upload--glass .wk-file-upload__button:active { scale: 1.05; filter: brightness(1.12); transition-duration: var(--wk-spring-fast-effects-duration), var(--wk-spring-fast-effects-duration); transition-timing-function: var(--wk-spring-fast-effects); }
+  /* Hover: the zone's `data-glass-hover` (createGlassTouch: mouse and pen only, so a tap leaves no
+     hover behind) with the button's own `:hover`; not `(hover: hover)`, which pens and hybrid
+     laptops do not report (stability-audit row 71). */
+  .wk-file-upload--glass .wk-file-upload__zone[data-glass-hover] .wk-file-upload__button:not(:disabled):hover { filter: brightness(1.08); }
+  .wk-file-upload--glass .wk-file-upload__button:not(:disabled):focus-visible { filter: brightness(1.08); }
+  .wk-file-upload.wk-file-upload--glass .wk-file-upload__button:not(:disabled):active { scale: 1.05; filter: brightness(1.12); transition-duration: var(--wk-spring-fast-effects-duration), var(--wk-spring-fast-effects-duration); transition-timing-function: var(--wk-spring-fast-effects); }
   /* Frosted glass rows for the files. */
   .wk-file-upload--glass .wk-file-upload__item {
     background-color: color-mix(in srgb, var(--wk-color-surface-container) 52%, transparent);
@@ -216,9 +217,9 @@
   .wk-file-upload--glass.wk-file-upload--disabled .wk-file-upload__zone > .wk-glass-layer { --_drop: 0 0 0 0 transparent; opacity: 0.6; }
   .wk-file-upload--glass.wk-file-upload--disabled .wk-file-upload__zone { --_edge: color-mix(in srgb, var(--wk-color-on-surface) 22%, transparent); }
   @media (prefers-reduced-motion: reduce) {
-    .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__zone[data-glass-press], .wk-file-upload__zone--over, .wk-file-upload__button:active) { scale: 1; }
+    .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__zone[data-glass-press], .wk-file-upload__zone--over, .wk-file-upload__button:not(:disabled):active) { scale: 1; }
     .wk-file-upload--glass .wk-file-upload__zone::before { transition-property: opacity; }
   }
-  [data-wk-reduced-motion='true'] .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__zone[data-glass-press], .wk-file-upload__zone--over, .wk-file-upload__button:active) { scale: 1; }
+  [data-wk-reduced-motion='true'] .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__zone[data-glass-press], .wk-file-upload__zone--over, .wk-file-upload__button:not(:disabled):active) { scale: 1; }
   [data-wk-reduced-motion='true'] .wk-file-upload--glass .wk-file-upload__zone::before { transition-property: opacity; }
 }

@@ -13,8 +13,8 @@
  * - `readonly`: focusable and announced (`aria-readonly`), but can't be changed.
  * - `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches
  *   that save immediately.
- * - `hint`: support text under the switch (replaced by the `error` message), linked with
- *   `aria-describedby`.
+ * - `helper`: support text under the switch (replaced by the `error` message), linked with
+ *   `aria-describedby`. `hint` is its deprecated alias.
  * - `size` (`xs`–`xl`), `orientation="vertical"` (upright track, "on" is up — like a wall
  *   switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or
  *   `outset` (thin track, larger raised thumb that overhangs it). `shape="square"`: rounded-square
@@ -60,7 +60,9 @@ const props = withDefaults(
     id?: string
     /** Error state; a string is also shown as the message under the switch (e.g. from `useForm`). */
     error?: string | boolean
-    /** Support text under the switch. */
+    /** Support text under the switch (replaced by the `error` message). */
+    helper?: string
+    /** @deprecated Use `helper` (the name every other control uses); removed in the next major. */
     hint?: string
     /** Submitted with the form while on (default `"on"`). */
     value?: string | number
@@ -85,6 +87,7 @@ const props = withDefaults(
     name: undefined,
     id: undefined,
     error: undefined,
+    helper: undefined,
     hint: undefined,
     value: 'on',
     trueValue: undefined,
@@ -102,7 +105,7 @@ defineSlots<{ default?: () => unknown }>()
 const autoId = useId()
 const switchId = computed(() => props.id ?? `wk-switch-${autoId}`)
 const errorText = computed(() => (typeof props.error === 'string' ? props.error : ''))
-const supportText = computed(() => errorText.value || props.hint || '')
+const supportText = computed(() => errorText.value || props.helper || props.hint || '')
 const supportId = computed(() => `${switchId.value}-${errorText.value ? 'error' : 'hint'}`)
 /** On/off, whatever the model's values are. */
 const isOn = (v: unknown) => (props.trueValue !== undefined ? v === props.trueValue : Boolean(v))

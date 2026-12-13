@@ -118,8 +118,8 @@ describe('WSwitch', () => {
     }
   })
 
-  it('hint is support text linked by aria-describedby; an error message replaces it', async () => {
-    const w = mount(WSwitch, { props: { label: 'Sync', hint: 'Uses mobile data', id: 's' } })
+  it('helper is support text linked by aria-describedby; an error message replaces it', async () => {
+    const w = mount(WSwitch, { props: { label: 'Sync', helper: 'Uses mobile data', id: 's' } })
     const sw = w.get('[role="switch"]')
     expect(sw.attributes('aria-describedby')).toBe('s-hint')
     expect(w.get('#s-hint').text()).toBe('Uses mobile data')
@@ -130,6 +130,14 @@ describe('WSwitch', () => {
     expect(w.get('#s-error').classes()).toContain('wk-support-text--error')
     // support text is not part of the label's accessible name
     expect(w.get('#s-error').attributes('aria-hidden')).toBe('true')
+  })
+
+  it('hint is the deprecated alias of helper (helper wins when both are set)', () => {
+    const old = mount(WSwitch, { props: { label: 'Sync', hint: 'Uses mobile data', id: 'a' } })
+    expect(old.get('#a-hint').text()).toBe('Uses mobile data')
+    expect(old.get('[role="switch"]').attributes('aria-describedby')).toBe('a-hint')
+    const both = mount(WSwitch, { props: { label: 'Sync', helper: 'New', hint: 'Old', id: 'b' } })
+    expect(both.get('#b-hint').text()).toBe('New')
   })
 
   it('stylesheet: no hover halo while read-only / loading; the spinner keeps turning under reduced motion', () => {

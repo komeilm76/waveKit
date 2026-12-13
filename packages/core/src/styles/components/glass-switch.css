@@ -19,7 +19,7 @@
     outline-offset: 2px;
   }
   .wk-glass-switch__track::before { content: ''; position: absolute; inset: -8px; }
-  .wk-glass-switch__track:focus-visible { outline: 3px solid var(--wk-color-primary); }
+  .wk-glass-switch__track:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
   .wk-glass-switch__fill {
     position: absolute;
     inset: 0;

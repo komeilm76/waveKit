@@ -56,9 +56,26 @@ const inReducedMotion = (r: Rule) => r.context.some((c) => c.includes('prefers-r
 
 describe('state styles — hover', () => {
   it('every :hover rule sits inside @media (hover: hover) (touch taps must not leave a sticky hover)', () => {
+    // Except a `:hover` that also needs `[data-glass-hover]` in every selector of the rule: createGlassTouch
+    // sets that only for a mouse or pen hover, so a tap cannot leave it behind, and pens and hybrid
+    // laptops that fail `(hover: hover)` still get the hover (stability-audit row 71).
+    const gated = (sel: string) => sel.split(',').every((part) => part.includes('[data-glass-hover]'))
     const offenders = all
-      .filter((r) => r.selector.includes(':hover') && !inReducedMotion(r))
+      .filter((r) => r.selector.includes(':hover') && !inReducedMotion(r) && !gated(r.selector))
       .filter((r) => !r.context.some((c) => /\(hover:\s*hover\)/.test(c)))
+      .map((r) => `${r.file}: ${r.selector}`)
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('state styles — focus ring', () => {
+  it('every :focus-visible outline is drawn from the focus-ring tokens (themes and dark glass restyle it in one place)', () => {
+    // Deliberate exceptions: the glass field's clear button takes the field's accent; a sliding menu
+    // shows focus with its indicator instead of an outline.
+    const allowed = new Set(['.wk-glass-field__clear:focus-visible', '.wk-menu--sliding .wk-menu__item:focus-visible'])
+    const offenders = all
+      .filter((r) => /:focus-visible/.test(r.selector) && !/:not\(:focus-visible\)/.test(r.selector) && /(^|;)\s*outline\s*:/.test(r.body))
+      .filter((r) => !allowed.has(r.selector) && !/var\(--wk-focus-ring-color\)/.test(r.body))
       .map((r) => `${r.file}: ${r.selector}`)
     expect(offenders).toEqual([])
   })
@@ -355,7 +372,7 @@ describe('narrow screens', () => {
   })
 
   it('library-owned native controls have hover, focus and pressed states', () => {
-    expect(css('file-upload')).toContain('.wk-file-upload__button:active { box-shadow')
+    expect(css('file-upload')).toContain('.wk-file-upload__button:not(:disabled):active { box-shadow')
     expect(css('data-table')).toContain('.wk-data-table__card-sort select:focus-visible')
     expect(css('data-table')).toContain('.wk-data-table__card-dir:not(:disabled):active { box-shadow')
   })

@@ -8369,7 +8369,7 @@
     {
       "name": "WSwitch",
       "file": "src/components/WSwitch/WSwitch.vue",
-      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `hint`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it). `shape=\"square\"`: rounded-square\n  track and thumb (Vuetify's `inset=\"square\"`), for both variants and every size.\n- `indeterminate` (also `v-model:indeterminate`): neither on nor off — the thumb rests in the\n  middle of the track, smaller and flat, with a dash. ARIA has no \"mixed\" switch, so while\n  mixed the control is announced as a checkbox with `aria-checked=\"mixed\"` (like Vuetify's native\n  checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits\n  `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.\n- `glass` (or the site-wide setting): Liquid Glass. The track loses its outline and the handle is\n  a white knob; while pressed or dragged it swells into a clear convex bubble the track colour\n  refracts through (the bubble is laid out at its swollen size and scaled down at rest, so the\n  glass is drawn 1:1). Every size, variant, shape and state keeps working.",
+      "description": "WSwitch — binary on/off control (`role=\"switch\"`).\n\n- Tap/click or Space/Enter to toggle; on touch & mouse you can also *drag* the thumb.\n- The thumb grows while pressed and settles with a spatial spring; colours use an effects\n  spring (no overshoot) — the Material 3 Expressive motion recipe.\n- Optional subtle haptic tick on touch devices that support `navigator.vibrate`.\n- Native forms (`name`): submits `value` (default `\"on\"`) only while on and enabled — exactly\n  like a checkbox, so an off switch sends nothing — and returns to its initial state when the\n  form is reset.\n- `trueValue` / `falseValue`: model other values than true / false (e.g. `'yes'` / `'no'`).\n- `readonly`: focusable and announced (`aria-readonly`), but can't be changed.\n- `loading`: a spinner in the thumb, `aria-busy`, and no toggling until it clears — for switches\n  that save immediately.\n- `helper`: support text under the switch (replaced by the `error` message), linked with\n  `aria-describedby`. `hint` is its deprecated alias.\n- `size` (`xs`–`xl`), `orientation=\"vertical\"` (upright track, \"on\" is up — like a wall\n  switch; drag vertically) and `variant`: `inset` (default, M3 — thumb inside a tall track) or\n  `outset` (thin track, larger raised thumb that overhangs it). `shape=\"square\"`: rounded-square\n  track and thumb (Vuetify's `inset=\"square\"`), for both variants and every size.\n- `indeterminate` (also `v-model:indeterminate`): neither on nor off — the thumb rests in the\n  middle of the track, smaller and flat, with a dash. ARIA has no \"mixed\" switch, so while\n  mixed the control is announced as a checkbox with `aria-checked=\"mixed\"` (like Vuetify's native\n  checkbox input); the next toggle (click, key, drag, from the middle) picks a side and emits\n  `update:indeterminate` `false`. Disabled / read-only / loading keep it mixed.\n- `glass` (or the site-wide setting): Liquid Glass. The track loses its outline and the handle is\n  a white knob; while pressed or dragged it swells into a clear convex bubble the track colour\n  refracts through (the bubble is laid out at its swollen size and scaled down at rest, so the\n  glass is drawn 1:1). Every size, variant, shape and state keeps working.",
       "props": [
         {
           "name": "label",
@@ -8454,11 +8454,18 @@
           "description": "Error state; a string is also shown as the message under the switch (e.g. from `useForm`)."
         },
         {
+          "name": "helper",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Support text under the switch (replaced by the `error` message)."
+        },
+        {
           "name": "hint",
           "type": "string",
           "required": false,
           "default": "undefined",
-          "description": "Support text under the switch."
+          "description": ""
         },
         {
           "name": "value",

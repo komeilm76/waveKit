@@ -18,7 +18,7 @@
     transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-time-panel__segment--active { background-color: var(--wk-color-primary-container); color: var(--wk-color-on-primary-container); }
-  .wk-time-panel__segment:focus-visible { outline: 2px solid var(--wk-color-primary); }
+  .wk-time-panel__segment:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); }
   .wk-time-panel__colon { font: 400 48px/1 var(--wk-font-sans); color: var(--wk-color-on-surface); }
   .wk-time-panel__period {
     display: flex;
@@ -39,7 +39,7 @@
   }
   .wk-time-panel__period button + button { border-block-start: 1px solid var(--wk-color-outline); }
   .wk-time-panel__period button[aria-pressed='true'] { background-color: var(--wk-color-tertiary-container); color: var(--wk-color-on-tertiary-container); }
-  .wk-time-panel__period button:focus-visible { outline: 2px solid var(--wk-color-primary); outline-offset: -2px; }
+  .wk-time-panel__period button:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }
   .wk-time-panel__actions { display: flex; justify-content: flex-end; gap: 8px; align-self: stretch; }
   .wk-time-panel__range { align-self: stretch; margin: 0; text-align: center; }
   /* In a sheet the dialog body already pads the sides (20 + 24 px each would overflow a 360 px phone). */

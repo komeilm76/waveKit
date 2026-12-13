@@ -26,7 +26,7 @@
     outline: none;
   }
   .wk-carousel__track::-webkit-scrollbar { display: none; }
-  .wk-carousel__track:focus-visible { outline: 2px solid var(--wk-color-secondary); outline-offset: 2px; }
+  .wk-carousel__track:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: var(--wk-focus-ring-offset); }
   .wk-carousel--snap .wk-carousel__track { scroll-snap-type: x mandatory; }
   .wk-carousel--dragging .wk-carousel__track { scroll-snap-type: none; cursor: grabbing; user-select: none; }
 
@@ -120,7 +120,7 @@
     .wk-carousel__action:hover::after { opacity: 0.08; }
   }
   .wk-carousel__action:not(:disabled):active::after { opacity: 0.1; }
-  .wk-carousel__action:focus-visible { outline: 3px solid var(--wk-color-secondary); outline-offset: -3px; }
+  .wk-carousel__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }
   .wk-carousel__action:disabled, .wk-carousel__action[aria-disabled='true'] { cursor: default; }
   .wk-carousel__action:disabled::after, .wk-carousel__action[aria-disabled='true']::after { opacity: 0; }
 

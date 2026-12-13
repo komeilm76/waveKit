@@ -80,5 +80,19 @@
     color: var(--wk-color-on-surface-variant);
   }
   .wk-date-range-picker__supporting--error { color: var(--wk-color-error); }
+  /* Glass: the group's message sits over the backdrop as its fields' support text does, on the same
+     small frosted backing; dark glass turns the label white and the message light. */
+  .wk-date-range-picker--glass .wk-date-range-picker__supporting { margin-inline: 8px; }
+  .wk-date-range-picker--glass .wk-date-range-picker__supporting-text {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) 80%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .wk-date-range-picker--glass-dark .wk-date-range-picker__label { color: #fff; }
+  .wk-date-range-picker--glass-dark .wk-date-range-picker__supporting-text { background-color: rgb(0 0 0 / 0.55); color: #fff; }
+  .wk-date-range-picker--glass-dark .wk-date-range-picker__supporting--error .wk-date-range-picker__supporting-text { color: #ffb4ab; }
   .wk-date-picker__action:disabled { opacity: 0.38; cursor: not-allowed; }
 }

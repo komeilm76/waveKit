@@ -8,9 +8,11 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { h, nextTick } from 'vue'
+import WButtonGroup from '../../src/components/WButtonGroup/WButtonGroup.vue'
 import WCheckbox from '../../src/components/WCheckbox/WCheckbox.vue'
 import WCombobox from '../../src/components/WCombobox/WCombobox.vue'
 import WConfirmEdit from '../../src/components/WConfirmEdit/WConfirmEdit.vue'
+import WDateRangePicker from '../../src/components/WDateRangePicker/WDateRangePicker.vue'
 import WFileUpload from '../../src/components/WFileUpload/WFileUpload.vue'
 import { clearGlassMapCache } from '../../src/components/WGlass/cache.ts'
 import WNumberInput from '../../src/components/WNumberInput/WNumberInput.vue'
@@ -255,6 +257,24 @@ describe('the rest of the form family', () => {
     expect(zone.hasAttribute('data-glass-press')).toBe(true)
     expect(zone.style.getPropertyValue('--_swell')).toBe('1')
     window.dispatchEvent(pointer('pointerup'))
+  })
+
+  it('the file zone’s buttons hover by the zone’s tracked hover (pens, hybrid laptops), never on touch or disabled', () => {
+    const w = track(mount(WFileUpload, { props: { glass: true } }))
+    const zone = w.get('.wk-file-upload__zone').element as HTMLElement
+    const button = w.get('.wk-file-upload__button').element
+    button.dispatchEvent(pointer('pointermove', { pointerType: 'touch' }))
+    expect(zone.hasAttribute('data-glass-hover')).toBe(false)
+    button.dispatchEvent(pointer('pointermove', { pointerType: 'pen' }))
+    expect(zone.hasAttribute('data-glass-hover')).toBe(true)
+    const src = css('components/file-upload.css')
+    expect(src).toContain('.wk-file-upload--glass .wk-file-upload__zone[data-glass-hover] .wk-file-upload__button:not(:disabled):hover { filter: brightness(1.08); }')
+    const media = [...src.matchAll(/@media \(hover: hover\) \{([\s\S]*?)\n {2}\}/g)].map((m) => m[1]).join('\n')
+    expect(media).not.toMatch(/--glass/)
+    // A disabled Browse button takes no hover or press (it cannot take focus), and the reduced-motion resets still outrank the press.
+    for (const m of src.matchAll(/\.wk-file-upload__button(:[\w-]+)/g)) if (/hover|active/.test(m[1]!)) throw new Error(`unguarded ${m[0]}`)
+    expect(src.match(/\.wk-file-upload__button:not\(:disabled\):active\) \{ scale: 1; \}/g)).toHaveLength(2)
+    expect(src).toContain('.wk-file-upload__zone--over, .wk-file-upload__button:not(:disabled):active { scale: 1; }')
   })
 
   it('WRating glass: a capsule layer and a press lens per star (none read-only); dark adds its class', () => {
@@ -609,5 +629,44 @@ describe('glass slider error track', () => {
       expect(rule).toMatch(/background-color: color-mix\(in srgb, var\(--wk-color-error\) 26%, transparent\)/)
       expect(rule).not.toMatch(/box-shadow|outline|border/)
     }
+  })
+})
+
+describe('dark glass messages and error marks (found by Data/Form "Every control (glass, dark)")', () => {
+  // The theme's error red and on-surface-variant are dark: over a dark backdrop they vanished.
+  it('every control’s support text is white and its error the light error tone', () => {
+    const src = css('components/support-text.css')
+    const roots = ['checkbox', 'switch', 'slider', 'scroll-field', 'file-upload'].map((r) => `.wk-${r}--glass-dark`).join(', ')
+    expect(src).toContain(`:is(${roots}) > .wk-support-text { color: rgb(255 255 255 / 0.78); }`)
+    expect(src).toContain(`:is(${roots}) > .wk-support-text--error { color: #ffb4ab; }`)
+  })
+
+  it('the dark glass slider’s error fill and knob ring take the light error tone', () => {
+    const src = css('components/slider.css')
+    expect(src).toContain('.wk-slider--glass-dark.wk-slider--error:not(.wk-slider--disabled) .wk-slider__fill { background-color: #ffb4ab; }')
+    expect(src).toMatch(/\.wk-slider--glass-dark\.wk-slider--error:not\(\.wk-slider--disabled\) \.wk-slider__lens\.wk-glass \{[^}]*inset 0 0 0 3px #ffb4ab; \}/)
+    // After the generic error fill (equal or higher specificity must come later to win).
+    expect(src.indexOf('.wk-slider--glass-dark.wk-slider--error:not(.wk-slider--disabled) .wk-slider__fill')).toBeGreaterThan(src.indexOf('.wk-slider--error:not(.wk-slider--disabled) :is(.wk-slider__fill, .wk-slider__thumb)'))
+  })
+
+  it('the date range picker follows its fields’ glass: classes from the site-wide setting, a frosted message chip', () => {
+    const w = track(mount(WThemeProvider, { props: { glass: 'dark' }, slots: { default: () => h(WDateRangePicker, { label: 'Stay', error: 'Choose your dates' }) } }))
+    const root = w.get('.wk-date-range-picker')
+    expect(root.classes()).toEqual(expect.arrayContaining(['wk-date-range-picker--glass', 'wk-date-range-picker--glass-dark']))
+    expect(w.findAll('.wk-field--glass-dark')).toHaveLength(2)
+    expect(root.get('.wk-date-range-picker__supporting--error > .wk-date-range-picker__supporting-text').text()).toBe('Choose your dates')
+    const plain = track(mount(WDateRangePicker, { props: { label: 'Stay' } }))
+    expect(plain.classes()).not.toContain('wk-date-range-picker--glass')
+    const src = css('components/date-picker.css')
+    expect(src).toMatch(/\.wk-date-range-picker--glass \.wk-date-range-picker__supporting-text \{[^}]*backdrop-filter: blur\(8px\);/)
+    expect(src).toContain('.wk-date-range-picker--glass-dark .wk-date-range-picker__supporting--error .wk-date-range-picker__supporting-text { color: #ffb4ab; }')
+    expect(css('preferences.css')).toMatch(/\.wk-date-range-picker--glass \.wk-date-range-picker__supporting-text \{\s*backdrop-filter: none;/)
+  })
+
+  it('the dark glass button group outlines its error in the light error tone', () => {
+    const w = track(mount(WButtonGroup, { props: { glass: 'dark', error: true, label: 'View', items: [{ value: 'a', label: 'A' }] } }))
+    expect(w.classes()).toEqual(expect.arrayContaining(['wk-button-group--error', 'wk-button-group--glass-dark']))
+    expect(track(mount(WButtonGroup, { props: { glass: true, label: 'View', items: [{ value: 'a', label: 'A' }] } })).classes()).not.toContain('wk-button-group--glass-dark')
+    expect(css('components/button-group.css')).toContain('.wk-button-group--glass-dark.wk-button-group--error { outline-color: #ffb4ab; }')
   })
 })

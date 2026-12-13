@@ -83,7 +83,7 @@
   /* ── circular ── */
   .wk-progress--circular { display: inline-block; inline-size: var(--_size); block-size: var(--_size); }
   .wk-progress--circular svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
-  .wk-progress__ring, .wk-progress__ring-track { stroke-linecap: round; }
+  .wk-progress__ring, .wk-progress__ring-track { stroke-linecap: round; stroke-linejoin: round; }
   .wk-progress__ring { stroke: currentColor; }
   .wk-progress__ring-track { stroke: var(--wk-color-secondary-container); }
   .wk-progress--circular:not(.wk-progress--indeterminate) .wk-progress__ring {

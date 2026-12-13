@@ -71,7 +71,7 @@ export const SavingImmediately: Story = {
       }
       return { on, loading, error, save }
     },
-    template: `<WSwitch v-model="on" label="Back up photos" hint="Every other attempt fails, to show the rollback" :loading="loading" :error="error || undefined" @change="save" />`,
+    template: `<WSwitch v-model="on" label="Back up photos" helper="Every other attempt fails, to show the rollback" :loading="loading" :error="error || undefined" @change="save" />`,
   }),
 }
 
@@ -88,7 +88,7 @@ export const ValuesAndForms: Story = {
       }
     },
     template: `<form class="sb-col" style="gap: 12px; align-items: flex-start" @submit.prevent="submit" @reset="sent = ''">
-      <WSwitch v-model="answer" true-value="yes" false-value="no" name="newsletter" value="subscribed" label="Newsletter" hint="The model is 'yes' / 'no'; the form sends newsletter=subscribed only while on" />
+      <WSwitch v-model="answer" true-value="yes" false-value="no" name="newsletter" value="subscribed" label="Newsletter" helper="The model is 'yes' / 'no'; the form sends newsletter=subscribed only while on" />
       <WSwitch :model-value="true" readonly label="Managed by your organisation" />
       <code>model = {{ answer }}</code>
       <div class="sb-row" style="gap: 8px"><button type="submit">Submit</button><button type="reset">Reset</button></div>

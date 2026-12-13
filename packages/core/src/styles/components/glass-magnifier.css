@@ -12,7 +12,7 @@
   }
   .wk-glass-magnifier__lens:dir(rtl) { inset-inline-start: auto; left: 0; }
   .wk-glass-magnifier__lens--dragging { cursor: grabbing; }
-  .wk-glass-magnifier__lens:focus-visible { outline: 3px solid var(--wk-color-primary); outline-offset: 4px; }
+  .wk-glass-magnifier__lens:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 4px; }
   .wk-glass-magnifier__glass.wk-glass {
     inline-size: 100%;
     block-size: 100%;

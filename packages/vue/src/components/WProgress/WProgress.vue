@@ -14,7 +14,7 @@
  *  - Reduced motion: the wave stops travelling and indeterminate becomes a slow pulse
  *    instead of sweeping bars — still clearly "busy", nothing flies around.
  */
-import { svgToDataUrl, wavyCirclePath, wavyLineTile } from '@wavekit/core'
+import { svgToDataUrl, wavyCirclePath, wavyLineTile, wavyRingWaves } from '@wavekit/core'
 import { computed } from 'vue'
 
 defineOptions({ name: 'WProgress' })
@@ -57,7 +57,7 @@ const c = computed(() => props.size / 2)
 const r = computed(() => c.value - props.thickness / 2 - (props.wavy ? amp.value * 0.6 : 0))
 const ringPath = computed(() =>
   props.wavy
-    ? wavyCirclePath(c.value, c.value, r.value, amp.value * 0.6, Math.max(6, Math.round((2 * Math.PI * r.value) / 14)))
+    ? wavyCirclePath(c.value, c.value, r.value, amp.value * 0.6, wavyRingWaves(r.value, props.thickness))
     : `M${c.value} ${c.value - r.value}a${r.value} ${r.value} 0 1 1 0 ${2 * r.value}a${r.value} ${r.value} 0 1 1 0 ${-2 * r.value}`,
 )
 const trackPath = computed(
