@@ -67,3 +67,16 @@ export const ThousandOptions: Story = {
   },
   render: Playground.render,
 }
+
+/** `glass`: a Liquid Glass field over a busy backdrop; the option list opens on a matching frosted
+ *  panel (light, or `'dark'` with white text). */
+export const Glass: Story = {
+  args: { glass: true, helper: 'The list opens on frosted glass' },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSelect },
+    setup: () => ({ args, v: ref<string | null>('cherry') }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><section aria-label="Glass select" style="inline-size: min(320px, 100%)"><WSelect v-bind="args" v-model="v" /></section></div>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { ...Glass.args, glass: 'dark' } }

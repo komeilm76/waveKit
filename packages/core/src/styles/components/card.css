@@ -54,7 +54,20 @@
     overflow: hidden;
   }
   .wk-card--glass.wk-card--horizontal:not(.wk-card--pad-none) > .wk-card__media { margin: var(--_inset); margin-inline-end: 0; }
-  .wk-card--glass-dark { color: #fff; }
+  /* Dark glass: the content is whatever the app puts in (fields, chips, switches, outlined and text
+     buttons…), each naming its own theme colours, so the content tokens flip to white for all of it,
+     as on a dark glass popover (fixed, not the inverse tokens, which are dark in dark mode). The
+     lightened primary is mixed on the card and read on the content: a property defined from itself
+     on one element would be a cycle. Surfaces are left alone. */
+  .wk-card--glass-dark { --_primary-lit: color-mix(in oklab, var(--wk-color-primary) 32%, #fff); color: #fff; }
+  .wk-card--glass-dark > :not(.wk-glass-layer) {
+    --wk-color-on-surface: #fff;
+    --wk-color-on-surface-variant: rgb(255 255 255 / 0.78);
+    --wk-color-primary: var(--_primary-lit);
+    --wk-color-on-primary: rgb(20 20 24);
+    --wk-color-outline: rgb(255 255 255 / 0.6);
+    --wk-color-outline-variant: rgb(255 255 255 / 0.24);
+  }
   .wk-card--glass-dark .wk-card__subtitle { color: rgb(255 255 255 / 0.78); }
 
   .wk-card__media { position: relative; transform: translateZ(0); }

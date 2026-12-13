@@ -10,6 +10,24 @@
   .wk-select--open .wk-select__chevron svg { transform: rotate(180deg); }
 
   .wk-select__popover { padding-block: 8px; max-inline-size: none; }
+  /* Liquid Glass: a glass field (WSelect, WCombobox) lists its options on a frosted panel, as WSearch
+     and the glass menu do — a list is dense content: blurred, not refracted. Dark glass carries white text. */
+  .wk-select__popover--glass {
+    border: none;
+    border-radius: 24px;
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-thick), transparent);
+    backdrop-filter: blur(24px) saturate(1.6);
+    -webkit-backdrop-filter: blur(24px) saturate(1.6);
+    box-shadow: var(--wk-elevation-2);
+  }
+  /* Rows inset in the panel with rounded highlights, as in the glass menu. */
+  .wk-select__popover--glass .wk-select__option { margin-inline: 8px; border-radius: 12px; }
+  .wk-select__popover--glass .wk-select__option::before { border-radius: inherit; }
+  .wk-select__popover--glass-dark { background-color: var(--wk-glass-dark-thick); color: #fff; }
+  .wk-select__popover--glass-dark .wk-select__option { color: #fff; }
+  .wk-select__popover--glass-dark .wk-select__option::before { background-color: #fff; }
+  .wk-select__popover--glass-dark :is(.wk-select__option-desc, .wk-combobox__status) { color: rgb(255 255 255 / 0.78); }
+  .wk-select__popover--glass-dark .wk-select__option[aria-selected='true'] { color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); background-color: rgb(255 255 255 / 0.12); }
   .wk-select__list { margin: 0; padding: 0; list-style: none; outline: none; }
   .wk-select__spacer { list-style: none; pointer-events: none; }
   .wk-select__list--sheet { margin-inline: -24px; }

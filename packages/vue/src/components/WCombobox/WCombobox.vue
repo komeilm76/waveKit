@@ -42,7 +42,7 @@ const props = withDefaults(
     placeholder?: string
     /** `filled` (default), `outlined`, or `underlined` (a bottom line only: dense forms, inline editing). */
     variant?: FieldVariant
-    /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container. */
+    /** Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container; the option list opens on a matching frosted panel. */
     glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
@@ -434,7 +434,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
       :offset="4"
       match-width
       :auto-focus="false"
-      surface-class="wk-select__popover"
+      :surface-class="['wk-select__popover', { 'wk-select__popover--glass': fieldGlass.tint.value, 'wk-select__popover--glass-dark': fieldGlass.tint.value === 'dark' }]"
       :glass="false"
       @close="onPopoverClose"
     >

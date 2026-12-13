@@ -224,6 +224,17 @@ describe('bars', () => {
     expect(w.findComponent({ name: 'WPopover' }).props('offset')).toBe(8)
     expect(w.findComponent({ name: 'WPopover' }).props('surfaceClass')).toEqual(['wk-search__popover', { 'wk-search__popover--glass': 'dark', 'wk-search__popover--glass-dark': true }])
   })
+  it('WSelect and WCombobox glass: the option list opens on a frosted panel (light or dark), plain fields keep the opaque one', () => {
+    for (const C of [WSelect, WCombobox] as Component[]) {
+      const sc = (glass: unknown) => track(mount(C, { props: { label: 'Fruit', options: ['A', 'B'], glass } })).findComponent({ name: 'WPopover' }).props('surfaceClass')
+      expect(sc('dark')).toEqual(['wk-select__popover', { 'wk-select__popover--glass': 'dark', 'wk-select__popover--glass-dark': true }])
+      expect(sc(true)).toEqual(['wk-select__popover', { 'wk-select__popover--glass': 'light', 'wk-select__popover--glass-dark': false }])
+      expect(sc(false)).toEqual(['wk-select__popover', { 'wk-select__popover--glass': null, 'wk-select__popover--glass-dark': false }])
+    }
+    const l = css('components/listbox.css')
+    expect(l).toMatch(/\.wk-select__popover--glass \{[^}]*backdrop-filter: blur\(24px\) saturate\(1\.6\)/)
+    expect(l).toMatch(/\.wk-select__popover--glass-dark \.wk-select__option \{ color: #fff; \}/)
+  })
   it('WTabs glass renders WGlassTabs for horizontal tabs, with the model and events carried over', async () => {
     const onChange = vi.fn()
     const w = track(mount(WTabs, { props: { items: tabs, label: 'Sections', glass: true, modelValue: 'a', onChange } }))
@@ -251,6 +262,26 @@ describe('bars', () => {
   it('WTabs slots reach WGlassTabs', () => {
     const w = track(mount(WTabs, { props: { items: tabs, glass: true }, slots: { 'panel-a': '<p class="pa">Alpha panel</p>' } }))
     expect(w.find('.pa').exists()).toBe(true)
+  })
+})
+
+describe('dark glass content', () => {
+  it('a dark glass card and dialog flip the content tokens to white (the primary lightened), never the glass layer', () => {
+    for (const [file, host] of [['components/card.css', '.wk-card--glass-dark'], ['components/dialog.css', '.wk-dialog__panel--glass-dark']] as const) {
+      const c = css(file)
+      const esc = host.replace(/[.-]/g, (m) => '\\' + m)
+      expect(c).toMatch(new RegExp(esc + ' \\{ --_primary-lit: color-mix\\(in oklab, var\\(--wk-color-primary\\) 32%, #fff\\); color: #fff; \\}'))
+      const body = c.match(new RegExp(esc + ' > :not\\(\\.wk-glass-layer\\) \\{([^}]*)\\}'))?.[1] ?? ''
+      expect(body).toContain('--wk-color-on-surface: #fff;')
+      expect(body).toContain('--wk-color-on-surface-variant: rgb(255 255 255 / 0.78);')
+      expect(body).toContain('--wk-color-primary: var(--_primary-lit);')
+      expect(body).toContain('--wk-color-outline: rgb(255 255 255 / 0.6);')
+    }
+  })
+  it('WCard keeps its glass layer a direct child, which the token rule skips', () => {
+    const card = track(mount(WCard, { props: { glass: 'dark', title: 'T' }, slots: { default: 'Body' } }))
+    expect(card.classes()).toContain('wk-card--glass-dark')
+    expect(card.element.querySelector(':scope > .wk-glass-layer')).not.toBeNull()
   })
 })
 
@@ -413,15 +444,24 @@ describe('preferences (#3)', () => {
     // Glass (WGlassToolbar included: its root is a .wk-glass) overrides its wash, which both the
     // refracting layer and the fallback paint; the search popover is not a WGlass and sets its background.
     expect(more).toMatch(/\.wk-glass \{\s*--_wash: color-mix\(in oklab, var\(--wk-color-surface\) 88%, transparent\) !important;/)
-    expect(more).toMatch(/\.wk-search__popover--glass \{\s*background-color: color-mix\(in oklab, var\(--wk-color-surface\) 88%, transparent\) !important;/)
+    expect(more).toMatch(/:is\(\.wk-search__popover--glass, \.wk-select__popover--glass\) \{\s*background-color: color-mix\(in oklab, var\(--wk-color-surface\) 88%, transparent\) !important;/)
     expect(more).toMatch(/\.wk-glass\.wk-glass--dark \{\s*--_wash: rgb\(28 28 30 \/ 0\.92\) !important;/)
-    expect(more).toMatch(/\.wk-search__popover--glass-dark \{\s*background-color: rgb\(28 28 30 \/ 0\.92\) !important;/)
+    expect(more).toMatch(/:is\(\.wk-search__popover--glass-dark, \.wk-select__popover--glass-dark\) \{\s*background-color: rgb\(28 28 30 \/ 0\.92\) !important;/)
     // No glass sets its wash as a background any more (a layer under !important would win nothing).
     expect(more).not.toMatch(/wk-glass-layer \{\s*background-color/)
   })
+  it('forced colours flatten the concave switch knob (its dimple is shading on a part that opts out of forcing)', () => {
+    const fc = block('@media (forced-colors: active)')
+    expect(fc).toMatch(/\.wk-switch--glass-concave \.wk-switch__handle \{\s*background-image: none;\s*box-shadow: none;/)
+  })
+  it('forced colours draw one edge round glass surfaces that have a forced border of their own (no second line inside)', () => {
+    const fc = block('@media (forced-colors: active)')
+    for (const host of ['.wk-card', '.wk-popover', '.wk-tooltip', '.wk-dialog__panel']) expect(fc).toContain(host)
+    expect(fc).toMatch(/:is\(\.wk-card, \.wk-dialog__panel, \.wk-tooltip, \.wk-toolbar--floating > \.wk-toolbar__bar\) > \.wk-glass-layer,\s*\.wk-popover > :is\(\.wk-popover__glass, \.wk-menu__glass\) \{\s*border: 0;/)
+  })
   it('reduced transparency makes the new glass surfaces opaque too', () => {
     const rt = block('@media (prefers-reduced-transparency: reduce)')
-    for (const sel of ['.wk-field--glass :is(', '.wk-search__popover--glass {', '.wk-toolbar--glass.wk-toolbar--vibrant']) expect(rt).toContain(sel)
+    for (const sel of ['.wk-field--glass :is(', ':is(.wk-search__popover--glass, .wk-select__popover--glass) {', '.wk-toolbar--glass.wk-toolbar--vibrant']) expect(rt).toContain(sel)
   })
 })
 

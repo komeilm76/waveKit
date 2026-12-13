@@ -53,6 +53,7 @@ const props = withDefaults(
     swipeable?: boolean
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
+    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
     curvature?: 'convex' | 'concave'
   }>(),
   { curvature: 'convex', label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },

@@ -45,6 +45,7 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg'
     /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
     glassCurvature?: 'convex' | 'concave'
   }>(),
   { glassCurvature: 'convex', variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },

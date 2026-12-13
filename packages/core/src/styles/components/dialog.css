@@ -200,7 +200,16 @@
      (.wk-glass-layer, also in the size="full" and sheet layouts; the full-screen layout is opaque,
      WDialog drops the glass there); the panel paints nothing itself. */
   .wk-dialog__panel.wk-dialog__panel--glass { isolation: isolate; background-color: transparent; box-shadow: none; }
-  .wk-dialog__panel--glass-dark { color: #fff; }
+  /* Dark glass flips the content tokens to white, as a dark glass card and popover do (see card.css). */
+  .wk-dialog__panel--glass-dark { --_primary-lit: color-mix(in oklab, var(--wk-color-primary) 32%, #fff); color: #fff; }
+  .wk-dialog__panel--glass-dark > :not(.wk-glass-layer) {
+    --wk-color-on-surface: #fff;
+    --wk-color-on-surface-variant: rgb(255 255 255 / 0.78);
+    --wk-color-primary: var(--_primary-lit);
+    --wk-color-on-primary: rgb(20 20 24);
+    --wk-color-outline: rgb(255 255 255 / 0.6);
+    --wk-color-outline-variant: rgb(255 255 255 / 0.24);
+  }
   .wk-dialog__panel--glass-dark .wk-dialog__description { color: rgb(255 255 255 / 0.78); }
   /* Text actions take the glass's text colour: the theme primary is not legible on dark glass. */
   .wk-dialog__panel--glass-dark .wk-button--text { --_fg: currentColor; }

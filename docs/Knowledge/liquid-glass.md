@@ -630,3 +630,31 @@ Four more components take `glass` (`true` / `'light'` / `'dark'` / `false`), Vue
 **Focus ring.** The dark bar, rail and tooltip join the dark-glass focus-ring list in `glass.css`. Popover content is inside `.wk-glass--dark` already. Reduced transparency and forced colours need no new rules: the layers are `WGlass`, which those preferences already handle, and nav items already have their forced-colour states.
 
 **Stories:** *Navigation bar / Glass*, *Navigation rail / Glass*, *Popover / Glass* and *Tooltip / Glass*, each also as *Glass (dark)*. **Tests:** `packages/vue/test/components/glass-nav-layers.test.ts`.
+
+## 21. Per-corner glass, convex and concave controls, glass option lists (2026-12)
+
+**Per-corner radii.** A glass shape used to have one radius. The split button's segments have a large outer and a small inner corner, so the refraction band and the rim were drawn for the wrong corners: the rim looked thick at the inner corners and thin at the outer ones. The geometry now takes four radii end to end:
+
+- Core (`glass/displacement.ts`): `CornerRadii` (physical corners, so RTL needs nothing), `cornerRadii`, `radiusKey`, `roundedRectPath`, `clampShapeRadius`, `radiusFromCorners` and `shapeMaskUrl`. `roundedRectBorder` picks the radius of the quadrant a pixel is in. Four equal corners stay a number and keep the fast path.
+- `WGlass radius="auto"` reads the host's four corners and observes them, so a corner that changes (a segment that becomes the first or last one) redraws the map. It never observes its own `style`. Vue and React behave the same (parity).
+- A pressed glass button keeps its resting corners (`button.css`, `button-group.css`). The press is the settle, not a shape morph, so connected segments keep their shared edge.
+
+**The tabs' lens jump.** With `items` written inline in a template, every parent render made a new equal array. A deep watch then remeasured the tabs and snapped the lens back while it was travelling. `WGlassTabs` now watches a content key (value, label, icon, badge, disabled) instead of the array.
+
+**Convex and concave.** `WTabs glassCurvature` (passed to `WGlassTabs curvature`) and `WSwitch glassCurvature` take `'convex'` (the default dome, which magnifies) or `'concave'` (a dish, which shrinks what is under it).
+
+| | Convex | Concave |
+| --- | --- | --- |
+| Lens | Edge-magnify dome | Material `{ preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' }`, `tint="none"` |
+| Tabs | The lifted copy magnifies (`--_mag`) | Lens bezel 16, feather 0.6; the copy scales to 0.9; the resting pill is sunk (inset shadow above, a light lip below) |
+| Switch | Bubble lit from above | Bubble bezel `knob × 0.44`, shaded under its upper rim; the resting knob is dimpled |
+
+The concave lens uses a material, which takes the padded, layered bevel path. The edge-magnify `surface="concave"` samples outward past the edge (the height functions in §1) and is not used. The switch is in Vue and React with a parity case. The tabs are Vue only, as `WGlassTabs` is. `WGlassSwitch`, the deprecated twin of `<WSwitch glass>`, has no variant. **Stories:** *Tabs / Glass, concave* and *Switch / Glass, concave*.
+
+**Glass option lists.** `WSelect` and `WCombobox` pass `glass: false` to `WPopover` (§20) and paint their own surface, but the list had no glass rules, so a glass field opened a flat M3 panel. A glass field's list now opens on a frosted panel (`.wk-select__popover--glass`): blur 24 px with saturate 1.6, the thick wash, 24 px corners, and rows inset 8 px with 12 px highlights. These are the glass menu's proportions, on the search panel's material. A list is dense content, so it is blurred, not refracted. Dark glass (`--glass-dark`) has white text and a lightened selected row. Reduced transparency and more contrast make the panel opaque, as they do the search panel. The calendar and clock of the date and time pickers stay opaque by design. **Stories:** *Select / Glass* and *Combobox / Glass*, each also *Glass (dark)*.
+
+**Dark glass card and dialog content.** Only the card's title and the dialog's text turned white on dark glass. Slotted controls (a field's value and helper, an unselected chip, a switch label, text and outlined buttons) kept the theme's dark tokens, which are unreadable on dark glass in the light theme. The card and dialog now flip the content tokens the way a dark glass popover does: on the children, skipping the glass layer, with `--_primary-lit` mixed on the host. **Story:** *Card / Glass, dark content*.
+
+**Forced colours (corrects §20).** Every elevated surface gets a forced 1 px border, and so does a `.wk-glass`. A glass card, dialog, tooltip or floating toolbar (a `.wk-glass-layer` child), and a glass popover or menu (the panel filling them), drew two lines. The glass inside a bordered host now drops its border, as chips, alerts and snackbars already did. The concave switch knob's dimple is shading on a part that opts out of forcing (`forced-color-adjust: none`), so it is removed there. Reduced transparency needed nothing new: the glass navigation pill and the concave shadows sit on opaque surfaces with enough contrast.
+
+**Tests:** `packages/core/test/glass-corners.test.ts`, `glass-unification.test.ts` (convex and concave tabs and switch, the glass option list, dark-glass content, the forced-colour rules), `WGlassTabs.test.ts` (inline items, the concave copy shrinks), React `forms.test.tsx` (`WSwitch glassCurvature`) and `glass-refraction.test.tsx` (corners).

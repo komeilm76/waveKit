@@ -93,3 +93,16 @@ export const TenThousand: Story = {
   ...Playground,
   args: { label: 'Product SKU', helper: '10 000 options, virtualised', options: Array.from({ length: 10000 }, (_, i) => `SKU-${String(i).padStart(5, '0')}`) },
 }
+
+/** `glass`: a Liquid Glass field over a busy backdrop; the suggestions open on a matching frosted
+ *  panel (light, or `'dark'` with white text). */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WCombobox },
+    setup: () => ({ args, v: ref<string | null>(null) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><section aria-label="Glass combobox" style="inline-size: min(340px, 100%)"><WCombobox v-bind="args" v-model="v" /></section></div>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { ...Glass.args, glass: 'dark' } }

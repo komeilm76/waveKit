@@ -57,7 +57,7 @@ const glassTint = useGlass(() => props.glass)
 const STAR = { sm: 24, md: 32, lg: 40 } as const
 const capsule = computed(() => {
   const bezel = Math.round(STAR[props.size] * 0.4)
-  return { as: 'span', class: 'wk-glass-layer wk-glass-layer--thin', radius: 'auto', bezel, thickness: Math.round(bezel * 1.5), blur: 2, specular: 0.55, tint: glassTint.value }
+  return { as: 'span', class: 'wk-glass-layer wk-glass-layer--thin', radius: 'auto' as const, bezel, thickness: Math.round(bezel * 1.5), blur: 2, specular: 0.55, tint: glassTint.value ?? undefined }
 })
 const emit = defineEmits<{ blur: [e: FocusEvent] }>()
 const model = defineModel<number>({ default: 0 })

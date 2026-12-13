@@ -5,6 +5,9 @@ import { iconSvg, icons } from '../../stories/icons.ts'
 import WButton from '../WButton/WButton.vue'
 import WButtonGroup from '../WButtonGroup/WButtonGroup.vue'
 import WGlass from '../WGlass/WGlass.vue'
+import WChip from '../WChip/WChip.vue'
+import WSwitch from '../WSwitch/WSwitch.vue'
+import WTextField from '../WTextField/WTextField.vue'
 import WCard from './WCard.vue'
 
 const art = (hue: number) =>
@@ -164,6 +167,26 @@ const chip = 'display: inline-block; padding: 2px 8px; border-radius: 999px; bac
  * under the glass, the frost, the rim light and the glossy sheen or matte grain. Hover a card: the
  * glass energises (a deeper lens, brighter light), as Apple's does under the finger.
  */
+/** Content on dark glass: plain controls (no glass inside glass) read their theme colours, which the
+ *  card flips to white (the primary lightened), so an outlined field, a chip, a switch and the
+ *  buttons stay legible in either theme. */
+export const GlassDarkContent: Story = {
+  name: 'Glass, dark content',
+  args: { glass: 'dark', variant: 'elevated' },
+  render: (args) => ({
+    components: { WCard, WButton, WChip, WSwitch, WTextField },
+    setup: () => ({ args, name: ref('Ana'), on: ref(true), design: ref(false), research: ref(true) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed"><WCard v-bind="args" title="Profile" subtitle="Shown to your team" style="inline-size: min(380px, 100%)">
+      <div style="display: grid; gap: 16px">
+        <WTextField v-model="name" variant="outlined" label="Display name" helper="Up to 32 characters" />
+        <div style="display: flex; gap: 8px; flex-wrap: wrap"><WChip v-model:selected="design" variant="filter">Design</WChip><WChip v-model:selected="research" variant="filter">Research</WChip></div>
+        <WSwitch v-model="on" label="Show my status" />
+      </div>
+      <template #actions><WButton variant="text">Cancel</WButton><WButton variant="outlined">Preview</WButton><WButton>Save</WButton></template>
+    </WCard></div>`,
+  }),
+}
+
 export const GlassMaterials: Story = {
   args: { glass: true, interactive: true },
   parameters: { layout: 'fullscreen' },

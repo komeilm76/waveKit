@@ -1580,7 +1580,7 @@
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
-          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
+          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container; the option list opens on a matching frosted panel."
         },
         {
           "name": "size",
@@ -3318,7 +3318,7 @@
           "type": "\"concave\" | \"convex\"",
           "required": false,
           "default": "\"convex\"",
-          "description": ""
+          "description": "The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar."
         },
         {
           "name": "modelValue",
@@ -7356,7 +7356,7 @@
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,
           "default": "undefined",
-          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container."
+          "description": "Liquid Glass container (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. Replaces the variant's container; the option list opens on a matching frosted panel."
         },
         {
           "name": "size",
@@ -8664,7 +8664,7 @@
           "type": "\"concave\" | \"convex\"",
           "required": false,
           "default": "\"convex\"",
-          "description": ""
+          "description": "The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar."
         },
         {
           "name": "modelValue",

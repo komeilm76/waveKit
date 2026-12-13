@@ -98,6 +98,12 @@
     .wk-switch--on .wk-switch__handle {
       background-color: HighlightText;
     }
+    /* The concave glass knob's dimple is shading painted on a part that opts out of forcing: drop it,
+       so the knob is a flat system colour like any other. */
+    .wk-switch--glass-concave .wk-switch__handle {
+      background-image: none;
+      box-shadow: none;
+    }
     :is(.wk-slider__fill, .wk-glass-slider__fill, .wk-glass-switch__fill, .wk-progress__bar, .wk-progress__indicator, .wk-tabs__indicator, .wk-radio__dot) {
       background-color: Highlight;
     }
@@ -160,6 +166,13 @@
     /* Glass on a host that has its own forced edge (the alert's and snackbar's border, the chip's
        button border): one line, not a second one 1 px inside it. */
     :is(.wk-chip--glass, .wk-alert--glass, .wk-snackbar--glass) > .wk-glass-layer {
+      border: 0;
+    }
+    /* Likewise the elevated surfaces above, which carry glass inside their own forced border: the card,
+       the dialog panel, the tooltip and the floating toolbar (a glass layer), a popover and a menu (the
+       glass panel filling them). */
+    :is(.wk-card, .wk-dialog__panel, .wk-tooltip, .wk-toolbar--floating > .wk-toolbar__bar) > .wk-glass-layer,
+    .wk-popover > :is(.wk-popover__glass, .wk-menu__glass) {
       border: 0;
     }
     .wk-chip--glass {
@@ -324,12 +337,12 @@
     .wk-date-range-picker--glass-dark .wk-date-range-picker__supporting-text {
       background-color: rgb(28 28 30);
     }
-    .wk-search__popover--glass {
+    :is(.wk-search__popover--glass, .wk-select__popover--glass) {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
       background-color: var(--wk-color-surface-container-high);
     }
-    .wk-search__popover--glass-dark {
+    :is(.wk-search__popover--glass-dark, .wk-select__popover--glass-dark) {
       background-color: rgb(28 28 30);
     }
     /* Glass form controls frosted with CSS (beads, tiles, rows, the wheel's lens): opaque, and the
@@ -404,14 +417,14 @@
     .wk-glass {
       --_wash: color-mix(in oklab, var(--wk-color-surface) 88%, transparent) !important;
     }
-    .wk-search__popover--glass {
+    :is(.wk-search__popover--glass, .wk-select__popover--glass) {
       background-color: color-mix(in oklab, var(--wk-color-surface) 88%, transparent) !important;
     }
     /* Dark glass keeps white text: it needs a dark surface here too, not the (light) theme surface. */
     .wk-glass.wk-glass--dark {
       --_wash: rgb(28 28 30 / 0.92) !important;
     }
-    .wk-search__popover--glass-dark {
+    :is(.wk-search__popover--glass-dark, .wk-select__popover--glass-dark) {
       background-color: rgb(28 28 30 / 0.92) !important;
     }
     /* Tinted glass (a filled or selected glass button) keeps its on-colour text: a solid tint. */
