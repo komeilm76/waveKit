@@ -13,11 +13,19 @@
  * Accessibility: the input is a native-feeling `spinbutton` (aria-valuenow/min/max/valuetext incl. the
  * suffix), labelled by `label`. ArrowUp/Down step, PageUp/PageDown step by `pageStep`, Home/End jump
  * to the ends. The wheel rows are presentational (`aria-hidden`). Reduced motion settles instantly.
+ *
+ * `glass` (or the site-wide setting; liquid-glass.md §19): the wheel is a pane of glass and the
+ * selected band a tinted glass lens. A light follows the pointer; a drag blooms it and the pane
+ * gives a little; while the wheel moves the lens swells and lifts, settling with the value.
  */
 import { createDragSession, rubberBand } from '@wavekit/core'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
+import { useGlassTouch } from '../../utils/glassTouch.ts'
+import { useGlass } from '../../composables/useGlass.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 // Attributes (aria-*, data-*, id, listeners) go to the spinbutton input; class/style to the wrapper.
 defineOptions({ name: 'WScrollField', inheritAttrs: false })
@@ -46,6 +54,8 @@ const props = withDefaults(
     name?: string
     /** Error state; a string is also shown as the message under the field (e.g. from `useForm`). */
     error?: string | boolean
+    /** Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
   {
     min: 0,
@@ -62,8 +72,11 @@ const props = withDefaults(
     readonly: false,
     name: undefined,
     error: undefined,
+    glass: undefined,
   },
 )
+const glassTint = useGlass(() => props.glass)
+const glassTouch = useGlassTouch({ swell: 4, enabled: () => glassTint.value !== null && !props.disabled && !props.readonly })
 // Unbound = `min`. The cast keeps `update:modelValue` typed as `number` (it never emits undefined).
 const model = defineModel<number>({ default: undefined as unknown as number })
 const emit = defineEmits<{ change: [value: number] }>()
@@ -327,7 +340,14 @@ defineExpose({ stepBy, focus: () => input.value?.focus() })
     :class="[
       'wk-scroll-field',
       `wk-scroll-field--${resolvedSize}`,
-      { 'wk-scroll-field--disabled': disabled, 'wk-scroll-field--typing': typing, 'wk-scroll-field--moving': dragging || settling, 'wk-scroll-field--error': !!error },
+      {
+        'wk-scroll-field--disabled': disabled,
+        'wk-scroll-field--typing': typing,
+        'wk-scroll-field--moving': dragging || settling,
+        'wk-scroll-field--error': !!error,
+        'wk-scroll-field--glass': !!glassTint,
+        'wk-scroll-field--glass-dark': glassTint === 'dark',
+      },
       $attrs.class,
     ]"
     :style="[{ '--_row': `${rowHeight}px`, '--_digits': String(Math.max(digits, pad ?? 0)) }, $attrs.style as any]"
@@ -336,6 +356,7 @@ defineExpose({ stepBy, focus: () => input.value?.focus() })
     <div class="wk-scroll-field__body">
       <div
         class="wk-scroll-field__wheel"
+        v-on="glassTouch"
         @pointerdown="onPointerDown"
         @pointermove="onPointerMove"
         @pointerup="onPointerUp"
@@ -343,6 +364,17 @@ defineExpose({ stepBy, focus: () => input.value?.focus() })
         @lostpointercapture.self="onPointerCancel"
         @wheel="onWheel"
       >
+        <WGlass
+          v-if="glassTint"
+          as="span"
+          class="wk-glass-layer wk-glass-layer--thin"
+          radius="auto"
+          :bezel="12"
+          :thickness="18"
+          :blur="2"
+          :specular="0.55"
+          :tint="glassTint"
+        />
         <div class="wk-scroll-field__rows" aria-hidden="true">
           <span
             v-for="r in rows"

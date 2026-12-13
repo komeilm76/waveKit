@@ -6,9 +6,16 @@
  * with its own v-model (checked when `model === value`). The inner dot scales in with a
  * fast spatial spring (slight overshoot in the expressive scheme); the outer ring changes
  * colour with an effects spring. 48 px touch target on every device.
+ *
+ * `glass` (or the site-wide setting, or a glass WRadioGroup; liquid-glass.md §19): the ring is a
+ * glass bead, filled with tinted glass when checked, its white dot springing in. While pressed it
+ * swells into a clear convex lens (`.wk-radio__bubble`), as the glass switch's knob does.
  */
 import { computed, inject, ref, useId } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import { RADIO_GROUP_KEY, type RadioValue } from '../WRadioGroup/context.ts'
 import { joinIds } from '../../utils/ids.ts'
 
@@ -23,8 +30,10 @@ const props = withDefaults(
     disabled?: boolean
     name?: string
     id?: string
+    /** Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting (and of a glass WRadioGroup). */
+    glass?: GlassPreference
   }>(),
-  { label: undefined, description: undefined, name: undefined, id: undefined },
+  { label: undefined, description: undefined, name: undefined, id: undefined, glass: undefined },
 )
 const model = defineModel<RadioValue | null>({ default: null })
 const emit = defineEmits<{ change: [value: RadioValue] }>()
@@ -36,7 +45,8 @@ const inputId = computed(() => props.id ?? `wk-radio-${autoId}`)
 const descId = `wk-radio-desc-${autoId}`
 const halo = ref<HTMLElement | null>(null)
 const isDisabled = computed(() => props.disabled || Boolean(group?.disabled.value))
-useRipple(halo, { centered: true, disabled: () => isDisabled.value })
+const glassTint = useGlass(() => props.glass)
+useRipple(halo, { centered: true, disabled: () => isDisabled.value || glassTint.value !== null })
 
 const checked = computed(() => (group ? group.model.value === props.value : model.value === props.value))
 const error = computed(() => Boolean(group?.error.value))
@@ -52,7 +62,13 @@ function onChange() {
   <label
     :class="[
       'wk-radio',
-      { 'wk-radio--checked': checked, 'wk-radio--disabled': isDisabled, 'wk-radio--error': error },
+      {
+        'wk-radio--checked': checked,
+        'wk-radio--disabled': isDisabled,
+        'wk-radio--error': error,
+        'wk-radio--glass': !!glassTint,
+        'wk-radio--glass-dark': glassTint === 'dark',
+      },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
@@ -72,6 +88,23 @@ function onChange() {
         @change="onChange"
       />
       <span class="wk-radio__ring" aria-hidden="true"><span class="wk-radio__dot" /></span>
+      <!-- The pressed lens: convex, clear (no wash), a slight red/blue split at its rim. -->
+      <WGlass
+        v-if="glassTint"
+        as="span"
+        aria-hidden="true"
+        class="wk-radio__bubble"
+        edge="magnify"
+        surface="convex-circle"
+        radius="auto"
+        :bezel="10"
+        :thickness="9"
+        :min-scale="0.5"
+        :blur="0"
+        :specular="0.7"
+        :dispersion="0.3"
+        tint="none"
+      />
     </span>
     <span v-if="label || description || $slots.default" class="wk-radio__text">
       <span class="wk-radio__label"><slot>{{ label }}</slot></span>

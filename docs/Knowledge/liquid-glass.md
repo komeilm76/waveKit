@@ -529,3 +529,70 @@ forced colours an input chip's remove button sits outside the chip button's edge
 glass (the forced edge is on `.wk-chip__action`). Stories: *Components / Chip / Glass* and *Glass
 (dark)*, *Alert / Glass* and *Glass (dark)*, *Snackbar / Glass* and *Glass (dark)*, *RangeSlider /
 Glass*. Tests: `packages/vue/test/components/glass-feedback.test.ts`.
+
+## 19. Glass form controls: touch, light and give (2026-12)
+
+Every form control now has a glass form, and each state has a motion of its own. Two rules hold the
+family together. First, glass reacts to touch by **giving outward** (it swells, a light blooms
+from the finger), never by sinking. Second, **no opacity on an ancestor of the glass**: a disabled
+control dims its content and thins its glass instead (opacity < 1 makes the ancestor a backdrop
+root, so the glass would show nothing behind it).
+
+**Interactive glass (`@wavekit/core` `createGlassTouch`, `glass/touch.ts`).** This is
+framework-neutral. The surface's pointer events go to the handlers, which write:
+- `data-glass-hover` on hover. Mouse and pen only, so a tap never leaves a light behind.
+- `data-glass-press` while pressed, with any pointer. It ends on release or cancel anywhere (window listeners), when the surface is disabled, or on `destroy()`.
+- `--_gx`/`--_gy`: the pointer position in px, in the surface's own layout box. This stays correct while the surface is scaled.
+- `--_swell`: the scale that grows the surface by `swell` px across its width (`glassSwell`, capped at `GLASS_SWELL_MAX` 1.08). A wide pane gives less than a small control under the same finger.
+
+A press on a `skip` part (a field's clear button, the combobox chevron, the drop zone's buttons)
+lights the surface up but does not swell it. Vue binds the helper with `useFieldGlass` (fields) and
+`utils/glassTouch.ts` (`useGlassTouch`, for the others).
+
+**The light.** The light is a `radial-gradient` at `--_gx/--_gy` in a pseudo-element under the
+content. Its radius is the registered `@property --wk-field-light-r` (declared in every stylesheet
+that animates it, so each one also works alone), so it can grow on a spring. Hover shows a small
+light. A press blooms it wide on the slow spatial spring.
+
+**Fields** (`WTextField`, `WNumberInput`, `WSelect`, `WCombobox`, and every picker built on them):
+- **Rest:** the container is a thin glass layer under an inset rim (`::after` carries the rim and the state glow, replacing the bottom line).
+- **Hover:** wash +10 % (dark .40) and the light.
+- **Press:** `scale: var(--_swell)` on the fast effects spring. Release springs back on the fast spatial spring, which overshoots a little, as pushed glass does. The bloom spreads from the press point.
+- **Focus:** an accent rim of 2 px, a 45 % inner glow, wash +18 % and a soft drop shadow.
+- **Error:** a red rim at 78 %, a red-tinted wash, and a full red rim when focused. When an error appears on a field that is not being typed in, the field **wobbles** once (`wk-field--wobble`, 520 ms). The wobble animates `translate`, never `scale`, so it cannot fight a press. It replaces the shake on glass fields.
+- **Disabled:** the content and support text at .38, the layer at .6 with no drop shadow.
+- **Reduced motion:** no transition on the give, press scale 1, no wobble. The light only fades.
+- Hover rules key off `[data-glass-hover]`, **not** `@media (hover: hover)`: pens, hybrid devices and headless browsers report no hover there (stability-audit row 71).
+
+**Checkbox and radio** (`WCheckbox`, `WRadio`; `WRadioGroup glass` is a scope for its radios, as
+`<WThemeProvider glass>`, and a radio's own prop wins):
+- The box or ring is a **glass bead**: frosted (blur 6 px, saturate 170 %), a lit top hairline, a faint lower shade, and an edge at 72 % that keeps 3:1.
+- **Checked:** the bead fills with tinted glass (the accent at 86 %) that casts a shadow of its own colour. The radio's white dot springs in.
+- **Hover:** the bead lifts (a deeper shadow, a firmer edge).
+- **Press:** a **clear convex lens** (`__bubble`, a `WGlass` with `edge=magnify`) swells over the control from the control's size (30 px × .6 = 18; 32 × .625 = 20), as the glass switch's knob does. It springs back on release. The box no longer shrinks under it, and the M3 state layer and ripple give way.
+- **Error:** red edge and fill, with light-red tones on dark.
+- **Disabled:** the bead at .38.
+- **Reduced motion:** the lens cross-fades in place.
+- **Dark:** white text. `WRadioGroup` also turns its label and helper white.
+
+**Code, wheel, drop zone, stars:**
+- `WOtpInput`: frosted glass tiles. The active tile lifts (scale 1.06 on the spatial spring) with an accent rim and glow. Each character **drops in** (.88 → 1.08 → 1). A light follows the pointer *behind* the tiles and glows through them. A press gives the row. Error: red rims, and the row wobbles as the error class arrives.
+- `WScrollField`: the wheel is a pane of glass (thin layer) and the selected band a tinted glass lens. While the wheel moves, the lens swells (1.04 × 1.12) and lifts, then settles with the value. Typing: an accent rim, and the lens clears. Error: a red rim and lens, and a wobble. The wheel no longer clips; the rows do, because a rounded clipping ancestor would cut its own glass.
+- `WFileUpload`: the zone is a pane of glass edged by a dashed light. Hover gives the light and a firmer edge. A press blooms the light and gives the pane. **A file dragged over** swells the pane, turns its edge solid in the accent with an inner glow, tints the glass and fills it with light. The buttons are glass beads (Browse tinted, the camera clear) that swell to 1.05 under a press. Files sit on frosted glass rows; a file with an error is rimmed red.
+- `WRating`: the stars sit on a capsule of thin glass. Filled stars glow in their own colour (a drop shadow of the clipped fill, so a half star glows by half); empty ones are etched. Pressing a star swells a clear convex lens over it. Read-only shows the capsule only.
+- `WConfirmEdit`: `glass` passes to its two buttons.
+
+**Unchanged by design.** `WSwitch`, `WSlider`, `WRangeSlider`, `WSearch`, `WMaskInput`, `WTimeInput`,
+`WDatePicker` and `WDateRangePicker` already follow these rules: the switch and slider lens, and
+the field family through `glass` handed down. The calendar, clock and colour picker panels stay
+opaque, like other dense data surfaces.
+
+**React.** `WCheckbox`, `WRadio` and `WRadioGroup` take `glass`, with the same DOM, checked by the
+parity suite. `GlassScope` (in `hooks/useGlass.tsx`) is the counterpart of Vue's
+`provideGlassScope`. React's `WTextField` glass has the layer, but not yet the touch, light or
+wobble; `createGlassTouch` in core is ready for it. OTP, scroll field, file upload, rating and
+confirm-edit have no React counterpart.
+
+**Stories:** *Checkbox / Glass*, *Radio / Glass*, *OTP Input / Glass*, *Rating / Glass*, *Scroll
+Field / Glass* and *File Upload / Glass*, each also as *Glass (dark)*. **Tests:**
+`packages/core/test/glass-touch.test.ts` and `packages/vue/test/components/glass-form.test.ts`.

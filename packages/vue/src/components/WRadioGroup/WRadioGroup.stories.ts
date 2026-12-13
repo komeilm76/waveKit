@@ -40,3 +40,28 @@ export const Horizontal: Story = {
   }),
 }
 export const WithError: Story = { ...Playground, args: { error: true, helper: 'Please choose a delivery option' } }
+
+/**
+ * **Liquid Glass** (`glass` on the group scopes every radio; a radio's own `glass` wins): each ring is
+ * a glass bead, filled with tinted glass when checked, its white dot springing in. Press and hold: a
+ * clear convex lens swells over the ring. `glass="dark"` carries white text over photos.
+ */
+export const Glass: Story = {
+  args: { glass: true, helper: 'Arrives in 2–4 days' },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WRadioGroup, WRadio },
+    setup: () => ({ args, v: ref('standard'), w: ref('') }),
+    template: `<section aria-label="Glass radios" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div class="sb-col">
+      <WRadioGroup v-bind="args" v-model="v">
+        <WRadio value="standard" label="Standard" description="Free" />
+        <WRadio value="express" label="Express" description="€9.90" />
+        <WRadio value="pickup" label="Pick-up" disabled />
+      </WRadioGroup>
+      <WRadioGroup :glass="args.glass" label="Size" orientation="horizontal" v-model="w" error="Choose a size">
+        <WRadio value="s" label="S" /><WRadio value="m" label="M" /><WRadio value="l" label="L" />
+      </WRadioGroup>
+    </div></section>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark', helper: 'Arrives in 2–4 days' } }

@@ -46,3 +46,27 @@ export const SelectAll: Story = {
 
 export const Error: Story = { ...Playground, args: { error: true, label: 'You must accept the terms' } }
 export const Disabled: Story = { ...Playground, args: { disabled: true } }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the box is a glass bead with a lit rim,
+ * filled with tinted glass when checked. Press and hold: a clear convex lens swells over the box
+ * and springs back on release. Hover lifts the bead. `glass="dark"` carries white text over photos.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WCheckbox },
+    setup: () => ({ args, s: ref({ a: true, b: false, c: true }), mixed: ref(true) }),
+    template: `<section aria-label="Glass checkboxes" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div class="sb-col" style="gap: 0">
+      <WCheckbox :glass="args.glass" v-model="s.a" label="Wi-Fi calling" />
+      <WCheckbox :glass="args.glass" v-model="s.b" label="Share analytics" />
+      <WCheckbox :glass="args.glass" v-model="s.c" v-model:indeterminate="mixed" label="Some selected" />
+      <WCheckbox :glass="args.glass" :model-value="false" label="Accept the terms" error="Required" />
+      <WCheckbox :glass="args.glass" :model-value="true" label="Checked error" :error="true" />
+      <WCheckbox :glass="args.glass" :model-value="true" label="Disabled, on" disabled />
+      <WCheckbox :glass="args.glass" :model-value="false" label="Disabled, off" disabled />
+    </div></section>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

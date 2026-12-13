@@ -54,3 +54,25 @@ export const SimulatedUpload: Story = {
     template: `<div style="max-inline-size: 480px"><WFileUpload v-model="files" accept="image/*" :max-size="10000000" :progress="fileProgress" :file-error="fileError" @add="start" /></div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the drop zone is a pane of glass edged by a
+ * dashed light. A light follows the pointer; press the pane and it gives; drag a file over and it
+ * swells and lights in the accent. The buttons are glass beads; files sit on frosted glass rows.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WFileUpload },
+    setup: () => ({
+      args,
+      files: ref([new File(['x'.repeat(48000)], 'boarding-pass.pdf', { type: 'application/pdf' }), new File(['y'.repeat(2400000)], 'holiday.mov', { type: 'video/quicktime' })]),
+      tooBig: (f: File) => (f.size > 1000000 ? 'Larger than 1 MB' : undefined),
+    }),
+    template: `<section aria-label="Glass file upload" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div style="inline-size: min(520px, var(--sb-avail, 100vw))">
+      <WFileUpload :glass="args.glass" v-model="files" :file-error="tooBig" />
+    </div></section>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

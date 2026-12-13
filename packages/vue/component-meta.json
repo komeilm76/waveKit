@@ -575,7 +575,7 @@
     {
       "name": "WConfirmEdit",
       "file": "src/components/WConfirmEdit/WConfirmEdit.vue",
-      "description": "WConfirmEdit — edit a copy, then save or cancel (Vuetify's `v-confirm-edit`).\n\n```vue\n<WConfirmEdit v-model=\"settings\" v-slot=\"{ model: draft }\">\n  <WTextField v-model=\"draft.value.name\" label=\"Name\" />\n</WConfirmEdit>\n```\n\n - The slot edits `model` — a ref holding a deep copy of `v-model` (Dates, Maps, Files survive;\n   Vue proxies are unwrapped first). The bound value is untouched until **OK** (`save`), which\n   writes the copy back and emits `save`; **Cancel** throws the edits away and emits `cancel`.\n - A new value from outside replaces the copy (and any unsaved edits) — the outside wins.\n - `isPristine`: the copy still equals the value (deep). While pristine both actions are\n   disabled, unless `disabled` decides: `true` / `false` for both, or a list\n   (`['save']`) of the ones to disable.\n - The default actions (Cancel, OK) follow the slot. Place them yourself by rendering the slot's\n   `actions` (a VNode: `<component :is=\"actions\" />`) — anywhere, also inside another component's\n   slot (a card footer): while it is mounted the fallback row is not rendered. Or drop them with\n   `hideActions` and call `save` / `cancel` (also exposed).\n - It renders no wrapper element of its own.",
+      "description": "WConfirmEdit — edit a copy, then save or cancel (Vuetify's `v-confirm-edit`).\n\n```vue\n<WConfirmEdit v-model=\"settings\" v-slot=\"{ model: draft }\">\n  <WTextField v-model=\"draft.value.name\" label=\"Name\" />\n</WConfirmEdit>\n```\n\n - The slot edits `model` — a ref holding a deep copy of `v-model` (Dates, Maps, Files survive;\n   Vue proxies are unwrapped first). The bound value is untouched until **OK** (`save`), which\n   writes the copy back and emits `save`; **Cancel** throws the edits away and emits `cancel`.\n - A new value from outside replaces the copy (and any unsaved edits) — the outside wins.\n - `isPristine`: the copy still equals the value (deep). While pristine both actions are\n   disabled, unless `disabled` decides: `true` / `false` for both, or a list\n   (`['save']`) of the ones to disable.\n - The default actions (Cancel, OK) follow the slot. Place them yourself by rendering the slot's\n   `actions` (a VNode: `<component :is=\"actions\" />`) — anywhere, also inside another component's\n   slot (a card footer): while it is mounted the fallback row is not rendered. Or drop them with\n   `hideActions` and call `save` / `cancel` (also exposed).\n - It renders no wrapper element of its own.\n - `glass`: Liquid Glass for its two buttons (they also follow the site-wide setting, as any\n   WButton; liquid-glass.md §19). `false` keeps them plain on a glass site.",
       "props": [
         {
           "name": "color",
@@ -610,6 +610,13 @@
           "type": "boolean",
           "required": false,
           "description": "Don't render the default actions (use `save` / `cancel` from the slot)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass for the action buttons (`true`, `'dark'`); `false` opts them out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -1206,7 +1213,7 @@
     {
       "name": "WCheckbox",
       "file": "src/components/WCheckbox/WCheckbox.vue",
-      "description": "WCheckbox — uses a real (visually hidden) `<input type=\"checkbox\">`, so forms, labels,\nscreen readers, autofill and browser validation all work natively. The visual box draws\nits check mark with an animated SVG stroke and pops with a spatial spring.\n\nv-model accepts a boolean, or an array when `value` is set (checkbox groups).\n\n`indeterminate` (also `v-model:indeterminate`) shows the mixed dash and is announced as\n\"mixed\". Using the checkbox ends it: `update:indeterminate` emits `false` with the change. A\nparent that handles `update:indeterminate` and keeps it `true` keeps the dash (and the native\nflag the click cleared); a plain `:indeterminate` follows its next change (e.g. a select-all).",
+      "description": "WCheckbox — uses a real (visually hidden) `<input type=\"checkbox\">`, so forms, labels,\nscreen readers, autofill and browser validation all work natively. The visual box draws\nits check mark with an animated SVG stroke and pops with a spatial spring.\n\nv-model accepts a boolean, or an array when `value` is set (checkbox groups).\n\n`indeterminate` (also `v-model:indeterminate`) shows the mixed dash and is announced as\n\"mixed\". Using the checkbox ends it: `update:indeterminate` emits `false` with the change. A\nparent that handles `update:indeterminate` and keeps it `true` keeps the dash (and the native\nflag the click cleared); a plain `:indeterminate` follows its next change (e.g. a select-all).\n\n`glass` (or the site-wide setting; liquid-glass.md §19): the box is a glass bead — clear glass\nwith a lit rim, filled with tinted glass when checked. While pressed it swells into a clear convex\nlens (`.wk-checkbox__bubble`, a WGlass laid out at its swollen size), as the glass switch's knob\ndoes, and springs back on release. The state layer and the ripple give way to the glass.",
       "props": [
         {
           "name": "label",
@@ -1253,6 +1260,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -2683,7 +2697,7 @@
     {
       "name": "WFileUpload",
       "file": "src/components/WFileUpload/WFileUpload.vue",
-      "description": "WFileUpload — pick files by drag-and-drop, the file browser, paste (Ctrl/⌘+V), or the\n**camera** on phones (a \"Take photo\" action appears on touch devices when images are\naccepted).\n\n - `accept`, `maxSize`, `maxFiles` are enforced for every path, including drops and pastes\n   (which bypass the browser picker's filter). Rejected files are explained, per file, in a\n   live region.\n - Drag-over highlight uses an enter/leave counter, so it doesn't flicker over child elements.\n - Image thumbnails use object URLs that are revoked when files are removed or on unmount.\n - Per-file progress and errors come from the app (`progress`, `fileError`), since uploading\n   is the app's job; the component only manages selection.",
+      "description": "WFileUpload — pick files by drag-and-drop, the file browser, paste (Ctrl/⌘+V), or the\n**camera** on phones (a \"Take photo\" action appears on touch devices when images are\naccepted).\n\n - `accept`, `maxSize`, `maxFiles` are enforced for every path, including drops and pastes\n   (which bypass the browser picker's filter). Rejected files are explained, per file, in a\n   live region.\n - Drag-over highlight uses an enter/leave counter, so it doesn't flicker over child elements.\n - Image thumbnails use object URLs that are revoked when files are removed or on unmount.\n - Per-file progress and errors come from the app (`progress`, `fileError`), since uploading\n   is the app's job; the component only manages selection.\n - `glass` (or the site-wide setting; liquid-glass.md §19): the drop zone is a pane of glass edged\n   by a dashed light. A light follows the pointer and a press blooms it and gives the pane; a file\n   dragged over swells it and lights it in the accent. The buttons are glass beads that swell under\n   a press; the files sit on frosted glass rows.",
       "props": [
         {
           "name": "accept",
@@ -2768,6 +2782,13 @@
           "required": false,
           "default": "{}",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -5051,7 +5072,7 @@
     {
       "name": "WRadio",
       "file": "src/components/WRadio/WRadio.vue",
-      "description": "WRadio — a real `<input type=\"radio\">` (visually hidden) with an animated dot.\n\nInside WRadioGroup it takes name / checked / disabled from the group. Standalone it works\nwith its own v-model (checked when `model === value`). The inner dot scales in with a\nfast spatial spring (slight overshoot in the expressive scheme); the outer ring changes\ncolour with an effects spring. 48 px touch target on every device.",
+      "description": "WRadio — a real `<input type=\"radio\">` (visually hidden) with an animated dot.\n\nInside WRadioGroup it takes name / checked / disabled from the group. Standalone it works\nwith its own v-model (checked when `model === value`). The inner dot scales in with a\nfast spatial spring (slight overshoot in the expressive scheme); the outer ring changes\ncolour with an effects spring. 48 px touch target on every device.\n\n`glass` (or the site-wide setting, or a glass WRadioGroup; liquid-glass.md §19): the ring is a\nglass bead, filled with tinted glass when checked, its white dot springing in. While pressed it\nswells into a clear convex lens (`.wk-radio__bubble`), as the glass switch's knob does.",
       "props": [
         {
           "name": "value",
@@ -5092,6 +5113,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting (and of a glass WRadioGroup)."
         },
         {
           "name": "modelValue",
@@ -5173,6 +5201,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass for the radios (a scope, as `<WThemeProvider glass>`; a radio's own prop wins); `false` opts the group out."
         },
         {
           "name": "modelValue",
@@ -5567,7 +5602,7 @@
     {
       "name": "WScrollField",
       "file": "src/components/WScrollField/WScrollField.vue",
-      "description": "WScrollField — M3 Expressive scroll field: pick a number by scrolling a wheel *or* typing it.\n\n - Scroll: drag/flick vertically (follows the finger, projects the fling, settles on a value),\n   the mouse wheel steps one value per notch, tapping a neighbour row selects it.\n - Type: focus and type digits; Enter or blur commits (clamped, or wrapped when `loop`), Escape\n   reverts. Typing never fights the wheel: the wheel hides while you type.\n - Finite (rubber band at the ends) or `loop` (wraps around, e.g. minutes).\n - Sizes follow the digits it holds: `sm` 1–2, `md` 3, `lg` 4 (default: from `max`).\n - Compose several for compound values (hours : minutes, feet + inches) — see the stories.\n\nAccessibility: the input is a native-feeling `spinbutton` (aria-valuenow/min/max/valuetext incl. the\nsuffix), labelled by `label`. ArrowUp/Down step, PageUp/PageDown step by `pageStep`, Home/End jump\nto the ends. The wheel rows are presentational (`aria-hidden`). Reduced motion settles instantly.",
+      "description": "WScrollField — M3 Expressive scroll field: pick a number by scrolling a wheel *or* typing it.\n\n - Scroll: drag/flick vertically (follows the finger, projects the fling, settles on a value),\n   the mouse wheel steps one value per notch, tapping a neighbour row selects it.\n - Type: focus and type digits; Enter or blur commits (clamped, or wrapped when `loop`), Escape\n   reverts. Typing never fights the wheel: the wheel hides while you type.\n - Finite (rubber band at the ends) or `loop` (wraps around, e.g. minutes).\n - Sizes follow the digits it holds: `sm` 1–2, `md` 3, `lg` 4 (default: from `max`).\n - Compose several for compound values (hours : minutes, feet + inches) — see the stories.\n\nAccessibility: the input is a native-feeling `spinbutton` (aria-valuenow/min/max/valuetext incl. the\nsuffix), labelled by `label`. ArrowUp/Down step, PageUp/PageDown step by `pageStep`, Home/End jump\nto the ends. The wheel rows are presentational (`aria-hidden`). Reduced motion settles instantly.\n\n`glass` (or the site-wide setting; liquid-glass.md §19): the wheel is a pane of glass and the\nselected band a tinted glass lens. A light follows the pointer; a drag blooms it and the pane\ngives a little; while the wheel moves the lens swells and lifts, settling with the value.",
       "props": [
         {
           "name": "min",
@@ -5672,6 +5707,13 @@
           "required": false,
           "default": "undefined",
           "description": "Error state; a string is also shown as the message under the field (e.g. from `useForm`)."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -5921,7 +5963,7 @@
     {
       "name": "WRating",
       "file": "src/components/WRating/WRating.vue",
-      "description": "WRating — pick a score with stars (or any icon).\n\n - Built on native radio buttons: Tab enters the group once, arrow keys move and select, and the\n   value is submitted with `name`. Every star has an accessible name (\"3 stars\" — `itemLabel`).\n - `half` allows half steps. Each star has two hit areas, mirrored in RTL.\n - Hover previews the score (mouse/pen only, so a tap never leaves a sticky preview).\n - `clearable`: tapping the current score, or Backspace/Delete, clears it to 0.\n - `readonly` displays any value, including fractions such as 4.3: an image with a text\n   alternative (\"Rating: 4.3 out of 5\"), still submitted with `name`.\n - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.\n - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,\n   `--wk-rating-color`, also accepts any colour.\n - In forms: `error` (a required rating left empty) outlines the empty stars in the error colour and\n   sets `aria-invalid`; `blur` fires once when focus leaves the stars; exposed `focus()`.",
+      "description": "WRating — pick a score with stars (or any icon).\n\n - Built on native radio buttons: Tab enters the group once, arrow keys move and select, and the\n   value is submitted with `name`. Every star has an accessible name (\"3 stars\" — `itemLabel`).\n - `half` allows half steps. Each star has two hit areas, mirrored in RTL.\n - Hover previews the score (mouse/pen only, so a tap never leaves a sticky preview).\n - `clearable`: tapping the current score, or Backspace/Delete, clears it to 0.\n - `readonly` displays any value, including fractions such as 4.3: an image with a text\n   alternative (\"Rating: 4.3 out of 5\"), still submitted with `name`.\n - Custom shapes: the `icon` slot gets `{ filled }` and is drawn twice, outlined and filled.\n - `color` picks the colour role of the filled stars (default primary). The CSS hook behind it,\n   `--wk-rating-color`, also accepts any colour.\n - In forms: `error` (a required rating left empty) outlines the empty stars in the error colour and\n   sets `aria-invalid`; `blur` fires once when focus leaves the stars; exposed `focus()`.\n - `glass` (or the site-wide setting; liquid-glass.md §19): the stars sit on a capsule of glass,\n   the filled ones glowing in their colour. Pressing a star swells a clear convex lens over it (as\n   the glass switch's knob), which springs back on release.",
       "props": [
         {
           "name": "length",
@@ -5997,6 +6039,13 @@
           "description": "Error state (`aria-invalid`, error-coloured stars), e.g. from `useForm`. A string message is not rendered: show it next to the rating."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting."
+        },
+        {
           "name": "modelValue",
           "type": "number",
           "required": false,
@@ -6030,7 +6079,7 @@
     {
       "name": "WOtpInput",
       "file": "src/components/WOtpInput/WOtpInput.vue",
-      "description": "WOtpInput — a one-time code in separate boxes.\n\nOne real `<input>` lies over the boxes (the boxes are only drawn), so the platform features of a\nsingle field still work:\n - SMS code autofill (`autocomplete=\"one-time-code\"`) and password managers;\n - pasting the whole code anywhere; undo; screen readers read one field (\"Verification code,\n   4 of 6 characters\"), not six unnamed inputs.\n\nBehaviour:\n - `type=\"number\"` (digit keypad, digits only) or `text` (letters and digits, upper-cased with\n   `uppercase`). Other characters are dropped, also from pasted text (\"123-456\" → \"123456\").\n - The caret stays at the end: typing fills the next box, Backspace clears the last.\n - `complete` fires once the code is full.\n - `split` adds a visual gap (`split: 3` → 123 456). `mask` hides the characters.\n - Field conventions: `label`, `helper`, `error`, `disabled`, `readonly`, `name`, `autofocus`.",
+      "description": "WOtpInput — a one-time code in separate boxes.\n\nOne real `<input>` lies over the boxes (the boxes are only drawn), so the platform features of a\nsingle field still work:\n - SMS code autofill (`autocomplete=\"one-time-code\"`) and password managers;\n - pasting the whole code anywhere; undo; screen readers read one field (\"Verification code,\n   4 of 6 characters\"), not six unnamed inputs.\n\nBehaviour:\n - `type=\"number\"` (digit keypad, digits only) or `text` (letters and digits, upper-cased with\n   `uppercase`). Other characters are dropped, also from pasted text (\"123-456\" → \"123456\").\n - The caret stays at the end: typing fills the next box, Backspace clears the last.\n - `complete` fires once the code is full.\n - `split` adds a visual gap (`split: 3` → 123 456). `mask` hides the characters.\n - Field conventions: `label`, `helper`, `error`, `disabled`, `readonly`, `name`, `autofocus`.\n - `glass` (or the site-wide setting; liquid-glass.md §19): the boxes are frosted glass tiles. The\n   active one lifts on a spring with an accent rim and glow; each character drops in (a small\n   swell that settles); a light follows the pointer through the tiles, and a press gives the row.\n   An error rims them red and wobbles the row once.",
       "props": [
         {
           "name": "length",
@@ -6117,6 +6166,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -8598,7 +8654,7 @@
     {
       "name": "WTextField",
       "file": "src/components/WTextField/WTextField.vue",
-      "description": "WTextField — text input with floating label (filled or outlined), helper / error text,\ncounter, prefix/suffix, clear button, password reveal and multi-line mode.\n\nUX & a11y details:\n- Real `<label for>` + `aria-describedby` for helper/error, `aria-invalid` on error.\n- Error text lives in a polite live region; the field gives one gentle shake when an error\n  appears (removed under reduced motion).\n- Input font-size is ≥ 16 px so iOS Safari never zooms the page on focus.\n- Outlined variant uses a notched outline so the floating label never overlaps the border.\n- Multi-line grows with content (`field-sizing: content`, graceful fallback).",
+      "description": "WTextField — text input with floating label (filled or outlined), helper / error text,\ncounter, prefix/suffix, clear button, password reveal and multi-line mode.\n\nUX & a11y details:\n- Real `<label for>` + `aria-describedby` for helper/error, `aria-invalid` on error.\n- Error text lives in a polite live region; the field gives one gentle shake when an error\n  appears (removed under reduced motion). A glass field wobbles its glass instead, and only when\n  it is not being typed in (useFieldGlass).\n- Input font-size is ≥ 16 px so iOS Safari never zooms the page on focus.\n- Outlined variant uses a notched outline so the floating label never overlaps the border.\n- Multi-line grows with content (`field-sizing: content`, graceful fallback).",
       "props": [
         {
           "name": "label",

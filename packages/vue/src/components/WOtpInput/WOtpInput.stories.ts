@@ -24,3 +24,23 @@ export const Letters: Story = { args: { type: 'text', length: 5, label: 'Invite 
 export const WithError: Story = {
   render: () => ({ components: { WOtpInput }, setup: () => ({ code: ref('123456') }), template: `<WOtpInput v-model="code" error="That code is not correct" />` }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): frosted glass tiles. The active tile lifts
+ * with an accent rim; each digit drops in; a light follows the pointer through the tiles, a press
+ * gives the row; an error rims them red and wobbles the row once.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WOtpInput },
+    setup: () => ({ args, a: ref('12'), b: ref('9041'), c: ref('') }),
+    template: `<section aria-label="Glass codes" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div class="sb-col" style="gap: 24px">
+      <WOtpInput :glass="args.glass" v-model="a" label="Verification code" helper="Sent to •••• 0142" />
+      <WOtpInput :glass="args.glass" v-model="b" :length="6" :split="3" label="Code" error="That code has expired" />
+      <WOtpInput :glass="args.glass" v-model="c" :length="4" label="PIN" mask disabled />
+    </div></section>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

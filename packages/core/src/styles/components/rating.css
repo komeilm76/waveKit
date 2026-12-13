@@ -49,4 +49,67 @@
   @media (prefers-reduced-motion: reduce) { .wk-rating__item { transition: none; } }
   [data-wk-reduced-motion='true'] .wk-rating__item { transition: none; }
   @media (forced-colors: active) { .wk-rating__fill { color: Highlight; } }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §19) ──
+     The stars sit on a capsule of thin glass (a WGlass layer, the rating's first child). Filled stars
+     glow in their own colour (a drop shadow of the clipped fill, so a half star glows by half); empty
+     ones are etched: a soft outline with a bright lower edge. Hover still lifts a star. Pressed, a
+     clear convex lens (.wk-rating__bubble) swells over the star from its size with the fast spatial
+     spring, magnifying it, and springs back on release; the star no longer shrinks under it. */
+  .wk-rating--glass {
+    position: relative;
+    isolation: isolate;
+    padding-inline: 8px;
+    border-radius: var(--wk-radius-full);
+  }
+  .wk-rating--glass.wk-rating--readonly { padding: 6px 10px; gap: 2px; }
+  .wk-rating--glass::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 var(--_rim-w, 0px) var(--_rim, transparent), inset 0 0 14px -3px var(--_glow, transparent);
+    pointer-events: none;
+    transition: box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  .wk-rating--glass > .wk-glass-layer { z-index: -2; }
+  .wk-rating--glass .wk-rating__icon--empty { color: color-mix(in srgb, var(--wk-color-on-surface-variant) 72%, transparent); filter: drop-shadow(0 0.5px 0 rgb(255 255 255 / 0.6)); }
+  .wk-rating--glass .wk-rating__fill { filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--_on) 55%, transparent)); }
+  .wk-rating--glass-dark .wk-rating__icon--empty { color: rgb(255 255 255 / 0.72); filter: drop-shadow(0 0.5px 0 rgb(0 0 0 / 0.35)); }
+  .wk-rating--glass-dark .wk-rating__fill { --_on: var(--wk-rating-color, color-mix(in srgb, var(--wk-color-primary) 55%, #fff)); }
+  .wk-rating__bubble.wk-glass {
+    position: absolute;
+    inset-block-start: calc(max(0px, (var(--wk-target-min) - var(--_size)) / 2) - var(--_size) * 0.25);
+    inset-inline-start: calc(2px - var(--_size) * 0.25);
+    inline-size: calc(var(--_size) * 1.5);
+    block-size: calc(var(--_size) * 1.5);
+    border-radius: 50%;
+    background-color: rgb(255 255 255 / 0.06);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.5),
+      inset 0 1px 2px rgb(255 255 255 / 0.7),
+      0 4px 12px rgb(0 0 0 / 0.2);
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6667;
+    transition:
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-rating--glass:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active .wk-rating__bubble.wk-glass { opacity: 1; scale: 1; }
+  .wk-rating.wk-rating--glass:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active { transform: none; }
+  /* Error: the capsule's rim turns red (the empty stars take the error colour, as without glass). */
+  .wk-rating--glass.wk-rating--error { --_rim: color-mix(in srgb, var(--wk-color-error) 78%, transparent); --_rim-w: 1.5px; --_glow: color-mix(in srgb, var(--wk-color-error) 22%, transparent); }
+  .wk-rating--glass.wk-rating--error .wk-rating__icon--empty { color: var(--wk-color-error); }
+  .wk-rating--glass-dark.wk-rating--error { --_rim: #ffb4ab; }
+  .wk-rating--glass-dark.wk-rating--error .wk-rating__icon--empty { color: #ffb4ab; }
+  /* Disabled: never an opacity on an ancestor of the glass; the stars dim, the glass thins and lies flat. */
+  .wk-rating--glass.wk-rating--disabled { opacity: 1; }
+  .wk-rating--glass.wk-rating--disabled .wk-rating__item { opacity: 0.38; }
+  .wk-rating--glass.wk-rating--disabled > .wk-glass-layer { --_drop: 0 0 0 0 transparent; opacity: 0.6; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-rating__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
+  }
+  [data-wk-reduced-motion='true'] .wk-rating__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
 }

@@ -100,7 +100,6 @@ const props = withDefaults(
   },
 )
 const model = defineModel<M>({ default: null as never })
-const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const query = defineModel<string>('query', { default: '' })
 const emit = defineEmits<{ change: [value: M]; search: [query: string] }>()
 defineSlots<{ option?: (p: { option: SelectOption; match: TextMatch | null }) => unknown; leading?: () => unknown }>()
@@ -155,6 +154,12 @@ const showEmpty = computed(() => dirty.value && !props.loading && results.value.
 const popupOpen = computed(() => open.value && (results.value.length > 0 || props.loading || showEmpty.value))
 const floated = computed(() => focused.value || query.value !== '' || Boolean(props.placeholder) || values.value.length > 0)
 const hasError = computed(() => Boolean(props.error))
+const fieldGlass = useFieldGlass(
+  () => props.glass,
+  () => props.variant,
+  () => props.size,
+  () => ({ error: hasError.value, focused: focused.value || open.value, locked: props.disabled || props.readonly }),
+)
 const supportText = computed(() => (typeof props.error === 'string' && props.error ? props.error : props.helper))
 
 /* live region: announce result counts (debounced so typing doesn't spam) */
@@ -433,7 +438,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
       @close="onPopoverClose"
     >
       <template #activator>
-        <div class="wk-field__container" @click="onContainerClick">
+        <div v-on="fieldGlass.pointer" class="wk-field__container" @click="onContainerClick">
           <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
           <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
           <div class="wk-field__body">

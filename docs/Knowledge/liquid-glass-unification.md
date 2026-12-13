@@ -116,8 +116,14 @@ app.use(createWaveKit({ glass: true }))          // the whole app ('dark': white
 | --- | --- | --- |
 | `WButton` | A layer behind the label. `filled` is tinted glass, `tonal`, `outlined` and `elevated` clear glass; `text` only with its own prop. `variant="glass"` stays as an alias | thin |
 | `WButtonGroup`, `WSplitButton` | `glass` is a scope for the buttons they render or slot (and the split button's menu), as `<WThemeProvider glass>`; connected groups keep the segmented shape | thin |
-| `WTextField`, `WSelect`, `WCombobox`, `WNumberInput`, `WDatePicker`, `WDateRangePicker`, `WTimePicker`, `WTimeInput` | The filled layout on a rounded glass container whose rim lights up on focus (red in error); support text gets a small backing. Multiline too. The pickers hand `glass` to their field(s); the calendar / clock stays opaque | thin |
+| `WTextField`, `WSelect`, `WCombobox`, `WNumberInput`, `WDatePicker`, `WDateRangePicker`, `WTimePicker`, `WTimeInput` | The filled layout on a rounded glass container whose rim lights up on focus (red in error); support text gets a small backing. Interactive: a light follows the pointer, a press blooms it and swells the field a few px, and an error wobbles an idle field once (§19). Multiline too. The pickers hand `glass` to their field(s); the calendar / clock stays opaque | thin |
 | `WSwitch` | Outline-free track; the white knob swells into a clear convex bubble while pressed or dragged | clear, no wash |
+| `WCheckbox`, `WRadio`, `WRadioGroup` | The box / ring is a frosted glass bead, filled with tinted glass when checked; a clear convex lens swells over it while pressed. `WRadioGroup glass` is a scope for its radios (liquid-glass.md §19) | bead (CSS frost) + clear lens |
+| `WOtpInput` | Frosted glass tiles: the active one lifts with an accent rim, characters drop in, a light follows the pointer through them; error wobbles the row | tiles (CSS frost) |
+| `WScrollField` | The wheel is a pane of glass, the selected band a tinted lens that swells while the wheel moves | thin |
+| `WFileUpload` | The drop zone is a pane of glass edged by a dashed light; a file over it swells and lights it; glass-bead buttons, frosted file rows | thin |
+| `WRating` | A capsule of glass behind the stars; filled stars glow; a clear lens swells over a pressed star | thin + clear lens |
+| `WConfirmEdit` | `glass` passes to its two buttons | thin |
 | `WSlider` | Translucent track; the white knob swells into a clear lens while dragged. The track leaves half a knob at each end. Along the track the knob is at most 48 px: on md / lg / xl it is an upright handle | clear, no wash |
 | `WRangeSlider` | As `WSlider`, with a lens in each knob; only the knob being dragged swells (liquid-glass.md §18) | clear, no wash |
 | `WSearch` | The docked bar is a glass capsule; suggestions float 8 px below on a frosted panel. Full screen stays opaque | regular |
@@ -134,7 +140,7 @@ app.use(createWaveKit({ glass: true }))          // the whole app ('dark': white
 
 Not glass, by design: tables, lists, calendars, timelines, trees, skeletons, progress, badges, avatars and dividers.
 
-**React.** The same config (`WaveKitProvider`/`WThemeProvider` `glass`), `useGlass` and `<GlassSurface>`. Glass is ported for `WGlass` (now with `minScale`, `dispersion` and `feather`), `WButton`, `WCard`, `WDialog`, `WTextField`, `WSwitch` and `WSlider`. The parity suite checks each against the Vue DOM. Not yet ported: glass `WChip` (React has no `WChip` glass prop; the parity suite compares the plain DOM). `WAlert`, `WSnackbar` and `WRangeSlider` have no React counterpart.
+**React.** The same config (`WaveKitProvider`/`WThemeProvider` `glass`), `useGlass` and `<GlassSurface>`. Glass is ported for `WGlass` (now with `minScale`, `dispersion` and `feather`), `WButton`, `WCard`, `WDialog`, `WTextField`, `WSwitch` and `WSlider`. The parity suite checks each against the Vue DOM. `WCheckbox`, `WRadio` and `WRadioGroup` take `glass` too (`GlassScope` is the group scope). Not yet ported: the glass field's touch, light and wobble (`createGlassTouch` is in core); glass `WChip` (React has no `WChip` glass prop; the parity suite compares the plain DOM). `WAlert`, `WSnackbar` and `WRangeSlider` have no React counterpart.
 
 **Storybook.** `Foundations/Theming › Site-wide Liquid Glass` switches a page of components with one setting; `WTextField`, `WSwitch`, `WSlider`, `WSearch`, `WToolbar` and `WTabs` each have a `Glass` story (with `WButton`, `WCard`, `WDialog` and `WMenu`, which had one). The scenario review (2026-12-12) added `Tabs › Glass, vertical` and `Glass, align`, `Slider › Glass, sizes`, and `Glass` stories for the button group, split button and date range picker; see [glass-scenario-review.md](./glass-scenario-review.md). `Chip`, `Alert` and `Snackbar` each have `Glass` and `Glass (dark)`, and `RangeSlider` has `Glass` (liquid-glass.md §18).
 

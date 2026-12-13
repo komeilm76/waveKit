@@ -94,3 +94,24 @@ export const States: Story = {
     </div>`,
   }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the wheel is a pane of glass and the selected
+ * band a tinted lens. A light follows the pointer; drag the wheel: the pane gives and the lens swells,
+ * settling with the value. Focus and type: an accent rim.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WScrollField },
+    setup: () => ({ args, h: ref(7), m: ref(30), w: ref(72) }),
+    template: `<section aria-label="Glass scroll fields" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div class="sb-row" style="gap: 24px; align-items: end">
+      <WScrollField :glass="args.glass" v-model="h" label="Hours" :max="23" :pad="2" loop />
+      <WScrollField :glass="args.glass" v-model="m" label="Minutes" :max="59" :pad="2" loop />
+      <WScrollField :glass="args.glass" v-model="w" label="Weight" :min="30" :max="200" suffix="kg" error="Check this" />
+      <WScrollField :glass="args.glass" :model-value="3" label="Locked" disabled />
+    </div></section>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

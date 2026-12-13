@@ -85,6 +85,8 @@ export const contracts: Contract[] = [
       { name: 'group array', model: ['a', 'b'], props: { label: 'B', value: 'b' } },
       { name: 'attrs reach the input', props: { label: 'X', 'aria-describedby': 'hint', class: 'outer' } },
       { name: 'checks on click', props: { label: 'Accept' }, act: click('input') },
+      { name: 'glass bead and press lens', model: true, props: { label: 'Accept', glass: true } },
+      { name: 'dark glass, error', props: { label: 'Accept', glass: 'dark', error: true } },
     ],
   },
   {
@@ -96,6 +98,8 @@ export const contracts: Contract[] = [
       { name: 'standalone unchecked', props: { value: 'a', label: 'A', name: 'n' } },
       { name: 'standalone checked with description', model: 'a', props: { value: 'a', label: 'A', description: 'First letter' } },
       { name: 'disabled', props: { value: 1, label: 'One', disabled: true } },
+      { name: 'glass bead and press lens', model: 'a', props: { value: 'a', label: 'A', glass: true } },
+      { name: 'dark glass with description', props: { value: 'a', label: 'A', description: 'First', glass: 'dark' } },
     ],
   },
   {
@@ -110,6 +114,12 @@ export const contracts: Contract[] = [
         model: 'b',
         props: { label: 'Size', name: 'size', helper: 'Pick one', orientation: 'horizontal' },
         slots: { default: ['div', {}, [[Radio, { value: 'a', label: 'Small' }], [Radio, { value: 'b', label: 'Large' }]]] },
+      },
+      {
+        name: 'glass scope (a radio opts out), dark label and helper',
+        model: 'a',
+        props: { label: 'Size', helper: 'Pick one', glass: 'dark' },
+        slots: { default: ['div', {}, [[Radio, { value: 'a', label: 'Small' }], [Radio, { value: 'b', label: 'Large', glass: false }]]] },
       },
       { name: 'error, disabled and required', props: { label: 'Plan', error: true, disabled: true, required: true, name: 'p' }, slots: { default: [Radio, { value: 'x', label: 'X' }] } },
     ],

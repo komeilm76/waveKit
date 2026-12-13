@@ -15,11 +15,18 @@
  *  - `complete` fires once the code is full.
  *  - `split` adds a visual gap (`split: 3` → 123 456). `mask` hides the characters.
  *  - Field conventions: `label`, `helper`, `error`, `disabled`, `readonly`, `name`, `autofocus`.
+ *  - `glass` (or the site-wide setting; liquid-glass.md §19): the boxes are frosted glass tiles. The
+ *    active one lifts on a spring with an accent rim and glow; each character drops in (a small
+ *    swell that settles); a light follows the pointer through the tiles, and a press gives the row.
+ *    An error rims them red and wobbles the row once.
  */
 import { toAsciiDigits } from '@wavekit/core'
 import { computed, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
 import { holdsComposition } from '../../utils/field.ts'
+import { useGlassTouch } from '../../utils/glassTouch.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 
 defineOptions({ name: 'WOtpInput', inheritAttrs: false })
 
@@ -40,9 +47,13 @@ const props = withDefaults(
     name?: string
     id?: string
     autofocus?: boolean
+    /** Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { length: 6, type: 'number', label: 'Verification code', helper: undefined, error: undefined, split: undefined, name: undefined, id: undefined },
+  { length: 6, type: 'number', label: 'Verification code', helper: undefined, error: undefined, split: undefined, name: undefined, id: undefined, glass: undefined },
 )
+const glassTint = useGlass(() => props.glass)
+const glassTouch = useGlassTouch({ swell: 4, enabled: () => glassTint.value !== null && !props.disabled && !props.readonly })
 const model = defineModel<string>({ default: '' })
 const emit = defineEmits<{ complete: [code: string]; focus: [e: FocusEvent]; blur: [e: FocusEvent] }>()
 
@@ -110,11 +121,15 @@ defineExpose({ focus: () => input.value?.focus(), blur: () => input.value?.blur(
 
 <template>
   <div
-    :class="['wk-otp', { 'wk-otp--focused': focused, 'wk-otp--error': hasError, 'wk-otp--disabled': disabled }, attrs.class]"
+    :class="[
+      'wk-otp',
+      { 'wk-otp--focused': focused, 'wk-otp--error': hasError, 'wk-otp--disabled': disabled, 'wk-otp--glass': !!glassTint, 'wk-otp--glass-dark': glassTint === 'dark' },
+      attrs.class,
+    ]"
     :style="attrs.style as never"
   >
     <label :id="labelId" class="wk-otp__label" :for="inputId">{{ label }}</label>
-    <div class="wk-otp__field" :style="{ '--wk-otp-length': length }">
+    <div class="wk-otp__field" :style="{ '--wk-otp-length': length }" v-on="glassTouch">
       <div class="wk-otp__slots" aria-hidden="true">
         <template v-for="i in length" :key="i">
           <span v-if="split && i > 1 && (i - 1) % split === 0" class="wk-otp__split" />

@@ -1,5 +1,7 @@
-import { computed, inject, type ComputedRef } from 'vue'
+import { createGlassTouch, type GlassPointerEvent } from '@wavekit/core'
+import { computed, inject, onBeforeUnmount, ref, watch, type ComputedRef } from 'vue'
 import { provideGlassSurface, useGlass } from '../composables/useGlass.ts'
+import { useReducedMotion } from '../composables/useReducedMotion.ts'
 import type { GlassPreference, GlassTint } from '../context.ts'
 import { GLASS_ALERT_KEY } from './glass-alert.ts'
 
@@ -20,7 +22,27 @@ export interface FieldGlass {
   outlined: ComputedRef<boolean>
   /** Props for the `<WGlass>` layer inside `.wk-field__container`. */
   layer: ComputedRef<Record<string, unknown>>
+  /**
+   * Pointer handlers for `.wk-field__container` (`v-on="fieldGlass.pointer"`): the interactive glass
+   * of core's `createGlassTouch` — the light that follows the pointer, the bloom and the give of a press.
+   */
+  pointer: Record<'pointerenter' | 'pointermove' | 'pointerleave' | 'pointerdown', (e: PointerEvent) => void>
 }
+
+/** What the interactive glass needs to know about the field. */
+export interface FieldGlassState {
+  /** In error (the rim turns red; an error that appears while the field is not focused wobbles it). */
+  error: boolean
+  /** Focused (or open, for a select): an error that appears while typing does not wobble. */
+  focused: boolean
+  /** Disabled or read-only: no light, no give. */
+  locked: boolean
+}
+
+/** How long the error wobble runs (ms); `wk-field-glass-wobble` in field.css lasts as long. */
+export const FIELD_WOBBLE_MS = 520
+/** A field's own buttons (clear, reveal, steppers, the combobox chevron) light up but do not swell it. */
+export const FIELD_GLASS_SKIP = '.wk-field__action, .wk-select__chevron'
 
 /**
  * Liquid Glass for the field family (`glass` prop or the site-wide setting). A glass field is the
@@ -29,16 +51,51 @@ export interface FieldGlass {
  * Content of a glass field (chips, slot buttons) does not follow the site-wide setting.
  * Inside a WGlassAlert a field is not glass (glass on glass refracts only the panel): it draws flat,
  * a faint fill in the filled layout (`wk-field--in-alert`), as iOS draws an alert's text field.
+ *
+ * The glass is interactive (liquid-glass.md §19): a light follows the pointer, a press blooms from
+ * the touch point and the glass gives a few px, springing back on release; focus lights the rim in
+ * the accent and firms the glass up for typing; an error turns the rim red and, when it appears on
+ * a field that is not focused, wobbles the glass once. `state` feeds those (and locks a disabled or
+ * read-only field); without it the field still lights up and gives.
  */
-export function useFieldGlass(glass: () => GlassPreference | undefined, variant: () => FieldVariant, size: () => FieldSize): FieldGlass {
+export function useFieldGlass(
+  glass: () => GlassPreference | undefined,
+  variant: () => FieldVariant,
+  size: () => FieldSize,
+  state: () => FieldGlassState = () => ({ error: false, focused: false, locked: false }),
+): FieldGlass {
   const tint = useGlass(glass)
   const inAlert = inject(GLASS_ALERT_KEY, null) !== null
+  const reduced = useReducedMotion()
   provideGlassSurface(() => tint.value !== null)
+
+  const touch = createGlassTouch({ skip: FIELD_GLASS_SKIP, enabled: () => tint.value !== null && !state().locked })
+  // The wobble: once, when an error appears on a field that is not being typed in (on submit, on
+  // blur). An error cleared mid-wobble stops it: the field settles where it is, without the red.
+  const wobble = ref(false)
+  let wobbleTimer: ReturnType<typeof setTimeout> | undefined
+  watch(
+    () => state().error,
+    (now, was) => {
+      clearTimeout(wobbleTimer)
+      wobble.value = false
+      if (!now || was || !tint.value || state().focused || state().locked || reduced.value) return
+      wobble.value = true
+      wobbleTimer = setTimeout(() => (wobble.value = false), FIELD_WOBBLE_MS)
+    },
+  )
+  onBeforeUnmount(() => {
+    clearTimeout(wobbleTimer)
+    touch.destroy()
+  })
+  const on = (fn: (e: GlassPointerEvent) => void) => (e: PointerEvent) => fn(e)
+
   return {
     tint,
+    pointer: { pointerenter: on(touch.pointerenter), pointermove: on(touch.pointermove), pointerleave: on(touch.pointerleave), pointerdown: on(touch.pointerdown) },
     classes: computed(() =>
       tint.value
-        ? ['wk-field--filled', 'wk-field--glass', ...(tint.value === 'dark' ? ['wk-field--glass-dark'] : [])]
+        ? ['wk-field--filled', 'wk-field--glass', ...(tint.value === 'dark' ? ['wk-field--glass-dark'] : []), ...(wobble.value ? ['wk-field--wobble'] : [])]
         : inAlert
           ? ['wk-field--filled', 'wk-field--in-alert']
           : [`wk-field--${variant()}`],

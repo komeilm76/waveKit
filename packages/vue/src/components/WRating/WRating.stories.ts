@@ -23,3 +23,24 @@ export const Sizes: Story = {
 export const RightToLeft: Story = {
   render: () => ({ components: { WRating }, setup: () => ({ v: ref(3.5) }), template: `<div dir="rtl"><WRating v-model="v" half label="Rating, right to left" /></div>` }),
 }
+
+/**
+ * **Liquid Glass** (`glass`, or the site-wide setting): the stars sit on a capsule of glass, the
+ * filled ones glowing in their colour. Press and hold a star: a clear convex lens swells over it.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WRating },
+    setup: () => ({ args, a: ref(3), b: ref(3.5), c: ref(0) }),
+    template: `<section aria-label="Glass ratings" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div class="sb-col" style="gap: 20px; align-items: flex-start">
+      <WRating :glass="args.glass" v-model="a" label="Service" />
+      <WRating :glass="args.glass" v-model="b" half size="lg" color="warning" label="Food" />
+      <WRating :glass="args.glass" v-model="c" size="sm" label="Required" error />
+      <WRating :glass="args.glass" :model-value="4.3" readonly label="Average" />
+      <WRating :glass="args.glass" :model-value="2" disabled label="Disabled" />
+    </div></section>`,
+  }),
+}
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

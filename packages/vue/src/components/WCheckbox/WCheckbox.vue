@@ -10,10 +10,18 @@
  * "mixed". Using the checkbox ends it: `update:indeterminate` emits `false` with the change. A
  * parent that handles `update:indeterminate` and keeps it `true` keeps the dash (and the native
  * flag the click cleared); a plain `:indeterminate` follows its next change (e.g. a select-all).
+ *
+ * `glass` (or the site-wide setting; liquid-glass.md §19): the box is a glass bead — clear glass
+ * with a lit rim, filled with tinted glass when checked. While pressed it swells into a clear convex
+ * lens (`.wk-checkbox__bubble`, a WGlass laid out at its swollen size), as the glass switch's knob
+ * does, and springs back on release. The state layer and the ripple give way to the glass.
  */
 import { computed, nextTick, ref, useId, watchEffect } from 'vue'
+import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
+import type { GlassPreference } from '../../context.ts'
 import { joinIds } from '../../utils/ids.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WCheckbox', inheritAttrs: false })
 
@@ -27,8 +35,10 @@ const props = withDefaults(
     name?: string
     required?: boolean
     id?: string
+    /** Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { label: undefined, value: undefined, name: undefined, id: undefined },
+  { label: undefined, value: undefined, name: undefined, id: undefined, glass: undefined },
 )
 const model = defineModel<boolean | Array<string | number>>({ default: false })
 /** Mixed state (the dash); cleared by the user's next change. */
@@ -41,7 +51,8 @@ const inputId = computed(() => props.id ?? `wk-checkbox-${autoId}`)
 const errorText = computed(() => (typeof props.error === 'string' ? props.error : ''))
 const input = ref<HTMLInputElement | null>(null)
 const halo = ref<HTMLElement | null>(null)
-useRipple(halo, { centered: true, disabled: () => props.disabled })
+const glassTint = useGlass(() => props.glass)
+useRipple(halo, { centered: true, disabled: () => props.disabled || glassTint.value !== null })
 
 const checked = computed(() =>
   Array.isArray(model.value) ? props.value !== undefined && model.value.includes(props.value) : Boolean(model.value),
@@ -81,7 +92,13 @@ defineExpose({ focus: () => input.value?.focus() })
   <label
     :class="[
       'wk-checkbox',
-      { 'wk-checkbox--checked': checked || indeterminate, 'wk-checkbox--disabled': disabled, 'wk-checkbox--error': !!error },
+      {
+        'wk-checkbox--checked': checked || indeterminate,
+        'wk-checkbox--disabled': disabled,
+        'wk-checkbox--error': !!error,
+        'wk-checkbox--glass': !!glassTint,
+        'wk-checkbox--glass-dark': glassTint === 'dark',
+      },
       $attrs.class,
     ]"
     :style="($attrs.style as any)"
@@ -109,6 +126,23 @@ defineExpose({ focus: () => input.value?.focus() })
           <path v-else class="wk-checkbox__mark" d="M5 12.25l4.5 4.5L19 7.25" pathLength="1" />
         </svg>
       </span>
+      <!-- The pressed lens: convex, clear (no wash), a slight red/blue split at its rim. -->
+      <WGlass
+        v-if="glassTint"
+        as="span"
+        aria-hidden="true"
+        class="wk-checkbox__bubble"
+        edge="magnify"
+        surface="convex-squircle"
+        radius="auto"
+        :bezel="9"
+        :thickness="8"
+        :min-scale="0.5"
+        :blur="0"
+        :specular="0.7"
+        :dispersion="0.3"
+        tint="none"
+      />
     </span>
     <span v-if="label || $slots.default" class="wk-checkbox__label"><slot>{{ label }}</slot></span>
     <!-- aria-hidden keeps the message out of the label's name; aria-describedby still reads it. -->

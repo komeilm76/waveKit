@@ -94,4 +94,82 @@
   }
   [data-wk-reduced-motion='true'] .wk-checkbox__mark { transition-duration: 0ms; }
   [data-wk-reduced-motion='true'] .wk-checkbox .wk-checkbox__input:active + .wk-checkbox__box { transform: none; }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §19) ──
+     The box is a glass bead: frosted clear glass (a light wash, blur, saturation) under a lit rim —
+     a bright hairline along the top, a faint shade along the bottom — and an edge that keeps its
+     3:1 against the page. Checked, it fills with tinted glass (the accent at 86 %, so the page still
+     shows faintly through) that casts a shadow of its own colour. Hover lifts it (a deeper shadow, a
+     firmer edge). Pressed, a clear convex lens (.wk-checkbox__bubble) swells over it from the box's
+     size with the fast spatial spring and springs back on release, overshooting a little; the box
+     does not shrink under it (the lens is the press). The M3 state layer and ripple give way. */
+  .wk-checkbox--glass {
+    --_edge: color-mix(in srgb, var(--wk-color-on-surface-variant) 72%, transparent);
+    --_bead: color-mix(in srgb, var(--wk-color-surface-container) 52%, transparent);
+    --_lift: 0 1px 2.5px rgb(0 0 0 / 0.16);
+    --_tint-lift: 0 2px 6px -1px color-mix(in srgb, var(--_c) 50%, transparent);
+  }
+  .wk-checkbox--glass-dark { --_edge: rgb(255 255 255 / 0.72); --_bead: rgb(0 0 0 / 0.26); color: #fff; }
+  .wk-checkbox--glass.wk-checkbox--error { --_edge: var(--wk-color-error); }
+  .wk-checkbox--glass-dark.wk-checkbox--error { --_c: #ffb4ab; --_on: #690005; --_edge: #ffb4ab; }
+  .wk-checkbox--glass-dark > .wk-support-text--error { color: #ffb4ab; }
+  @media (hover: hover) {
+    .wk-checkbox--glass:not(.wk-checkbox--disabled):hover {
+      --_edge: color-mix(in srgb, var(--wk-color-on-surface) 88%, transparent);
+      --_lift: 0 2px 6px -1px rgb(0 0 0 / 0.24);
+      --_tint-lift: 0 3px 9px -1px color-mix(in srgb, var(--_c) 60%, transparent);
+    }
+    .wk-checkbox--glass-dark:not(.wk-checkbox--disabled):hover { --_edge: #fff; }
+    .wk-checkbox--glass.wk-checkbox--error:not(.wk-checkbox--disabled):hover { --_edge: var(--_c); }
+  }
+  .wk-checkbox--glass .wk-checkbox__control::before { display: none; }
+  .wk-checkbox--glass .wk-checkbox__box {
+    border: 1.5px solid var(--_edge);
+    border-radius: 6px;
+    background-color: var(--_bead);
+    backdrop-filter: blur(6px) saturate(170%);
+    -webkit-backdrop-filter: blur(6px) saturate(170%);
+    box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.7), inset 0 -1px 1px rgb(0 0 0 / 0.06), var(--_lift);
+    transition:
+      background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  .wk-checkbox--glass-dark .wk-checkbox__box { box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(0 0 0 / 0.12), var(--_lift); }
+  /* The mark covers the whole box, border included (as above), now 1.5 px. */
+  .wk-checkbox--glass .wk-checkbox__box svg { inset: -1.5px; }
+  .wk-checkbox--glass.wk-checkbox--checked .wk-checkbox__box {
+    border-color: transparent;
+    background-color: color-mix(in srgb, var(--_c) 86%, transparent);
+    box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.5), inset 0 -1.5px 2px rgb(0 0 0 / 0.12), var(--_tint-lift);
+  }
+  .wk-checkbox.wk-checkbox--glass:not(.wk-checkbox--disabled) .wk-checkbox__input:active + .wk-checkbox__box { transform: none; }
+  .wk-checkbox__bubble.wk-glass {
+    position: absolute;
+    inset: 0;
+    inline-size: 30px;
+    block-size: 30px;
+    margin: auto;
+    border-radius: 10px;
+    background-color: rgb(255 255 255 / 0.06);
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.5),
+      inset 0 1px 2px rgb(255 255 255 / 0.7),
+      0 4px 12px rgb(0 0 0 / 0.2);
+    pointer-events: none;
+    opacity: 0;
+    scale: 0.6;
+    transition:
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-checkbox--glass:not(.wk-checkbox--disabled):active .wk-checkbox__bubble.wk-glass { opacity: 1; scale: 1; }
+  /* Disabled: the bead dims as a whole (it is its own backdrop filter: its opacity is its own). */
+  .wk-checkbox--glass.wk-checkbox--disabled .wk-checkbox__box { border-color: var(--_edge); }
+  .wk-checkbox--glass-dark.wk-checkbox--disabled { --_c: #fff; --_on: rgb(0 0 0 / 0.8); color: rgb(255 255 255 / 0.38); }
+  @media (prefers-reduced-motion: reduce) {
+    /* The lens cross-fades in place instead of swelling. */
+    .wk-checkbox__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
+  }
+  [data-wk-reduced-motion='true'] .wk-checkbox__bubble.wk-glass { scale: 1; transition-duration: 0ms, 150ms; }
 }

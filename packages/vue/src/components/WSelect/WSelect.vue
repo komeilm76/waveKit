@@ -59,7 +59,6 @@ const props = withDefaults(
   { variant: 'filled', glass: undefined, size: 'md', sheet: 'auto', separator: ', ', virtual: 'auto', label: undefined, placeholder: undefined, helper: undefined, error: undefined, name: undefined, labels: () => ({}) },
 )
 const model = defineModel<SelectValue | SelectValue[] | null>({ default: null })
-const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const emit = defineEmits<{ change: [value: SelectValue | SelectValue[] | null] }>()
 defineSlots<{ option?: (p: { option: SelectOption; selected: boolean }) => unknown; leading?: () => unknown }>()
 
@@ -102,6 +101,12 @@ const display = computed(() =>
 )
 const floated = computed(() => Boolean(display.value) || open.value || focused.value || Boolean(props.placeholder))
 const hasError = computed(() => Boolean(props.error))
+const fieldGlass = useFieldGlass(
+  () => props.glass,
+  () => props.variant,
+  () => props.size,
+  () => ({ error: hasError.value, focused: focused.value || open.value, locked: props.disabled || props.readonly }),
+)
 const supportText = computed(() => (typeof props.error === 'string' && props.error ? props.error : props.helper))
 
 function firstSelectedIndex(): number {
@@ -290,6 +295,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
         <div
           ref="combobox"
           v-bind="comboAttrs"
+          v-on="fieldGlass.pointer"
           class="wk-field__container wk-select__trigger"
           @click="onComboboxClick"
           @keydown="onKeydown"

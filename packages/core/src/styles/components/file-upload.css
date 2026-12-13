@@ -1,4 +1,10 @@
 /* WFileUpload — framework-neutral styles (BEM `.wk-file-upload`); used by every adapter. */
+/* The glass pointer light's radius (shared with field.css): registered, so it can grow on a spring. */
+@property --wk-field-light-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 72px;
+}
 @layer wavekit.components {
   .wk-file-upload { display: flex; flex-direction: column; gap: 12px; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
   .wk-file-upload--disabled { opacity: 0.38; pointer-events: none; }
@@ -97,4 +103,122 @@
     .wk-file-upload__zone--over, .wk-file-upload__button:active { scale: 1; }
     .wk-file-upload-item-enter-from { transform: none; }
   }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §19) ──
+     The zone is a pane of thin glass (a WGlass layer) edged by a dashed light instead of the outline.
+     A soft light follows the pointer (::before, from createGlassTouch's --_gx/--_gy); a press blooms it
+     and the pane gives (--_swell); presses on its buttons only light it. A file dragged over swells
+     the pane, turns its edge solid in the accent with an inner glow and tints the glass; the icon
+     rises. The buttons are glass beads — Browse tinted, the camera clear — that swell under a press
+     and spring back (glass gives outward, it does not sink). Files sit on frosted glass rows. */
+  .wk-file-upload--glass {
+    --_light: rgb(255 255 255 / 0.4);
+    --_edge: color-mix(in srgb, var(--wk-color-on-surface-variant) 55%, transparent);
+  }
+  .wk-file-upload--glass-dark { --_light: rgb(255 255 255 / 0.26); --_edge: rgb(255 255 255 / 0.5); color: #fff; }
+  .wk-file-upload--glass .wk-file-upload__zone {
+    --_glow: transparent;
+    --_wash-add: 0%;
+    position: relative;
+    isolation: isolate;
+    border: 1.5px dashed var(--_edge);
+    background-color: transparent;
+    box-shadow: inset 0 0 18px -4px var(--_glow);
+    transition:
+      border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-file-upload--glass .wk-file-upload__zone > .wk-glass-layer { z-index: -2; --_wash: color-mix(in srgb, var(--_wash-hue, var(--wk-color-surface-container)) calc(var(--wk-glass-wash-thin) + var(--_wash-add)), transparent); }
+  .wk-file-upload--glass-dark .wk-file-upload__zone > .wk-glass-layer { --_wash: rgb(0 0 0 / calc(0.32 + var(--_dark-add, 0))); }
+  .wk-file-upload--glass .wk-file-upload__zone::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(circle var(--wk-field-light-r) at var(--_gx, 50%) var(--_gy, 50%), var(--_light), transparent);
+    background-repeat: no-repeat;
+    opacity: 0;
+    pointer-events: none;
+    --wk-field-light-r: 90px;
+    transition:
+      opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects),
+      --wk-field-light-r var(--wk-spring-slow-spatial-duration) var(--wk-spring-slow-spatial);
+  }
+  .wk-file-upload--glass .wk-file-upload__zone[data-glass-hover] { --_wash-add: 8%; --_dark-add: 0.06; --_edge: color-mix(in srgb, var(--wk-color-on-surface) 72%, transparent); }
+  .wk-file-upload--glass-dark .wk-file-upload__zone[data-glass-hover] { --_edge: rgb(255 255 255 / 0.75); }
+  .wk-file-upload--glass .wk-file-upload__zone[data-glass-hover]::before { opacity: 0.6; }
+  .wk-file-upload--glass .wk-file-upload__zone[data-glass-press] {
+    scale: var(--_swell, 1);
+    transition-duration: var(--wk-spring-fast-effects-duration);
+    transition-timing-function: var(--wk-spring-fast-effects);
+  }
+  .wk-file-upload--glass .wk-file-upload__zone[data-glass-press]::before { opacity: 1; --wk-field-light-r: 320px; }
+  /* A file over the pane: solid accent edge, inner glow, tinted glass, and the light fills it. */
+  .wk-file-upload--glass .wk-file-upload__zone--over {
+    --_edge: var(--wk-color-primary);
+    --_glow: color-mix(in srgb, var(--wk-color-primary) 45%, transparent);
+    --_wash-hue: color-mix(in srgb, var(--wk-color-surface-container), var(--wk-color-primary) 18%);
+    --_wash-add: 16%;
+    --_dark-add: 0.1;
+    border-style: solid;
+    background-color: transparent;
+  }
+  .wk-file-upload--glass-dark .wk-file-upload__zone--over { --_edge: color-mix(in srgb, var(--wk-color-primary) 55%, #fff); }
+  .wk-file-upload--glass .wk-file-upload__zone--over::before { opacity: 1; --wk-field-light-r: 320px; --_gx: 50%; --_gy: 50%; }
+  .wk-file-upload--glass-dark :is(.wk-file-upload__hint, .wk-file-upload__size, .wk-file-upload__remove) { color: rgb(255 255 255 / 0.78); }
+  .wk-file-upload--glass-dark .wk-file-upload__icon { color: color-mix(in srgb, var(--wk-color-primary) 55%, #fff); }
+  /* Error: a red edge and glow, a red-tinted pane. */
+  .wk-file-upload--glass.wk-file-upload--error .wk-file-upload__zone:not(.wk-file-upload__zone--over) {
+    --_edge: color-mix(in srgb, var(--wk-color-error) 85%, transparent);
+    --_glow: color-mix(in srgb, var(--wk-color-error) 22%, transparent);
+    --_wash-hue: color-mix(in srgb, var(--wk-color-surface-container), var(--wk-color-error) 9%);
+  }
+  .wk-file-upload--glass-dark.wk-file-upload--error .wk-file-upload__zone:not(.wk-file-upload__zone--over) { --_edge: #ffb4ab; }
+  .wk-file-upload--glass-dark > .wk-support-text--error,
+  .wk-file-upload--glass-dark .wk-file-upload__message { color: #ffb4ab; }
+  /* The buttons: glass beads. Browse is tinted glass casting a shadow of its colour; the camera is clear. */
+  .wk-file-upload--glass .wk-file-upload__button {
+    background-color: color-mix(in srgb, var(--wk-color-primary) 86%, transparent);
+    backdrop-filter: blur(6px) saturate(170%);
+    -webkit-backdrop-filter: blur(6px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0.5px rgb(255 255 255 / 0.5),
+      inset 0 -1.5px 2px rgb(0 0 0 / 0.12),
+      0 3px 10px -3px color-mix(in srgb, var(--wk-color-primary) 55%, transparent);
+  }
+  .wk-file-upload--glass .wk-file-upload__button--tonal {
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) 52%, transparent);
+    color: var(--wk-color-on-surface);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.45), inset 0 1px 0.5px rgb(255 255 255 / 0.7), 0 2px 8px -3px rgb(0 0 0 / 0.25);
+  }
+  .wk-file-upload--glass-dark .wk-file-upload__button--tonal { background-color: rgb(255 255 255 / 0.14); color: #fff; }
+  @media (hover: hover) {
+    .wk-file-upload--glass .wk-file-upload__button:hover { filter: brightness(1.08); }
+  }
+  .wk-file-upload--glass .wk-file-upload__button:focus-visible { filter: brightness(1.08); }
+  .wk-file-upload.wk-file-upload--glass .wk-file-upload__button:active { scale: 1.05; filter: brightness(1.12); transition-duration: var(--wk-spring-fast-effects-duration), var(--wk-spring-fast-effects-duration); transition-timing-function: var(--wk-spring-fast-effects); }
+  /* Frosted glass rows for the files. */
+  .wk-file-upload--glass .wk-file-upload__item {
+    background-color: color-mix(in srgb, var(--wk-color-surface-container) 52%, transparent);
+    backdrop-filter: blur(10px) saturate(170%);
+    -webkit-backdrop-filter: blur(10px) saturate(170%);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4), inset 0 1px 0.5px rgb(255 255 255 / 0.6), 0 2px 8px -3px rgb(0 0 0 / 0.2);
+  }
+  .wk-file-upload--glass-dark .wk-file-upload__item { background-color: rgb(0 0 0 / 0.32); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18), inset 0 1px 0.5px rgb(255 255 255 / 0.3), 0 2px 8px -3px rgb(0 0 0 / 0.35); }
+  .wk-file-upload--glass .wk-file-upload__item--error { box-shadow: inset 0 0 0 1.5px var(--wk-color-error), 0 2px 8px -3px rgb(0 0 0 / 0.2); }
+  .wk-file-upload--glass-dark .wk-file-upload__item--error { box-shadow: inset 0 0 0 1.5px #ffb4ab; }
+  .wk-file-upload--glass-dark .wk-file-upload__item--error .wk-file-upload__size { color: #ffb4ab; }
+  /* Disabled: never an opacity on an ancestor of the glass; the content dims, the glass thins and lies flat. */
+  .wk-file-upload--glass.wk-file-upload--disabled { opacity: 1; }
+  .wk-file-upload--glass.wk-file-upload--disabled :is(.wk-file-upload__zone > :not(.wk-glass-layer), .wk-file-upload__list, .wk-support-text) { opacity: 0.38; }
+  .wk-file-upload--glass.wk-file-upload--disabled .wk-file-upload__zone > .wk-glass-layer { --_drop: 0 0 0 0 transparent; opacity: 0.6; }
+  .wk-file-upload--glass.wk-file-upload--disabled .wk-file-upload__zone { --_edge: color-mix(in srgb, var(--wk-color-on-surface) 22%, transparent); }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__zone[data-glass-press], .wk-file-upload__zone--over, .wk-file-upload__button:active) { scale: 1; }
+    .wk-file-upload--glass .wk-file-upload__zone::before { transition-property: opacity; }
+  }
+  [data-wk-reduced-motion='true'] .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__zone[data-glass-press], .wk-file-upload__zone--over, .wk-file-upload__button:active) { scale: 1; }
+  [data-wk-reduced-motion='true'] .wk-file-upload--glass .wk-file-upload__zone::before { transition-property: opacity; }
 }

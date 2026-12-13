@@ -6,7 +6,8 @@
  * UX & a11y details:
  * - Real `<label for>` + `aria-describedby` for helper/error, `aria-invalid` on error.
  * - Error text lives in a polite live region; the field gives one gentle shake when an error
- *   appears (removed under reduced motion).
+ *   appears (removed under reduced motion). A glass field wobbles its glass instead, and only when
+ *   it is not being typed in (useFieldGlass).
  * - Input font-size is ≥ 16 px so iOS Safari never zooms the page on focus.
  * - Outlined variant uses a notched outline so the floating label never overlaps the border.
  * - Multi-line grows with content (`field-sizing: content`, graceful fallback).
@@ -69,7 +70,6 @@ const props = withDefaults(
   },
 )
 const model = defineModel<string>({ default: '' })
-const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const emit = defineEmits<{ clear: []; focus: [e: FocusEvent]; blur: [e: FocusEvent] }>()
 defineSlots<{ leading?: () => unknown; trailing?: () => unknown }>()
 
@@ -83,6 +83,12 @@ const revealed = ref(false)
 const shaking = ref(false)
 
 const hasError = computed(() => Boolean(props.error))
+const fieldGlass = useFieldGlass(
+  () => props.glass,
+  () => props.variant,
+  () => props.size,
+  () => ({ error: hasError.value, focused: focused.value, locked: props.disabled || props.readonly }),
+)
 const errorText = computed(() => (typeof props.error === 'string' ? props.error : ''))
 const supportText = computed(() => errorText.value || props.helper || '')
 const filled = computed(() => model.value !== '' && model.value != null)
@@ -97,8 +103,9 @@ const inputAttrs = computed(() => {
   return rest
 })
 
+// Plain fields shake once when an error appears; glass fields wobble instead (useFieldGlass).
 watch(hasError, (now, before) => {
-  if (now && !before) {
+  if (now && !before && !fieldGlass.tint.value) {
     shaking.value = false
     void nextTick(() => (shaking.value = true))
   }
@@ -151,7 +158,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
     ]"
     @animationend="shaking = false"
   >
-    <div class="wk-field__container" @click="onContainerClick">
+    <div v-on="fieldGlass.pointer" class="wk-field__container" @click="onContainerClick">
       <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
       <span v-if="$slots.leading" class="wk-field__icon wk-field__icon--leading"><slot name="leading" /></span>
       <div class="wk-field__body">

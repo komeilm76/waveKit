@@ -77,7 +77,6 @@ const props = withDefaults(
   },
 )
 const model = defineModel<number | null>({ default: null })
-const fieldGlass = useFieldGlass(() => props.glass, () => props.variant, () => props.size)
 const emit = defineEmits<{ focus: [e: FocusEvent]; blur: [e: FocusEvent] }>()
 
 const attrs = useAttrs()
@@ -87,6 +86,12 @@ const supportId = computed(() => `${inputId.value}-support`)
 const control = ref<HTMLInputElement | null>(null)
 const focused = ref(false)
 const hasError = computed(() => Boolean(props.error))
+const fieldGlass = useFieldGlass(
+  () => props.glass,
+  () => props.variant,
+  () => props.size,
+  () => ({ error: hasError.value, focused: focused.value, locked: props.disabled || props.readonly }),
+)
 const supportText = computed(() => (typeof props.error === 'string' ? props.error : '') || props.helper || '')
 const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
 const inputAttrs = computed(() => {
@@ -239,7 +244,7 @@ defineExpose({ focus: () => control.value?.focus(), blur: () => control.value?.b
       },
     ]"
   >
-    <div class="wk-field__container" @click="control?.focus()">
+    <div v-on="fieldGlass.pointer" class="wk-field__container" @click="control?.focus()">
       <WGlass v-if="fieldGlass.tint.value" v-bind="fieldGlass.layer.value" />
       <button
         v-if="controls === 'split'"

@@ -9,6 +9,8 @@
  * this in JS is what most kits do, and it's where their a11y bugs come from.
  */
 import { computed, provide, ref, toRef, useId } from 'vue'
+import { provideGlassScope, useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
 import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { joinIds } from '../../utils/ids.ts'
 import { RADIO_GROUP_KEY, type RadioValue } from './context.ts'
@@ -26,8 +28,10 @@ const props = withDefaults(
     error?: string | boolean
     helper?: string
     required?: boolean
+    /** Liquid Glass for the radios (a scope, as `<WThemeProvider glass>`; a radio's own prop wins); `false` opts the group out. */
+    glass?: GlassPreference
   }>(),
-  { orientation: 'vertical', label: undefined, name: undefined, helper: undefined, error: undefined },
+  { orientation: 'vertical', label: undefined, name: undefined, helper: undefined, error: undefined, glass: undefined },
 )
 const model = defineModel<RadioValue | null>({ default: null })
 /** `blur` fires once focus leaves the whole group (moving between radios is not a blur). */
@@ -40,6 +44,9 @@ const helperId = `wk-radio-group-helper-${uid}`
 const name = computed(() => props.name ?? `wk-radio-${uid}`)
 const root = ref<HTMLElement | null>(null)
 const supportText = computed(() => (typeof props.error === 'string' && props.error) || props.helper || '')
+// Dark glass radios carry white text: so do the group's label and helper beside them.
+const glassTint = useGlass(() => props.glass)
+provideGlassScope(() => props.glass)
 
 provide(RADIO_GROUP_KEY, {
   name,
@@ -59,7 +66,7 @@ defineExpose({ focus: useExposedFocus() })
     ref="root"
     v-bind="$attrs"
     role="radiogroup"
-    :class="['wk-radio-group', `wk-radio-group--${orientation}`, { 'wk-radio-group--error': !!error }]"
+    :class="['wk-radio-group', `wk-radio-group--${orientation}`, { 'wk-radio-group--error': !!error, 'wk-radio-group--glass-dark': glassTint === 'dark' }]"
     :aria-labelledby="label || $slots.label ? labelId : undefined"
     :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? helperId : undefined)"
     :aria-disabled="disabled ? 'true' : undefined"

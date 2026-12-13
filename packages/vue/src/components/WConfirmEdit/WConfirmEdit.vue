@@ -20,9 +20,12 @@
  *    slot (a card footer): while it is mounted the fallback row is not rendered. Or drop them with
  *    `hideActions` and call `save` / `cancel` (also exposed).
  *  - It renders no wrapper element of its own.
+ *  - `glass`: Liquid Glass for its two buttons (they also follow the site-wide setting, as any
+ *    WButton; liquid-glass.md §19). `false` keeps them plain on a glass site.
  */
 import { computed, defineComponent, h, onBeforeUnmount, onMounted, ref, watch, type Ref, type VNode } from 'vue'
 import { cloneValue, deepEqual } from '../../utils/clone.ts'
+import type { GlassPreference } from '../../context.ts'
 import type { ButtonColor } from '../WButton/types.ts'
 import WButton from '../WButton/WButton.vue'
 
@@ -38,8 +41,10 @@ const props = withDefaults(
     disabled?: boolean | Array<'save' | 'cancel'>
     /** Don't render the default actions (use `save` / `cancel` from the slot). */
     hideActions?: boolean
+    /** Liquid Glass for the action buttons (`true`, `'dark'`); `false` opts them out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { color: 'primary', cancelText: 'Cancel', okText: 'OK', disabled: undefined },
+  { color: 'primary', cancelText: 'Cancel', okText: 'OK', disabled: undefined, glass: undefined },
 )
 const model = defineModel<T>({ required: true })
 const emit = defineEmits<{
@@ -76,8 +81,8 @@ function cancel() {
 
 const actions = () =>
   h('div', { class: 'wk-confirm-edit__actions' }, [
-    h(WButton, { variant: 'text', color: props.color, disabled: isDisabled('cancel'), onClick: cancel }, () => props.cancelText),
-    h(WButton, { variant: 'text', color: props.color, disabled: isDisabled('save'), onClick: save }, () => props.okText),
+    h(WButton, { variant: 'text', color: props.color, glass: props.glass, disabled: isDisabled('cancel'), onClick: cancel }, () => props.cancelText),
+    h(WButton, { variant: 'text', color: props.color, glass: props.glass, disabled: isDisabled('save'), onClick: save }, () => props.okText),
   ])
 
 /**

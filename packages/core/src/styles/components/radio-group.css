@@ -6,4 +6,7 @@
   .wk-radio-group--horizontal .wk-radio-group__items { flex-direction: row; flex-wrap: wrap; column-gap: 16px; }
   .wk-radio-group__helper { padding-inline-start: 12px; color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-sm-size); }
   .wk-radio-group--error .wk-radio-group__helper { color: var(--wk-color-error); }
+  /* Dark glass radios carry white text: so do the group's label and helper beside them. */
+  .wk-radio-group--glass-dark :is(.wk-radio-group__label, .wk-radio-group__helper) { color: rgb(255 255 255 / 0.85); }
+  .wk-radio-group--glass-dark.wk-radio-group--error .wk-radio-group__helper { color: #ffb4ab; }
 }

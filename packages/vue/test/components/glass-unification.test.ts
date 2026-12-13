@@ -202,7 +202,8 @@ describe('fields', () => {
   it('a disabled glass field dims its content and its glass, never the field (no refraction loss)', () => {
     const f = css('components/field.css')
     expect(f).toMatch(/\.wk-field--glass\.wk-field--disabled \{ opacity: 1; \}/)
-    expect(f).toMatch(/\.wk-field--glass\.wk-field--disabled \.wk-field__container > \.wk-glass-layer \{ opacity: 0\.7; \}/)
+    // The glass thins and lies flat (no drop shadow): it no longer reads as something to press.
+    expect(f).toMatch(/\.wk-field--glass\.wk-field--disabled \.wk-field__container > \.wk-glass-layer \{ --_drop: 0 0 0 0 transparent; opacity: 0\.6; \}/)
   })
 })
 

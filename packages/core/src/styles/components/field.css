@@ -1,5 +1,12 @@
 /* Shared field chrome (filled / outlined / underlined, five sizes, floating label, support text):
    used by WTextField, WSelect, WCombobox and WNumberInput (and the pickers built on them). */
+/* The glass field's pointer light (see the glass block): a registered length, so its radius can
+   ease from the hover spot to the press bloom. Without @property it changes at once. */
+@property --wk-field-light-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 72px;
+}
 @layer wavekit.components {
   .wk-field {
     --_accent: var(--wk-color-primary);
@@ -238,26 +245,128 @@
 
   .wk-field--disabled { opacity: 0.38; pointer-events: none; }
 
-  /* Liquid Glass (`glass`, or the site-wide setting): the filled layout (label inside, floating) on a
-     rounded glass container (.wk-glass-layer in .wk-field__container). The fill and the bottom line
-     give way to a rim that lights up in the accent on focus and stays red in error, as WGlassField's. */
+  /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §11 and §19) ──
+     The filled layout (label inside, floating) on a rounded container of thin glass (.wk-glass-layer
+     in .wk-field__container). The fill and the bottom line give way to light, in two layers between
+     the glass (z −2) and the content, so neither veils the text:
+       ::before  the light of the pointer: a soft spot that follows a hovering mouse, and the bloom
+                 that spreads from where a press lands (core `createGlassTouch` writes --_gx / --_gy,
+                 data-glass-hover and data-glass-press on the container);
+       ::after   the light of the state: the accent caught in the rim, with a glow inside it, on focus
+                 (or while a select is open); red in error, brighter when focused.
+     The container is the pane that gives under a press: it swells by --_swell (a few px, whatever its
+     width) and springs back with a little overshoot. It firms up for typing (a denser wash, a deeper
+     shadow), takes a faint red tint in error and wobbles once when an error appears on a field that is
+     not being typed in (`wk-field--wobble`). It never becomes a backdrop root (no opacity, filter,
+     mask or clip-path), so the glass refracts the page through every state. */
   .wk-field--glass .wk-field__container {
+    --_rim: transparent;
+    --_rim-w: 0px;
+    --_glow: transparent;
+    --_light: rgb(255 255 255 / 0.36);
+    --_wash-add: 0%;
+    --_wash-hue: var(--wk-color-surface-container);
+    --_dark-a: 0.32;
     isolation: isolate;
     background-color: transparent;
     border-radius: var(--wk-radius-lg);
-    outline: 2px solid transparent;
-    outline-offset: 2px;
-    transition: outline-color var(--wk-duration-short3) linear;
+    scale: 1;
+    /* Back from a press: the fast spatial spring, which overshoots a little (expressive motion). */
+    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
-  .wk-field--glass .wk-field__container::after { display: none; }
-  .wk-field--glass.wk-field--focused .wk-field__container { outline-color: var(--_accent); }
-  .wk-field--glass.wk-field--error .wk-field__container { outline-color: color-mix(in srgb, var(--wk-color-error) 70%, transparent); }
-  .wk-field--glass.wk-field--error.wk-field--focused .wk-field__container { outline-color: var(--wk-color-error); outline-width: 3px; }
+  .wk-field--glass .wk-field__container > .wk-glass-layer { z-index: -2; }
+  .wk-field--glass .wk-field__container > .wk-glass-layer.wk-glass--light {
+    --_wash: color-mix(in srgb, var(--_wash-hue) calc(var(--wk-glass-wash-thin) + var(--_wash-add)), transparent);
+  }
+  .wk-field--glass .wk-field__container > .wk-glass-layer.wk-glass--dark { --_wash: rgb(0 0 0 / var(--_dark-a)); }
+  .wk-field--glass.wk-field--error .wk-field__container > .wk-glass-layer.wk-glass--dark { --_wash: color-mix(in srgb, #ffb4ab 9%, rgb(0 0 0 / var(--_dark-a))); }
+  /* The wash and the shadow ease between states (the wash is the refraction layer's background). */
+  .wk-field--glass .wk-field__container > .wk-glass-layer .wk-glass__backdrop { transition: background-color var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
+  .wk-field--glass .wk-field__container > .wk-glass.wk-glass-layer::after { transition: box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
+
+  /* The state light. As heavy as the filled/underlined bottom line's rules (0,3,1) and later, so it
+     replaces that line in every state. */
+  .wk-field.wk-field--glass .wk-field__container::after {
+    content: '';
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    block-size: auto;
+    border-radius: inherit;
+    background: none;
+    box-shadow: inset 0 0 0 var(--_rim-w) var(--_rim), inset 0 0 14px -3px var(--_glow);
+    pointer-events: none;
+    transition: box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  /* The pointer light. Its radius is a registered length (top of this file), so the bloom grows. */
+  .wk-field--glass .wk-field__container::before {
+    --wk-field-light-r: 72px;
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(circle var(--wk-field-light-r) at var(--_gx, 50%) var(--_gy, 50%), var(--_light), transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity var(--wk-spring-slow-effects-duration) var(--wk-spring-slow-effects),
+      --wk-field-light-r var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-field--glass-dark .wk-field__container { --_light: rgb(255 255 255 / 0.26); }
+
   @media (hover: hover) {
     .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover { background-color: transparent; }
-    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) calc(var(--wk-glass-wash-thin) + 15%), transparent); }
-    .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container:hover > .wk-glass-layer.wk-glass--dark { --_wash: rgb(0 0 0 / 0.48); }
   }
+  /* Hover: data-glass-hover is only ever set by a mouse or a pen (never a finger), so it needs no
+     (hover: hover) query, which misreports on hybrid devices. */
+  .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly, .wk-field--focused) .wk-field__container[data-glass-hover] { --_wash-add: 10%; --_dark-a: 0.4; }
+  .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container[data-glass-hover]::before { opacity: 0.5; }
+  /* Pressed: the glass gives (quickly, without overshoot), the bloom spreads from the touch point. */
+  .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container[data-glass-press] {
+    scale: var(--_swell, 1);
+    transition: scale var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-field--glass:not(.wk-field--disabled, .wk-field--readonly) .wk-field__container[data-glass-press]::before {
+    --wk-field-light-r: 220px;
+    opacity: 1;
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      --wk-field-light-r var(--wk-spring-slow-spatial-duration) var(--wk-spring-slow-spatial);
+  }
+  /* Focused (or open): the accent caught in the rim, and a firmer glass to type on. */
+  .wk-field--glass.wk-field--focused .wk-field__container {
+    --_rim: var(--_accent);
+    --_rim-w: 2px;
+    --_glow: color-mix(in srgb, var(--_accent) 45%, transparent);
+    --_wash-add: 18%;
+    --_dark-a: 0.46;
+  }
+  .wk-field--glass.wk-field--focused .wk-field__container > .wk-glass-layer { --_drop: 0 8px 24px -10px rgb(0 0 0 / 0.3); }
+  .wk-field--glass-dark.wk-field--focused:not(.wk-field--error) .wk-field__container { --_rim: color-mix(in srgb, var(--wk-color-primary) 55%, #fff); --_glow: color-mix(in srgb, var(--wk-color-primary) 50%, transparent); }
+  /* Error: a red rim and a faint red in the glass; focused, the rim is full red and glows. */
+  .wk-field--glass.wk-field--error .wk-field__container {
+    --_rim: color-mix(in srgb, var(--_accent) 78%, transparent);
+    --_rim-w: 1.5px;
+    --_glow: color-mix(in srgb, var(--_accent) 22%, transparent);
+    --_wash-hue: color-mix(in srgb, var(--wk-color-error) 9%, var(--wk-color-surface-container));
+  }
+  .wk-field--glass.wk-field--error.wk-field--focused .wk-field__container { --_rim: var(--_accent); --_rim-w: 2px; --_glow: color-mix(in srgb, var(--_accent) 50%, transparent); }
+  /* The error wobble: a damped sway, once (FIELD_WOBBLE_MS). `translate`, so a press's `scale` and
+     the wobble never fight over one transform. */
+  .wk-field--glass.wk-field--wobble .wk-field__container { animation: wk-field-glass-wobble 520ms ease-in-out; }
+  @keyframes wk-field-glass-wobble {
+    0% { translate: 0 0; }
+    12% { translate: -6px 0; }
+    27% { translate: 5px 0; }
+    42% { translate: -3.5px 0; }
+    57% { translate: 2px 0; }
+    72% { translate: -1px 0; }
+    86% { translate: 0.4px 0; }
+    100% { translate: 0 0; }
+  }
+
   /* Dark glass carries white text in either colour mode. */
   .wk-field--glass-dark { --_label-color: rgb(255 255 255 / 0.78); color: #fff; }
   .wk-field--glass-dark.wk-field--focused { --_label-color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); }
@@ -275,11 +384,23 @@
   }
   .wk-field--glass-dark :is(.wk-field__support-text:not(:empty), .wk-field__counter) { background-color: rgb(0 0 0 / 0.55); color: #fff; }
   .wk-field--glass-dark.wk-field--error .wk-field__support-text { color: #ffb4ab; }
-  /* Disabled: dim the content and the glass itself, never the field (an ancestor with opacity below 1
-     would stop the glass refracting). */
+  /* Disabled: the glass lies flat (no shadow) and thins; the content dims. Never an opacity on the
+     field (an ancestor with opacity below 1 would stop the glass refracting). */
   .wk-field--glass.wk-field--disabled { opacity: 1; }
   .wk-field--glass.wk-field--disabled :is(.wk-field__container > :not(.wk-glass-layer), .wk-field__support) { opacity: 0.38; }
-  .wk-field--glass.wk-field--disabled .wk-field__container > .wk-glass-layer { opacity: 0.7; }
+  .wk-field--glass.wk-field--disabled .wk-field__container > .wk-glass-layer { --_drop: 0 0 0 0 transparent; opacity: 0.6; }
+
+  /* Reduced motion: no give and no wobble; the light still answers, without growing. */
+  @media (prefers-reduced-motion: reduce) {
+    .wk-field--glass .wk-field__container { transition: none; }
+    .wk-field.wk-field--glass .wk-field__container[data-glass-press] { scale: 1; }
+    .wk-field.wk-field--glass.wk-field--wobble .wk-field__container { animation: none; }
+    .wk-field--glass .wk-field__container::before { transition: opacity var(--wk-spring-slow-effects-duration) var(--wk-spring-slow-effects); }
+  }
+  [data-wk-reduced-motion='true'] .wk-field--glass .wk-field__container { transition: none; }
+  [data-wk-reduced-motion='true'] .wk-field.wk-field--glass .wk-field__container[data-glass-press] { scale: 1; }
+  [data-wk-reduced-motion='true'] .wk-field.wk-field--glass.wk-field--wobble .wk-field__container { animation: none; }
+  [data-wk-reduced-motion='true'] .wk-field--glass .wk-field__container::before { transition: opacity var(--wk-spring-slow-effects-duration) var(--wk-spring-slow-effects); }
 
   /* Inside a WGlassAlert: flat on the panel (glass inside glass only sees the panel), a faint fill
      of the text colour with rounded corners, as iOS draws an alert's text field; focus lights the rim. */

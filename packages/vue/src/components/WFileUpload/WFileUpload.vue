@@ -11,11 +11,19 @@
  *  - Image thumbnails use object URLs that are revoked when files are removed or on unmount.
  *  - Per-file progress and errors come from the app (`progress`, `fileError`), since uploading
  *    is the app's job; the component only manages selection.
+ *  - `glass` (or the site-wide setting; liquid-glass.md §19): the drop zone is a pane of glass edged
+ *    by a dashed light. A light follows the pointer and a press blooms it and gives the pane; a file
+ *    dragged over swells it and lights it in the accent. The buttons are glass beads that swell under
+ *    a press; the files sit on frosted glass rows.
  */
 import { acceptsImages, formatBytes, validateFiles, type FileRejection } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { focusLeaves } from '../../utils/focus.ts'
 import { usePointerModality } from '../../composables/usePointerModality.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
+import { useGlassTouch } from '../../utils/glassTouch.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import WProgress from '../WProgress/WProgress.vue'
 
 defineOptions({ name: 'WFileUpload' })
@@ -47,12 +55,16 @@ const props = withDefaults(
       remove?: (name: string) => string
       rejected?: Partial<Record<FileRejection, (name: string) => string>>
     }
+    /** Liquid Glass (`true` adaptive, `'dark'` white text over photos); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
   {
     accept: undefined, multiple: true, maxSize: undefined, maxFiles: undefined, disabled: false, capture: 'environment',
-    progress: undefined, fileError: undefined, name: undefined, error: undefined, locale: undefined, labels: () => ({}),
+    progress: undefined, fileError: undefined, name: undefined, error: undefined, locale: undefined, labels: () => ({}), glass: undefined,
   },
 )
+const glassTint = useGlass(() => props.glass)
+const glassTouch = useGlassTouch({ swell: 6, skip: '.wk-file-upload__button', enabled: () => glassTint.value !== null && !props.disabled })
 /** `blur` fires once focus leaves the whole control (moving between its buttons is not a blur). */
 const emit = defineEmits<{
   add: [files: File[]]
@@ -175,18 +187,34 @@ defineExpose({ add, browse: () => browseInput.value?.click() })
 <template>
   <div
     ref="root"
-    :class="['wk-file-upload', { 'wk-file-upload--disabled': disabled, 'wk-file-upload--error': !!error }]"
+    :class="[
+      'wk-file-upload',
+      { 'wk-file-upload--disabled': disabled, 'wk-file-upload--error': !!error, 'wk-file-upload--glass': !!glassTint, 'wk-file-upload--glass-dark': glassTint === 'dark' },
+    ]"
     :data-wk-invalid="error ? '' : undefined"
     @paste="onPaste"
     @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"
   >
     <div
       :class="['wk-file-upload__zone', { 'wk-file-upload__zone--over': dragDepth > 0 }]"
+      v-on="glassTouch"
       @dragenter="onDragEnter"
       @dragover="onDragOver"
       @dragleave="onDragLeave"
       @drop="onDrop"
     >
+      <WGlass
+        v-if="glassTint"
+        as="span"
+        aria-hidden="true"
+        class="wk-glass-layer wk-glass-layer--thin"
+        radius="auto"
+        :bezel="16"
+        :thickness="24"
+        :blur="2"
+        :specular="0.55"
+        :tint="glassTint"
+      />
       <svg class="wk-file-upload__icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M11 16V7.85l-2.6 2.6L7 9l5-5 5 5-1.4 1.45-2.6-2.6V16Zm-5 4q-.82 0-1.41-.59T4 18v-3h2v3h12v-3h2v3q0 .82-.59 1.41T18 20Z" fill="currentColor" />
       </svg>

@@ -1,6 +1,6 @@
 import { resolveGlass, type GlassPreference, type GlassTint } from '@wavekit/core'
-import { createContext, useContext, type ReactNode } from 'react'
-import { useWaveKit } from '../context.tsx'
+import { createContext, useContext, useMemo, type ReactNode } from 'react'
+import { useWaveKit, WaveKitContext } from '../context.tsx'
 
 /**
  * `true` inside a glass surface. Glass refracts only what is behind its own backdrop root, so glass
@@ -34,4 +34,16 @@ export function useGlass(local: GlassPreference | undefined, options: UseGlassOp
 /** Marks its children as sitting on (or off) a glass surface; see `GlassSurfaceContext`. */
 export function GlassSurface({ on, children }: { on: boolean; children?: ReactNode }) {
   return <GlassSurfaceContext.Provider value={on}>{children}</GlassSurfaceContext.Provider>
+}
+
+/**
+ * A container's `glass` prop as a scope for the components it renders or slots (WRadioGroup's
+ * radios): it stands in for the provider's `glass` below it, as `<WThemeProvider glass>` does, so
+ * their own props and the no-glass-inside-glass rule still apply. `undefined` leaves the provider's
+ * setting in place. (The counterpart of Vue's `provideGlassScope`.)
+ */
+export function GlassScope({ glass, children }: { glass: GlassPreference | undefined; children?: ReactNode }) {
+  const parent = useWaveKit()
+  const value = useMemo(() => (glass === undefined ? parent : { ...parent, glass }), [parent, glass])
+  return <WaveKitContext.Provider value={value}>{children}</WaveKitContext.Provider>
 }
