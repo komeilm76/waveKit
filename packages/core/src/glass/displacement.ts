@@ -255,6 +255,16 @@ export interface MapOptions {
    * out and stays byte-identical.
    */
   contract?: readonly [number, number]
+  /**
+   * How much of the rim's direction around each corner is held flat, `0 … 0.5` (saddles): the bend
+   * eases out over `cornerFlat` of the direction factor on each side of the corner diagonal, holds
+   * zero across it, and eases in again on the other side (smootherstep, C² at both zone edges). 0 —
+   * the default — crosses directly from the convex bend to the concave one through the diagonal
+   * (§23's blend, byte-identical maps). `saddle` passes the user-specified relaxed corner
+   * (`SADDLE_CORNER_FLAT`); `saddle-inverse` keeps the direct crossing. Only a saddle with mixed
+   * axes may pass it; maps without it never take this branch.
+   */
+  cornerFlat?: number
 }
 
 /** The profile at a fractional position in the bezel (0 = outer edge … 1 = flat top), linearly
@@ -312,7 +322,7 @@ function softNormal(px: number, py: number, w: number, h: number, radius: ShapeR
 
 /** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
  * to a full channel (shared by maps that are meant to be used with one filter scale). */
-function paintMap({ width, height, radius, bezel, profile, axes, contract }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+function paintMap({ width, height, radius, bezel, profile, axes, contract, cornerFlat }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
   const [ax, ay] = axes ?? [1, 1]
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
@@ -322,6 +332,11 @@ function paintMap({ width, height, radius, bezel, profile, axes, contract }: Map
   // (see MapOptions.contract). Concave sides reach outward and cannot fold; they stay raw.
   const pullX = contract && ax > 0 ? cappedPull(profile, bezel, ax, contract[0], gain) : null
   const pullY = contract && ay > 0 ? cappedPull(profile, bezel, ay, contract[1], gain) : null
+  // The relaxed corner (saddles that pass `cornerFlat`): the bend eases to zero before the corner
+  // diagonal, holds flat across it, and eases in again on the other side. A unit normal keeps
+  // nx² + ny² = 1, so with `flat` 0 the direct blend `ax·nx² + ay·ny²` is the shaped one untouched.
+  const flat = cornerFlat && ax * ay < 0 ? Math.min(0.5, Math.max(0, cornerFlat)) : 0
+  const flatK = flat > 0 ? 1 / (0.5 - flat) : 0
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const i = (py * w + px) * 4
@@ -333,11 +348,14 @@ function paintMap({ width, height, radius, bezel, profile, axes, contract }: Map
         // Convex glass keeps its rays inside: the rim shows what lies further in (the inward normal).
         // Per axis (a saddle): the bend blends with the rim's direction, always along the normal; a
         // guarded convex side reads its capped pull instead of the raw profile.
+        const d = nx * nx
+        const wx = flat > 0 ? (d > 0.5 + flat ? smootherstep(clamp((d - 0.5 - flat) * flatK, 0, 1)) : 0) : d
+        const wy = flat > 0 ? (d < 0.5 - flat ? smootherstep(clamp((0.5 - flat - d) * flatK, 0, 1)) : 0) : 1 - d
         const g = gain ? gain(inset) : 1
         const raw = profileAt(profile, inset / bezel)
         const m = (pullX || pullY
-          ? (pullX ? pullX(inset) * nx * nx : raw * g * ax * nx * nx) + (pullY ? pullY(inset) * ny * ny : raw * g * ay * ny * ny)
-          : raw * g * (ax * nx * nx + ay * ny * ny)) / max
+          ? (pullX ? pullX(inset) * wx : raw * g * ax * wx) + (pullY ? pullY(inset) * wy : raw * g * ay * wy)
+          : raw * g * (ax * wx + ay * wy)) / max
         vx = -nx * m
         vy = -ny * m
       }
