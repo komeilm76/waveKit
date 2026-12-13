@@ -251,10 +251,26 @@
      bubble is laid out at its swollen size (--_bubble-*) and scaled down at rest, so its refraction
      map is drawn 1:1 when it shows (scaling glass up stretches the map). ── */
   .wk-switch--glass {
-    --_bubble-w: calc(var(--_knob) * 1.44);
-    --_bubble-h: calc(var(--_knob) * 1.125);
+    /* The bubble's thickness across the track (--_bubble-t) and its length along it (--_bubble-l).
+       Outset (default): it overhangs the track, 1.125 × the knob thick and 1.44 × long. */
+    --_bubble-t: calc(var(--_knob) * 1.125);
+    --_bubble-l: calc(var(--_knob) * 1.44);
+    --_bubble-w: var(--_bubble-l);
+    --_bubble-h: var(--_bubble-t);
   }
-  .wk-switch--glass.wk-switch--vertical { --_bubble-w: calc(var(--_knob) * 1.125); --_bubble-h: calc(var(--_knob) * 1.44); }
+  .wk-switch--glass.wk-switch--vertical { --_bubble-w: var(--_bubble-t); --_bubble-h: var(--_bubble-l); }
+  /* `glassBubble`. Onset: as thick as the track, so its edges lie on the track's edges. Inset: inside
+     the track, clear of its edges by a gap. Both are pills as long as the knob's box allows at most
+     (the thumb's travel ends flush with the track's ends), so they never pass the track's ends. */
+  .wk-switch--glass.wk-switch--bubble-onset {
+    --_bubble-t: var(--_h);
+    --_bubble-l: min(calc(var(--_h) * 1.28), var(--_knob));
+  }
+  .wk-switch--glass.wk-switch--bubble-inset {
+    --_bubble-gap: max(2px, calc(var(--_h) * 0.0625));
+    --_bubble-t: calc(var(--_h) - 2 * var(--_bubble-gap));
+    --_bubble-l: min(calc(var(--_bubble-t) * 1.28), calc(var(--_knob) - 2 * var(--_bubble-gap)));
+  }
   .wk-switch--glass-dark { color: #fff; }
   .wk-switch--glass .wk-switch__track { border-color: transparent; }
   .wk-switch--glass:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklch, var(--wk-color-on-surface) 18%, transparent); }

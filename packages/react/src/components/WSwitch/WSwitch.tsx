@@ -11,16 +11,18 @@
  *   refracts through (laid out at its swollen size and scaled down at rest, so it is drawn 1:1).
  * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
  *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled.
+ * - `glassBubble`: the pressed bubble's size against the track. `inset` sits inside it, `onset` is as
+ *   thick as the track, `outset` (default) overhangs it. Every size works with either curvature.
  */
 import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
-import type { GlassPreference } from '@wavekit/core'
+import { switchBubbleOptics, type GlassPreference } from '@wavekit/core'
 import { useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
 import { withHandlers } from '../../internal/events.ts'
 import { useControllable } from '../../internal/useControllable.ts'
 import { WGlass } from '../WGlass/WGlass.tsx'
 
-export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'glass' | 'glassCurvature' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
+export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked' | 'children' | 'className' | 'defaultChecked' | 'disabled' | 'glass' | 'glassBubble' | 'glassCurvature' | 'haptics' | 'icons' | 'id' | 'label' | 'labelPosition' | 'name' | 'onCheckedChange' | 'size' | 'style'> {
   checked?: boolean
   defaultChecked?: boolean
   onCheckedChange?: (checked: boolean) => void
@@ -36,6 +38,8 @@ export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked
   glass?: GlassPreference
   /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it, and the resting knob is dimpled. */
   glassCurvature?: 'convex' | 'concave'
+  /** The glass bubble's size: `inset` (inside the track), `onset` (as thick as the track) or `outset` (default: it overhangs the track). */
+  glassBubble?: 'inset' | 'onset' | 'outset'
   id?: string
   className?: string
   style?: CSSProperties
@@ -58,6 +62,7 @@ export function WSwitch({
   haptics = true,
   glass,
   glassCurvature = 'convex',
+  glassBubble = 'outset',
   id,
   className,
   style,
@@ -73,8 +78,10 @@ export function WSwitch({
   const suppressClick = useRef(false)
   const lastPointer = useRef('mouse')
   const glassTint = useGlass(glass)
-  /** The nominal knob box (px, as in switch.css): the bubble's bezel and depth scale with it. */
+  /** The nominal knob box and track thickness (px, as in switch.css: equal on this inset track); the
+      bubble's bezel and depth scale with its thickness across the track. */
   const knob = size === 'sm' ? 24 : 32
+  const optics = switchBubbleOptics(glassBubble, knob, knob)
 
   const setValue = (next: boolean, pointerType?: string) => {
     if (disabled || next === on) return
@@ -134,7 +141,7 @@ export function WSwitch({
     // Like Vue (`inheritAttrs: false`): className/style style the wrapper, every other prop
     // (aria-*, data-*, handlers…) belongs to the actual control.
     <label
-      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark', 'wk-switch--glass-concave': !!glassTint && glassCurvature === 'concave' }, className)}
+      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark', 'wk-switch--glass-concave': !!glassTint && glassCurvature === 'concave', [`wk-switch--bubble-${glassBubble}`]: !!glassTint }, className)}
       style={style}
       htmlFor={switchId}
     >
@@ -163,7 +170,7 @@ export function WSwitch({
           </span>
           {/* The pressed bubble, concave: a dish (a concave material: its rim reaches outward, which a
               filter on the element itself could not show, so it refracts on a padded inner layer). */}
-          {glassTint && glassCurvature === 'concave' && <WGlass as="span" className="wk-switch__bubble" radius="auto" bezel={Math.round(knob * 0.44)} material={CONCAVE} tint="none" />}
+          {glassTint && glassCurvature === 'concave' && <WGlass as="span" className="wk-switch__bubble" radius="auto" bezel={optics.bezel} material={CONCAVE} tint="none" />}
           {/* The pressed bubble, convex: clear (no wash), a slight red/blue split at its rim. */}
           {glassTint && glassCurvature !== 'concave' && (
             <WGlass
@@ -172,8 +179,8 @@ export function WSwitch({
               edge="magnify"
               surface="convex-circle"
               radius="auto"
-              bezel={Math.round(knob * 0.44)}
-              thickness={Math.round(knob * 0.375)}
+              bezel={optics.bezel}
+              thickness={optics.thickness}
               minScale={0.5}
               blur={0}
               specular={0.7}

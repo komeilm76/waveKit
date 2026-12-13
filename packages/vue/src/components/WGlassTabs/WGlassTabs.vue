@@ -17,7 +17,13 @@
  *   to the lens, so a tab half under a moving lens is half tinted.
  * - Springs follow UIKit's measured tab bar: move 0.4 s / ζ 0.85, chase 0.15 s critical, settle
  *   0.5 s critical, lift 0.25 s critical, drop 0.36 s / ζ 0.6. Reduced motion: no scaling or
- *   stretching (the glass only fades in), taps jump, a dragged lens still follows the pointer.
+ *   stretching (the glass fades in at its lifted size), taps jump, a dragged lens still follows the
+ *   pointer.
+ * - `curvature`: `convex` (default) is a dome that magnifies the tab under it; `concave` a dish that
+ *   shrinks it, its resting pill sunk into the bar.
+ * - `bubble`: the lifted lens's size against the bar. `inset` settles inside the tab, `onset` reaches
+ *   the bar's edge, `outset` rises past it. Default: `outset` for a convex lens, `inset` for a
+ *   concave one (the size each had before). Every size works with either curvature.
  * - `orientation="vertical"`: a vertical glass capsule on the leading side of the panel (as the
  *   visionOS tab bar), the lens slides up and down, ↑/↓ move, and a sideways swipe scrolls the page.
  *   Tabs are as wide as the widest one; icons sit beside their labels unless `iconLayout="stacked"`.
@@ -55,8 +61,10 @@ const props = withDefaults(
     align?: 'start' | 'center' | 'stretch'
     /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
     curvature?: 'convex' | 'concave'
+    /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` when convex, `inset` when concave. */
+    bubble?: 'inset' | 'onset' | 'outset'
   }>(),
-  { curvature: 'convex', label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },
+  { curvature: 'convex', bubble: undefined, label: undefined, activation: 'auto', tint: 'light', draggable: true, iconLayout: undefined, orientation: 'horizontal', swipeable: false, align: 'center' },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -77,15 +85,18 @@ const CHASE = uikit(0.15, 1)
 const SETTLE = uikit(0.5, 1)
 const LIFT = uikit(0.25, 1)
 const DROP = uikit(0.36, 0.6)
-/** The lifted lens grows this much on every side (px), and magnifies the item under it. */
-const GROW = 8
-const MAGNIFY = 0.16
 /**
- * Concave: the dish settles this much into the bar on every side (px) instead of growing out of it.
- * Grown, it would overlap the bar's edge (the list pads 4 px), and a minifying lens pulls whatever
- * it overlaps inwards: the bar's edge would show as a second line inside it.
+ * The lifted lens's size (`bubble`), as growth on every side of the tab (px). `inset`: it settles
+ * this much inside the tab. `onset`: it grows by the bar's padding (measured), so its edge lies on
+ * the bar's edge. `outset`: this much further, past the bar's edge.
+ * A minifying (concave) lens pulls whatever it overlaps inwards, so at `onset` and `outset` the
+ * bar's edge shows inside the dish as a curve: what a dish does over an edge, and why a concave
+ * lens defaults to `inset`.
  */
-const CONCAVE_GROW = -2
+const INSET_GROW = -2
+const OUTSET_OVERHANG = 4
+/** How much the convex copy magnifies, lifted (onset and outset: an inset lens is smaller than the tab, see paint). */
+const MAGNIFY = 0.16
 /** How much the concave copy shrinks, lifted; the dish's own lens (zoom 0.961) brings it to ≈ 0.9. */
 const MINIFY = 0.06
 
@@ -110,6 +121,7 @@ const dragging = ref(false)
 
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
 const vertical = computed(() => props.orientation === 'vertical')
+const bubbleSize = computed(() => props.bubble ?? (props.curvature === 'concave' ? 'inset' : 'outset'))
 /** Stacked icons make a tall column, so vertical bars default to inline icons (as WTabs). */
 const layout = computed(() => props.iconLayout ?? (!vertical.value && props.items.some((i) => i.icon) ? 'stacked' : 'inline'))
 /**
@@ -189,13 +201,18 @@ function paint() {
   if (!el || !lensW) return
   const pos = xSim.position
   const lift = liftSim.position
-  // Reduced motion: the glass only fades; nothing scales or stretches.
+  // The lens grows with the lift. Reduced motion: nothing scales or stretches; the glass fades in
+  // at its lifted size (its size is a design choice, not motion) while the pill stays the tab's.
   const g = reduced.value ? 0 : Math.max(0, lift)
+  const gs = reduced.value ? (lift > 0.001 ? 1 : 0) : g
   // It stretches along its travel and narrows across it.
   const stretch = reduced.value ? 0 : Math.min(0.2, Math.abs(xSim.velocity) / 5000)
-  const growBy = props.curvature === 'concave' ? CONCAVE_GROW : GROW
-  const sMain = (1 + (g * growBy * 2) / lensW) * (1 + stretch)
-  const sCross = (1 + (g * growBy * 2) / lensH) * (1 - stretch * 0.5)
+  const size = bubbleSize.value
+  const growBy = size === 'inset' ? INSET_GROW : size === 'onset' ? crossStart : crossStart + OUTSET_OVERHANG
+  const sMain = (1 + (gs * growBy * 2) / lensW) * (1 + stretch)
+  const sCross = (1 + (gs * growBy * 2) / lensH) * (1 - stretch * 0.5)
+  const pMain = (1 + (g * growBy * 2) / lensW) * (1 + stretch)
+  const pCross = (1 + (g * growBy * 2) / lensH) * (1 - stretch * 0.5)
   // The lens at rest, physical: left/top, width/height and scale.
   const v = vertical.value
   const x = v ? crossStart : pos
@@ -211,16 +228,22 @@ function paint() {
   s.setProperty('--_lh', `${h}px`)
   s.setProperty('--_sx', String(sx))
   s.setProperty('--_sy', String(sy))
+  s.setProperty('--_px', String(v ? pCross : pMain))
+  s.setProperty('--_py', String(v ? pMain : pCross))
   // The glass lens is laid out at its lifted size and scaled down from it, so when lifted (the only
   // time it shows) it is drawn 1:1. Upscaling a backdrop-filtered element blurs its rim into a halo
-  // over the neighbouring tabs and stretches its refraction map out of shape. A concave dish settles
+  // over the neighbouring tabs and stretches its refraction map out of shape. An inset lens settles
   // smaller than its rest size, so it is laid out at rest size: it too only ever scales down.
-  const grow = reduced.value ? 0 : Math.max(0, growBy)
+  const grow = Math.max(0, growBy)
   s.setProperty('--_grow', `${grow}px`)
   s.setProperty('--_gx', String((w * sx) / (w + grow * 2)))
   s.setProperty('--_gy', String((h * sy) / (h + grow * 2)))
   s.setProperty('--_lift', String(Math.min(1, Math.max(0, lift))))
-  s.setProperty('--_mag', String(props.curvature === 'concave' ? 1 - g * MINIFY : 1 + g * MAGNIFY))
+  // A convex lens magnifies the tab only when it is at least the tab's size: an inset lens settles
+  // inside the tab, and a magnified tab would outgrow it and lose its label's edges to the rim (its
+  // rim still bends what is under it). Minifying always fits.
+  const magnify = growBy >= 0 ? MAGNIFY : 0
+  s.setProperty('--_mag', String(props.curvature === 'concave' ? 1 - g * MINIFY : 1 + g * magnify))
   // The lens as drawn (scaled about its centre), in list coordinates.
   const lw = w * sx
   const lh = h * sy
@@ -506,6 +529,8 @@ onMounted(() => {
  */
 const itemsKey = computed(() => JSON.stringify(props.items.map((i) => [i.value, i.label, i.icon ?? null, i.badge ?? null, !!i.disabled])))
 watch([itemsKey, layout, () => props.orientation], () => nextTick(() => remeasure(true)))
+// The lens's size and shape are painted (--_grow, --_mag…): repaint when they change at rest.
+watch([() => props.curvature, bubbleSize], () => nextTick(paint))
 watch(vertical, (v) => {
   cancelPress()
   drag = createDragSession({ axis: v ? 'y' : 'x' })
@@ -531,6 +556,7 @@ onBeforeUnmount(() => {
         'wk-glass-tabs--draggable': draggable,
         'wk-glass-tabs--concave': curvature === 'concave',
       },
+      `wk-glass-tabs--bubble-${bubbleSize}`,
     ]"
     :data-ready="ready ? '' : undefined"
   >

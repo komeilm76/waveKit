@@ -302,6 +302,22 @@ describe('tabs: convex and concave glass', () => {
     expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 12, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } })
     expect(lens().attributes('aria-hidden')).toBe('true')
   })
+  it('WTabs passes glassBubble to the glass bar; unset, the bar picks it from the curvature', async () => {
+    const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+    const w = track(mount(WTabs, { props: { items, glass: true } }))
+    const bar = () => w.findComponent(WGlassTabs)
+    expect(bar().props('bubble')).toBeUndefined()
+    expect(bar().classes()).toContain('wk-glass-tabs--bubble-outset')
+    await w.setProps({ glassCurvature: 'concave' })
+    expect(bar().classes()).toContain('wk-glass-tabs--bubble-inset')
+    for (const glassBubble of ['inset', 'onset', 'outset'] as const) {
+      for (const glassCurvature of ['convex', 'concave'] as const) {
+        await w.setProps({ glassBubble, glassCurvature })
+        expect(bar().props('bubble')).toBe(glassBubble)
+        expect(bar().classes().filter((c) => c.startsWith('wk-glass-tabs--bubble-'))).toEqual([`wk-glass-tabs--bubble-${glassBubble}`])
+      }
+    }
+  })
   it('the concave selection rests sunk into the bar, and the lifted dish keeps that shading (no drop shadow), light and dark', () => {
     const s = css('components/glass-tabs.css')
     expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__pill {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.7);')
@@ -413,6 +429,43 @@ describe('switch and slider', () => {
     expect(s).toMatch(/\.wk-switch--glass-concave:not\(\.wk-switch--disabled, \.wk-switch--indeterminate\) \.wk-switch__handle \{[^}]*inset 0 2px 4px rgb\(0 0 0 \/ 0\.2\)/)
     // after the plain glass knob, which it overrides at the same specificity
     expect(s.indexOf('.wk-switch--glass-concave:not(')).toBeGreaterThan(s.indexOf('.wk-switch--glass:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {'))
+  })
+  it('WSwitch glassBubble: outset (default), onset or inset, with either curvature; its bezel and depth scale with its thickness', async () => {
+    // [variant, bubble, bezel, depth]: md knob 32 on a 32px track (inset variant), 20 on 14 (outset).
+    // Thickness: outset 1.125 × knob; onset the track; inset the track less a 2px gap each side.
+    const cases = [
+      ['inset', 'outset', 14, 12], // 36px thick: the tuned values (knob × 0.44, × 0.375)
+      ['inset', 'onset', 13, 11], // 32px
+      ['inset', 'inset', 11, 9], // 28px
+      ['outset', 'outset', 9, 8], // 22.5px
+      ['outset', 'onset', 5, 5], // 14px
+      ['outset', 'inset', 4, 3], // 10px
+    ] as const
+    for (const curvature of ['convex', 'concave'] as const) {
+      for (const [variant, glassBubble, bezel, thickness] of cases) {
+        const at = `${curvature} ${variant} ${glassBubble}`
+        const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true, glassCurvature: curvature, variant, glassBubble } }))
+        expect(w.classes(), at).toContain(`wk-switch--bubble-${glassBubble}`)
+        expect(w.classes().filter((c) => c.startsWith('wk-switch--bubble-')), at).toHaveLength(1)
+        const bubble = w.findComponent({ name: 'WGlass' })
+        expect(bubble.props('bezel'), at).toBe(bezel)
+        // the concave dish is a material (its depth is the material's); the convex dome takes one
+        if (curvature === 'convex') expect(bubble.props('thickness'), at).toBe(thickness)
+      }
+    }
+    const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true } }))
+    expect(w.classes()).toContain('wk-switch--bubble-outset') // the default: the bubble it always had
+    await w.setProps({ glass: false })
+    expect(w.classes().some((c) => c.startsWith('wk-switch--bubble-'))).toBe(false) // no glass, no bubble
+  })
+  it('a glass switch lays its bubble out per glassBubble: onset as thick as the track, inset a gap inside it, both within its ends', () => {
+    const s = css('components/switch.css')
+    // outset (the default, on .wk-switch--glass itself): 1.125 × the knob thick, 1.44 × long
+    expect(s).toMatch(/\.wk-switch--glass \{[^}]*--_bubble-t: calc\(var\(--_knob\) \* 1\.125\);\s*--_bubble-l: calc\(var\(--_knob\) \* 1\.44\);/)
+    expect(s).toMatch(/\.wk-switch--glass\.wk-switch--bubble-onset \{\s*--_bubble-t: var\(--_h\);\s*--_bubble-l: min\(calc\(var\(--_h\) \* 1\.28\), var\(--_knob\)\);\s*\}/)
+    expect(s).toMatch(/\.wk-switch--glass\.wk-switch--bubble-inset \{\s*--_bubble-gap: max\(2px, calc\(var\(--_h\) \* 0\.0625\)\);\s*--_bubble-t: calc\(var\(--_h\) - 2 \* var\(--_bubble-gap\)\);\s*--_bubble-l: min\(calc\(var\(--_bubble-t\) \* 1\.28\), calc\(var\(--_knob\) - 2 \* var\(--_bubble-gap\)\)\);\s*\}/)
+    // the box follows thickness and length in either orientation
+    expect(s).toMatch(/\.wk-switch--glass\.wk-switch--vertical \{ --_bubble-w: var\(--_bubble-t\); --_bubble-h: var\(--_bubble-l\); \}/)
   })
   it('WSwitch: the outset knob gets a smaller bubble; glass off removes it', async () => {
     const w = track(mount(WSwitch, { props: { label: 'A', glass: true, variant: 'outset' } }))

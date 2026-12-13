@@ -363,6 +363,51 @@ describe('WGlassTabs', () => {
       }
     })
 
+    it('bubble sizes the lifted lens for either curvature: inset inside the tab, onset to the bar edge, outset past it', async () => {
+      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 4]] as const) {
+        for (const curvature of ['convex', 'concave'] as const) {
+          const { list, root, tabs } = mountTabs({ bubble, curvature })
+          await flush()
+          const at = `${curvature} ${bubble}`
+          const v = (k: string) => parseFloat(root().style.getPropertyValue(k))
+          expect(root().classList.contains(`wk-glass-tabs--bubble-${bubble}`), at).toBe(true)
+          // Held on the lens until it has settled, lifted and still (no speed stretch).
+          tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: cx(0), clientY: 30 }))
+          for (let k = 1; k <= 6; k++) list.dispatchEvent(pointer('pointermove', { clientX: cx(0) + 5 * k, clientY: 30 }))
+          await flush()
+          await new Promise((r) => setTimeout(r, 700))
+          expect(v('--_lift'), at).toBeCloseTo(1, 2)
+          // drawn growBy px larger on each side (smaller for inset): across the bar, the bar's padding
+          // is PAD, so onset ends on its edge and outset 4px past it
+          expect(v('--_lh') * v('--_sy'), at).toBeCloseTo(v('--_lh') + 2 * growBy, 1)
+          expect(v('--_lw') * v('--_sx'), at).toBeCloseTo(v('--_lw') + 2 * growBy, 1)
+          // laid out at its largest and only ever scaled down
+          expect(root().style.getPropertyValue('--_grow'), at).toBe(`${Math.max(0, growBy)}px`)
+          expect(v('--_gy'), at).toBeLessThanOrEqual(1)
+          expect(v('--_gx'), at).toBeLessThanOrEqual(1)
+          // the resting pill hands over to the lens at the lens's size
+          expect(v('--_px'), at).toBeCloseTo(v('--_sx'), 6)
+          expect(v('--_py'), at).toBeCloseTo(v('--_sy'), 6)
+          // A convex lens magnifies only when it is at least the tab's size (a magnified tab would
+          // outgrow an inset lens and lose its label's edges); a concave one always shrinks.
+          if (curvature === 'concave') expect(v('--_mag'), at).toBeCloseTo(0.94, 2)
+          else if (bubble === 'inset') expect(v('--_mag'), at).toBe(1)
+          else expect(v('--_mag'), at).toBeCloseTo(1.16, 2)
+          list.dispatchEvent(pointer('pointerup', { clientX: cx(0) + 30, clientY: 30 }))
+          await flush()
+        }
+      }
+    })
+
+    it('bubble defaults to outset on a convex lens and inset on a concave one (their looks before the prop)', async () => {
+      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'inset']] as const) {
+        const { root } = mountTabs({ curvature })
+        await flush()
+        expect(root().classList.contains(`wk-glass-tabs--bubble-${bubble}`), curvature).toBe(true)
+        expect(root().className.match(/wk-glass-tabs--bubble-/g), curvature).toHaveLength(1)
+      }
+    })
+
     it('no lift for a keyboard "click" (detail 0), the selected tab, or under reduced motion', async () => {
       const { tabs, root } = mountTabs()
       await flush()
@@ -388,9 +433,11 @@ describe('WGlassTabs', () => {
   describe('sizing (glass-tabs.css)', () => {
     const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
     const rule = (sel: string) => {
-      const i = css.indexOf(`${sel} {`)
+      // A top-level rule of the layer (two-space indent), not one nested in a media query or a longer
+      // selector that merely ends the same way.
+      const i = css.indexOf(`\n  ${sel} {`)
       expect(i, sel).toBeGreaterThan(-1)
-      return css.slice(i, css.indexOf('}', i))
+      return css.slice(i + 1, css.indexOf('}', i))
     }
     it('tabs and their tinted copies share equal grid columns that may shrink below their content', () => {
       const r = rule('.wk-glass-tabs__list, .wk-glass-tabs__copy-track')
@@ -413,6 +460,21 @@ describe('WGlassTabs', () => {
     it('without SVG refraction the lens stays clear (no frosted blur over the magnified tab)', () => {
       expect(rule('.wk-glass-tabs__lens.wk-glass:not(.wk-glass--refraction)')).not.toMatch(/blur/)
     })
+    it('the resting pill scales by --_px/--_py (the lens\'s scale, except under reduced motion), after the shared rule it overrides', () => {
+      expect(rule('.wk-glass-tabs__pill')).toMatch(/transform:\s*translate\(var\(--_lx\), var\(--_lt\)\) scale\(var\(--_px\), var\(--_py\)\)/)
+      expect(css.indexOf('\n  .wk-glass-tabs__pill {')).toBeGreaterThan(css.indexOf('\n  .wk-glass-tabs__pill, .wk-glass-tabs__shadow, .wk-glass-tabs__lens {'))
+      expect(rule('.wk-glass-tabs')).toMatch(/--_px: 1;\s*--_py: 1;/)
+    })
+
+    it('opaque glass (reduced transparency): no lens over the lifted label; the pill stands in for it at its size', () => {
+      // The opaque lens hid the tinted copy, which sits in the bar's glass, a stacking context below it.
+      const m = css.match(/@media \(prefers-reduced-transparency: reduce\) \{([\s\S]*?)\n  \}/)
+      expect(m).not.toBeNull()
+      expect(m![1]).toMatch(/\.wk-glass-tabs \.wk-glass-tabs__lens\.wk-glass \{ display: none; \}/)
+      expect(m![1]).toMatch(/\.wk-glass-tabs \.wk-glass-tabs__pill \{ opacity: 1; transform: translate\(var\(--_lx\), var\(--_lt\)\) scale\(var\(--_sx\), var\(--_sy\)\); \}/)
+      expect(m![1]).toMatch(/\.wk-glass-tabs--concave \.wk-glass-tabs__shadow \{ display: none; \}/)
+    })
+
     it('the lifted bubble casts its shadow from a sibling: the lens is masked (feathered), which would clip its own', () => {
       expect(rule('.wk-glass-tabs__lens.wk-glass')).toMatch(/box-shadow:\s*none/)
       expect(rule('.wk-glass-tabs__shadow')).toMatch(/box-shadow:\s*0 6px 16px -6px rgb\(0 0 0 \/ calc\(var\(--_lift\) \* 0\.4\)\)/)
@@ -536,13 +598,32 @@ describe('WGlassTabs', () => {
       expect(lens).toMatch(/transform:\s*translate\(calc\(var\(--_lx\) - var\(--_grow\)\), calc\(var\(--_lt\) - var\(--_grow\)\)\) scale\(var\(--_gx\), var\(--_gy\)\)/)
     })
 
-    it('under reduced motion the lens never grows, so it is laid out at the tab size (scale 1)', async () => {
+    it('under reduced motion nothing grows: the lens shows at its lifted size at once, the pill keeps the tab size', async () => {
       setMedia('(prefers-reduced-motion: reduce)', true)
-      const { root } = mountTabs()
-      await flush()
-      expect(root().style.getPropertyValue('--_grow')).toBe('0px')
-      expect(parseFloat(root().style.getPropertyValue('--_gx'))).toBe(1)
-      expect(parseFloat(root().style.getPropertyValue('--_gy'))).toBe(1)
+      // Growth per side, lifted: inset settles 2px inside the tab, onset reaches the bar's edge (its
+      // padding), outset rises 4px past it.
+      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 4]] as const) {
+        for (const curvature of ['convex', 'concave'] as const) {
+          const { list, root } = mountTabs({ bubble, curvature })
+          await flush()
+          const v = (k: string) => parseFloat(root().style.getPropertyValue(k))
+          const at = `${curvature} ${bubble}`
+          expect(v('--_sx'), at).toBe(1) // at rest: the tab's size
+          expect(v('--_sy'), at).toBe(1)
+          await drag(list, cx(0), cx(0) + 30)
+          await new Promise((r) => setTimeout(r, 60)) // the lift (a fade here) runs in frames
+          expect(v('--_lift'), at).toBeGreaterThan(0)
+          // the lens: its lifted size, not grown into (no stretch either)
+          expect(v('--_sx'), at).toBeCloseTo(1 + (2 * growBy) / v('--_lw'), 6)
+          expect(v('--_sy'), at).toBeCloseTo(1 + (2 * growBy) / v('--_lh'), 6)
+          expect(root().style.getPropertyValue('--_grow'), at).toBe(`${Math.max(0, growBy)}px`)
+          // the resting pill and the tabs under the glass: as they are
+          expect(v('--_px'), at).toBe(1)
+          expect(v('--_py'), at).toBe(1)
+          expect(v('--_mag'), at).toBe(1)
+          await release(list, cx(0) + 30)
+        }
+      }
     })
 
     it('touch: the press lifts the lens at once (no hold), and the drag selects', async () => {

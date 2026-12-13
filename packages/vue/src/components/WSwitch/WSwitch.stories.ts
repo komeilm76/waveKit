@@ -187,7 +187,7 @@ export const Indeterminate: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WSwitch },
     setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: false }) }),
@@ -229,6 +229,40 @@ export const GlassConcave: Story = {
           <WSwitch v-bind="args" v-model="s.e" label="Icons" icons glass-curvature="concave" />
           <WSwitch v-bind="args" v-model="s.f" label="Outset" variant="outset" glass-curvature="concave" />
         </section>
+      </div>
+    </div>`,
+  }),
+}
+
+/**
+ * `glassBubble`: the pressed bubble's size against the track. `inset` sits inside the track, `onset` is
+ * as thick as the track, `outset` (default) overhangs it. Every size works with either curvature and
+ * both variants (on the thin outset track an inset bubble is small, as the track is). Press and hold a
+ * switch to see its bubble.
+ */
+export const GlassBubbleSizes: Story = {
+  name: 'Glass, bubble sizes',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WSwitch },
+    setup: () => ({
+      args,
+      sizes: ['inset', 'onset', 'outset'] as const,
+      curvatures: ['convex', 'concave'] as const,
+      s: ref<Record<string, boolean>>({}),
+    }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(640px, var(--sb-avail))">
+      <div style="display: grid; grid-template-columns: auto repeat(2, auto); gap: 20px 40px; align-items: center; justify-content: center">
+        <span />
+        <p v-for="c in curvatures" :key="c" class="sb-label" style="margin: 0; text-transform: capitalize">{{ c }}</p>
+        <template v-for="b in sizes" :key="b">
+          <p class="sb-label" style="margin: 0; text-transform: capitalize">{{ b }}</p>
+          <div v-for="c in curvatures" :key="c" class="sb-col" style="gap: 12px">
+            <WSwitch v-bind="args" :model-value="s[c + b] ?? true" @update:model-value="s[c + b] = $event" label="Standard" size="lg" :glass-curvature="c" :glass-bubble="b" />
+            <WSwitch v-bind="args" :model-value="s[c + b + 'o'] ?? false" @update:model-value="s[c + b + 'o'] = $event" label="Outset variant" size="lg" variant="outset" :glass-curvature="c" :glass-bubble="b" />
+          </div>
+        </template>
       </div>
     </div>`,
   }),

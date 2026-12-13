@@ -19,6 +19,8 @@
  *   its draggable lens, horizontal or vertical. Items, label, activation, orientation, icon layout
  *   (secondary tabs keep inline icons), align, swipeable, slots and events carry over; `size` does
  *   not (the glass tab bar keeps its own heights: 62 px stacked, 48 px inline).
+ * - `glassCurvature` (`convex` dome or `concave` dish) and `glassBubble` (the lifted lens's size:
+ *   `inset`, `onset` or `outset`) shape the lens; every size works with either curvature.
  */
 import { swipeIntent } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
@@ -47,8 +49,10 @@ const props = withDefaults(
     glass?: GlassPreference
     /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
     glassCurvature?: 'convex' | 'concave'
+    /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` when convex, `inset` when concave. */
+    glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
-  { glassCurvature: 'convex', variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },
+  { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -213,6 +217,7 @@ function onPanelUp(e: PointerEvent) {
     :align="align"
     :tint="glassBar"
     :curvature="glassCurvature"
+    :bubble="glassBubble"
     @change="emit('change', $event)"
   >
     <template v-for="(_, name) in $slots" #[name]="p">

@@ -4,7 +4,10 @@
           directions; x moves in a horizontal bar, y in a vertical one)
    --_lw / --_lh  lens width and height
    --_sx / --_sy  lens scale (lift growth × speed stretch)
-   --_grow  how far the lifted glass lens outgrows a tab on each side; --_gx / --_gy  its scale down
+   --_px / --_py  the resting pill's scale: the same, except under reduced motion, where the lens
+          fades in at its lifted size and the pill stays the tab's size
+   --_grow  how far the lifted glass lens outgrows a tab on each side (`bubble`: inset settles inside
+          the tab, onset reaches the bar's edge, outset rises past it); --_gx / --_gy  its scale down
             from that lifted layout size (1 when fully lifted)
    --_lift  0 at rest → 1 lifted (clear glass);  --_mag  magnification of the tab under the lens
    --_clip  the lens as drawn, as an inset() clip in list coordinates */
@@ -16,6 +19,8 @@
     --_lt: 4px;
     --_sx: 1;
     --_sy: 1;
+    --_px: 1;
+    --_py: 1;
     --_grow: 0px;
     --_gx: 1;
     --_gy: 1;
@@ -164,6 +169,7 @@
   .wk-glass-tabs__pill {
     background-color: color-mix(in srgb, currentColor 12%, transparent);
     opacity: calc(1 - var(--_lift));
+    transform: translate(var(--_lx), var(--_lt)) scale(var(--_px), var(--_py));
   }
   /* Concave (`curvature="concave"`): the resting selection is a dish sunk into the bar — shaded
      under its upper rim, catching the light on its lower one — where the convex pill sits flush. */
@@ -214,6 +220,17 @@
     .wk-glass-tabs__lens.wk-glass.wk-glass--layered { opacity: var(--_lift); }
     .wk-glass-tabs__lens.wk-glass--layered::after { opacity: 1; }
     .wk-glass-tabs__lens.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: none; }
+  }
+  /* Opaque glass: the lens would be an opaque slab over the selected tab, hiding the tinted copy that
+     clear glass shows through (the copy sits inside the bar's glass, a stacking context below the
+     lens), so the lifted label vanished. There is no glass to lift: the resting pill (a tint, not a
+     translucent surface) stays and stands in for the lens, its size included (under reduced motion
+     too, where the lens shows at its lifted size), under the magnified label. A concave pill already
+     carries the dish's shading, which its shadow would only draw twice. */
+  @media (prefers-reduced-transparency: reduce) {
+    .wk-glass-tabs .wk-glass-tabs__lens.wk-glass { display: none; }
+    .wk-glass-tabs .wk-glass-tabs__pill { opacity: 1; transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy)); }
+    .wk-glass-tabs--concave .wk-glass-tabs__shadow { display: none; }
   }
   /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the bar). */
   .wk-glass-tabs__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }

@@ -30,8 +30,10 @@
  *   glass is drawn 1:1). Every size, variant, shape and state keeps working.
  * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
  *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled.
+ * - `glassBubble`: the pressed bubble's size against the track. `inset` sits inside it, `onset` is as
+ *   thick as the track, `outset` (default) overhangs it. Every size works with either curvature.
  */
-import { dragSlop } from '@wavekit/core'
+import { dragSlop, switchBubbleOptics } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
@@ -79,9 +81,12 @@ const props = withDefaults(
     glass?: GlassPreference
     /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it, and the resting knob is dimpled. */
     glassCurvature?: 'convex' | 'concave'
+    /** The glass bubble's size: `inset` (inside the track), `onset` (as thick as the track) or `outset` (default: it overhangs the track). */
+    glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
   {
     glassCurvature: 'convex',
+    glassBubble: 'outset',
     size: 'md',
     orientation: 'horizontal',
     variant: 'inset',
@@ -117,14 +122,13 @@ const isOn = (v: unknown) => (props.trueValue !== undefined ? v === props.trueVa
 const on = computed(() => isOn(model.value))
 const locked = computed(() => props.disabled || props.readonly || props.loading)
 const glassTint = useGlass(() => props.glass)
-/** Nominal knob box (px) per variant and size, as in switch.css: the bubble's bezel and depth scale with it. */
 /** The concave bubble: clear, unfrosted, thin (its rim reaches outward only a little). */
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
+/** Nominal knob box and track thickness (px) per variant and size, as in switch.css. */
 const KNOB = { inset: { xs: 20, sm: 24, md: 32, lg: 40, xl: 48 }, outset: { xs: 14, sm: 16, md: 20, lg: 26, xl: 30 } } as const
-const bubble = computed(() => {
-  const knob = KNOB[props.variant][props.size]
-  return { bezel: Math.round(knob * 0.44), thickness: Math.round(knob * 0.375) }
-})
+const TRACK = { inset: KNOB.inset, outset: { xs: 10, sm: 12, md: 14, lg: 18, xl: 22 } } as const
+/** The bubble's bezel and depth scale with its thickness across the track (as switch.css sizes it). */
+const bubble = computed(() => switchBubbleOptics(props.glassBubble, KNOB[props.variant][props.size], TRACK[props.variant][props.size]))
 const track = ref<HTMLElement | null>(null)
 const pressed = ref(false)
 /** Thumb offset (px from the off end) while dragging. */
@@ -267,6 +271,7 @@ defineExpose({ focus: useExposedFocus() })
         'wk-switch--glass': glassTint,
         'wk-switch--glass-dark': glassTint === 'dark',
         'wk-switch--glass-concave': glassTint && glassCurvature === 'concave',
+        [`wk-switch--bubble-${glassBubble}`]: !!glassTint,
       },
       $attrs.class,
     ]"

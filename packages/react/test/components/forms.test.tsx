@@ -41,6 +41,23 @@ describe('WSwitch', () => {
   })
 })
 
+describe('WSwitch glassBubble', () => {
+  it('outset by default; inset or onset with either curvature; only with glass', () => {
+    const { container, rerender } = render(<WSwitch label="Wi-Fi" glass />)
+    const classes = () => [...container.querySelector('.wk-switch')!.classList].filter((c) => c.startsWith('wk-switch--bubble-'))
+    expect(classes()).toEqual(['wk-switch--bubble-outset'])
+    for (const glassCurvature of ['convex', 'concave'] as const) {
+      for (const glassBubble of ['inset', 'onset', 'outset'] as const) {
+        rerender(<WSwitch label="Wi-Fi" glass glassCurvature={glassCurvature} glassBubble={glassBubble} />)
+        expect(classes(), `${glassCurvature} ${glassBubble}`).toEqual([`wk-switch--bubble-${glassBubble}`])
+        expect(container.querySelectorAll('.wk-switch__bubble')).toHaveLength(1)
+      }
+    }
+    rerender(<WSwitch label="Wi-Fi" glassBubble="inset" />)
+    expect(classes()).toEqual([])
+  })
+})
+
 describe('WSwitch glassCurvature', () => {
   it('convex (default) is the ray-traced dome; concave a thin concave material, and only with glass', () => {
     const { container, rerender } = render(<WSwitch label="Wi-Fi" glass />)

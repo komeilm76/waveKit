@@ -71,6 +71,9 @@ export const contracts: Contract[] = [
       { name: 'glass bubble', model: true, props: { label: 'Wi-Fi', glass: true } },
       { name: 'dark glass, small', props: { label: 'Wi-Fi', glass: 'dark', size: 'sm' } },
       { name: 'concave glass', model: true, props: { label: 'Wi-Fi', glass: true, glassCurvature: 'concave' } },
+      { name: 'glass bubble inset', props: { label: 'Wi-Fi', glass: true, glassBubble: 'inset' } },
+      { name: 'concave glass bubble onset', props: { label: 'Wi-Fi', glass: true, glassCurvature: 'concave', glassBubble: 'onset' } },
+      { name: 'glass bubble without glass (no class)', props: { label: 'Wi-Fi', glassBubble: 'inset' } },
     ],
   },
   {
