@@ -106,8 +106,10 @@ function onEnter(e: PointerEvent, v: number) {
   >
     <WGlass v-if="glassTint" v-bind="capsule" aria-hidden="true" />
     <span v-for="i in length" :key="i" class="wk-rating__item" aria-hidden="true">
-      <span class="wk-rating__icon wk-rating__icon--empty"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
-      <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
+      <span class="wk-rating__star">
+        <span class="wk-rating__icon wk-rating__icon--empty"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
+        <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
+      </span>
     </span>
     <input v-if="name" type="hidden" :name="name" :value="model" />
   </div>
@@ -129,25 +131,28 @@ function onEnter(e: PointerEvent, v: number) {
   >
     <WGlass v-if="glassTint" v-bind="capsule" aria-hidden="true" />
     <span v-for="i in length" :key="i" :class="['wk-rating__item', { 'wk-rating__item--on': shown >= i - (half ? 0.5 : 0) }]" v-on="glassTouch">
-      <span class="wk-rating__icon wk-rating__icon--empty" aria-hidden="true"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
-      <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }" aria-hidden="true"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
-      <!-- The pressed lens: convex, clear (no wash), a slight red/blue split at its rim. -->
-      <WGlass
-        v-if="glassTint"
-        as="span"
-        aria-hidden="true"
-        class="wk-rating__bubble"
-        edge="magnify"
-        surface="convex-circle"
-        radius="auto"
-        :bezel="Math.round(STAR[size] * 0.5)"
-        :thickness="Math.round(STAR[size] * 0.42)"
-        :min-scale="0.5"
-        :blur="0"
-        :specular="0.7"
-        :dispersion="0.3"
-        tint="none"
-      />
+      <!-- The star itself (its box is exactly the star: the fill's width and the lens are relative to it). -->
+      <span class="wk-rating__star" aria-hidden="true">
+        <span class="wk-rating__icon wk-rating__icon--empty"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
+        <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
+        <!-- The pressed lens: convex, clear (no wash), a slight red/blue split at its rim. -->
+        <WGlass
+          v-if="glassTint"
+          as="span"
+          aria-hidden="true"
+          class="wk-rating__bubble"
+          edge="magnify"
+          surface="convex-circle"
+          radius="auto"
+          :bezel="Math.round(STAR[size] * 0.5)"
+          :thickness="Math.round(STAR[size] * 0.42)"
+          :min-scale="0.5"
+          :blur="0"
+          :specular="0.7"
+          :dispersion="0.3"
+          tint="none"
+          />
+      </span>
       <label
         v-for="v in values(i)"
         :key="v"

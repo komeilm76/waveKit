@@ -14,34 +14,40 @@
     position: relative;
     display: inline-flex;
     flex: none;
+    /* The padding adds to the star (content-box: the page's border-box would squeeze the star into
+       its padding): a ≥ 48 px tall touch target, and 4 px between stars. */
+    box-sizing: content-box;
     inline-size: var(--_size);
     block-size: var(--_size);
-    /* ≥ 48 px tall touch target; horizontally the stars sit edge to edge (gap = padding). */
     padding-block: max(0px, calc((var(--wk-target-min) - var(--_size)) / 2));
     padding-inline: 2px;
     transition: transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
+  .wk-rating--readonly { gap: 2px; }
   .wk-rating--readonly .wk-rating__item { padding: 0; }
-  .wk-rating__icon { display: inline-flex; inline-size: var(--_size); block-size: var(--_size); }
+  /* The star's own box: the outline and the filled copy lie exactly over each other in it. */
+  .wk-rating__star { position: relative; display: block; flex: none; inline-size: var(--_size); block-size: var(--_size); }
+  .wk-rating__icon { display: flex; flex: none; inline-size: var(--_size); block-size: var(--_size); }
   .wk-rating__icon svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
-  /* The filled copy is clipped to the score: logical inset, so it fills from the right in RTL. */
+  /* The filled copy is clipped to the score (a % of the star): logical inset, so it fills from the
+     right in RTL. */
   .wk-rating__fill {
     position: absolute;
-    inset-block-start: max(0px, calc((var(--wk-target-min) - var(--_size)) / 2));
-    inset-inline-start: 2px;
+    inset-block-start: 0;
+    inset-inline-start: 0;
     block-size: var(--_size);
     overflow: hidden;
     color: var(--_on);
     pointer-events: none;
   }
-  .wk-rating--readonly .wk-rating__fill { inset-block-start: 0; inset-inline-start: 0; }
   /* Error (e.g. a required rating left empty): the empty stars are outlined in the error colour. */
   .wk-rating--error { color: var(--wk-color-error); }
   .wk-rating__hit { position: absolute; inset: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .wk-rating__hit--start { inset-inline-end: 50%; }
   .wk-rating__hit--end { inset-inline-start: 50%; }
   .wk-rating__input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: inherit; }
-  .wk-rating__item:has(.wk-rating__input:focus-visible) { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: -2px; border-radius: var(--wk-radius-sm); }
+  /* The keyboard ring hugs the star (not the tall touch target around it). */
+  .wk-rating__item:has(.wk-rating__input:focus-visible) .wk-rating__star { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 3px; border-radius: var(--wk-radius-sm); }
   @media (hover: hover) { .wk-rating:not(.wk-rating--disabled) .wk-rating__item:hover { transform: scale(1.12); } }
   .wk-rating:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active { transform: scale(0.9); }
   .wk-rating--disabled { opacity: 0.38; }
@@ -62,7 +68,7 @@
     padding-inline: 8px;
     border-radius: var(--wk-radius-full);
   }
-  .wk-rating--glass.wk-rating--readonly { padding: 6px 10px; gap: 2px; }
+  .wk-rating--glass.wk-rating--readonly { padding: 6px 10px; }
   .wk-rating--glass::after {
     content: '';
     position: absolute;
@@ -80,8 +86,8 @@
   .wk-rating--glass-dark .wk-rating__fill { --_on: var(--wk-rating-color, color-mix(in srgb, var(--wk-color-primary) 55%, #fff)); }
   .wk-rating__bubble.wk-glass {
     position: absolute;
-    inset-block-start: calc(max(0px, (var(--wk-target-min) - var(--_size)) / 2) - var(--_size) * 0.25);
-    inset-inline-start: calc(2px - var(--_size) * 0.25);
+    inset-block-start: calc(var(--_size) * -0.25);
+    inset-inline-start: calc(var(--_size) * -0.25);
     inline-size: calc(var(--_size) * 1.5);
     block-size: calc(var(--_size) * 1.5);
     border-radius: 50%;

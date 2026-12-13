@@ -402,3 +402,61 @@ describe('glass form review: press tracking, the wobble on a new error, preferen
     })
   })
 })
+
+describe('rating and scroll field review (layout, the band copy, focus)', () => {
+  it('WRating: each star has its own box holding the outline and the fill (the fill’s % is of the star)', () => {
+    for (const props of [{ modelValue: 2.5, half: true }, { modelValue: 4.3, readonly: true }]) {
+      const w = track(mount(WRating, { props }))
+      for (const star of w.findAll('.wk-rating__star')) {
+        expect(star.find('.wk-rating__icon--empty').exists()).toBe(true)
+        expect(star.find('.wk-rating__fill .wk-rating__icon--filled').exists()).toBe(true)
+      }
+      expect(w.findAll('.wk-rating__star')).toHaveLength(5)
+    }
+    const g = track(mount(WRating, { props: { modelValue: 2, glass: true } }))
+    // The press lens sits in the star's box, so it centres on the star.
+    expect(g.findAll('.wk-rating__star .wk-rating__bubble')).toHaveLength(5)
+  })
+
+  it('rating CSS: the item’s padding adds to the star (content-box), the fill sits at the star’s origin', () => {
+    const r = css('components/rating.css')
+    expect(r).toMatch(/\.wk-rating__item \{[^}]*box-sizing: content-box;/)
+    expect(r).toMatch(/\.wk-rating__fill \{[^}]*inset-block-start: 0;[^}]*inset-inline-start: 0;/)
+    expect(r).toMatch(/\.wk-rating__icon \{[^}]*flex: none;/)
+    // The keyboard ring hugs the star, not the 48 px target.
+    expect(r).toMatch(/\.wk-rating__item:has\(\.wk-rating__input:focus-visible\) \.wk-rating__star \{ outline:/)
+  })
+
+  it('WScrollField: the band has its own copy of the rows near the value (at most three)', async () => {
+    const w = track(mount(WScrollField, { props: { label: 'Hours', modelValue: 7, max: 23 } }))
+    const band = w.get('.wk-scroll-field__band')
+    expect(band.attributes('aria-hidden')).toBe('true')
+    const rows = band.findAll('.wk-scroll-field__band-row')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(rows.length).toBeLessThanOrEqual(3)
+    expect(rows.map((r) => r.text())).toContain('7')
+    // The outer rows carry their offset for the CSS (glass turns them as a drum).
+    const centre = w.get('.wk-scroll-field__row--centre').element as HTMLElement
+    expect(centre.style.getPropertyValue('--_y')).toBe('0px')
+    expect(centre.style.getPropertyValue('--_o')).toBe('0.000')
+  })
+
+  it('scroll-field CSS: the outer rows are masked at the band; the input never doubles the moving value', () => {
+    const s = css('components/scroll-field.css')
+    expect(s).toMatch(/\.wk-scroll-field__rows \{[^}]*mask-image: linear-gradient\(#000 var\(--_row, 48px\), transparent var\(--_row, 48px\) calc\(var\(--_row, 48px\) \* 2\)/)
+    expect(s).toMatch(/\.wk-scroll-field--moving \.wk-scroll-field__band \{ visibility: visible; \}/)
+    // Above the error and dark-glass text colours (0,3,0): four classes.
+    expect(s).toMatch(/\.wk-scroll-field\.wk-scroll-field--moving \.wk-scroll-field__wheel \.wk-scroll-field__input \{ color: transparent; \}/)
+    expect(s).toMatch(/\.wk-scroll-field__wheel:has\(\.wk-scroll-field__input:focus-visible\) \{\s*outline: var\(--wk-focus-ring-width\) solid var\(--wk-focus-ring-color\);/)
+    // Glass: a drum outside the lens, a magnifying lens; reduced motion keeps the rows flat.
+    expect(s).toMatch(/\.wk-scroll-field--glass \.wk-scroll-field__row \{ transform: translateY\(var\(--_y, 0px\)\) rotateX\(calc\(var\(--_o, 0\) \* 24deg\)\); \}/)
+    expect(s).toMatch(/\.wk-scroll-field--glass \.wk-scroll-field__band-rows \{ scale: 1\.08; \}/)
+    expect(s).toMatch(/prefers-reduced-motion: reduce\)[\s\S]*\.wk-scroll-field\.wk-scroll-field--glass \.wk-scroll-field__row \{ transform: translateY\(var\(--_y, 0px\)\); \}/)
+  })
+
+  it('dark glass lightens the focus ring for every dark-glass control', () => {
+    const g = css('components/glass.css')
+    const block = g.slice(g.indexOf(':is(\n      .wk-glass--dark'), g.indexOf('--wk-focus-ring-color: color-mix'))
+    for (const root of ['rating', 'scroll-field', 'checkbox', 'radio', 'otp', 'file-upload', 'field', 'switch', 'slider']) expect(block).toContain(`.wk-${root}--glass-dark`)
+  })
+})

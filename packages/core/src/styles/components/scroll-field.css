@@ -60,11 +60,17 @@
     transition: background-color var(--wk-duration-short4) linear;
   }
   .wk-scroll-field__wheel:has(.wk-scroll-field__input:focus-visible) {
-    outline: 3px solid var(--wk-color-secondary);
+    outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
     outline-offset: 2px;
   }
 
-  .wk-scroll-field__rows { position: absolute; inset: 0; }
+  /* The rows outside the band; masked where the band is, which shows its own copy (below). */
+  .wk-scroll-field__rows {
+    position: absolute;
+    inset: 0;
+    -webkit-mask-image: linear-gradient(#000 var(--_row, 48px), transparent var(--_row, 48px) calc(var(--_row, 48px) * 2), #000 calc(var(--_row, 48px) * 2));
+    mask-image: linear-gradient(#000 var(--_row, 48px), transparent var(--_row, 48px) calc(var(--_row, 48px) * 2), #000 calc(var(--_row, 48px) * 2));
+  }
   .wk-scroll-field__row {
     position: absolute;
     inset-inline: 0;
@@ -72,8 +78,33 @@
     block-size: var(--_row, 48px);
     text-align: center;
     color: var(--wk-color-on-surface-variant);
+    transform: translateY(var(--_y, 0px));
     will-change: transform;
     pointer-events: none;
+  }
+  /* The band's copy: clipped to the band, in its text colour, shown while the wheel moves (at rest
+     the input shows the value, in the same colour and place, so nothing jumps as it settles). */
+  .wk-scroll-field__band {
+    position: absolute;
+    inset-inline: 4px;
+    inset-block-start: var(--_row, 48px);
+    block-size: var(--_row, 48px);
+    border-radius: var(--wk-radius-md);
+    overflow: clip;
+    color: var(--wk-color-on-primary-container);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  .wk-scroll-field--moving .wk-scroll-field__band { visibility: visible; }
+  .wk-scroll-field__band-rows { position: absolute; inset: 0; }
+  .wk-scroll-field__band-row {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 0;
+    block-size: var(--_row, 48px);
+    text-align: center;
+    transform: translateY(var(--_y, 0px));
+    will-change: transform;
   }
 
   /* The real control sits on the selected band and shows the value; while dragging the rows take over. */
@@ -101,9 +132,10 @@
   .wk-scroll-field__input:focus { cursor: text; }
   /* At rest the centre row duplicates the input, so it is hidden; while moving the rows take over. */
   .wk-scroll-field:not(.wk-scroll-field--moving) .wk-scroll-field__row--centre { visibility: hidden; }
-  .wk-scroll-field--moving .wk-scroll-field__input { color: transparent; }
+  /* Above every state's text colour (error, dark glass): two copies of the value would show. */
+  .wk-scroll-field.wk-scroll-field--moving .wk-scroll-field__wheel .wk-scroll-field__input { color: transparent; }
   /* Typing: the neighbours step back so the draft reads as an edit. */
-  .wk-scroll-field--typing .wk-scroll-field__rows { opacity: 0; }
+  .wk-scroll-field--typing :is(.wk-scroll-field__rows, .wk-scroll-field__band) { opacity: 0; }
   .wk-scroll-field--typing .wk-scroll-field__wheel::before { background-color: var(--wk-color-surface-container-lowest); box-shadow: inset 0 0 0 2px var(--wk-color-primary); }
   .wk-scroll-field--typing .wk-scroll-field__input { color: var(--wk-color-on-surface); }
 
@@ -116,11 +148,11 @@
   @media (forced-colors: active) {
     .wk-scroll-field__wheel { border: 1px solid CanvasText; }
     .wk-scroll-field__wheel::before { border: 2px solid Highlight; background: Canvas; }
-    .wk-scroll-field__input { color: CanvasText; }
+    :is(.wk-scroll-field__input, .wk-scroll-field__band) { color: CanvasText; }
   }
   /* Error (form validation): the selection band takes the error container colour. */
   .wk-scroll-field--error .wk-scroll-field__wheel::before { background-color: var(--wk-color-error-container); }
-  .wk-scroll-field--error :is(.wk-scroll-field__row--centre, .wk-scroll-field__input) { color: var(--wk-color-on-error-container); }
+  .wk-scroll-field--error :is(.wk-scroll-field__band, .wk-scroll-field__input) { color: var(--wk-color-on-error-container); }
 
   /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §19) ──
      The wheel is a pane of glass (a thin WGlass layer behind the rows); the selected band is a tinted
@@ -142,7 +174,15 @@
   }
   .wk-scroll-field--glass-dark { color: #fff; }
   .wk-scroll-field--glass-dark .wk-scroll-field__wheel { --_light: rgb(255 255 255 / 0.26); --_rim: rgb(255 255 255 / 0.28); }
-  .wk-scroll-field--glass .wk-scroll-field__rows { overflow: clip; border-radius: inherit; }
+  .wk-scroll-field--glass .wk-scroll-field__rows { overflow: clip; border-radius: inherit; perspective: calc(var(--_row, 48px) * 5); }
+  /* A drum: the rows outside the lens turn away as they leave it (top and bottom tilt back). */
+  .wk-scroll-field--glass .wk-scroll-field__row { transform: translateY(var(--_y, 0px)) rotateX(calc(var(--_o, 0) * 24deg)); }
+  /* The lens magnifies what passes under it, about its own centre (so positions spread as well as the
+     glyphs grow): at its edge a passing number visibly bends, as through a lens. */
+  .wk-scroll-field--glass .wk-scroll-field__band-rows { scale: 1.08; }
+  .wk-scroll-field--glass .wk-scroll-field__input { scale: 1.08; transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  /* Typing clears the lens: the draft is edited at its true size. */
+  .wk-scroll-field--glass.wk-scroll-field--typing .wk-scroll-field__input { scale: 1; }
   .wk-scroll-field--glass .wk-scroll-field__wheel > .wk-glass-layer { z-index: -2; }
   /* The rim and the state glow, over the glass and under the content. */
   .wk-scroll-field--glass .wk-scroll-field__wheel::after {
@@ -183,27 +223,29 @@
   }
   .wk-scroll-field--glass-dark .wk-scroll-field__wheel::before { background-color: rgb(255 255 255 / 0.2); box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.45), 0 2px 8px -2px rgb(0 0 0 / 0.4); }
   .wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before {
-    scale: 1.04 1.12;
+    scale: 1.03 1.06;
     box-shadow:
       inset 0 1px 0.5px rgb(255 255 255 / 0.8),
       inset 0 -1px 1px rgb(0 0 0 / 0.08),
       0 6px 16px -4px rgb(0 0 0 / 0.3);
   }
-  .wk-scroll-field--glass-dark :is(.wk-scroll-field__row, .wk-scroll-field__input, .wk-scroll-field__label, .wk-scroll-field__suffix) { color: #fff; }
-  .wk-scroll-field--glass-dark .wk-scroll-field__row:not(.wk-scroll-field__row--centre) { color: rgb(255 255 255 / 0.78); }
+  .wk-scroll-field--glass-dark :is(.wk-scroll-field__band, .wk-scroll-field__input, .wk-scroll-field__label, .wk-scroll-field__suffix) { color: #fff; }
+  .wk-scroll-field--glass-dark .wk-scroll-field__row { color: rgb(255 255 255 / 0.78); }
   /* Typing: the lens clears to a bright pane edged in the accent, the wheel's rim glows. */
   .wk-scroll-field--glass.wk-scroll-field--typing .wk-scroll-field__wheel { --_rim: var(--wk-color-primary); --_rim-w: 2px; --_glow: color-mix(in srgb, var(--wk-color-primary) 45%, transparent); }
   .wk-scroll-field--glass.wk-scroll-field--typing .wk-scroll-field__wheel::before { background-color: rgb(255 255 255 / 0.4); box-shadow: inset 0 1px 0.5px rgb(255 255 255 / 0.7); }
   .wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__wheel { --_rim: color-mix(in srgb, var(--wk-color-primary) 55%, #fff); }
   .wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__wheel::before { background-color: rgb(0 0 0 / 0.3); }
   .wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__input { color: #fff; }
+  /* The typing rim and glow are the focus indicator then: no second ring around them. */
+  .wk-scroll-field--glass.wk-scroll-field--typing .wk-scroll-field__wheel { outline-color: transparent; }
   /* Error: a red rim and a red-tinted lens; the wheel wobbles once as an error appears (not on load). */
   .wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel { --_rim: color-mix(in srgb, var(--wk-color-error) 78%, transparent); --_rim-w: 1.5px; --_glow: color-mix(in srgb, var(--wk-color-error) 22%, transparent); }
   .wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: wk-scroll-field-wobble 520ms ease-in-out; }
   .wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel::before { background-color: color-mix(in srgb, var(--wk-color-error-container) 78%, transparent); }
   .wk-scroll-field--glass-dark.wk-scroll-field--error .wk-scroll-field__wheel { --_rim: #ffb4ab; }
   .wk-scroll-field--glass-dark.wk-scroll-field--error .wk-scroll-field__wheel::before { background-color: rgb(255 180 171 / 0.3); }
-  .wk-scroll-field--glass-dark.wk-scroll-field--error :is(.wk-scroll-field__row--centre, .wk-scroll-field__input) { color: #fff; }
+  .wk-scroll-field--glass-dark.wk-scroll-field--error :is(.wk-scroll-field__band, .wk-scroll-field__input) { color: #fff; }
   .wk-scroll-field--glass-dark > .wk-support-text--error { color: #ffb4ab; }
   @keyframes wk-scroll-field-wobble {
     0% { translate: 0 0; }
@@ -227,10 +269,13 @@
     .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel[data-glass-press] { scale: 1; }
     .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before { scale: 1; }
     .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: none; }
+    /* No turning drum (vestibular): the rows slide flat; the lens still magnifies (it does not move). */
+    .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__row { transform: translateY(var(--_y, 0px)); }
   }
   [data-wk-reduced-motion='true'] .wk-scroll-field--glass .wk-scroll-field__wheel,
   [data-wk-reduced-motion='true'] .wk-scroll-field--glass .wk-scroll-field__wheel::before { transition: none; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel[data-glass-press] { scale: 1; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before { scale: 1; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: none; }
+  [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__row { transform: translateY(var(--_y, 0px)); }
 }

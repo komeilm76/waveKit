@@ -185,6 +185,8 @@ const rows = computed(() => {
   }
   return out
 })
+/** The rows inside the selection band (its own clipped copy, in the band's colours). */
+const bandRows = computed(() => rows.value.filter((r) => r.dist < 1.25))
 
 /* ── typing ── */
 const typing = ref(false)
@@ -383,9 +385,16 @@ defineExpose({ stepBy, focus: () => input.value?.focus() })
             v-for="r in rows"
             :key="r.key"
             :class="['wk-scroll-field__row', { 'wk-scroll-field__row--centre': r.centre }]"
-            :style="{ transform: `translateY(${-r.y}px)`, opacity: Math.max(0, 1 - r.dist * 0.45) }"
+            :style="{ '--_y': `${-r.y}px`, '--_o': (r.y / rowHeight).toFixed(3), opacity: Math.max(0, 1 - r.dist * 0.45) }"
             >{{ r.label }}</span
           >
+        </div>
+        <!-- The selection band's own copy of the rows: a value takes the band's colour exactly as it
+             crosses the band's edge (the rows outside are masked there). Glass magnifies it: a lens. -->
+        <div class="wk-scroll-field__band" aria-hidden="true">
+          <div class="wk-scroll-field__band-rows">
+            <span v-for="r in bandRows" :key="r.key" class="wk-scroll-field__band-row" :style="{ '--_y': `${-r.y}px` }">{{ r.label }}</span>
+          </div>
         </div>
         <input
           :id="id"

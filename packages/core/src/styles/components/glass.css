@@ -93,6 +93,32 @@
     border-radius: inherit;
     pointer-events: none;
   }
+  /* Dark glass (white text over dark or busy backdrops): the theme's focus ring is a dark primary in
+     the light theme, invisible there. Lighten it as the dark glass rims are (primary 55 % + white). */
+  :is(
+      .wk-glass--dark,
+      .wk-glass-field--dark,
+      .wk-alert--glass-dark,
+      .wk-button--glass-dark,
+      .wk-card--glass-dark,
+      .wk-checkbox--glass-dark,
+      .wk-chip--glass-dark,
+      .wk-fab--glass-dark,
+      .wk-field--glass-dark,
+      .wk-file-upload--glass-dark,
+      .wk-otp--glass-dark,
+      .wk-radio--glass-dark,
+      .wk-radio-group--glass-dark,
+      .wk-rating--glass-dark,
+      .wk-scroll-field--glass-dark,
+      .wk-search--glass-dark,
+      .wk-slider--glass-dark,
+      .wk-snackbar--glass-dark,
+      .wk-switch--glass-dark,
+      .wk-toolbar--glass-dark
+    ) {
+    --wk-focus-ring-color: color-mix(in srgb, var(--wk-color-primary) 55%, #fff);
+  }
   /* Larger glass sits higher: a deeper, softer shadow (thin for controls, thick for panels). */
   .wk-glass-layer--thin { --_drop: 0 4px 14px -6px rgb(0 0 0 / 0.22); }
   .wk-glass-layer--thick { --_drop: 0 18px 44px -18px rgb(0 0 0 / 0.36); }
