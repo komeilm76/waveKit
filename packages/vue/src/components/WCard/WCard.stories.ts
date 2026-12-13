@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
+import { wallpaperStyle } from '../../../.storybook/wallpapers'
 import { glassMaterialOptions, glassPresets, type GlassMaterialSpec, type GlassPreset } from '@wavekit/core'
 import { computed, onBeforeUnmount, reactive, ref } from 'vue'
 import { iconSvg, icons } from '../../stories/icons.ts'
@@ -97,6 +98,10 @@ const wallpaper = (dark: boolean) => {
   return `url("data:image/svg+xml;utf8,${encodeURIComponent(svg)}") center / cover no-repeat`
 }
 
+/** The scene's background: the toolbar's wallpaper global when one is picked (it applies to every
+ * liquid-glass page), the story's own designed scene (`wallpaper` / `scene`) on the default stripes. */
+const boardBackdrop = (ctx: { globals: Record<string, string> }, fallback: string) => wallpaperStyle(ctx.globals.wallpaper)?.background ?? fallback
+
 /**
  * Liquid Glass cards over a busy wallpaper (switch the toolbar theme for the dusk/dark version). The
  * glass is nearly clear: its rim gathers the wallpaper just outside the card and bends it in (edge
@@ -111,7 +116,7 @@ export const GlassGallery: Story = {
     components: { WCard, WButton, WGlass },
     setup: () => ({
       args,
-      backdrop: wallpaper(ctx.globals.theme === 'dark'),
+      backdrop: boardBackdrop(ctx, wallpaper(ctx.globals.theme === 'dark')),
       heart: iconSvg(icons.heart),
       items: [
         { h: 20, title: 'Dolomites', sub: '12 places · Updated today', count: '24 photos' },
@@ -207,7 +212,7 @@ export const GlassMaterials: Story = {
         const base = glassPresets[typeof m === 'string' ? m : (m.preset ?? 'regular')]
         return typeof m === 'string' ? base : { ...base, ...m }
       }
-      return { args, cards: cards.map((c) => ({ ...c, spec: describe(resolve(c.material)) })), backdrop: scene(ctx.globals.theme === 'dark'), words: WORDS, chip }
+      return { args, cards: cards.map((c) => ({ ...c, spec: describe(resolve(c.material)) })), backdrop: boardBackdrop(ctx, scene(ctx.globals.theme === 'dark')), words: WORDS, chip }
     },
     template: `<div :style="{ position: 'relative', minBlockSize: '100vh', padding: '48px 0', background: backdrop, display: 'grid', placeItems: 'center' }">
       ${typeLayer}
@@ -279,7 +284,7 @@ export const GlassMaterialLab: Story = {
         const diff = (Object.keys(spec) as (keyof GlassMaterialSpec)[]).filter((k) => spec[k] !== base[k]).map((k) => `${k}: '${spec[k]}'`)
         return `:glass-material="{ preset: 'clear'${diff.length ? ', ' + diff.join(', ') : ''} }"`
       })
-      return { args, spec, preset, presets: presets.map((p) => ({ value: p, label: p })), groups, applyPreset, setField, material, tour, touring, code, backdrop: scene(ctx.globals.theme === 'dark'), words: WORDS }
+      return { args, spec, preset, presets: presets.map((p) => ({ value: p, label: p })), groups, applyPreset, setField, material, tour, touring, code, backdrop: boardBackdrop(ctx, scene(ctx.globals.theme === 'dark')), words: WORDS }
     },
     template: `<div :style="{ position: 'relative', minBlockSize: '100vh', background: backdrop, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '40px', padding: '40px 16px' }">
       ${typeLayer}

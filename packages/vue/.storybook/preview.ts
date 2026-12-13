@@ -1,5 +1,5 @@
 import { setup, type Preview } from '@storybook/vue3-vite'
-import { h, onMounted, onUpdated, ref } from 'vue'
+import { h, onBeforeUnmount, onMounted, onUpdated, ref } from 'vue'
 import WThemeProvider from '../src/components/WThemeProvider/WThemeProvider.vue'
 import '../src/styles/index.css'
 import './preview.css'
@@ -78,20 +78,37 @@ const preview: Preview = {
   decorators: [
     (story, ctx) => ({
       setup: () => {
-        // The wallpaper paints the story's own demo backdrop (`sb-backdrop--themed`), so every
-        // showcase story switches backgrounds from the toolbar. Applied after mount (the backdrop
-        // is the story's inner element) and again on updates (globals change re-renders this).
+        // The wallpaper paints every story's demo board (`sb-backdrop`, `--themed` or not — a story
+        // whose board is the dark board, like the glass gallery's full-bleed pages, gets it too), so
+        // switching backgrounds from the toolbar affects every page with glass. A story with no
+        // board paints the page itself. Applied after mount, on updates (globals change re-render
+        // this) and whenever a board appears later (a Docs page assembling its stories).
         const root = ref<{ $el?: HTMLElement } | null>(null)
-        const apply = () => {
-          const host = root.value?.$el
-          const bg = wallpaperStyle(ctx.globals.wallpaper as string | undefined)
-          host?.querySelectorAll<HTMLElement>('.sb-backdrop--themed').forEach((el) => {
+        let observer: MutationObserver | undefined
+        const paint = (els: ArrayLike<HTMLElement> | undefined, bg: { background: string } | undefined) => {
+          for (let i = 0; els && i < els.length; i++) {
+            const el = els[i] as HTMLElement
             if (bg) el.style.background = bg.background
             else el.style.removeProperty('background')
-          })
+          }
+        }
+        const apply = () => {
+          const host = root.value?.$el
+          if (!host) return
+          const bg = wallpaperStyle(ctx.globals.wallpaper as string | undefined)
+          const boards = host.querySelectorAll<HTMLElement>('.sb-backdrop')
+          if (boards.length) paint(boards, bg)
+          // No board: the wallpaper is the page itself, but only where glass actually shows.
+          else if (host.querySelector('.wk-glass')) paint([host as HTMLElement], bg)
+          else if (!bg) paint([host as HTMLElement], undefined)
+          if (!observer && typeof MutationObserver !== 'undefined') {
+            observer = new MutationObserver(() => apply())
+            observer.observe(host, { childList: true, subtree: true })
+          }
         }
         onMounted(apply)
         onUpdated(apply)
+        onBeforeUnmount(() => observer?.disconnect())
         return () =>
           h(
             WThemeProvider,
