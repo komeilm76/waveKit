@@ -157,7 +157,9 @@
   /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §19) ──
      The wheel is a pane of glass (a thin WGlass layer behind the rows); the selected band is a tinted
      glass lens with a lit rim. A soft light follows the pointer (::after, from createGlassTouch's
-     --_gx/--_gy); a press blooms it and the pane gives (--_swell, 4 px across its width). While the
+     --_gx/--_gy); a press blooms it. The pane itself never scales: a drag starts on the press, and scaling the
+     pane re-renders its refraction every frame of the spring (measured: 3–5 long frames per drag,
+     1 without). The give is the lens's own: while the
      wheel moves the lens swells and brightens, then settles with the value on the fast spatial
      spring (overshooting a little, as glass that was pushed). Typing: an accent rim, the lens clears.
      The wheel no longer clips (a rounded clipping ancestor would cut its own glass): the rows do. */
@@ -169,8 +171,6 @@
     isolation: isolate;
     overflow: visible;
     background-color: transparent;
-    scale: 1;
-    transition: scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
   .wk-scroll-field--glass-dark { color: #fff; }
   .wk-scroll-field--glass-dark .wk-scroll-field__wheel { --_light: rgb(255 255 255 / 0.26); --_rim: rgb(255 255 255 / 0.28); }
@@ -202,11 +202,6 @@
       box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
   }
   .wk-scroll-field--glass:not(.wk-scroll-field--disabled) .wk-scroll-field__wheel[data-glass-hover]::after { --wk-field-light-r: 60px; }
-  .wk-scroll-field--glass:not(.wk-scroll-field--disabled) .wk-scroll-field__wheel[data-glass-press] {
-    scale: var(--_swell, 1);
-    transition-duration: var(--wk-spring-fast-effects-duration);
-    transition-timing-function: var(--wk-spring-fast-effects);
-  }
   .wk-scroll-field--glass:not(.wk-scroll-field--disabled) .wk-scroll-field__wheel[data-glass-press]::after { --wk-field-light-r: 160px; }
   /* The lens: tinted glass with a bright top edge, lifted off the pane by its own soft shadow. */
   .wk-scroll-field--glass .wk-scroll-field__wheel::before {
@@ -266,7 +261,6 @@
   @media (prefers-reduced-motion: reduce) {
     .wk-scroll-field--glass .wk-scroll-field__wheel,
     .wk-scroll-field--glass .wk-scroll-field__wheel::before { transition: none; }
-    .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel[data-glass-press] { scale: 1; }
     .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before { scale: 1; }
     .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: none; }
     /* No turning drum (vestibular): the rows slide flat; the lens still magnifies (it does not move). */
@@ -274,7 +268,6 @@
   }
   [data-wk-reduced-motion='true'] .wk-scroll-field--glass .wk-scroll-field__wheel,
   [data-wk-reduced-motion='true'] .wk-scroll-field--glass .wk-scroll-field__wheel::before { transition: none; }
-  [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel[data-glass-press] { scale: 1; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before { scale: 1; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: none; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__row { transform: translateY(var(--_y, 0px)); }

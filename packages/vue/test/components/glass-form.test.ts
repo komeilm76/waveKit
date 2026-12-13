@@ -460,3 +460,11 @@ describe('rating and scroll field review (layout, the band copy, focus)', () => 
     for (const root of ['rating', 'scroll-field', 'checkbox', 'radio', 'otp', 'file-upload', 'field', 'switch', 'slider']) expect(block).toContain(`.wk-${root}--glass-dark`)
   })
 })
+
+describe('scroll field glass performance', () => {
+  it('the glass wheel never scales on a press (it would re-render its refraction every spring frame)', () => {
+    const s = css('components/scroll-field.css')
+    expect(s).not.toMatch(/\.wk-scroll-field__wheel\[data-glass-press\] \{[^}]*scale:/)
+    expect(s).not.toMatch(/\.wk-scroll-field--glass \.wk-scroll-field__wheel \{[^}]*scale:/)
+  })
+})

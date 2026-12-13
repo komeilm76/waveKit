@@ -15,8 +15,9 @@
  * to the ends. The wheel rows are presentational (`aria-hidden`). Reduced motion settles instantly.
  *
  * `glass` (or the site-wide setting; liquid-glass.md §19): the wheel is a pane of glass and the
- * selected band a tinted glass lens. A light follows the pointer; a drag blooms it and the pane
- * gives a little; while the wheel moves the lens swells and lifts, settling with the value.
+ * selected band a tinted glass lens that magnifies the rows passing under it. A light follows the
+ * pointer and a drag blooms it; the pane never scales (that re-renders its refraction every frame),
+ * the lens swells and lifts while the wheel moves, settling with the value.
  */
 import { createDragSession, rubberBand } from '@wavekit/core'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
@@ -76,7 +77,7 @@ const props = withDefaults(
   },
 )
 const glassTint = useGlass(() => props.glass)
-const glassTouch = useGlassTouch({ swell: 4, enabled: () => glassTint.value !== null && !props.disabled && !props.readonly })
+const glassTouch = useGlassTouch({ swell: 0, enabled: () => glassTint.value !== null && !props.disabled && !props.readonly })
 // Unbound = `min`. The cast keeps `update:modelValue` typed as `number` (it never emits undefined).
 const model = defineModel<number>({ default: undefined as unknown as number })
 const emit = defineEmits<{ change: [value: number] }>()
