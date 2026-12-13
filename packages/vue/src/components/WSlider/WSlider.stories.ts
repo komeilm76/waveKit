@@ -21,7 +21,11 @@ export const Playground: Story = {
   render: (args) => ({ components: { WSlider }, setup: () => ({ args, v: ref(40) }), template: `<div style="inline-size: min(420px, var(--sb-avail)); padding-top: 48px"><WSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>` }),
 }
 
-export const Stepped: Story = { ...Playground, args: { label: 'Rating', min: 0, max: 10, step: 1, ticks: true } }
+// Its own value: the Playground's 40 lies outside 0–10 (the thumb pinned at the end).
+export const Stepped: Story = {
+  args: { label: 'Rating', min: 0, max: 10, step: 1, ticks: true },
+  render: (args) => ({ components: { WSlider }, setup: () => ({ args, v: ref(7) }), template: `<div style="inline-size: min(420px, var(--sb-avail)); padding-top: 48px"><WSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>` }),
+}
 
 export const Formatted: Story = {
   args: { label: 'Opacity', min: 0, max: 1, step: 0.05, format: (v: number) => `${Math.round(v * 100)} %` },

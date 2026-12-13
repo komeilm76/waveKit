@@ -22,8 +22,10 @@ body:has(> #storybook-root > .sb-wk-root[data-wk-theme='dark']) { background: #0
 .sb-show-main.sb-main-centered { align-items: flex-start; }
 .sb-show-main.sb-main-centered #storybook-root { margin-block: min(12vh, 96px) 16px; }
 /* Live readouts (`value = …`) take the width they are given and wrap: as they grow they must not
-   widen the story, which re-centred it sideways. */
-.sb-wk-root code { contain: inline-size; }
+   widen the story, which re-centred it sideways.
+   A readout that is a start-aligned grid or flex item (blockified) would size to that contained
+   width, 0, and break at every space: it stretches to its container instead. */
+.sb-wk-root code { contain: inline-size; justify-self: stretch; align-self: stretch; }
 .sb-wk-root--full { min-block-size: 100vh; max-inline-size: none; border-radius: 0; padding: 0; }
 .sb-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .sb-col { display: flex; flex-direction: column; gap: 16px; }

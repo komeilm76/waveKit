@@ -30,7 +30,12 @@ export const Playground: Story = {
 }
 
 export const MinimumDistance: Story = {
-  ...Playground,
+  // Its own value: the Playground's [200, 650] lies far outside 6–22 (both thumbs pinned at the end).
+  render: (args) => ({
+    components: { WRangeSlider },
+    setup: () => ({ args, v: ref<[number, number]>([9, 18]) }),
+    template: `<div style="inline-size: min(420px, var(--sb-avail)); padding-top: 48px"><WRangeSlider v-bind="args" v-model="v" /><p class="sb-label">value: {{ v }}</p></div>`,
+  }),
   args: { label: 'Opening hours', min: 6, max: 22, step: 1, minDistance: 2, ticks: true, format: (v: number) => `${v}:00`, labels: { start: 'Opens', end: 'Closes' } },
 }
 

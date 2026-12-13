@@ -161,7 +161,7 @@ export const Glass: Story = {
       events: ref<string[]>(['Outdoors']),
       colors: ['primary', 'secondary', 'tertiary', 'error', 'success', 'warning'] as const,
     }),
-    template: `<section aria-label="Glass chips" class="sb-backdrop sb-backdrop--themed"><div class="sb-col" style="gap: 18px; inline-size: min(600px, 100%)">
+    template: `<section aria-label="Glass chips" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div class="sb-col" style="gap: 18px; inline-size: min(600px, 100%)">
       <WChipGroup v-model="amenities" multiple layout="wrap" label="Amenities" :glass="args.glass">
         <WChip variant="filter" value="wifi" label="Wi-Fi" />
         <WChip variant="filter" value="pool" label="Pool" />

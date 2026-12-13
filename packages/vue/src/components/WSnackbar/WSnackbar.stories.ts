@@ -131,8 +131,8 @@ export const Glass: Story = {
       const messages = ref(glassMessages())
       return { args, messages, again: () => (messages.value = glassMessages()) }
     },
-    template: `<section aria-label="Glass snackbars" class="sb-backdrop sb-backdrop--themed" style="contain: layout; box-sizing: border-box; inline-size: min(640px, var(--sb-avail, 100vw)); min-block-size: 500px; align-items: start">
-      <WButton variant="tonal" glass @click="again">Show them again</WButton>
+    template: `<section aria-label="Glass snackbars" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']" style="contain: layout; box-sizing: border-box; inline-size: min(640px, var(--sb-avail, 100vw)); min-block-size: 500px; align-items: start">
+      <WButton variant="tonal" :glass="args.glass" @click="again">Show them again</WButton>
       <WSnackbarQueue v-model="messages" :glass="args.glass" :position="args.position" :teleport="false" :total-visible="4" :duration="0" :action-duration="0" />
     </section>`,
   }),

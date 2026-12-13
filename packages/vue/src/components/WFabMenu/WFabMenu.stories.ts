@@ -72,8 +72,8 @@ export const Glass: Story = {
   render: (args) => ({
     components: { WFabMenu },
     setup: () => ({ args, last: ref('—') }),
-    template: `<section aria-label="Glass FAB menu" class="sb-backdrop sb-backdrop--themed" style="place-items:end;inline-size:min(92vw, 560px);box-sizing:border-box;min-block-size:440px">
-      <p style="position:absolute;inset-block-start:16px;inset-inline-start:24px;margin:0">Last: <strong>{{ last }}</strong></p>
+    template: `<section aria-label="Glass FAB menu" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']" style="place-items:end;inline-size:min(92vw, 560px);box-sizing:border-box;min-block-size:440px">
+      <p :style="{ position: 'absolute', insetBlockStart: '16px', insetInlineStart: '24px', margin: 0, color: args.glass === 'dark' ? '#fff' : undefined }">Last: <strong>{{ last }}</strong></p>
       <WFabMenu v-bind="args" @select="(v) => (last = v)" />
     </section>`,
   }),

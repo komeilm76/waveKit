@@ -36,7 +36,7 @@ export const Playground: Story = {
       const log = ref<string[]>([])
       return { args, q, log }
     },
-    template: `<div style="min-block-size: 420px">
+    template: `<div style="inline-size: min(420px, var(--sb-avail, 100vw)); min-block-size: 420px">
       <WSearch v-bind="args" v-model="q" @submit="log.unshift('submit: ' + $event)" @select="log.unshift('select: ' + $event)" />
       <p>Query: <code>{{ q }}</code></p>
       <ul><li v-for="(l, i) in log.slice(0, 5)" :key="i"><code>{{ l }}</code></li></ul>
@@ -49,7 +49,7 @@ export const WithAvatar: Story = {
   render: (args) => ({
     components: { WSearch, WAvatar },
     setup: () => ({ args, q: ref('') }),
-    template: `<div style="min-block-size: 420px"><WSearch v-bind="args" v-model="q"><template #trailing><WAvatar name="Komeil M" size="sm" /></template></WSearch></div>`,
+    template: `<div style="inline-size: min(420px, var(--sb-avail, 100vw)); min-block-size: 420px"><WSearch v-bind="args" v-model="q"><template #trailing><WAvatar name="Komeil M" size="sm" /></template></WSearch></div>`,
   }),
 }
 
@@ -78,7 +78,7 @@ export const ServerSuggestions: Story = {
       }
       return { args, q, loading, results, onSearch }
     },
-    template: `<div style="min-block-size: 420px"><WSearch v-bind="args" v-model="q" :suggestions="results" :loading="loading" @search="onSearch" /></div>`,
+    template: `<div style="inline-size: min(420px, var(--sb-avail, 100vw)); min-block-size: 420px"><WSearch v-bind="args" v-model="q" :suggestions="results" :loading="loading" @search="onSearch" /></div>`,
   }),
 }
 
@@ -96,7 +96,7 @@ export const RecentSearches: Story = {
       }
       return { args, q, shown, submit }
     },
-    template: `<div style="min-block-size: 420px">
+    template: `<div style="inline-size: min(420px, var(--sb-avail, 100vw)); min-block-size: 420px">
       <WSearch v-bind="args" v-model="q" @submit="submit">
         <template #default="{ close }">
           <WList v-if="shown.length" aria-label="Recent searches">

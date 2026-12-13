@@ -39,6 +39,17 @@
     overflow: hidden;
     color: var(--_on);
     pointer-events: none;
+    /* The score flows from star to star (each star's transition-delay is set by the adapter: its
+       place in the direction of the change). */
+    transition: inline-size var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  /* A star newly chosen pops, in step with the flow (--_delay, from the adapter). */
+  .wk-rating__item--pop .wk-rating__star { animation: wk-rating-pop 460ms var(--_delay, 0ms) cubic-bezier(0.3, 0, 0.2, 1) both; }
+  @keyframes wk-rating-pop {
+    0% { scale: 1; }
+    35% { scale: 1.24; }
+    65% { scale: 0.95; }
+    100% { scale: 1; }
   }
   /* Error (e.g. a required rating left empty): the empty stars are outlined in the error colour. */
   .wk-rating--error { color: var(--wk-color-error); }
@@ -52,8 +63,12 @@
   .wk-rating:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active { transform: scale(0.9); }
   .wk-rating--disabled { opacity: 0.38; }
   .wk-rating--disabled .wk-rating__hit { cursor: default; }
-  @media (prefers-reduced-motion: reduce) { .wk-rating__item { transition: none; } }
-  [data-wk-reduced-motion='true'] .wk-rating__item { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    :is(.wk-rating__item, .wk-rating__fill) { transition: none; }
+    .wk-rating__item--pop :is(.wk-rating__star, .wk-rating__gem-body) { animation: none; }
+  }
+  [data-wk-reduced-motion='true'] :is(.wk-rating__item, .wk-rating__fill) { transition: none; }
+  [data-wk-reduced-motion='true'] .wk-rating__item--pop :is(.wk-rating__star, .wk-rating__gem-body) { animation: none; }
   @media (forced-colors: active) { .wk-rating__fill { color: Highlight; } }
 
   /* ── Liquid Glass (`glass`, or the site-wide setting; liquid-glass.md §19) ──
@@ -80,10 +95,84 @@
     transition: box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
   }
   .wk-rating--glass > .wk-glass-layer { z-index: -2; }
-  .wk-rating--glass .wk-rating__icon--empty { color: color-mix(in srgb, var(--wk-color-on-surface-variant) 72%, transparent); filter: drop-shadow(0 0.5px 0 rgb(255 255 255 / 0.6)); }
+  /* A custom icon (the `icon` slot): etched when empty, glowing when filled. */
+  .wk-rating--glass .wk-rating__icon--empty:not(.wk-rating__icon--gem) { color: color-mix(in srgb, var(--wk-color-on-surface-variant) 72%, transparent); filter: drop-shadow(0 0.5px 0 rgb(255 255 255 / 0.6)); }
   .wk-rating--glass .wk-rating__fill { filter: drop-shadow(0 1px 3px color-mix(in srgb, var(--_on) 55%, transparent)); }
-  .wk-rating--glass-dark .wk-rating__icon--empty { color: rgb(255 255 255 / 0.72); filter: drop-shadow(0 0.5px 0 rgb(0 0 0 / 0.35)); }
+  .wk-rating--glass-dark .wk-rating__icon--empty:not(.wk-rating__icon--gem) { color: rgb(255 255 255 / 0.72); filter: drop-shadow(0 0.5px 0 rgb(0 0 0 / 0.35)); }
   .wk-rating--glass-dark .wk-rating__fill { --_on: var(--wk-rating-color, color-mix(in srgb, var(--wk-color-primary) 55%, #fff)); }
+
+  /* The glass star (the default icon in glass): a rounded star built from CSS masks, so the empty
+     one can be real frosted glass (a backdrop filter through the star's shape).
+       - edge: the star's silhouette 0.6 px low in a soft shade, so a clear star still reads on a
+         pale ground (no filter on an ancestor: that would empty the body's backdrop);
+       - body: empty, clear glass that frosts and brightens what is behind it, lit from the top with a
+         small glint; filled, a tinted gem (light at the top, deep at the bottom, a glint, and the
+         light it focuses glowing at its foot);
+       - rim: the inner half of a 1.7-unit outline (a hairline at every size) (the outline masked by the star): bright where the
+         light enters (the top left) and again where it leaves (a caustic at the lower right), clear
+         between; never a dark outline. */
+  .wk-rating__icon--gem {
+    --_shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.25 3.67Q12 2.15 12.75 3.67L14.72 7.66Q15.12 8.46 16.01 8.59L20.4 9.23Q22.08 9.47 20.86 10.66L17.69 13.76Q17.04 14.39 17.19 15.27L17.94 19.65Q18.23 21.33 16.73 20.53L12.8 18.47Q12 18.05 11.2 18.47L7.27 20.53Q5.77 21.33 6.06 19.65L6.81 15.27Q6.96 14.39 6.31 13.76L3.14 10.66Q1.92 9.47 3.6 9.23L7.99 8.59Q8.88 8.46 9.28 7.66Z'/%3E%3C/svg%3E");
+    --_rim-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M11.25 3.67Q12 2.15 12.75 3.67L14.72 7.66Q15.12 8.46 16.01 8.59L20.4 9.23Q22.08 9.47 20.86 10.66L17.69 13.76Q17.04 14.39 17.19 15.27L17.94 19.65Q18.23 21.33 16.73 20.53L12.8 18.47Q12 18.05 11.2 18.47L7.27 20.53Q5.77 21.33 6.06 19.65L6.81 15.27Q6.96 14.39 6.31 13.76L3.14 10.66Q1.92 9.47 3.6 9.23L7.99 8.59Q8.88 8.46 9.28 7.66Z' fill='none' stroke='%23000' stroke-width='1.7' stroke-linejoin='round'/%3E%3C/svg%3E");
+    position: relative;
+  }
+  .wk-rating__icon--gem > span {
+    position: absolute;
+    inset: 0;
+    -webkit-mask: var(--_shape) center / 100% 100% no-repeat;
+    mask: var(--_shape) center / 100% 100% no-repeat;
+  }
+  .wk-rating__icon--gem > .wk-rating__gem-rim {
+    -webkit-mask: var(--_rim-shape) center / 100% 100% no-repeat, var(--_shape) center / 100% 100% no-repeat;
+    -webkit-mask-composite: source-in;
+    mask: var(--_rim-shape) center / 100% 100% no-repeat intersect, var(--_shape) center / 100% 100% no-repeat;
+  }
+  .wk-rating__gem-edge { translate: 0 0.75px; background-color: color-mix(in srgb, var(--wk-color-on-surface) 26%, transparent); }
+  .wk-rating__icon--empty > .wk-rating__gem-body {
+    -webkit-backdrop-filter: blur(3px) saturate(1.8) brightness(1.06);
+    backdrop-filter: blur(3px) saturate(1.8) brightness(1.06);
+    background:
+      radial-gradient(ellipse 22% 13% at 41% 31%, rgb(255 255 255 / 0.9), transparent),
+      linear-gradient(172deg, rgb(255 255 255 / 0.62), rgb(255 255 255 / 0.14) 58%, rgb(255 255 255 / 0.34));
+  }
+  .wk-rating__icon--gem > .wk-rating__gem-rim {
+    background: linear-gradient(150deg, rgb(255 255 255 / 0.98) 12%, rgb(255 255 255 / 0.2) 42%, rgb(255 255 255 / 0.08) 62%, rgb(255 255 255 / 0.8) 92%);
+  }
+  /* Tinted glass, a little see-through (the ground shows faintly), lit from the top left; the light it
+     gathers glows at its foot. */
+  .wk-rating__icon--filled > .wk-rating__gem-body {
+    background:
+      radial-gradient(ellipse 20% 11% at 40% 29%, rgb(255 255 255 / 0.85), rgb(255 255 255 / 0)),
+      radial-gradient(ellipse 50% 32% at 54% 86%, color-mix(in oklch, var(--_on) 40%, rgb(255 255 255 / 0.9)), transparent),
+      linear-gradient(160deg, color-mix(in oklch, var(--_on) 70%, rgb(255 255 255 / 0.9)), color-mix(in oklch, var(--_on) 88%, transparent) 55%, color-mix(in oklch, var(--_on) 84%, rgb(0 0 0 / 0.9)));
+  }
+  /* A pop catches the light: the gem flashes as it lands. */
+  .wk-rating__item--pop .wk-rating__icon--filled > .wk-rating__gem-body { animation: wk-rating-shine 460ms var(--_delay, 0ms) ease-out both; }
+  @keyframes wk-rating-shine {
+    0%, 100% { filter: none; }
+    35% { filter: brightness(1.3) saturate(1.15); }
+  }
+  .wk-rating--glass-dark .wk-rating__gem-edge { background-color: rgb(0 0 0 / 0.4); }
+  .wk-rating--glass-dark .wk-rating__icon--empty > .wk-rating__gem-body {
+    -webkit-backdrop-filter: blur(3px) saturate(1.6) brightness(1.3);
+    backdrop-filter: blur(3px) saturate(1.6) brightness(1.3);
+    background:
+      radial-gradient(ellipse 22% 13% at 41% 31%, rgb(255 255 255 / 0.75), transparent),
+      linear-gradient(172deg, rgb(255 255 255 / 0.34), rgb(255 255 255 / 0.06) 58%, rgb(255 255 255 / 0.16));
+  }
+  .wk-rating--glass-dark .wk-rating__icon--empty > .wk-rating__gem-rim { background: linear-gradient(150deg, #fff 12%, rgb(255 255 255 / 0.45) 42%, rgb(255 255 255 / 0.3) 62%, rgb(255 255 255 / 0.85) 92%); }
+  /* Error: the empty glass stars are rimmed in red, their glass faintly warmed. */
+  .wk-rating--glass.wk-rating--error .wk-rating__icon--empty > .wk-rating__gem-rim { background: linear-gradient(150deg, color-mix(in srgb, var(--wk-color-error) 40%, #fff) 12%, var(--wk-color-error) 45%, color-mix(in srgb, var(--wk-color-error) 70%, #fff) 92%); }
+  .wk-rating--glass.wk-rating--error .wk-rating__icon--empty > .wk-rating__gem-edge { background-color: color-mix(in srgb, var(--wk-color-error) 30%, transparent); }
+  .wk-rating--glass-dark.wk-rating--error .wk-rating__icon--empty > .wk-rating__gem-rim { background: linear-gradient(150deg, #fff 12%, #ffb4ab 45%); }
+  @media (prefers-reduced-transparency: reduce) {
+    .wk-rating__icon--empty > .wk-rating__gem-body { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: color-mix(in srgb, var(--wk-color-surface-container-highest) 90%, transparent); }
+  }
+  @media (forced-colors: active) {
+    .wk-rating__icon--gem > span { forced-color-adjust: none; background: Canvas; }
+    .wk-rating__icon--gem > .wk-rating__gem-rim { background: CanvasText; }
+    .wk-rating__icon--filled > :is(.wk-rating__gem-body, .wk-rating__gem-rim) { background: Highlight; }
+  }
   .wk-rating__bubble.wk-glass {
     position: absolute;
     inset-block-start: calc(var(--_size) * -0.25);

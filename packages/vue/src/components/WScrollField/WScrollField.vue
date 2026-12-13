@@ -17,7 +17,9 @@
  * `glass` (or the site-wide setting; liquid-glass.md §19): the wheel is a pane of glass and the
  * selected band a tinted glass lens that magnifies the rows passing under it. A light follows the
  * pointer and a drag blooms it; the pane never scales (that re-renders its refraction every frame),
- * the lens swells and lifts while the wheel moves, settling with the value.
+ * the lens swells and lifts while the wheel moves, stretching along the motion with its speed, and
+ * settles with the value. Every mode settles on a spring that carries a flick's speed and lands with
+ * a slight give, as a detent.
  */
 import { createDragSession, rubberBand } from '@wavekit/core'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
@@ -131,28 +133,47 @@ function stopAnim() {
   animating = false
   settling.value = false
 }
-function settleTo(target: number) {
+/** The settle's velocity (values per second): a retarget mid-settle (repeated keys, a wheel notch)
+ *  and a fling's hand-off keep their momentum instead of restarting from rest. */
+let vel = 0
+/* A spring a little under critical damping: the wheel lands on its value with a slight give (about
+   1 % of a row), as a detent; a flick's speed carries into it. */
+const SPRING_K = 210
+const SPRING_C = 2 * 0.82 * Math.sqrt(SPRING_K)
+function settleTo(target: number, v0 = animating ? vel : 0) {
   stopAnim()
   const from = pos.value
   if (reduced.value || typeof requestAnimationFrame === 'undefined' || Math.abs(target - from) < 0.001) {
     pos.value = target
+    vel = 0
     finish(target)
     return
   }
   animating = true
   settling.value = true
   animTarget = target
-  const duration = Math.min(500, 220 + Math.abs(target - from) * 40)
-  let start: number | null = null
+  // At most the speed that reaches the target as a critically damped spring would: no wild overshoot.
+  const cap = Math.abs(target - from) * Math.sqrt(SPRING_K) * 1.2
+  vel = Math.sign(v0) === Math.sign(target - from) ? Math.max(-cap, Math.min(cap, v0)) : 0
+  let last: number | null = null
   const tick = (now: number) => {
-    start ??= now
-    const t = Math.min(1, (now - start) / duration)
-    pos.value = from + (target - from) * (1 - Math.pow(1 - t, 3))
-    if (t < 1) raf = requestAnimationFrame(tick)
+    // Integrate in ≤ 4 ms steps (stable for any frame rate, and after a dropped frame).
+    let dt = Math.min(0.064, last === null ? 1 / 60 : (now - last) / 1000)
+    last = now
+    let x = pos.value
+    while (dt > 0) {
+      const h = Math.min(dt, 0.004)
+      vel += (-SPRING_K * (x - target) - SPRING_C * vel) * h
+      x += vel * h
+      dt -= h
+    }
+    pos.value = x
+    if (Math.abs(x - target) > 0.002 || Math.abs(vel) > 0.02) raf = requestAnimationFrame(tick)
     else {
       raf = 0
       animating = false
       settling.value = false
+      vel = 0
       finish(target)
     }
   }
@@ -317,7 +338,8 @@ function onPointerUp(e: PointerEvent) {
   // Project the fling (≈ 250 ms of travel), then settle on a whole value.
   let target = Math.round(pos.value + (release.velocity * 250) / rowHeight.value)
   if (!props.loop) target = clampIdx(target)
-  settleTo(target)
+  // The finger's speed (px/ms → values/s) carries into the settle.
+  settleTo(target, (release.velocity * 1000) / rowHeight.value)
 }
 function onPointerCancel(e: PointerEvent) {
   drag.cancel(e)
@@ -326,6 +348,39 @@ function onPointerCancel(e: PointerEvent) {
   dragging.value = false
   settleTo(props.loop ? Math.round(pos.value) : clampIdx(Math.round(pos.value)))
 }
+/* ── speed: the glass lens stretches along the motion ──
+   While the wheel moves, a frame loop measures how fast the values pass (smoothed, 0…1 at about 14
+   values a second) and writes it to the wheel as --_v, straight to the style (not through Vue: no
+   re-render per frame). It falls back to 0 as the wheel slows, and stops with it. */
+const wheelEl = ref<HTMLElement | null>(null)
+let speedRaf = 0
+watch(
+  () => (dragging.value || settling.value) && glassTint.value !== null && !reduced.value,
+  (on) => {
+    if (!on || typeof requestAnimationFrame === 'undefined') return
+    if (speedRaf) return
+    let prev = pos.value
+    let prevT: number | null = null
+    let speed = 0
+    const tick = (now: number) => {
+      const el = wheelEl.value
+      const moving = dragging.value || settling.value
+      const dt = prevT === null ? 1 / 60 : Math.max(0.001, (now - prevT) / 1000)
+      prevT = now
+      const raw = moving ? Math.min(1, Math.abs(pos.value - prev) / dt / 14) : 0
+      prev = pos.value
+      speed += (raw - speed) * 0.3
+      if (!moving && speed < 0.01) speed = 0
+      el?.style.setProperty('--_v', speed.toFixed(3))
+      speedRaf = moving || speed > 0 ? requestAnimationFrame(tick) : 0
+    }
+    speedRaf = requestAnimationFrame(tick)
+  },
+)
+onBeforeUnmount(() => {
+  if (speedRaf && typeof cancelAnimationFrame !== 'undefined') cancelAnimationFrame(speedRaf)
+})
+
 /** A tap on a neighbour row selects it; a tap on the centre focuses the input for typing. */
 function onTap(e: PointerEvent) {
   const wheel = e.currentTarget as HTMLElement
@@ -361,6 +416,7 @@ defineExpose({ stepBy, focus: () => input.value?.focus() })
     <span :id="`${id}-label`" :class="['wk-scroll-field__label', { 'wk-visually-hidden': hideLabel }]">{{ label }}</span>
     <div class="wk-scroll-field__body">
       <div
+        ref="wheelEl"
         class="wk-scroll-field__wheel"
         v-on="glassTouch"
         @pointerdown="onPointerDown"

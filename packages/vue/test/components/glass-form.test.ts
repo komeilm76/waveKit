@@ -468,3 +468,146 @@ describe('scroll field glass performance', () => {
     expect(s).not.toMatch(/\.wk-scroll-field--glass \.wk-scroll-field__wheel \{[^}]*scale:/)
   })
 })
+
+describe('glass star and the rating’s motion', () => {
+  it('glass draws the default star as a glass gem; a custom icon keeps its own shape', () => {
+    const g = track(mount(WRating, { props: { modelValue: 2.5, half: true, glass: true } }))
+    expect(g.findAll('.wk-rating__icon--empty.wk-rating__icon--gem')).toHaveLength(5)
+    expect(g.findAll('.wk-rating__fill .wk-rating__icon--filled.wk-rating__icon--gem')).toHaveLength(5)
+    const empty = g.get('.wk-rating__icon--empty.wk-rating__icon--gem')
+    expect(empty.findAll('span').map((s) => s.classes()[0])).toEqual(['wk-rating__gem-edge', 'wk-rating__gem-body', 'wk-rating__gem-rim'])
+    expect(g.find('.wk-rating__star svg').exists()).toBe(false)
+    const custom = track(mount(WRating, { props: { modelValue: 2, glass: true }, slots: { icon: () => h('svg', { class: 'mine' }) } }))
+    expect(custom.find('.wk-rating__icon--gem').exists()).toBe(false)
+    expect(custom.findAll('.mine')).toHaveLength(10)
+    const plain = track(mount(WRating, { props: { modelValue: 2 } }))
+    expect(plain.find('.wk-rating__icon--gem').exists()).toBe(false)
+  })
+
+  it('the fill flows in the direction of the change (each star waits its turn, capped)', async () => {
+    const w = track(mount(WRating, { props: { modelValue: 1 } }))
+    const delays = () => w.findAll('.wk-rating__fill').map((f) => (f.element as HTMLElement).style.transitionDelay)
+    await w.setProps({ modelValue: 5 })
+    expect(delays().slice(1)).toEqual(['0ms', '35ms', '70ms', '105ms'])
+    await w.setProps({ modelValue: 1 })
+    expect(delays().slice(1)).toEqual(['105ms', '70ms', '35ms', '0ms'])
+  })
+
+  it('stars newly chosen pop (in step with the flow); a lower score, a preview or readonly never pops', async () => {
+    const w = track(mount(WRating, { props: { modelValue: 2, 'onUpdate:modelValue': (v: number) => w.setProps({ modelValue: v }) } }))
+    const popped = () => w.findAll('.wk-rating__item').map((it, i) => (it.classes().includes('wk-rating__item--pop') ? i + 1 : 0)).filter(Boolean)
+    await w.findAll('.wk-rating__input')[3]!.setValue(true)
+    await nextTick()
+    await nextTick()
+    expect(popped()).toEqual([3, 4])
+    expect((w.findAll('.wk-rating__item')[3]!.element as HTMLElement).style.getPropertyValue('--_delay')).toBe('35ms')
+    await w.findAll('.wk-rating__input')[0]!.setValue(true)
+    await nextTick()
+    await nextTick()
+    expect(popped()).toEqual([])
+    await w.findAll('.wk-rating__item')[4]!.findAll('label')[0]!.trigger('pointerenter', { pointerType: 'mouse' })
+    expect(popped()).toEqual([])
+    const ro = track(mount(WRating, { props: { modelValue: 1, readonly: true } }))
+    await ro.setProps({ modelValue: 4 })
+    await nextTick()
+    await nextTick()
+    expect(ro.find('.wk-rating__item--pop').exists()).toBe(false)
+  })
+
+  it('rating CSS: the gem is masked to a rounded star; the empty one is frosted glass; motion off under reduced motion', () => {
+    const r = css('components/rating.css')
+    expect(r).toMatch(/\.wk-rating__icon--gem > span \{[^}]*mask: var\(--_shape\)/)
+    expect(r).toMatch(/\.wk-rating__icon--empty > \.wk-rating__gem-body \{[^}]*backdrop-filter: blur\(3px\)/)
+    // The rim is the inner half of an outline: the outline intersected with the star.
+    expect(r).toMatch(/\.wk-rating__gem-rim \{[^}]*mask: var\(--_rim-shape\) center \/ 100% 100% no-repeat intersect, var\(--_shape\)/)
+    // No filter on an ancestor of the frosted body (it would empty its backdrop).
+    expect(r).not.toMatch(/\.wk-rating__(item|star|icon--empty|icon--gem) \{[^}]*filter:/)
+    expect(r).toMatch(/\.wk-rating__fill \{[^}]*transition: inline-size/)
+    expect(r).toMatch(/prefers-reduced-motion: reduce\) \{\s*:is\(\.wk-rating__item, \.wk-rating__fill\) \{ transition: none; \}\s*\.wk-rating__item--pop :is\(\.wk-rating__star, \.wk-rating__gem-body\) \{ animation: none; \}/)
+    expect(r).toMatch(/forced-colors: active\) \{\s*\.wk-rating__icon--gem > span \{ forced-color-adjust: none;/)
+  })
+})
+
+describe('scroll field: the settle spring and the speed lens', () => {
+  let frames: FrameRequestCallback[] = []
+  let now = 0
+  beforeEach(() => {
+    frames = []
+    now = 0
+    window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, onchange: null, dispatchEvent: () => false })) as never
+    vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => frames.push(cb))
+    vi.stubGlobal('cancelAnimationFrame', () => {})
+  })
+  afterEach(() => vi.unstubAllGlobals())
+  const run = (ms: number) => {
+    for (const end = now + ms; now < end; ) {
+      now += 16
+      const due = frames
+      frames = []
+      for (const f of due) f(now)
+    }
+  }
+  const P = (type: string, clientY: number) => new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', clientY })
+
+  it('a step settles on a spring: it gives a little past the value, then lands exactly on it', async () => {
+    const w = track(mount(WScrollField, { props: { label: 'N', modelValue: 10, max: 99 } }))
+    ;(w.vm as unknown as { stepBy: (n: number) => void }).stepBy(1)
+    let over = 0
+    for (let i = 0; i < 80 && frames.length; i++) {
+      run(16)
+      await nextTick()
+      const y = parseFloat((w.find('.wk-scroll-field__row--centre').element as HTMLElement).style.getPropertyValue('--_y'))
+      if (w.find('.wk-scroll-field__row--centre').text() === '11') over = Math.max(over, y)
+    }
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([11])
+    // The detent: past the value by a sliver (under 6 % of a 48 px row), never a bounce.
+    expect(over).toBeGreaterThan(0)
+    expect(over).toBeLessThan(3)
+    expect(w.find('.wk-scroll-field').classes()).not.toContain('wk-scroll-field--moving')
+  })
+
+  it('glass: while the wheel moves its speed reaches the lens as --_v, back to 0 once it stops', async () => {
+    const w = track(mount(WScrollField, { props: { label: 'N', modelValue: 10, max: 99, glass: true } }))
+    const wheel = w.get('.wk-scroll-field__wheel').element as HTMLElement
+    wheel.dispatchEvent(P('pointerdown', 100))
+    let peak = 0
+    for (let i = 1; i <= 6; i++) {
+      wheel.dispatchEvent(P('pointermove', 100 + i * 24))
+      await nextTick()
+      run(16)
+      peak = Math.max(peak, Number(wheel.style.getPropertyValue('--_v')))
+    }
+    expect(peak).toBeGreaterThan(0.2)
+    wheel.dispatchEvent(P('pointerup', 244))
+    for (let i = 0; i < 120 && frames.length; i++) {
+      run(16)
+      await nextTick()
+    }
+    expect(Number(wheel.style.getPropertyValue('--_v'))).toBe(0)
+    expect(frames).toHaveLength(0)
+  })
+
+  it('scroll-field CSS: the moving lens stretches with --_v (with a fallback), flat under reduced motion', () => {
+    const s = css('components/scroll-field.css')
+    expect(s).toMatch(/--moving \.wk-scroll-field__wheel::before \{\s*scale: calc\(1\.03 - var\(--_v, 0\) \* 0\.04\) calc\(1\.06 \+ var\(--_v, 0\) \* 0\.1\);/)
+    expect(s).toMatch(/\.wk-scroll-field\.wk-scroll-field--glass\.wk-scroll-field--moving \.wk-scroll-field__wheel::before \{ scale: 1; \}/)
+    expect(s).toMatch(/\.wk-scroll-field__input::selection \{ background-color: color-mix/)
+  })
+})
+
+describe('glass slider error track', () => {
+  // A 1 px inset ring on the rounded track showed only as bracket-like caps past the knobs.
+  it('tints the unfilled track red instead of ringing it', () => {
+    for (const [file, sel] of [
+      ['components/slider.css', '.wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__track'],
+      ['components/glass-slider.css', '.wk-glass-slider--error:not(.wk-glass-slider--disabled) .wk-glass-slider__track'],
+    ] as const) {
+      const src = css(file)
+      const at = src.indexOf(sel + ' {')
+      expect(at, `${file}: ${sel}`).toBeGreaterThan(-1)
+      const rule = src.slice(at, src.indexOf('}', at))
+      expect(rule).toMatch(/background-color: color-mix\(in srgb, var\(--wk-color-error\) 26%, transparent\)/)
+      expect(rule).not.toMatch(/box-shadow|outline|border/)
+    }
+  })
+})

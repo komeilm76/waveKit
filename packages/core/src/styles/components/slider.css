@@ -229,7 +229,9 @@
   .wk-slider--glass .wk-slider__hit { margin-inline: calc(var(--_knob-l) / 2); }
   .wk-slider--glass .wk-slider__track { background-color: color-mix(in oklch, var(--wk-color-on-surface) 16%, transparent); }
   .wk-slider--glass-dark .wk-slider__track { background-color: rgb(255 255 255 / 0.28); }
-  .wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__track { box-shadow: inset 0 0 0 1px var(--wk-color-error); }
+  /* Error: the unfilled glass track takes a red tint (a 1 px ring showed only as bracket-like caps past the knobs). */
+  .wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__track { background-color: color-mix(in srgb, var(--wk-color-error) 26%, transparent); }
+  .wk-slider--glass-dark.wk-slider--error:not(.wk-slider--disabled) .wk-slider__track { background-color: rgb(255 180 171 / 0.34); }
   .wk-slider.wk-slider--glass .wk-slider__thumb,
   .wk-slider.wk-slider--glass.wk-slider--active .wk-slider__thumb {
     inline-size: var(--_knob-l);
