@@ -97,8 +97,8 @@
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-rating--glass:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active .wk-rating__bubble.wk-glass { opacity: 1; scale: 1; }
-  .wk-rating.wk-rating--glass:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):active { transform: none; }
+  .wk-rating--glass:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):is(:active, [data-glass-press]) .wk-rating__bubble.wk-glass { opacity: 1; scale: 1; }
+  .wk-rating.wk-rating--glass:not(.wk-rating--disabled) .wk-rating__item:has(.wk-rating__input:not(:disabled)):is(:active, [data-glass-press]) { transform: none; }
   /* Error: the capsule's rim turns red (the empty stars take the error colour, as without glass). */
   .wk-rating--glass.wk-rating--error { --_rim: color-mix(in srgb, var(--wk-color-error) 78%, transparent); --_rim-w: 1.5px; --_glow: color-mix(in srgb, var(--wk-color-error) 22%, transparent); }
   .wk-rating--glass.wk-rating--error .wk-rating__icon--empty { color: var(--wk-color-error); }

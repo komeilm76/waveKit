@@ -12,6 +12,7 @@
 import type { GlassPreference } from '@wavekit/core'
 import { useContext, useId, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react'
 import { useGlass } from '../../hooks/useGlass.tsx'
+import { useGlassTouch } from '../../hooks/useGlassTouch.ts'
 import { useRipple } from '../../hooks/useRipple.ts'
 import { cx } from '../../internal/cx.ts'
 import { useControllable } from '../../internal/useControllable.ts'
@@ -57,6 +58,8 @@ export function WRadio({
   const descId = `wk-radio-desc-${autoId}`
   const isDisabled = disabled || Boolean(group?.disabled)
   const glassTint = useGlass(glass)
+  // The press that shows the lens: tracked, as iOS applies `:active` to a label unreliably.
+  const glassTouch = useGlassTouch({ swell: 0, enabled: () => glassTint !== null && !isDisabled })
   const halo = useRipple({ centered: true, disabled: isDisabled || glassTint !== null })
   const isOn = group ? group.value === value : model === value
   const error = Boolean(group?.error)
@@ -77,6 +80,7 @@ export function WRadio({
         }, className)}
       style={style}
       htmlFor={inputId}
+      {...glassTouch}
     >
       <span ref={halo} className="wk-radio__control">
         <input

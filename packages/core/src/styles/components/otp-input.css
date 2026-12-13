@@ -73,7 +73,7 @@
      shadow) on the fast spatial spring, with an accent rim and an inner glow; a character drops in
      with a small swell that settles. A light follows the pointer behind the tiles (it glows through
      them, frosted); a press blooms it and gives the row (--_swell). Error: red rims and wash, and the
-     row wobbles once (it starts as the error class arrives). */
+     row wobbles once as an error appears (`wk-otp--wobble`, not on load). */
   .wk-otp--glass {
     --_tile: color-mix(in srgb, var(--wk-color-surface-container) 52%, transparent);
     --_tile-add: 0%;
@@ -160,7 +160,10 @@
   .wk-otp--glass.wk-otp--error .wk-otp__slot--active { --_rim: var(--wk-color-error); --_rim-w: 2px; --_glow: color-mix(in srgb, var(--wk-color-error) 50%, transparent); }
   .wk-otp--glass-dark.wk-otp--error .wk-otp__slot { --_rim: #ffb4ab; }
   .wk-otp--glass-dark.wk-otp--error .wk-otp__support { color: #ffb4ab; }
-  .wk-otp--glass.wk-otp--error .wk-otp__field { animation: wk-otp-glass-wobble 520ms ease-in-out; }
+  .wk-otp--glass.wk-otp--wobble .wk-otp__field { animation: wk-otp-glass-wobble 520ms ease-in-out; }
+  /* The active tile's accent rim, glow and lift show only while the code has focus: it is the focus
+     indicator, so the ring around it would be a second one (forced colours: preferences.css). */
+  .wk-otp--glass .wk-otp__field:has(.wk-otp__input:focus-visible) .wk-otp__slot--active { outline-color: transparent; }
   @keyframes wk-otp-glass-wobble {
     0% { translate: 0 0; }
     12% { translate: -6px 0; }

@@ -102,7 +102,8 @@
      shows faintly through) that casts a shadow of its own colour. Hover lifts it (a deeper shadow, a
      firmer edge). Pressed, a clear convex lens (.wk-checkbox__bubble) swells over it from the box's
      size with the fast spatial spring and springs back on release, overshooting a little; the box
-     does not shrink under it (the lens is the press). The M3 state layer and ripple give way. */
+     does not shrink under it (the lens is the press). The M3 state layer and ripple give way. The
+     press is `[data-glass-press]` (createGlassTouch, for touch: iOS applies `:active` unreliably) or `:active`. */
   .wk-checkbox--glass {
     --_edge: color-mix(in srgb, var(--wk-color-on-surface-variant) 72%, transparent);
     --_bead: color-mix(in srgb, var(--wk-color-surface-container) 52%, transparent);
@@ -113,15 +114,15 @@
   .wk-checkbox--glass.wk-checkbox--error { --_edge: var(--wk-color-error); }
   .wk-checkbox--glass-dark.wk-checkbox--error { --_c: #ffb4ab; --_on: #690005; --_edge: #ffb4ab; }
   .wk-checkbox--glass-dark > .wk-support-text--error { color: #ffb4ab; }
-  @media (hover: hover) {
-    .wk-checkbox--glass:not(.wk-checkbox--disabled):hover {
-      --_edge: color-mix(in srgb, var(--wk-color-on-surface) 88%, transparent);
-      --_lift: 0 2px 6px -1px rgb(0 0 0 / 0.24);
-      --_tint-lift: 0 3px 9px -1px color-mix(in srgb, var(--_c) 60%, transparent);
-    }
-    .wk-checkbox--glass-dark:not(.wk-checkbox--disabled):hover { --_edge: #fff; }
-    .wk-checkbox--glass.wk-checkbox--error:not(.wk-checkbox--disabled):hover { --_edge: var(--_c); }
+  /* Hover: `data-glass-hover` (createGlassTouch, mouse and pen only), not `(hover: hover)`, which
+     hybrid laptops and pen tablets do not report. */
+  .wk-checkbox--glass:not(.wk-checkbox--disabled)[data-glass-hover] {
+    --_edge: color-mix(in srgb, var(--wk-color-on-surface) 88%, transparent);
+    --_lift: 0 2px 6px -1px rgb(0 0 0 / 0.24);
+    --_tint-lift: 0 3px 9px -1px color-mix(in srgb, var(--_c) 60%, transparent);
   }
+  .wk-checkbox--glass-dark:not(.wk-checkbox--disabled)[data-glass-hover] { --_edge: #fff; }
+  .wk-checkbox--glass.wk-checkbox--error:not(.wk-checkbox--disabled)[data-glass-hover] { --_edge: var(--_c); }
   .wk-checkbox--glass .wk-checkbox__control::before { display: none; }
   .wk-checkbox--glass .wk-checkbox__box {
     border: 1.5px solid var(--_edge);
@@ -163,7 +164,7 @@
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
-  .wk-checkbox--glass:not(.wk-checkbox--disabled):active .wk-checkbox__bubble.wk-glass { opacity: 1; scale: 1; }
+  .wk-checkbox--glass:not(.wk-checkbox--disabled):is(:active, [data-glass-press]) .wk-checkbox__bubble.wk-glass { opacity: 1; scale: 1; }
   /* Disabled: the bead dims as a whole (it is its own backdrop filter: its opacity is its own). */
   .wk-checkbox--glass.wk-checkbox--disabled .wk-checkbox__box { border-color: var(--_edge); }
   .wk-checkbox--glass-dark.wk-checkbox--disabled { --_c: #fff; --_on: rgb(0 0 0 / 0.8); color: rgb(255 255 255 / 0.38); }

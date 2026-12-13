@@ -197,8 +197,9 @@
   .wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__wheel { --_rim: color-mix(in srgb, var(--wk-color-primary) 55%, #fff); }
   .wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__wheel::before { background-color: rgb(0 0 0 / 0.3); }
   .wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__input { color: #fff; }
-  /* Error: a red rim and a red-tinted lens; the wheel wobbles once as the error appears. */
-  .wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel { --_rim: color-mix(in srgb, var(--wk-color-error) 78%, transparent); --_rim-w: 1.5px; --_glow: color-mix(in srgb, var(--wk-color-error) 22%, transparent); animation: wk-scroll-field-wobble 520ms ease-in-out; }
+  /* Error: a red rim and a red-tinted lens; the wheel wobbles once as an error appears (not on load). */
+  .wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel { --_rim: color-mix(in srgb, var(--wk-color-error) 78%, transparent); --_rim-w: 1.5px; --_glow: color-mix(in srgb, var(--wk-color-error) 22%, transparent); }
+  .wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: wk-scroll-field-wobble 520ms ease-in-out; }
   .wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel::before { background-color: color-mix(in srgb, var(--wk-color-error-container) 78%, transparent); }
   .wk-scroll-field--glass-dark.wk-scroll-field--error .wk-scroll-field__wheel { --_rim: #ffb4ab; }
   .wk-scroll-field--glass-dark.wk-scroll-field--error .wk-scroll-field__wheel::before { background-color: rgb(255 180 171 / 0.3); }
@@ -225,11 +226,11 @@
     .wk-scroll-field--glass .wk-scroll-field__wheel::before { transition: none; }
     .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel[data-glass-press] { scale: 1; }
     .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before { scale: 1; }
-    .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel { animation: none; }
+    .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: none; }
   }
   [data-wk-reduced-motion='true'] .wk-scroll-field--glass .wk-scroll-field__wheel,
   [data-wk-reduced-motion='true'] .wk-scroll-field--glass .wk-scroll-field__wheel::before { transition: none; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel[data-glass-press] { scale: 1; }
   [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--moving .wk-scroll-field__wheel::before { scale: 1; }
-  [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel { animation: none; }
+  [data-wk-reduced-motion='true'] .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--wobble .wk-scroll-field__wheel { animation: none; }
 }

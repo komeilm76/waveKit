@@ -20,6 +20,7 @@ import { computed, nextTick, ref, useId, watchEffect } from 'vue'
 import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
 import type { GlassPreference } from '../../context.ts'
+import { useGlassTouch } from '../../utils/glassTouch.ts'
 import { joinIds } from '../../utils/ids.ts'
 import WGlass from '../WGlass/WGlass.vue'
 
@@ -52,6 +53,8 @@ const errorText = computed(() => (typeof props.error === 'string' ? props.error 
 const input = ref<HTMLInputElement | null>(null)
 const halo = ref<HTMLElement | null>(null)
 const glassTint = useGlass(() => props.glass)
+// The press that shows the lens: tracked, as iOS applies `:active` to a label unreliably.
+const glassTouch = useGlassTouch({ swell: 0, enabled: () => glassTint.value !== null && !props.disabled })
 useRipple(halo, { centered: true, disabled: () => props.disabled || glassTint.value !== null })
 
 const checked = computed(() =>
@@ -103,6 +106,7 @@ defineExpose({ focus: () => input.value?.focus() })
     ]"
     :style="($attrs.style as any)"
     :for="inputId"
+    v-on="glassTouch"
   >
     <span ref="halo" class="wk-checkbox__control">
       <input

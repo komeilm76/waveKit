@@ -21,7 +21,7 @@
 import { createDragSession, rubberBand } from '@wavekit/core'
 import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
-import { useGlassTouch } from '../../utils/glassTouch.ts'
+import { useGlassTouch, useGlassWobble } from '../../utils/glassTouch.ts'
 import { useGlass } from '../../composables/useGlass.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import type { GlassPreference } from '../../context.ts'
@@ -188,6 +188,8 @@ const rows = computed(() => {
 
 /* ── typing ── */
 const typing = ref(false)
+// One wobble as an error appears, unless the value is being typed (an error it mounts with: none).
+const wobble = useGlassWobble(() => Boolean(props.error), () => glassTint.value !== null && !props.disabled && !typing.value && !reduced.value)
 const draft = ref('')
 const input = ref<HTMLInputElement | null>(null)
 const shown = computed(() => (typing.value ? draft.value : text(current.value)))
@@ -347,6 +349,7 @@ defineExpose({ stepBy, focus: () => input.value?.focus() })
         'wk-scroll-field--error': !!error,
         'wk-scroll-field--glass': !!glassTint,
         'wk-scroll-field--glass-dark': glassTint === 'dark',
+        'wk-scroll-field--wobble': wobble,
       },
       $attrs.class,
     ]"

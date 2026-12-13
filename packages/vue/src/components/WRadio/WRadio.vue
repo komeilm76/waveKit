@@ -16,6 +16,7 @@ import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { useGlassTouch } from '../../utils/glassTouch.ts'
 import { RADIO_GROUP_KEY, type RadioValue } from '../WRadioGroup/context.ts'
 import { joinIds } from '../../utils/ids.ts'
 
@@ -46,6 +47,8 @@ const descId = `wk-radio-desc-${autoId}`
 const halo = ref<HTMLElement | null>(null)
 const isDisabled = computed(() => props.disabled || Boolean(group?.disabled.value))
 const glassTint = useGlass(() => props.glass)
+// The press that shows the lens: tracked, as iOS applies `:active` to a label unreliably.
+const glassTouch = useGlassTouch({ swell: 0, enabled: () => glassTint.value !== null && !isDisabled.value })
 useRipple(halo, { centered: true, disabled: () => isDisabled.value || glassTint.value !== null })
 
 const checked = computed(() => (group ? group.model.value === props.value : model.value === props.value))
@@ -73,6 +76,7 @@ function onChange() {
     ]"
     :style="($attrs.style as any)"
     :for="inputId"
+    v-on="glassTouch"
   >
     <span ref="halo" class="wk-radio__control">
       <input

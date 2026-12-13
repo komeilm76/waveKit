@@ -24,7 +24,8 @@ import { toAsciiDigits } from '@wavekit/core'
 import { computed, onMounted, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
 import { holdsComposition } from '../../utils/field.ts'
-import { useGlassTouch } from '../../utils/glassTouch.ts'
+import { useGlassTouch, useGlassWobble } from '../../utils/glassTouch.ts'
+import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 
@@ -65,6 +66,9 @@ const supportId = computed(() => `${inputId.value}-support`)
 const input = ref<HTMLInputElement | null>(null)
 const focused = ref(false)
 const hasError = computed(() => Boolean(props.error))
+// One wobble as an error appears (a wrong code just entered), never for an error it mounts with.
+const reducedMotion = useReducedMotion()
+const wobble = useGlassWobble(() => hasError.value, () => glassTint.value !== null && !props.disabled && !reducedMotion.value)
 const supportText = computed(() => (typeof props.error === 'string' ? props.error : '') || props.helper || '')
 const inputAttrs = computed(() => {
   const { class: _c, style: _s, 'aria-describedby': _d, ...rest } = attrs
@@ -123,7 +127,7 @@ defineExpose({ focus: () => input.value?.focus(), blur: () => input.value?.blur(
   <div
     :class="[
       'wk-otp',
-      { 'wk-otp--focused': focused, 'wk-otp--error': hasError, 'wk-otp--disabled': disabled, 'wk-otp--glass': !!glassTint, 'wk-otp--glass-dark': glassTint === 'dark' },
+      { 'wk-otp--focused': focused, 'wk-otp--error': hasError, 'wk-otp--disabled': disabled, 'wk-otp--glass': !!glassTint, 'wk-otp--glass-dark': glassTint === 'dark', 'wk-otp--wobble': wobble },
       attrs.class,
     ]"
     :style="attrs.style as never"

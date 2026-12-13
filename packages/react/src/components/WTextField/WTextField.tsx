@@ -15,6 +15,8 @@
 import { useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type FocusEvent, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import type { GlassPreference } from '../../context.tsx'
 import { GlassSurface, useGlass } from '../../hooks/useGlass.tsx'
+import { useGlassTouch, useGlassWobble } from '../../hooks/useGlassTouch.ts'
+import { useReducedMotion } from '../../hooks/useReducedMotion.ts'
 import { cx } from '../../internal/cx.ts'
 import { WGlass } from '../WGlass/WGlass.tsx'
 import { WSpinner } from '../WSpinner/WSpinner.tsx'
@@ -121,10 +123,18 @@ export function WTextField({
   const isPassword = type === 'password'
   const inputType = isPassword && revealed ? 'text' : type
 
-  // One shake when an error appears (not on every re-render while it stays).
+  // Interactive glass (as Vue's useFieldGlass): the light follows the pointer, a press blooms it and
+  // gives the field; the field's own buttons light it without the give.
+  const locked = Boolean(disabled || readOnly)
+  const glassTouch = useGlassTouch({ skip: '.wk-field__action, .wk-select__chevron', enabled: () => glassTint !== null && !locked })
+  // A glass field wobbles its glass once as an error appears, unless it is being typed in.
+  const reducedMotion = useReducedMotion()
+  const wobble = useGlassWobble(hasError, glassTint !== null && !focused && !locked && !reducedMotion)
+
+  // A plain field shakes once when an error appears (not on every re-render while it stays).
   const hadError = useRef(hasError)
   useEffect(() => {
-    if (hasError && !hadError.current) {
+    if (hasError && !hadError.current && !glassTint) {
       setShaking(false)
       // No cleanup on purpose: StrictMode's re-run would cancel the shake (setState after unmount is a no-op).
       setTimeout(() => setShaking(true), 0)
@@ -170,7 +180,7 @@ export function WTextField({
     <div
       className={cx(
         'wk-field',
-        ...(glassTint ? ['wk-field--filled', 'wk-field--glass', ...(glassTint === 'dark' ? ['wk-field--glass-dark'] : [])] : [`wk-field--${variant}`]),
+        ...(glassTint ? ['wk-field--filled', 'wk-field--glass', ...(glassTint === 'dark' ? ['wk-field--glass-dark'] : []), ...(wobble ? ['wk-field--wobble'] : [])] : [`wk-field--${variant}`]),
         {
           'wk-field--focused': focused,
           'wk-field--floated': floated,
@@ -189,6 +199,7 @@ export function WTextField({
     >
       <div
         className="wk-field__container"
+        {...glassTouch}
         onClick={(e) => {
           // A control in a slot (a picker toggle, a link) keeps its own click instead of losing focus to the input.
           const hit = (e.target as Element | null)?.closest('button, a[href], input, select, textarea, [tabindex]')

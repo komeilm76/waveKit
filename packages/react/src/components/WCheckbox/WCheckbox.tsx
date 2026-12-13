@@ -12,6 +12,7 @@
 import type { GlassPreference } from '@wavekit/core'
 import { useId, useRef, type ChangeEvent, type CSSProperties, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { useGlass } from '../../hooks/useGlass.tsx'
+import { useGlassTouch } from '../../hooks/useGlassTouch.ts'
 import { useRipple } from '../../hooks/useRipple.ts'
 import { cx } from '../../internal/cx.ts'
 import { useIsoLayoutEffect } from '../../internal/env.ts'
@@ -62,6 +63,8 @@ export function WCheckbox({
   const input = useRef<HTMLInputElement | null>(null)
   const inputRef = useMergedRefs(ref, input)
   const glassTint = useGlass(glass)
+  // The press that shows the lens: tracked, as iOS applies `:active` to a label unreliably.
+  const glassTouch = useGlassTouch({ swell: 0, enabled: () => glassTint !== null && !disabled })
   const halo = useRipple({ centered: true, disabled: disabled || glassTint !== null })
 
   const isOn = Array.isArray(model) ? value !== undefined && model.includes(value) : Boolean(model)
@@ -88,6 +91,7 @@ export function WCheckbox({
         }, className)}
       style={style}
       htmlFor={inputId}
+      {...glassTouch}
     >
       <span ref={halo} className="wk-checkbox__control">
         <input

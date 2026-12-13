@@ -568,18 +568,18 @@ light. A press blooms it wide on the slow spatial spring.
 `<WThemeProvider glass>`, and a radio's own prop wins):
 - The box or ring is a **glass bead**: frosted (blur 6 px, saturate 170 %), a lit top hairline, a faint lower shade, and an edge at 72 % that keeps 3:1.
 - **Checked:** the bead fills with tinted glass (the accent at 86 %) that casts a shadow of its own colour. The radio's white dot springs in.
-- **Hover:** the bead lifts (a deeper shadow, a firmer edge).
-- **Press:** a **clear convex lens** (`__bubble`, a `WGlass` with `edge=magnify`) swells over the control from the control's size (30 px × .6 = 18; 32 × .625 = 20), as the glass switch's knob does. It springs back on release. The box no longer shrinks under it, and the M3 state layer and ripple give way.
+- **Hover:** the bead lifts (a deeper shadow, a firmer edge). It keys off `[data-glass-hover]`, as the field does.
+- **Press:** tracked with `createGlassTouch` (`swell: 0`) as `[data-glass-press]`, with `:active` as a fallback, because iOS Safari does not reliably apply `:active` to a label under a finger. A **clear convex lens** (`__bubble`, a `WGlass` with `edge=magnify`) swells over the control from the control's size (30 px × .6 = 18; 32 × .625 = 20), as the glass switch's knob does. It springs back on release. The box no longer shrinks under it, and the M3 state layer and ripple give way.
 - **Error:** red edge and fill, with light-red tones on dark.
 - **Disabled:** the bead at .38.
 - **Reduced motion:** the lens cross-fades in place.
 - **Dark:** white text. `WRadioGroup` also turns its label and helper white.
 
 **Code, wheel, drop zone, stars:**
-- `WOtpInput`: frosted glass tiles. The active tile lifts (scale 1.06 on the spatial spring) with an accent rim and glow. Each character **drops in** (.88 → 1.08 → 1). A light follows the pointer *behind* the tiles and glows through them. A press gives the row. Error: red rims, and the row wobbles as the error class arrives.
-- `WScrollField`: the wheel is a pane of glass (thin layer) and the selected band a tinted glass lens. While the wheel moves, the lens swells (1.04 × 1.12) and lifts, then settles with the value. Typing: an accent rim, and the lens clears. Error: a red rim and lens, and a wobble. The wheel no longer clips; the rows do, because a rounded clipping ancestor would cut its own glass.
+- `WOtpInput`: frosted glass tiles. The active tile lifts (scale 1.06 on the spatial spring) with an accent rim and glow. Each character **drops in** (.88 → 1.08 → 1). A light follows the pointer *behind* the tiles and glows through them. A press gives the row. The active tile's rim and glow are the focus indicator, so the keyboard focus ring around it gives way (forced colours draw a Highlight border instead). Error: red rims, and the row wobbles once when an error *appears* (`wk-otp--wobble`, set by `useGlassWobble`), never for an error the code mounts with.
+- `WScrollField`: the wheel is a pane of glass (thin layer) and the selected band a tinted glass lens. While the wheel moves, the lens swells (1.04 × 1.12) and lifts, then settles with the value. Typing: an accent rim, and the lens clears. Error: a red rim and lens, and one wobble when the error appears (`wk-scroll-field--wobble`; not on load, not while typing). The wheel no longer clips; the rows do, because a rounded clipping ancestor would cut its own glass.
 - `WFileUpload`: the zone is a pane of glass edged by a dashed light. Hover gives the light and a firmer edge. A press blooms the light and gives the pane. **A file dragged over** swells the pane, turns its edge solid in the accent with an inner glow, tints the glass and fills it with light. The buttons are glass beads (Browse tinted, the camera clear) that swell to 1.05 under a press. Files sit on frosted glass rows; a file with an error is rimmed red.
-- `WRating`: the stars sit on a capsule of thin glass. Filled stars glow in their own colour (a drop shadow of the clipped fill, so a half star glows by half); empty ones are etched. Pressing a star swells a clear convex lens over it. Read-only shows the capsule only.
+- `WRating`: the stars sit on a capsule of thin glass. Filled stars glow in their own colour (a drop shadow of the clipped fill, so a half star glows by half); empty ones are etched. Pressing a star (tracked per star, as the checkbox) swells a clear convex lens over it. Read-only shows the capsule only.
 - `WConfirmEdit`: `glass` passes to its two buttons.
 
 **Unchanged by design.** `WSwitch`, `WSlider`, `WRangeSlider`, `WSearch`, `WMaskInput`, `WTimeInput`,
@@ -589,9 +589,15 @@ opaque, like other dense data surfaces.
 
 **React.** `WCheckbox`, `WRadio` and `WRadioGroup` take `glass`, with the same DOM, checked by the
 parity suite. `GlassScope` (in `hooks/useGlass.tsx`) is the counterpart of Vue's
-`provideGlassScope`. React's `WTextField` glass has the layer, but not yet the touch, light or
-wobble; `createGlassTouch` in core is ready for it. OTP, scroll field, file upload, rating and
-confirm-edit have no React counterpart.
+`provideGlassScope`. `useGlassTouch` and `useGlassWobble` (in `hooks/useGlassTouch.ts`) wrap
+`createGlassTouch` as Vue's do: React's glass `WTextField` has the same light, give and wobble on a
+new error, and its glass checkbox and radio track the press. OTP, scroll field, file upload, rating
+and confirm-edit have no React counterpart.
+
+**User preferences** (`preferences.css`):
+- **Forced colours:** shadows and tints are dropped, so the states are named in system colours. A glass field's focus is a 2 px Highlight outline and its error a dashed CanvasText outline (3 px when both). Beads are Canvas with a CanvasText edge, Highlight when checked and GrayText when disabled; their lift and tinted shadow go. OTP tiles get borders (dashed on error, 2 px Highlight on the active tile). A scroll field's error edge turns dashed at the same width, and a file dragged over the drop zone gives it a Highlight edge. The press lenses are hidden as decoration.
+- **Reduced transparency:** the CSS-frosted parts (beads, tiles, file rows, buttons) lose their backdrop filter and go opaque. Checked beads and the Browse button take their solid colour; error OTP tiles keep a red hue. The wheel's lens is solid for its rest, error and typing states, light and dark.
+- **More contrast:** glass beads and the drop zone get a firm `--_edge`, and OTP tiles become almost opaque.
 
 **Stories:** *Checkbox / Glass*, *Radio / Glass*, *OTP Input / Glass*, *Rating / Glass*, *Scroll
 Field / Glass* and *File Upload / Glass*, each also as *Glass (dark)*. **Tests:**

@@ -23,6 +23,7 @@ import { focusLeaves, useExposedFocus } from '../../utils/focus.ts'
 import { useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { useGlassTouch } from '../../utils/glassTouch.ts'
 
 defineOptions({ name: 'WRating' })
 
@@ -68,6 +69,8 @@ const labelFor = (v: number) => props.itemLabel?.(v) ?? `${v} ${v === 1 ? 'star'
 const fill = (i: number) => `${Math.round(Math.min(1, Math.max(0, shown.value - (i - 1))) * 100)}%`
 const alt = computed(() => `${props.label}: ${Number(model.value.toFixed(2))} out of ${props.length}`)
 const editable = computed(() => !props.readonly && !props.disabled)
+// The press that shows a star's lens: tracked per star, as iOS applies `:active` unreliably.
+const glassTouch = useGlassTouch({ swell: 0, enabled: () => glassTint.value !== null && editable.value })
 const rootStyle = computed(() => (props.color ? { '--wk-rating-color': `var(--wk-color-${props.color})` } : undefined))
 
 function onClick(v: number) {
@@ -125,7 +128,7 @@ function onEnter(e: PointerEvent, v: number) {
     @focusout="onFocusout"
   >
     <WGlass v-if="glassTint" v-bind="capsule" aria-hidden="true" />
-    <span v-for="i in length" :key="i" :class="['wk-rating__item', { 'wk-rating__item--on': shown >= i - (half ? 0.5 : 0) }]">
+    <span v-for="i in length" :key="i" :class="['wk-rating__item', { 'wk-rating__item--on': shown >= i - (half ? 0.5 : 0) }]" v-on="glassTouch">
       <span class="wk-rating__icon wk-rating__icon--empty" aria-hidden="true"><slot name="icon" :filled="false"><svg viewBox="0 0 24 24" focusable="false"><path d="m8.85 16.83 3.15-1.9 3.15 1.93-.83-3.6 2.78-2.4-3.65-.33L12 7.13l-1.45 3.38-3.65.33 2.78 2.42ZM5.83 21l1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span>
       <span class="wk-rating__fill" :style="{ inlineSize: fill(i) }" aria-hidden="true"><span class="wk-rating__icon wk-rating__icon--filled"><slot name="icon" :filled="true"><svg viewBox="0 0 24 24" focusable="false"><path d="m5.83 21 1.62-7.03L2 9.24l7.2-.63L12 2l2.8 6.63 7.2.63-5.45 4.73L18.18 21 12 17.27Z" /></svg></slot></span></span>
       <!-- The pressed lens: convex, clear (no wash), a slight red/blue split at its rim. -->

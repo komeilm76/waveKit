@@ -191,7 +191,12 @@ describe('form glass CSS contracts', () => {
       [rd, 'radio'],
     ] as const) {
       expect(s).toMatch(new RegExp(`\\.wk-${b}--glass \\.wk-${b}__control::before \\{ display: none; \\}`))
-      expect(s).toMatch(new RegExp(`\\.wk-${b}--glass:not\\(\\.wk-${b}--disabled\\):active \\.wk-${b}__bubble\\.wk-glass \\{ opacity: 1; scale: 1; \\}`))
+      // The press is tracked (`data-glass-press`: iOS applies `:active` to a label unreliably) or `:active`.
+      expect(s).toMatch(new RegExp(`\\.wk-${b}--glass:not\\(\\.wk-${b}--disabled\\):is\\(:active, \\[data-glass-press\\]\\) \\.wk-${b}__bubble\\.wk-glass \\{ opacity: 1; scale: 1; \\}`))
+      // Hover is the tracked attribute, never `(hover: hover)` alone (hybrid laptops, pens).
+      expect(s).toMatch(new RegExp(`\\.wk-${b}--glass:not\\(\\.wk-${b}--disabled\\)\\[data-glass-hover\\] \\{`))
+      const media = [...s.matchAll(/@media \(hover: hover\) \{([\s\S]*?)\n {2}\}/g)].map((m) => m[1]).join('\n')
+      expect(media).not.toMatch(/--glass/)
       expect(s).toMatch(/backdrop-filter: blur\(6px\) saturate\(170%\)/)
       expect(s).toMatch(/on-surface-variant\) 72%/)
       // Reduced motion: the lens cross-fades in place.
@@ -283,9 +288,117 @@ describe('the rest of the form family', () => {
       expect(c).toMatch(new RegExp(`\\[data-wk-reduced-motion='true'\\] [^{]*\\.${root}`))
       expect(c).toMatch(/prefers-reduced-motion: reduce/)
     }
-    expect(css('components/otp-input.css')).toMatch(/\.wk-otp--glass\.wk-otp--error \.wk-otp__field \{ animation: wk-otp-glass-wobble/)
-    expect(css('components/scroll-field.css')).toMatch(/animation: wk-scroll-field-wobble 520ms/)
+    // The wobble hangs on its own class (set as an error appears), not on the error class: no wobble on load.
+    expect(css('components/otp-input.css')).toMatch(/\.wk-otp--glass\.wk-otp--wobble \.wk-otp__field \{ animation: wk-otp-glass-wobble/)
+    expect(css('components/otp-input.css')).not.toMatch(/--error[^{]*\{[^}]*animation/)
+    expect(css('components/scroll-field.css')).toMatch(/\.wk-scroll-field--glass\.wk-scroll-field--wobble \.wk-scroll-field__wheel \{ animation: wk-scroll-field-wobble 520ms/)
+    expect(css('components/scroll-field.css')).not.toMatch(/--error[^{]*\{[^}]*animation/)
     // Glass light radius is registered wherever it is animated (a file may be loaded on its own).
     for (const f of ['otp-input', 'scroll-field', 'file-upload', 'field']) expect(css(`components/${f}.css`)).toMatch(/@property --wk-field-light-r/)
+  })
+})
+
+describe('glass form review: press tracking, the wobble on a new error, preferences', () => {
+  it.each([
+    ['WCheckbox', () => mount(WCheckbox, { props: { label: 'A', glass: true } }), '.wk-checkbox'],
+    ['WRadio', () => mount(WRadio, { props: { label: 'A', value: 'a', glass: true } }), '.wk-radio'],
+    ['WRating', () => mount(WRating, { props: { modelValue: 2, glass: true } }), '.wk-rating__item'],
+  ])('%s glass: a press (any pointer, touch too) is tracked until release; hover by mouse only', (_, make, sel) => {
+    const w = track(make())
+    const el = w.get(sel).element as HTMLElement
+    el.dispatchEvent(pointer('pointerdown', { button: 0, pointerType: 'touch' }))
+    expect(el.hasAttribute('data-glass-press')).toBe(true)
+    // A small control does not swell under the lens: the lens is the press.
+    expect(el.style.getPropertyValue('--_swell')).toBe('1')
+    window.dispatchEvent(pointer('pointerup'))
+    expect(el.hasAttribute('data-glass-press')).toBe(false)
+    el.dispatchEvent(pointer('pointerenter', { bubbles: false, pointerType: 'touch' }))
+    expect(el.hasAttribute('data-glass-hover')).toBe(false)
+    el.dispatchEvent(pointer('pointerenter', { bubbles: false }))
+    expect(el.hasAttribute('data-glass-hover')).toBe(true)
+  })
+
+  it('disabled, read-only or plain controls track nothing', () => {
+    for (const [w, sel] of [
+      [track(mount(WCheckbox, { props: { label: 'A', glass: true, disabled: true } })), '.wk-checkbox'],
+      [track(mount(WCheckbox, { props: { label: 'A' } })), '.wk-checkbox'],
+      [track(mount(WRadio, { props: { label: 'A', value: 'a', glass: true, disabled: true } })), '.wk-radio'],
+      [track(mount(WRating, { props: { modelValue: 2, glass: true, readonly: true } })), '.wk-rating__item'],
+    ] as const) {
+      const el = w.get(sel).element as HTMLElement
+      el.dispatchEvent(pointer('pointerdown', { button: 0 }))
+      el.dispatchEvent(pointer('pointerenter', { bubbles: false }))
+      expect(el.hasAttribute('data-glass-press')).toBe(false)
+      expect(el.hasAttribute('data-glass-hover')).toBe(false)
+    }
+  })
+
+  it.each([
+    ['WOtpInput', (p: Record<string, unknown>) => mount(WOtpInput, { props: { glass: true, ...p } }), 'wk-otp--wobble'],
+    ['WScrollField', (p: Record<string, unknown>) => mount(WScrollField, { props: { label: 'Hours', glass: true, ...p } }), 'wk-scroll-field--wobble'],
+  ])('%s glass: no wobble for an error it mounts with; one as an error appears; none without glass or disabled', async (_, make, cls) => {
+    vi.useFakeTimers()
+    const loaded = track(make({ error: 'Wrong code' }))
+    expect(loaded.classes()).not.toContain(cls)
+    const w = track(make({}))
+    await w.setProps({ error: 'Wrong code' })
+    expect(w.classes()).toContain(cls)
+    vi.advanceTimersByTime(520)
+    await nextTick()
+    expect(w.classes()).not.toContain(cls)
+    // Cleared mid-wobble: it stops.
+    await w.setProps({ error: undefined })
+    await w.setProps({ error: 'Again' })
+    expect(w.classes()).toContain(cls)
+    await w.setProps({ error: undefined })
+    expect(w.classes()).not.toContain(cls)
+    for (const p of [{ glass: false }, { disabled: true }]) {
+      const o = track(make(p))
+      await o.setProps({ error: 'Wrong code' })
+      expect(o.classes()).not.toContain(cls)
+    }
+  })
+
+  it('OTP glass: the active tile is the focus indicator, without a second ring around it', () => {
+    expect(css('components/otp-input.css')).toMatch(/\.wk-otp--glass \.wk-otp__field:has\(\.wk-otp__input:focus-visible\) \.wk-otp__slot--active \{ outline-color: transparent; \}/)
+  })
+
+  describe('preferences.css', () => {
+    const prefs = css('preferences.css')
+    const block = (q: string) => {
+      const start = prefs.indexOf(q)
+      expect(start).toBeGreaterThan(-1)
+      const next = prefs.indexOf('\n  @media', start + q.length)
+      return prefs.slice(start, next < 0 ? undefined : next)
+    }
+    const forced = block('@media (forced-colors: active)')
+    const transparency = block('@media (prefers-reduced-transparency: reduce)')
+    const contrast = block('@media (prefers-contrast: more)')
+
+    it('forced colours: glass fields name focus and error with outlines; beads, tiles and the wheel with system colours', () => {
+      expect(forced).toMatch(/\.wk-field--glass\.wk-field--focused \.wk-field__container \{\s*outline: 2px solid Highlight;/)
+      expect(forced).toMatch(/\.wk-field--glass\.wk-field--error:not\(\.wk-field--focused\) \.wk-field__container \{\s*outline: 2px dashed CanvasText;/)
+      expect(forced).toMatch(/\.wk-checkbox\.wk-checkbox--glass\.wk-checkbox--checked \.wk-checkbox__box \{\s*background-color: Highlight;[^}]*color: HighlightText;/)
+      expect(forced).toMatch(/\.wk-otp\.wk-otp--glass \.wk-otp__slot--active \{\s*border: 2px solid Highlight;/)
+      expect(forced).toMatch(/\.wk-scroll-field\.wk-scroll-field--error \.wk-scroll-field__wheel \{\s*border-style: dashed;/)
+      expect(forced).toMatch(/\.wk-file-upload--glass \.wk-file-upload__zone--over \{\s*border-color: Highlight;/)
+      expect(forced).toMatch(/:is\(\.wk-checkbox__bubble, \.wk-radio__bubble, \.wk-rating__bubble\) \{\s*display: none;/)
+    })
+
+    it('reduced transparency: CSS-frosted beads, tiles and rows go opaque; the wheel lens is solid', () => {
+      for (const sel of ['.wk-checkbox--glass .wk-checkbox__box', '.wk-radio--glass .wk-radio__ring', '.wk-otp--glass .wk-otp__slot', '.wk-file-upload--glass .wk-file-upload__item']) {
+        expect(transparency).toContain(sel)
+      }
+      expect(transparency).toMatch(/\.wk-file-upload__button\s*\) \{\s*backdrop-filter: none;/)
+      expect(transparency).toMatch(/\.wk-scroll-field\.wk-scroll-field--glass \.wk-scroll-field__wheel::before \{\s*background-color: var\(--wk-color-primary-container\);/)
+      // Every colour the block sets for these controls is opaque (no alpha, no transparent mix).
+      const own = transparency.slice(transparency.indexOf('Glass form controls frosted'), transparency.indexOf('.wk-dialog__scrim'))
+      expect(own).not.toMatch(/transparent\)|\/ 0\.\d/)
+    })
+
+    it('more contrast: glass controls get firm edges and near-opaque tiles', () => {
+      expect(contrast).toMatch(/\.wk-checkbox--glass,\s*\.wk-radio--glass,\s*\.wk-file-upload--glass \{\s*--_edge: var\(--wk-color-on-surface-variant\);/)
+      expect(contrast).toMatch(/\.wk-otp\.wk-otp--glass \.wk-otp__slot \{\s*background-color: color-mix\(in oklab, var\(--wk-color-surface\) 88%/)
+    })
   })
 })

@@ -184,8 +184,80 @@
       --_fg: ButtonText;
     }
 
+    /* Glass form controls (liquid-glass.md §19) draw their state as shadows (rims, glows) and
+       translucent tints, which forced colours drop or flatten. Name the states in system colours:
+       an outline for a field's focus and error, borders and Highlight for beads and tiles. */
+    .wk-field--glass.wk-field--focused .wk-field__container {
+      outline: 2px solid Highlight;
+      outline-offset: 2px;
+    }
+    .wk-field--glass.wk-field--error:not(.wk-field--focused) .wk-field__container {
+      outline: 2px dashed CanvasText;
+      outline-offset: 2px;
+    }
+    .wk-field--glass.wk-field--error.wk-field--focused .wk-field__container {
+      outline-width: 3px;
+    }
+    /* The glass box opts out of forcing (above): its tinted lift and its on-colour tick must go. */
+    .wk-checkbox.wk-checkbox--glass .wk-checkbox__box,
+    .wk-radio.wk-radio--glass .wk-radio__ring {
+      background-color: Canvas;
+      border-color: CanvasText;
+      color: CanvasText;
+      box-shadow: none;
+    }
+    .wk-checkbox.wk-checkbox--glass.wk-checkbox--checked .wk-checkbox__box {
+      background-color: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+    }
+    .wk-radio.wk-radio--glass.wk-radio--checked .wk-radio__ring {
+      border-color: Highlight;
+    }
+    .wk-radio.wk-radio--glass .wk-radio__dot {
+      background-color: Highlight;
+      box-shadow: none;
+    }
+    .wk-checkbox.wk-checkbox--glass.wk-checkbox--disabled .wk-checkbox__box,
+    .wk-radio.wk-radio--glass.wk-radio--disabled .wk-radio__ring {
+      border-color: GrayText;
+    }
+    .wk-checkbox.wk-checkbox--glass.wk-checkbox--disabled.wk-checkbox--checked .wk-checkbox__box,
+    .wk-radio.wk-radio--glass.wk-radio--disabled .wk-radio__dot {
+      background-color: GrayText;
+    }
+    .wk-otp.wk-otp--glass .wk-otp__slot {
+      border: 1px solid CanvasText;
+    }
+    .wk-otp.wk-otp--glass.wk-otp--error .wk-otp__slot {
+      border-style: dashed;
+    }
+    .wk-otp.wk-otp--glass .wk-otp__slot--active {
+      border: 2px solid Highlight;
+    }
+    .wk-otp.wk-otp--glass.wk-otp--disabled .wk-otp__slot {
+      border-color: GrayText;
+      color: GrayText;
+    }
+    /* An error on a scroll field was only a tint (glass or not): its edge turns dashed (same width,
+       so the rows do not move). */
+    .wk-scroll-field.wk-scroll-field--error .wk-scroll-field__wheel {
+      border-style: dashed;
+    }
+    .wk-file-upload--glass .wk-file-upload__zone--over {
+      border-color: Highlight;
+    }
+    /* The glass layer of a host with an edge of its own (the wheel's and the drop zone's border). */
+    :is(.wk-scroll-field--glass .wk-scroll-field__wheel, .wk-file-upload--glass .wk-file-upload__zone) > .wk-glass-layer {
+      border: 0;
+    }
+
     /* Decorative effects carry no information. */
     :is(.wk-card__glare, .wk-glass__defs, .wk-glass__lens, .wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) {
+      display: none;
+    }
+    /* So are the press lenses of the glass checkbox, radio and rating (the state is the bead's). */
+    :is(.wk-checkbox__bubble, .wk-radio__bubble, .wk-rating__bubble) {
       display: none;
     }
   }
@@ -252,6 +324,59 @@
     .wk-search__popover--glass-dark {
       background-color: rgb(28 28 30);
     }
+    /* Glass form controls frosted with CSS (beads, tiles, rows, the wheel's lens): opaque, and the
+       tinted ones (a checked bead, the Browse button) their solid colour. */
+    :is(
+        .wk-checkbox--glass .wk-checkbox__box,
+        .wk-radio--glass .wk-radio__ring,
+        .wk-otp--glass .wk-otp__slot,
+        .wk-file-upload--glass .wk-file-upload__item,
+        .wk-file-upload--glass .wk-file-upload__button
+      ) {
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .wk-checkbox.wk-checkbox--glass:not(.wk-checkbox--checked) .wk-checkbox__box,
+    .wk-radio.wk-radio--glass:not(.wk-radio--checked) .wk-radio__ring,
+    .wk-otp.wk-otp--glass .wk-otp__slot,
+    .wk-file-upload.wk-file-upload--glass :is(.wk-file-upload__item, .wk-file-upload__button--tonal) {
+      background-color: var(--wk-color-surface-container-high);
+    }
+    .wk-checkbox.wk-checkbox--glass-dark:not(.wk-checkbox--checked) .wk-checkbox__box,
+    .wk-radio.wk-radio--glass-dark:not(.wk-radio--checked) .wk-radio__ring,
+    .wk-otp.wk-otp--glass-dark .wk-otp__slot,
+    .wk-file-upload.wk-file-upload--glass-dark :is(.wk-file-upload__item, .wk-file-upload__button--tonal) {
+      background-color: rgb(28 28 30);
+    }
+    .wk-otp.wk-otp--glass.wk-otp--error:not(.wk-otp--glass-dark) .wk-otp__slot {
+      background-color: color-mix(in srgb, var(--wk-color-surface-container-high), var(--wk-color-error) 9%);
+    }
+    .wk-checkbox.wk-checkbox--glass.wk-checkbox--checked .wk-checkbox__box,
+    .wk-radio.wk-radio--glass.wk-radio--checked .wk-radio__ring {
+      background-color: var(--_c);
+    }
+    .wk-file-upload.wk-file-upload--glass .wk-file-upload__button:not(.wk-file-upload__button--tonal) {
+      background-color: var(--wk-color-primary);
+    }
+    .wk-scroll-field.wk-scroll-field--glass .wk-scroll-field__wheel::before {
+      background-color: var(--wk-color-primary-container);
+    }
+    .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--error .wk-scroll-field__wheel::before {
+      background-color: var(--wk-color-error-container);
+    }
+    .wk-scroll-field.wk-scroll-field--glass.wk-scroll-field--typing .wk-scroll-field__wheel::before {
+      background-color: var(--wk-color-surface-container-lowest);
+    }
+    .wk-scroll-field.wk-scroll-field--glass-dark .wk-scroll-field__wheel::before {
+      background-color: rgb(58 58 60);
+    }
+    /* Dark glass keeps white digits: its error and typing lenses stay dark. */
+    .wk-scroll-field.wk-scroll-field--glass-dark.wk-scroll-field--error .wk-scroll-field__wheel::before {
+      background-color: rgb(105 0 5);
+    }
+    .wk-scroll-field.wk-scroll-field--glass-dark.wk-scroll-field--typing .wk-scroll-field__wheel::before {
+      background-color: rgb(28 28 30);
+    }
     .wk-dialog__scrim {
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
@@ -299,6 +424,27 @@
     }
     .wk-snackbar--glass.wk-snackbar--error:not(.wk-snackbar--glass-dark) > .wk-glass-layer {
       --_wash: var(--wk-color-error-container) !important;
+    }
+    /* Glass form controls: firm edges, and frosted tiles almost opaque. */
+    .wk-checkbox--glass,
+    .wk-radio--glass,
+    .wk-file-upload--glass {
+      --_edge: var(--wk-color-on-surface-variant);
+    }
+    .wk-otp--glass {
+      --_edge: var(--wk-color-outline);
+    }
+    :is(.wk-checkbox--glass-dark, .wk-radio--glass-dark, .wk-otp--glass-dark, .wk-file-upload--glass-dark) {
+      --_edge: #fff;
+    }
+    .wk-otp.wk-otp--glass .wk-otp__slot {
+      background-color: color-mix(in oklab, var(--wk-color-surface) 88%, transparent);
+    }
+    .wk-otp.wk-otp--glass.wk-otp--error:not(.wk-otp--glass-dark) .wk-otp__slot {
+      background-color: color-mix(in oklab, color-mix(in srgb, var(--wk-color-surface), var(--wk-color-error) 9%) 88%, transparent);
+    }
+    .wk-otp.wk-otp--glass-dark .wk-otp__slot {
+      background-color: rgb(28 28 30 / 0.92);
     }
   }
 }
