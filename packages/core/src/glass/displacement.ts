@@ -231,6 +231,13 @@ export interface MapOptions {
   radius: ShapeRadius
   bezel: number
   profile: RefractionProfile
+  /**
+   * The bend per axis, `[x, y]` (default `[1, 1]`): each multiplies that component of the rim's
+   * displacement. A negative one turns that axis concave (the rim reaches outward along it), so
+   * `[1, -k]` is a saddle: convex across the width, concave across the height (`saddleAxes`).
+   * Each within ±1, as the map is normalised to the profile's largest displacement.
+   */
+  axes?: readonly [number, number]
 }
 
 /** The profile at a fractional position in the bezel (0 = outer edge … 1 = flat top), linearly
@@ -258,7 +265,8 @@ function softNormal(px: number, py: number, w: number, h: number, radius: ShapeR
 
 /** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
  * to a full channel (shared by maps that are meant to be used with one filter scale). */
-function paintMap({ width, height, radius, bezel, profile }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+function paintMap({ width, height, radius, bezel, profile, axes }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+  const [ax, ay] = axes ?? [1, 1]
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const data = new Uint8ClampedArray(w * h * 4)
@@ -273,8 +281,8 @@ function paintMap({ width, height, radius, bezel, profile }: MapOptions, norm: n
         const { nx, ny } = softNormal(px + 0.5, py + 0.5, w, h, radius, bezel)
         // Convex glass keeps its rays inside: the rim shows what lies further in (the inward normal).
         const m = (profileAt(profile, inset / bezel) * (gain ? gain(inset) : 1)) / max
-        vx = -nx * m
-        vy = -ny * m
+        vx = -nx * m * ax
+        vy = -ny * m * ay
       }
       data[i] = 128 + vx * 127
       data[i + 1] = 128 + vy * 127

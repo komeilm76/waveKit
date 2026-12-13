@@ -210,6 +210,7 @@ export const contracts: Contract[] = [
       { name: 'phrasing layer, auto radius', props: { as: 'span', radius: 'auto' }, slots: { default: 'Layer' } },
       { name: 'edge controls', props: { minScale: 0.5, dispersion: 0.3, feather: 2, tint: 'none' }, slots: { default: 'Edge' } },
       { name: 'material preset', props: { material: 'satin' }, slots: { default: 'Satin' } },
+      { name: 'saddle material', props: { material: 'clear', saddle: 'x', tint: 'none' }, slots: { default: 'Saddle' } },
       { name: 'material settings, energized', props: { material: { finish: 'matte', curvature: 'flat', thickness: 'thick', clarity: 'dense' }, energized: true }, slots: { default: 'Matte' } },
     ],
   },

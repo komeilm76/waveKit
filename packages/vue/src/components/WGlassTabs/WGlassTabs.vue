@@ -20,10 +20,12 @@
  *   stretching (the glass fades in at its lifted size), taps jump, a dragged lens still follows the
  *   pointer.
  * - `curvature`: `convex` (default) is a dome that magnifies the tab under it; `concave` a dish that
- *   shrinks it, its resting pill sunk into the bar.
+ *   shrinks it; `saddle` is convex along the bar and concave across it (as iOS 26's lifted tab
+ *   bubble reads): it widens the tab under it and flattens it, its rim bending in at the ends and
+ *   out at the top and bottom. At rest every curvature shows the same soft pill.
  * - `bubble`: the lifted lens's size against the bar. `inset` settles inside the tab, `onset` reaches
- *   the bar's edge, `outset` rises past it. Default: `outset` for a convex lens, `inset` for a
- *   concave one (the size each had before). Every size works with either curvature.
+ *   the bar's edge, `outset` rises past it. Default: `inset` for a concave lens, `outset` otherwise.
+ *   Every size works with every curvature.
  * - `orientation="vertical"`: a vertical glass capsule on the leading side of the panel (as the
  *   visionOS tab bar), the lens slides up and down, ↑/↓ move, and a sideways swipe scrolls the page.
  *   Tabs are as wide as the widest one; icons sit beside their labels unless `iconLayout="stacked"`.
@@ -60,7 +62,7 @@ const props = withDefaults(
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
     /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
-    curvature?: 'convex' | 'concave'
+    curvature?: 'convex' | 'concave' | 'saddle'
     /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` when convex, `inset` when concave. */
     bubble?: 'inset' | 'onset' | 'outset'
   }>(),
@@ -94,7 +96,7 @@ const DROP = uikit(0.36, 0.6)
  * lens defaults to `inset`.
  */
 const INSET_GROW = -2
-const OUTSET_OVERHANG = 4
+const OUTSET_OVERHANG = 6
 /** How much the convex copy magnifies, lifted (onset and outset: an inset lens is smaller than the tab, see paint). */
 const MAGNIFY = 0.16
 /** How much the concave copy shrinks, lifted; the dish's own lens (zoom 0.961) brings it to ≈ 0.9. */
@@ -120,6 +122,11 @@ const pressed = ref(false)
 const dragging = ref(false)
 
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
+/** The saddle's rim band (px): wide enough to read as a lens along the bar, narrow enough that its
+ * outward reach across the bar stays close to the bar's edge. */
+const SADDLE_BEZEL = 16
+/** The saddle lens: a clear convex material, its bend turned concave across the bar (WGlass `saddle`). */
+const SADDLE = { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' } as const
 const vertical = computed(() => props.orientation === 'vertical')
 const bubbleSize = computed(() => props.bubble ?? (props.curvature === 'concave' ? 'inset' : 'outset'))
 /** Stacked icons make a tall column, so vertical bars default to inline icons (as WTabs). */
@@ -243,7 +250,12 @@ function paint() {
   // inside the tab, and a magnified tab would outgrow it and lose its label's edges to the rim (its
   // rim still bends what is under it). Minifying always fits.
   const magnify = growBy >= 0 ? MAGNIFY : 0
-  s.setProperty('--_mag', String(props.curvature === 'concave' ? 1 - g * MINIFY : 1 + g * magnify))
+  // Along the bar (--_mag) and across it (--_mag-across): the same, except for a saddle, convex
+  // along the bar and concave across it, which widens the tab and flattens it.
+  const curvature = props.curvature
+  const along = curvature === 'concave' ? 1 - g * MINIFY : 1 + g * magnify
+  s.setProperty('--_mag', String(along))
+  s.setProperty('--_mag-across', String(curvature === 'saddle' ? 1 - g * MINIFY : along))
   // The lens as drawn (scaled about its centre), in list coordinates.
   const lw = w * sx
   const lh = h * sy
@@ -555,6 +567,7 @@ onBeforeUnmount(() => {
         'wk-glass-tabs--dragging': dragging,
         'wk-glass-tabs--draggable': draggable,
         'wk-glass-tabs--concave': curvature === 'concave',
+        'wk-glass-tabs--saddle': curvature === 'saddle',
       },
       `wk-glass-tabs--bubble-${bubbleSize}`,
     ]"
@@ -632,6 +645,19 @@ onBeforeUnmount(() => {
       :bezel="12"
       :feather="0.6"
       :material="CONCAVE"
+      tint="none"
+    />
+    <!-- Saddle: convex along the bar, concave across it (the bar's travel axis turns with it). -->
+    <WGlass
+      v-else-if="curvature === 'saddle'"
+      as="span"
+      class="wk-glass-tabs__lens"
+      aria-hidden="true"
+      :radius="999"
+      :bezel="SADDLE_BEZEL"
+      :feather="0.6"
+      :material="SADDLE"
+      :saddle="vertical ? 'y' : 'x'"
       tint="none"
     />
     <WGlass

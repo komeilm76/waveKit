@@ -36,6 +36,7 @@ import {
   GLASS_MAX_OUTWARD,
   GLASS_MIN_ZOOM,
   lensScale,
+  saddleAxes,
   refractionProfile,
   resolveGlassMaterial,
   sameGlassOptics,
@@ -51,7 +52,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion.ts'
 import { cx } from '../../internal/cx.ts'
 import { cachedMap } from './cache.ts'
 
-export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'bend' | 'bezel' | 'blur' | 'energized' | 'material' | 'children' | 'className' | 'dispersion' | 'fallback' | 'feather' | 'minScale' | 'radius' | 'refraction' | 'specular' | 'style' | 'surface' | 'thickness' | 'tint'> {
+export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'bend' | 'bezel' | 'blur' | 'energized' | 'material' | 'children' | 'className' | 'dispersion' | 'fallback' | 'feather' | 'minScale' | 'radius' | 'saddle' | 'refraction' | 'specular' | 'style' | 'surface' | 'thickness' | 'tint'> {
   as?: ElementType
   /** Corner radius in px (a large value for capsules), or `auto`: the element's own computed radius. */
   radius?: number | 'auto'
@@ -81,6 +82,8 @@ export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'b
   edge?: 'bevel' | 'magnify'
   /** Named glass settings (a preset, or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`); they replace `bend`, `blur`, `specular` and `dispersion`, and changes morph. */
   material?: GlassMaterialInput
+  /** A saddle (anticlastic) glass: convex along this axis (`x` across its width, `y` across its height), concave along the other, so it magnifies one way and minifies the other. Materials only (their padded layer has the backdrop the concave axis reaches out for). */
+  saddle?: 'x' | 'y'
   /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
   energized?: boolean
   className?: string
@@ -165,6 +168,7 @@ export function WGlass({
   feather = 0,
   edge = 'bevel',
   material,
+  saddle,
   energized = false,
   className,
   style,
@@ -277,20 +281,23 @@ export function WGlass({
       const bevel = mat || edge === 'bevel'
       const bnd = mat ? 1 : bend
       const disp = mat ? matDispersion : dispersion
+      // A saddle bends each axis its own way (materials only: see `saddle`).
+      const sad = mat && saddle ? saddle : null
+      const axes = sad ? saddleAxes(sad) : undefined
       setLens(
         mat
-          ? cachedMap(`lens|${w}x${h}`, () => {
-              const m = createLensMap({ width: w, height: h })
+          ? cachedMap(`lens|${w}x${h}${sad ? `|saddle-${sad}` : ''}`, () => {
+              const m = createLensMap({ width: w, height: h, axes })
               const url = toDataUrl(m.data, m.width, m.height)
               return url ? { url, extent: m.extent } : null
             })
           : null,
       )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
+      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
       const built = cachedMap(key, (): Maps | null => {
         const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
-        const opts = { width: w, height: h, radius: r, bezel: b, profile } as const
+        const opts = { width: w, height: h, radius: r, bezel: b, profile, axes } as const
         if (disp > 0) {
           const d = createDispersionMaps({ ...opts, amount: disp })
           const red = toDataUrl(d.r, d.width, d.height)
@@ -304,7 +311,7 @@ export function WGlass({
       })
       setMaps(built)
     },
-    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, matDispersion],
+    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, matDispersion],
   )
 
   useEffect(() => {

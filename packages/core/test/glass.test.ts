@@ -101,6 +101,18 @@ describe('displacement map', () => {
     expect(map.data.length).toBe(120 * 60 * 4)
     expect(map.scale).toBeCloseTo(profile.maxDisplacement * 2, 10)
   })
+  it('axes bends each axis on its own: a saddle points inward on its convex axis, outward (shorter) on its concave one', () => {
+    expect(createDisplacementMap({ width: 120, height: 60, radius: 30, bezel: 16, profile, axes: [1, 1] }).data).toEqual(map.data)
+    const s = createDisplacementMap({ width: 120, height: 60, radius: 30, bezel: 16, profile, axes: [1, -0.6] })
+    expect(s.scale).toBe(map.scale)
+    const sp = (x: number, y: number) => [s.data[(y * 120 + x) * 4]!, s.data[(y * 120 + x) * 4 + 1]!]
+    expect(sp(3, 30)[0]).toBe(px(3, 30)[0]) // left end: inward as before
+    expect(sp(116, 30)[0]).toBe(px(116, 30)[0])
+    expect(sp(60, 3)[1]).toBeLessThan(128) // top edge: outward (−y)
+    expect(sp(60, 56)[1]).toBeGreaterThan(128) // bottom edge: outward (+y)
+    expect(128 - sp(60, 3)[1]!).toBeCloseTo((px(60, 3)[1]! - 128) * 0.6, -0.5)
+    expect(sp(60, 30)).toEqual([128, 128])
+  })
   it('is neutral (128,128) in the flat centre', () => {
     expect(px(60, 30).slice(0, 2)).toEqual([128, 128])
   })

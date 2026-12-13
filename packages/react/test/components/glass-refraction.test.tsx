@@ -86,6 +86,43 @@ describe('WGlass refraction (Chromium)', () => {
     expect(sc(bent)).toBeCloseTo(30)
   })
 
+  it('saddle (as Vue): its own lens map, convex along the axis and concave across, rebuilt when it turns; materials only', async () => {
+    clearGlassMapCache()
+    const drawn: Uint8ClampedArray[] = []
+    HTMLCanvasElement.prototype.getContext = (() => ({
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: (img: { data: Uint8ClampedArray }) => drawn.push(img.data),
+    })) as unknown as HTMLCanvasElement['getContext']
+    const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * 200 + x) * 4 + c]!
+    const ramps = () => drawn.filter((d) => d.length === 200 * 100 * 4 && Math.abs(at(d, 150, 50, 0) - at(d, 50, 50, 0)) > 40 && Math.abs(at(d, 100, 90, 1) - at(d, 100, 10, 1)) > 40)
+    const signs = (d: Uint8ClampedArray) => [Math.sign(at(d, 150, 50, 0) - at(d, 50, 50, 0)), Math.sign(at(d, 100, 90, 1) - at(d, 100, 10, 1))]
+    const plain = await renderGlass({ material: 'clear' })
+    const before = drawn.length
+    const r = render(<WGlass material="clear" saddle="x">Hi</WGlass>)
+    await act(async () => {
+      vi.advanceTimersByTime(80)
+    })
+    const saddle = r.container.firstElementChild as HTMLElement
+    expect(ramps().map(signs)).toEqual([[1, 1], [1, -1]])
+    // The bevel maps: the top rim bends inward on plain glass, outward on the saddle.
+    const bevels = (from: number, to: number) => drawn.slice(from, to).filter((d) => d.length === 200 * 100 * 4 && at(d, 100, 50, 2) === 128 && [0, 1].every((c) => at(d, 100, 50, c) === 128 && at(d, 60, 50, c) === 128))
+    expect(bevels(0, before).length).toBeGreaterThan(0)
+    expect(bevels(before, drawn.length).map((d) => Math.sign(at(d, 100, 2, 1) - 128))).toEqual(bevels(0, before).map(() => -1))
+    for (const d of bevels(0, before)) expect(at(d, 100, 2, 1)).toBeGreaterThan(128)
+    const hrefs = (el: HTMLElement) => [...el.querySelectorAll('feImage')].map((i) => i.getAttribute('href'))
+    for (const [i, href] of hrefs(saddle).entries()) expect(href).not.toBe(hrefs(plain)[i])
+    expect(saddle.querySelector<HTMLElement>('.wk-glass__backdrop')!.dataset.pad).toBe(plain.querySelector<HTMLElement>('.wk-glass__backdrop')!.dataset.pad)
+    r.rerender(<WGlass material="clear" saddle="y">Hi</WGlass>)
+    await act(async () => {
+      vi.advanceTimersByTime(80)
+    })
+    expect(signs(ramps().at(-1)!)).toEqual([-1, 1])
+    // Without a material: ignored (the same cached maps as plain glass).
+    const bare = await renderGlass({ saddle: 'x' })
+    const none = await renderGlass({})
+    expect(hrefs(bare)).toEqual(hrefs(none))
+  })
+
   it('`edge="magnify"`: the element itself filters at its own size, with no layer', async () => {
     const el = await renderGlass({ edge: 'magnify' })
     expect(el.classList.contains('wk-glass--layered')).toBe(false)

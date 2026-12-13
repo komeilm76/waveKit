@@ -318,11 +318,11 @@ describe('tabs: convex and concave glass', () => {
       }
     }
   })
-  it('the concave selection rests sunk into the bar, and the lifted dish keeps that shading (no drop shadow), light and dark', () => {
+  it('the resting pill is the same for every curvature; only the lifted concave dish is sunk (no drop shadow), light and dark', () => {
     const s = css('components/glass-tabs.css')
-    expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__pill {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.7);')
-    expect(s).toContain('.wk-glass-tabs--concave .wk-glass--dark .wk-glass-tabs__pill {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);')
-    // the same shading, faded in with the lift as the pill fades out: a seamless hand-off
+    // At rest a concave pill's sunk shading left a light lip, a stray line under the selection.
+    expect(s).not.toMatch(/--(concave|saddle)[^{,]*__pill[^{]*\{[^}]*box-shadow/)
+    // the dish's shading, faded in with the lift
     expect(s).toContain('.wk-glass-tabs--concave .wk-glass-tabs__shadow {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.2)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.7));')
     expect(s).toContain('.wk-glass-tabs--concave .wk-glass--dark ~ .wk-glass-tabs__shadow {\n    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.4)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.22));')
   })

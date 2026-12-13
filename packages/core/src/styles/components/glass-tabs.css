@@ -9,7 +9,8 @@
    --_grow  how far the lifted glass lens outgrows a tab on each side (`bubble`: inset settles inside
           the tab, onset reaches the bar's edge, outset rises past it); --_gx / --_gy  its scale down
             from that lifted layout size (1 when fully lifted)
-   --_lift  0 at rest → 1 lifted (clear glass);  --_mag  magnification of the tab under the lens
+   --_lift  0 at rest → 1 lifted (clear glass);  --_mag / --_mag-across  magnification of the tab
+          under the lens, along the bar and across it (they differ for a saddle)
    --_clip  the lens as drawn, as an inset() clip in list coordinates */
 @layer wavekit.components {
   .wk-glass-tabs {
@@ -26,6 +27,7 @@
     --_gy: 1;
     --_lift: 0;
     --_mag: 1;
+    --_mag-across: 1;
     --_clip: inset(50%);
     display: flex;
     flex-direction: column;
@@ -171,14 +173,9 @@
     opacity: calc(1 - var(--_lift));
     transform: translate(var(--_lx), var(--_lt)) scale(var(--_px), var(--_py));
   }
-  /* Concave (`curvature="concave"`): the resting selection is a dish sunk into the bar — shaded
-     under its upper rim, catching the light on its lower one — where the convex pill sits flush. */
-  .wk-glass-tabs--concave .wk-glass-tabs__pill {
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.2), inset 0 -1px 0 rgb(255 255 255 / 0.7);
-  }
-  .wk-glass-tabs--concave .wk-glass--dark .wk-glass-tabs__pill {
-    box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.4), inset 0 -1px 0 rgb(255 255 255 / 0.22);
-  }
+  /* The resting pill is the same soft capsule for every curvature: the curvature is the lifted
+     glass's. (A concave pill once sat sunk into the bar, shaded under its upper rim with a light lip
+     below; at rest that lip read as a stray line under the selection.) */
   /* The tinted copy of every tab, clipped to the lens and magnified about its centre. */
   .wk-glass-tabs__copy {
     position: absolute;
@@ -195,8 +192,10 @@
     box-sizing: border-box;
     padding: 4px;
     transform-origin: calc(var(--_lx) + var(--_lw) / 2) calc(var(--_lt) + var(--_lh) / 2);
-    transform: scale(var(--_mag));
+    transform: scale(var(--_mag), var(--_mag-across));
   }
+  /* Along the bar is y in a vertical one. */
+  .wk-glass-tabs--vertical .wk-glass-tabs__copy-track { transform: scale(var(--_mag-across), var(--_mag)); }
   /* Without SVG refraction (Safari, Firefox) the lens must stay clear: the generic frosted fallback
      would blur away the magnified tab under it. */
   .wk-glass-tabs__lens.wk-glass:not(.wk-glass--refraction) {
@@ -225,17 +224,15 @@
      clear glass shows through (the copy sits inside the bar's glass, a stacking context below the
      lens), so the lifted label vanished. There is no glass to lift: the resting pill (a tint, not a
      translucent surface) stays and stands in for the lens, its size included (under reduced motion
-     too, where the lens shows at its lifted size), under the magnified label. A concave pill already
-     carries the dish's shading, which its shadow would only draw twice. */
+     too, where the lens shows at its lifted size), under the magnified label. */
   @media (prefers-reduced-transparency: reduce) {
     .wk-glass-tabs .wk-glass-tabs__lens.wk-glass { display: none; }
     .wk-glass-tabs .wk-glass-tabs__pill { opacity: 1; transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy)); }
-    .wk-glass-tabs--concave .wk-glass-tabs__shadow { display: none; }
   }
   /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the bar). */
   .wk-glass-tabs__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
-  /* Concave: the dish is sunk, so it casts nothing: shade under its upper rim, a light lip below —
-     the resting pill's shading, so the hand-off between the two (one fades as the other shows) is seamless. */
+  /* Concave: the dish is sunk, so it casts nothing: shade under its upper rim, a light lip below,
+     fading in with the lift (only the lifted dish is sunk; the resting pill is the plain capsule). */
   .wk-glass-tabs--concave .wk-glass-tabs__shadow {
     box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.2)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.7));
   }

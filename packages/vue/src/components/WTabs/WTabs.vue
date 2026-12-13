@@ -19,8 +19,9 @@
  *   its draggable lens, horizontal or vertical. Items, label, activation, orientation, icon layout
  *   (secondary tabs keep inline icons), align, swipeable, slots and events carry over; `size` does
  *   not (the glass tab bar keeps its own heights: 62 px stacked, 48 px inline).
- * - `glassCurvature` (`convex` dome or `concave` dish) and `glassBubble` (the lifted lens's size:
- *   `inset`, `onset` or `outset`) shape the lens; every size works with either curvature.
+ * - `glassCurvature` (`convex` dome, `concave` dish, or `saddle`: convex along the bar and concave
+ *   across it) and `glassBubble` (the lifted lens's size: `inset`, `onset` or `outset`) shape the
+ *   lens; every size works with every curvature.
  */
 import { swipeIntent } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
@@ -47,9 +48,9 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg'
     /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
-    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar. */
-    glassCurvature?: 'convex' | 'concave'
-    /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` when convex, `inset` when concave. */
+    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `saddle` is convex along the bar and concave across it, widening the tab and flattening it. At rest the selected pill looks the same for all three. */
+    glassCurvature?: 'convex' | 'concave' | 'saddle'
+    /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `inset` when concave, `outset` otherwise. */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
   { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },

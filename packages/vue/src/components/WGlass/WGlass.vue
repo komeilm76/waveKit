@@ -57,6 +57,7 @@ import {
   animateGlassOptics,
   energizeGlassOptics,
   lensScale,
+  saddleAxes,
   resolveGlassMaterial,
   sameGlassOptics,
   GLASS_MAX_OUTWARD,
@@ -106,6 +107,8 @@ const props = withDefaults(
     edge?: 'bevel' | 'magnify'
     /** Named glass settings (a preset, or `{ preset?, finish, curvature, thickness, frost, clarity, dispersion }`); they replace `bend`, `blur`, `specular` and `dispersion`, and changes morph. */
     material?: GlassMaterialInput
+    /** A saddle (anticlastic) glass: convex along this axis (`x` across its width, `y` across its height), concave along the other, so it magnifies one way and minifies the other. Materials only (their padded layer has the backdrop the concave axis reaches out for). */
+    saddle?: 'x' | 'y'
     /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
     energized?: boolean
   }>(),
@@ -297,19 +300,22 @@ function build() {
   const bevel = mat !== null || props.edge === 'bevel'
   const bend = mat ? 1 : props.bend
   const dispersion = mat ? mat.dispersion : props.dispersion
+  // A saddle bends each axis its own way (materials only: see `saddle`).
+  const saddle = mat && props.saddle ? props.saddle : null
+  const axes = saddle ? saddleAxes(saddle) : undefined
   lens.value = mat
-    ? cachedMap(`lens|${w}x${h}`, () => {
-        const m = createLensMap({ width: w, height: h })
+    ? cachedMap(`lens|${w}x${h}${saddle ? `|saddle-${saddle}` : ''}`, () => {
+        const m = createLensMap({ width: w, height: h, axes })
         const url = toDataUrl(m.data, m.width, m.height)
         return url ? { url, extent: m.extent } : null
       })
     : null
   const key = bevel
-    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}`
+    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}`
     : `maps|magnify|${w}x${h}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
   maps.value = cachedMap(key, (): Maps | null => {
     const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
-    const opts = { width: w, height: h, radius, bezel, profile } as const
+    const opts = { width: w, height: h, radius, bezel, profile, axes } as const
     if (dispersion > 0) {
       const d = createDispersionMaps({ ...opts, amount: dispersion })
       const r = toDataUrl(d.r, d.width, d.height)
@@ -386,7 +392,7 @@ onBeforeUnmount(() => {
   stopTween()
 })
 watch(
-  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, resolved.value === null, resolved.value?.dispersion],
+  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, resolved.value === null, resolved.value?.dispersion],
   schedule,
 )
 

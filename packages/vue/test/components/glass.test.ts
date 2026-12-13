@@ -533,6 +533,54 @@ describe('WGlass materials (named settings, morphing)', () => {
     expect(concave.classes()).toContain('wk-glass--curve-concave')
   })
 
+  it('saddle: its own lens and bevel maps (convex along the axis, concave across), rebuilt when it turns; materials only', async () => {
+    const drawn: Uint8ClampedArray[] = []
+    HTMLCanvasElement.prototype.getContext = (() => ({
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: (img: { data: Uint8ClampedArray }) => drawn.push(img.data),
+    })) as unknown as HTMLCanvasElement['getContext']
+    const plain = mountGlass({ material: 'clear' })
+    await nextTick()
+    const before = drawn.length
+    const saddle = mountGlass({ material: 'clear', saddle: 'x' })
+    await nextTick()
+    const hrefs = (w: VueWrapper) => w.findAll('feImage').map((i) => i.attributes('href'))
+    expect(hrefs(saddle)).toHaveLength(hrefs(plain).length)
+    for (const [i, href] of hrefs(saddle).entries()) expect(href).not.toBe(hrefs(plain)[i]) // no map shared
+    // The lens map (a ramp along the middle row): R rises across the width as before, G now falls
+    // down the height (minify across the bar); a plain lens map rises on both.
+    const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * 200 + x) * 4 + c]!
+    const lenses = drawn.filter((d) => d.length === 200 * 100 * 4 && at(d, 150, 50, 0) - at(d, 50, 50, 0) > 40)
+    expect(lenses.map((d) => Math.sign(at(d, 100, 90, 1) - at(d, 100, 10, 1)))).toEqual([1, -1])
+    // The bevel maps (flat, neutral middle; every dispersion channel): the top rim bends inward (+y)
+    // on plain glass, outward (−y) on the saddle; the round ends bend inward on both.
+    const bevels = (from: number, to: number) => drawn.slice(from, to).filter((d) => d.length === 200 * 100 * 4 && at(d, 100, 50, 2) === 128 && [0, 1].every((c) => at(d, 100, 50, c) === 128 && at(d, 60, 50, c) === 128))
+    expect(bevels(0, before).length).toBeGreaterThan(0)
+    expect(bevels(before, drawn.length)).toHaveLength(bevels(0, before).length)
+    for (const d of bevels(0, before)) expect(at(d, 100, 2, 1)).toBeGreaterThan(128)
+    for (const d of bevels(before, drawn.length)) {
+      expect(at(d, 100, 2, 1)).toBeLessThan(128)
+      expect(at(d, 2, 50, 0)).toBeGreaterThan(128)
+    }
+    // Same geometry, the same layer: the concave axis's reach is inside a material's padding.
+    expect(saddle.find('.wk-glass__backdrop').attributes('data-pad')).toBe(plain.find('.wk-glass__backdrop').attributes('data-pad'))
+    // Turning it rebuilds; the scales are the material's (the bend lives in the maps).
+    const scales = (w: VueWrapper) => w.findAll('feDisplacementMap').map((m) => m.attributes('scale'))
+    expect(scales(saddle)).toEqual(scales(plain))
+    await saddle.setProps({ saddle: 'y' })
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(hrefs(saddle)[0]).not.toBe(hrefs(plain)[0])
+    const last = drawn.filter((d) => d.length === 200 * 100 * 4 && at(d, 100, 90, 1) - at(d, 100, 10, 1) > 40).pop()!
+    expect(at(last, 150, 50, 0)).toBeLessThan(at(last, 50, 50, 0)) // now concave across the width
+    // Without a material there is no padding for the concave axis to reach into: ignored.
+    const bare = mountGlass({ saddle: 'x' })
+    const none = mountGlass({})
+    await nextTick()
+    expect(hrefs(bare).map((h) => h?.replace(/map\d+/, ''))).toEqual(hrefs(none).map((h) => h?.replace(/map\d+/, '')))
+    expect(bare.findAll('feImage')[0]!.attributes('href')).toBe(none.findAll('feImage')[0]!.attributes('href')) // the same cached map
+  })
+
   it('the layer reaches past the glass by the furthest a concave rim and a minifying lens may sample, plus the blur', async () => {
     const w = mountGlass({ material: 'clear' })
     await nextTick()

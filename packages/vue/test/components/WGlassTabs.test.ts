@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WGlassTabs from '../../src/components/WGlassTabs/WGlassTabs.vue'
+import WGlass from '../../src/components/WGlass/WGlass.vue'
 import type { TabItem } from '../../src/components/WTabs/types.ts'
 import { pointer, setMedia } from '../helpers.ts'
 
@@ -350,7 +351,7 @@ describe('WGlassTabs', () => {
         await new Promise((r) => setTimeout(r, 120))
         expect(parseFloat(v('--_lift'))).toBeGreaterThan(0.3)
         if (curvature === 'convex') {
-          expect(v('--_grow')).toBe('8px') // laid out at the lifted size
+          expect(v('--_grow')).toBe('10px') // laid out at the lifted size (outset: the bar's padding + 6)
           expect(parseFloat(v('--_sy'))).toBeGreaterThan(1) // drawn larger than the tab: it overhangs the bar
         } else {
           // Grown, the dish would overlap the bar's edge, and its minifying lens would pull that edge in.
@@ -363,9 +364,9 @@ describe('WGlassTabs', () => {
       }
     })
 
-    it('bubble sizes the lifted lens for either curvature: inset inside the tab, onset to the bar edge, outset past it', async () => {
-      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 4]] as const) {
-        for (const curvature of ['convex', 'concave'] as const) {
+    it('bubble sizes the lifted lens for every curvature: inset inside the tab, onset to the bar edge, outset past it', async () => {
+      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 6]] as const) {
+        for (const curvature of ['convex', 'concave', 'saddle'] as const) {
           const { list, root, tabs } = mountTabs({ bubble, curvature })
           await flush()
           const at = `${curvature} ${bubble}`
@@ -378,7 +379,7 @@ describe('WGlassTabs', () => {
           await new Promise((r) => setTimeout(r, 700))
           expect(v('--_lift'), at).toBeCloseTo(1, 2)
           // drawn growBy px larger on each side (smaller for inset): across the bar, the bar's padding
-          // is PAD, so onset ends on its edge and outset 4px past it
+          // is PAD, so onset ends on its edge and outset 6px past it
           expect(v('--_lh') * v('--_sy'), at).toBeCloseTo(v('--_lh') + 2 * growBy, 1)
           expect(v('--_lw') * v('--_sx'), at).toBeCloseTo(v('--_lw') + 2 * growBy, 1)
           // laid out at its largest and only ever scaled down
@@ -389,18 +390,45 @@ describe('WGlassTabs', () => {
           expect(v('--_px'), at).toBeCloseTo(v('--_sx'), 6)
           expect(v('--_py'), at).toBeCloseTo(v('--_sy'), 6)
           // A convex lens magnifies only when it is at least the tab's size (a magnified tab would
-          // outgrow an inset lens and lose its label's edges); a concave one always shrinks.
+          // outgrow an inset lens and lose its label's edges); a concave one always shrinks. Across
+          // the bar a saddle shrinks as a concave one does; the others zoom the same both ways.
           if (curvature === 'concave') expect(v('--_mag'), at).toBeCloseTo(0.94, 2)
           else if (bubble === 'inset') expect(v('--_mag'), at).toBe(1)
           else expect(v('--_mag'), at).toBeCloseTo(1.16, 2)
+          if (curvature === 'saddle') expect(v('--_mag-across'), at).toBeCloseTo(0.94, 2)
+          else expect(v('--_mag-across'), at).toBe(v('--_mag'))
           list.dispatchEvent(pointer('pointerup', { clientX: cx(0) + 30, clientY: 30 }))
           await flush()
         }
       }
+    }, 15_000) // nine real-time lifts
+
+    it('saddle: a clear convex material turned concave across the bar (x along a horizontal bar, y along a vertical one); its tinted copy widens and flattens', async () => {
+      for (const orientation of ['horizontal', 'vertical'] as const) {
+        const { w, root } = mountTabs({ curvature: 'saddle', orientation })
+        await flush()
+        expect(root().classList.contains('wk-glass-tabs--saddle'), orientation).toBe(true)
+        expect(root().classList.contains('wk-glass-tabs--concave'), orientation).toBe(false)
+        const lens = w.findAllComponents(WGlass).find((g) => g.classes('wk-glass-tabs__lens'))!
+        expect(lens.props('saddle'), orientation).toBe(orientation === 'vertical' ? 'y' : 'x')
+        expect(lens.props('material'), orientation).toMatchObject({ preset: 'clear', curvature: 'convex', frost: 'none' })
+        expect([lens.props('tint'), lens.props('radius')], orientation).toEqual(['none', 999])
+        expect(w.findAllComponents(WGlass).filter((g) => g.classes('wk-glass-tabs__lens')), orientation).toHaveLength(1)
+      }
+      // The convex and concave lenses are not saddles.
+      for (const curvature of ['convex', 'concave'] as const) {
+        const { w } = mountTabs({ curvature })
+        await flush()
+        expect(w.findAllComponents(WGlass).find((g) => g.classes('wk-glass-tabs__lens'))!.props('saddle'), curvature).toBeUndefined()
+      }
+      // The copy zooms along the bar by --_mag and across it by --_mag-across (axes swapped when vertical).
+      const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
+      expect(css).toMatch(/\n  \.wk-glass-tabs__copy-track \{[^}]*transform: scale\(var\(--_mag\), var\(--_mag-across\)\);/)
+      expect(css).toContain('.wk-glass-tabs--vertical .wk-glass-tabs__copy-track { transform: scale(var(--_mag-across), var(--_mag)); }')
     })
 
-    it('bubble defaults to outset on a convex lens and inset on a concave one (their looks before the prop)', async () => {
-      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'inset']] as const) {
+    it('bubble defaults to outset on a convex or saddle lens and inset on a concave one (their looks before the prop)', async () => {
+      for (const [curvature, bubble] of [['convex', 'outset'], ['concave', 'inset'], ['saddle', 'outset']] as const) {
         const { root } = mountTabs({ curvature })
         await flush()
         expect(root().classList.contains(`wk-glass-tabs--bubble-${bubble}`), curvature).toBe(true)
@@ -472,7 +500,8 @@ describe('WGlassTabs', () => {
       expect(m).not.toBeNull()
       expect(m![1]).toMatch(/\.wk-glass-tabs \.wk-glass-tabs__lens\.wk-glass \{ display: none; \}/)
       expect(m![1]).toMatch(/\.wk-glass-tabs \.wk-glass-tabs__pill \{ opacity: 1; transform: translate\(var\(--_lx\), var\(--_lt\)\) scale\(var\(--_sx\), var\(--_sy\)\); \}/)
-      expect(m![1]).toMatch(/\.wk-glass-tabs--concave \.wk-glass-tabs__shadow \{ display: none; \}/)
+      // the plain pill carries no shading of its own, so a lifted concave dish keeps its sunk shading
+      expect(m![1]).not.toMatch(/__shadow/)
     })
 
     it('the lifted bubble casts its shadow from a sibling: the lens is masked (feathered), which would clip its own', () => {
@@ -581,16 +610,16 @@ describe('WGlassTabs', () => {
       const { root, tabs } = mountTabs()
       await flush()
       const v = (k: string) => root().style.getPropertyValue(k)
-      expect(v('--_grow')).toBe('8px')
-      expect(parseFloat(v('--_gx'))).toBeCloseTo(W / (W + 16), 4) // at rest: scaled down to the tab
-      expect(parseFloat(v('--_gy'))).toBeCloseTo(54 / (54 + 16), 4)
+      expect(v('--_grow')).toBe('10px')
+      expect(parseFloat(v('--_gx'))).toBeCloseTo(W / (W + 20), 4) // at rest: scaled down to the tab
+      expect(parseFloat(v('--_gy'))).toBeCloseTo(54 / (54 + 20), 4)
       tabs()[0]!.dispatchEvent(pointer('pointerdown', { clientX: cx(0), clientY: 30, pointerType: 'touch' }))
       await new Promise((r) => setTimeout(r, 700))
       expect(parseFloat(v('--_lift'))).toBeCloseTo(1, 2)
       expect(parseFloat(v('--_gx'))).toBeCloseTo(1, 2)
       expect(parseFloat(v('--_gy'))).toBeCloseTo(1, 2)
-      // The pill and the clip keep the old geometry: the tab grown by 8 px a side.
-      expect(parseFloat(v('--_sx'))).toBeCloseTo((W + 16) / W, 2)
+      // The pill and the clip: the tab grown by 10 px a side (outset).
+      expect(parseFloat(v('--_sx'))).toBeCloseTo((W + 20) / W, 2)
       const css = readFileSync(join(__dirname, '../../../core/src/styles/components/glass-tabs.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
       const lens = css.match(/\}\s*\.wk-glass-tabs__lens\s*\{([^}]*)\}/)![1]!
       expect(lens).toMatch(/width:\s*calc\(var\(--_lw\) \+ 2 \* var\(--_grow\)\)/)
@@ -602,7 +631,7 @@ describe('WGlassTabs', () => {
       setMedia('(prefers-reduced-motion: reduce)', true)
       // Growth per side, lifted: inset settles 2px inside the tab, onset reaches the bar's edge (its
       // padding), outset rises 4px past it.
-      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 4]] as const) {
+      for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 6]] as const) {
         for (const curvature of ['convex', 'concave'] as const) {
           const { list, root } = mountTabs({ bubble, curvature })
           await flush()

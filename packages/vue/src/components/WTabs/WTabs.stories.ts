@@ -121,7 +121,7 @@ export const Vertical: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('recent') }),
@@ -154,7 +154,7 @@ export const GlassConcave: Story = {
 
 /**
  * Glass bubble sizes (`glassBubble`): how large the lifted lens is against the bar. `inset` settles
- * inside the tab, `onset` reaches the bar's edge, `outset` rises past it. Every size works with either
+ * inside the tab, `onset` reaches the bar's edge, `outset` rises past it. Every size works with every
  * curvature; drag the lens (or click a tab) to lift it. A concave dish at `onset` or `outset` pulls the
  * bar's edge in, as a dish over an edge does.
  */
@@ -166,7 +166,7 @@ export const GlassBubbleSizes: Story = {
     components: { WTabs },
     setup: () => ({
       args,
-      rows: (['convex', 'concave'] as const).flatMap((curvature) => (['inset', 'onset', 'outset'] as const).map((bubble) => ({ curvature, bubble, model: ref('flights') }))),
+      rows: (['convex', 'concave', 'saddle'] as const).flatMap((curvature) => (['inset', 'onset', 'outset'] as const).map((bubble) => ({ curvature, bubble, model: ref('flights') }))),
       iconTabs,
     }),
     template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
@@ -178,11 +178,34 @@ export const GlassBubbleSizes: Story = {
   }),
 }
 
+/**
+ * `glassCurvature="saddle"`: convex along the bar and concave across it, as iOS 26's lifted tab bubble
+ * reads. The tab under it widens and flattens; its rim bends inward at the round ends and outward at
+ * the top and bottom, drawing the bar's edges into the glass. At rest it is the same pill as the
+ * other curvatures. Drag the lens, or click a tab, to lift it; the vertical bar turns the saddle with
+ * its travel.
+ */
+export const GlassSaddle: Story = {
+  name: 'Glass, saddle',
+  args: { glass: true, glassCurvature: 'saddle' },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => ({ args, h: ref('flights'), v: ref('flights'), iconTabs }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
+      <p class="sb-label" style="margin: 0">Saddle</p>
+      <WTabs v-bind="args" v-model="h" :items="iconTabs" label="Saddle" />
+      <p class="sb-label" style="margin: 16px 0 0">Saddle, vertical</p>
+      <WTabs v-bind="args" v-model="v" :items="iconTabs" label="Saddle, vertical" orientation="vertical" />
+    </div>`,
+  }),
+}
+
 /** Glass and vertical: a glass column on the leading side of the panel; ↑/↓ move, the lens slides up and down. */
 export const GlassVertical: Story = {
   name: 'Glass, vertical',
   args: { glass: true, orientation: 'vertical' },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),
@@ -201,7 +224,7 @@ export const GlassVertical: Story = {
 export const GlassAlign: Story = {
   name: 'Glass, align',
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),

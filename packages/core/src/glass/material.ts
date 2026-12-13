@@ -213,21 +213,35 @@ export function animateGlassOptics(from: GlassOptics, to: GlassOptics, { duratio
 }
 
 /**
+ * The bend per axis of a saddle (anticlastic) glass: convex along `convex` (`x` across its width,
+ * `y` across its height), concave along the other. The concave axis reaches out by `CONCAVE_REACH`,
+ * as a concave material does, so it stays within the padding a material's layer already has. For
+ * `MapOptions.axes` and `createLensMap`: a convex material then magnifies along one axis and
+ * minifies along the other, its rim bending in at two ends and out at the other two.
+ */
+export function saddleAxes(convex: 'x' | 'y'): readonly [number, number] {
+  return convex === 'x' ? [1, -CONCAVE_REACH] : [-CONCAVE_REACH, 1]
+}
+
+/**
  * The whole-surface lens map: R and G rise linearly across the glass (128 at its centre), so one
  * `feDisplacementMap` scale magnifies or minifies about the centre. Both axes share the longer
  * side's extent, so the zoom is uniform: with `scale = extent × (1 / zoom − 1)` a point p shows the
- * backdrop at c + (p − c) / zoom.
+ * backdrop at c + (p − c) / zoom. `axes` (`[x, y]`, each within ±1) scales each ramp: a negative one
+ * reverses that axis, so a saddle (`saddleAxes`) magnifies along one axis and minifies along the
+ * other, there showing c + (p − c) × (1 + a × (1 / zoom − 1)).
  */
-export function createLensMap({ width, height }: { width: number; height: number }): { data: Uint8ClampedArray; width: number; height: number; extent: number } {
+export function createLensMap({ width, height, axes }: { width: number; height: number; axes?: readonly [number, number] }): { data: Uint8ClampedArray; width: number; height: number; extent: number } {
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
   const extent = Math.max(w, h)
+  const [ax, ay] = axes ?? [1, 1]
   const data = new Uint8ClampedArray(w * h * 4)
   for (let y = 0; y < h; y++) {
-    const g = Math.round(128 + ((y + 0.5 - h / 2) / extent) * 255)
+    const g = Math.round(128 + ((y + 0.5 - h / 2) / extent) * 255 * ay)
     for (let x = 0; x < w; x++) {
       const i = (y * w + x) * 4
-      data[i] = clamp(Math.round(128 + ((x + 0.5 - w / 2) / extent) * 255), 0, 255)
+      data[i] = clamp(Math.round(128 + ((x + 0.5 - w / 2) / extent) * 255 * ax), 0, 255)
       data[i + 1] = clamp(g, 0, 255)
       data[i + 2] = 128
       data[i + 3] = 255
