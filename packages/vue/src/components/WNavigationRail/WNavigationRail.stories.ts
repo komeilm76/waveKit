@@ -39,3 +39,40 @@ export const Playground: Story = {
     </div>`,
   }),
 }
+
+/**
+ * Liquid Glass: the rail is a panel of regular glass inset 8 px from the edges, as an iPadOS sidebar.
+ * The header's buttons stay plain (content of a glass surface); toggle it to see the panel morph.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WNavigationRail, WFab, WButton },
+    setup: () => ({ args, v: ref<string | number | null>('home'), expanded: ref(false), menu: iconSvg(icons.menu), edit: iconSvg(icons.edit) }),
+    template: `<section
+      aria-label="Glass navigation rail"
+      :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"
+      :style="{ display: 'flex', placeItems: 'stretch', boxSizing: 'border-box', inlineSize: 'min(640px, var(--sb-avail, 100vw))', blockSize: '520px', margin: '16px', padding: '0', color: args.glass === 'dark' ? '#fff' : undefined }"
+    >
+      <WNavigationRail v-bind="args" v-model="v" :expanded="expanded">
+        <template #header>
+          <WButton
+            variant="text"
+            color="neutral"
+            icon
+            :style="args.glass === 'dark' ? { color: '#fff' } : undefined"
+            :aria-expanded="expanded ? 'true' : 'false'"
+            aria-label="Toggle labels"
+            @click="expanded = !expanded"
+          ><span v-html="menu" /></WButton>
+          <WFab :icon="edit" label="Compose" :extended="expanded" lowered />
+        </template>
+      </WNavigationRail>
+      <p style="flex: 1; margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong></p>
+    </section>`,
+  }),
+}
+
+/** Dark glass: white destinations on a frosted white pill, for photos and video. */
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

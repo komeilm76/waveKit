@@ -346,7 +346,7 @@ defineExpose({ focus: () => input()?.focus(), open: openPicker, close: () => clo
     <component
       :is="asSheet ? WDialog : WPopover"
       v-if="picker"
-      v-bind="asSheet ? { sheet: 'always', title: label ?? t.open, hideClose: true } : { anchor: wrap, label: label ?? t.open, autoFocus: false, surfaceClass: 'wk-date-picker__popover' }"
+      v-bind="asSheet ? { sheet: 'always', title: label ?? t.open, hideClose: true } : { anchor: wrap, label: label ?? t.open, autoFocus: false, surfaceClass: 'wk-date-picker__popover', glass: false }"
       :open="open"
       @update:open="(v: boolean) => !v && closePicker(asSheet)"
     >

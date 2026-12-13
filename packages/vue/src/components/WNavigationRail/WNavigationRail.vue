@@ -7,25 +7,35 @@
  *    spring; labels cross-fade, so the toggle feels like one object changing shape.
  *  - `header` slot for a menu toggle and a FAB; `footer` for settings / account.
  *  - `nav` landmark, `aria-current="page"`.
+ *  - **Liquid Glass** (`glass`, or the site-wide setting): the rail becomes a panel of regular glass
+ *    inset from the edges, as an iPadOS sidebar; destinations scroll inside it when they overflow.
  */
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem } from '../WNavItem/types.ts'
 
 defineOptions({ name: 'WNavigationRail' })
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     items: NavItem[]
     label?: string
     expanded?: boolean
     /** Vertical alignment of destinations. */
     align?: 'start' | 'center'
+    /** Liquid Glass rail (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { label: 'Main', align: 'start' },
+  { label: 'Main', align: 'start', glass: undefined },
 )
 const model = defineModel<string | number | null>({ default: null })
 const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>()
 defineSlots<{ header?: () => unknown; footer?: () => unknown; icon?: (p: { item: NavItem; active: boolean }) => unknown }>()
+
+const glassTint = useGlass(() => props.glass)
+provideGlassSurface(() => glassTint.value !== null)
 
 function onSelect(item: NavItem) {
   if (model.value === item.value) emit('reselect', item)
@@ -37,7 +47,25 @@ function onSelect(item: NavItem) {
 </script>
 
 <template>
-  <nav :aria-label="label" :class="['wk-nav-rail', `wk-nav-rail--${align}`, { 'wk-nav-rail--expanded': expanded }]">
+  <nav
+    :aria-label="label"
+    :class="[
+      'wk-nav-rail',
+      `wk-nav-rail--${align}`,
+      { 'wk-nav-rail--expanded': expanded, 'wk-nav-rail--glass': glassTint, 'wk-nav-rail--glass-dark': glassTint === 'dark' },
+    ]"
+  >
+    <WGlass
+      v-if="glassTint"
+      as="span"
+      class="wk-glass-layer wk-glass-layer--regular"
+      radius="auto"
+      :bezel="16"
+      :thickness="24"
+      :blur="2"
+      :specular="0.5"
+      :tint="glassTint"
+    />
     <div v-if="$slots.header" class="wk-nav-rail__header"><slot name="header" /></div>
     <div class="wk-nav-rail__items">
       <WNavItem

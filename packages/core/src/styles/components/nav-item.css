@@ -100,4 +100,13 @@
   .wk-nav-item--inline.wk-nav-item--active .wk-nav-item__indicator::before { transform: none; }
   .wk-nav-item--inline .wk-nav-item__label { flex: 1; min-inline-size: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wk-nav-item--inline.wk-nav-item--active { color: var(--wk-color-on-secondary-container); }
+
+  /* On a glass bar or rail (WNavigationBar / WNavigationRail `glass`): the backdrop moves under the
+     destinations, so the idle ones take the full content colour, not the variant. Dark glass: white
+     (idle a little dimmer) on a frosted white pill. */
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item:not(.wk-nav-item--active) { color: var(--wk-color-on-surface); }
+  :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item:not(.wk-nav-item--active) { color: rgb(255 255 255 / 0.82); }
+  :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item.wk-nav-item--active,
+  :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item--active .wk-nav-item__icon { color: #fff; }
+  :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item__indicator::before { background-color: rgb(255 255 255 / 0.22); }
 }

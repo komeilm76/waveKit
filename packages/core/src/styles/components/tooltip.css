@@ -42,4 +42,50 @@
   .wk-tooltip-leave-active { transition: opacity var(--wk-duration-short2) linear, transform var(--wk-duration-short2) var(--wk-ease-emphasized-accelerate); }
   .wk-tooltip-enter-from, .wk-tooltip-leave-to { opacity: 0; transform: scale(0.8); }
   @media (prefers-reduced-motion: reduce) { .wk-tooltip-enter-from, .wk-tooltip-leave-to { transform: none; } }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting) ── a pane of regular glass (.wk-glass-layer) in
+     place of the inverse surface: the tip paints no background or shadow of its own (the layer would
+     refract them in; the shadow is the glass's). A one-line tip is a capsule (28 px tall, 14 px
+     corners); a rich tip has 20 px corners. Text takes the glass's content colour (white on dark). */
+  .wk-tooltip--glass {
+    isolation: isolate;
+    padding-inline: 12px;
+    border-radius: 14px;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--wk-color-on-surface);
+  }
+  .wk-tooltip--glass.wk-tooltip--rich { padding-inline: 16px; border-radius: 20px; }
+  .wk-tooltip--glass > .wk-glass-layer { --_drop: 0 8px 24px -10px rgb(0 0 0 / 0.32); }
+  .wk-tooltip__label { display: block; }
+  .wk-tooltip--glass-dark,
+  .wk-tooltip--glass-dark .wk-tooltip__title { color: #fff; }
+  /* Rich actions keep the theme's primary on light glass (as a glass snackbar's action); dark glass
+     lightens it, as its focus ring is. */
+  .wk-tooltip--glass-dark .wk-tooltip__actions .wk-button--text { --_fg: color-mix(in oklab, var(--wk-color-primary) 32%, #fff); }
+
+  /* Motion: a glass tip never fades as a whole (an opacity on an ancestor of the refraction layer makes
+     it a backdrop root, and the glass would refract nothing until the fade ends). Its painted parts
+     fade instead (the content, the refraction layer or the fallback glass, the shadow, and the rim
+     light: a filter, as WGlass owns its opacity); the growth stays a transform on the tip. */
+  .wk-tooltip.wk-tooltip--glass { opacity: 1; }
+  .wk-tooltip--glass:is(.wk-tooltip-enter-from, .wk-tooltip-leave-to) > :not(.wk-glass),
+  .wk-tooltip--glass:is(.wk-tooltip-enter-from, .wk-tooltip-leave-to) > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-tooltip--glass:is(.wk-tooltip-enter-from, .wk-tooltip-leave-to) > .wk-glass:not(.wk-glass--layered),
+  .wk-tooltip--glass:is(.wk-tooltip-enter-from, .wk-tooltip-leave-to) > .wk-glass.wk-glass--layered::after { opacity: 0; }
+  .wk-tooltip--glass:is(.wk-tooltip-enter-from, .wk-tooltip-leave-to) > .wk-glass > .wk-glass__rim { filter: opacity(0); }
+  .wk-tooltip--glass.wk-tooltip-enter-active > :not(.wk-glass),
+  .wk-tooltip--glass.wk-tooltip-enter-active > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-tooltip--glass.wk-tooltip-enter-active > .wk-glass:not(.wk-glass--layered),
+  .wk-tooltip--glass.wk-tooltip-enter-active > .wk-glass.wk-glass--layered::after,
+  .wk-tooltip--glass.wk-tooltip-enter-active > .wk-glass > .wk-glass__rim {
+    transition: opacity var(--wk-duration-short3) linear, filter var(--wk-duration-short3) linear;
+  }
+  .wk-tooltip--glass.wk-tooltip-leave-active > :not(.wk-glass),
+  .wk-tooltip--glass.wk-tooltip-leave-active > .wk-glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-tooltip--glass.wk-tooltip-leave-active > .wk-glass:not(.wk-glass--layered),
+  .wk-tooltip--glass.wk-tooltip-leave-active > .wk-glass.wk-glass--layered::after,
+  .wk-tooltip--glass.wk-tooltip-leave-active > .wk-glass > .wk-glass__rim {
+    transition: opacity var(--wk-duration-short2) linear, filter var(--wk-duration-short2) linear;
+  }
 }

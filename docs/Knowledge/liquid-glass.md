@@ -607,3 +607,26 @@ and confirm-edit have no React counterpart.
 **Stories:** *Checkbox / Glass*, *Radio / Glass*, *OTP Input / Glass*, *Rating / Glass*, *Scroll
 Field / Glass* and *File Upload / Glass*, each also as *Glass (dark)*. **Tests:**
 `packages/core/test/glass-touch.test.ts` and `packages/vue/test/components/glass-form.test.ts`.
+
+## 20. Glass navigation bar, navigation rail, popover and tooltip (2026-12)
+
+Four more components take `glass` (`true` / `'light'` / `'dark'` / `false`), Vue only for now, as the toolbar and the menu. Bars and rails are glass surfaces: their content stays plain. The popover and the tooltip are floating layers: they follow the site setting even from inside a glass surface, as menus and snackbars do.
+
+| | Built as | Shape | Notes |
+| --- | --- | --- | --- |
+| `WNavigationBar` | `.wk-glass-layer--regular` first in the `nav` | A capsule floating 12 px above the bottom edge and the home indicator, at most 560 px wide and centred (as a tab bar) | An edge-to-edge slab would bend the screen edge into its rim. `hideOnScroll` moves it out past the gap and its shadow |
+| `WNavigationRail` | `.wk-glass-layer--regular` first in the `nav` | A panel inset 8 px from the edges, 28 px corners (as an iPadOS sidebar); the width morph carries the glass | The rail no longer scrolls or clips, since a scrolling host carries its layer away. Its destinations scroll instead, with 6 px of room for the focus ring |
+| `WPopover` | Content inside a `WGlass` (`.wk-popover__glass`); the surface is only a frame | 20 px corners | The content scrolls inside the glass. The light glass carries the theme's surface tint, as the glass menu does |
+| `WTooltip` | `.wk-glass-layer--regular` first in the tip; plain text wrapped in `.wk-tooltip__label` | A capsule for one line (14 px corners), 20 px rich | Rich actions stay plain on the tip; on dark glass they take the lightened primary |
+
+**Destinations on glass.** Idle items take `on-surface` instead of `on-surface-variant`, because the backdrop moves under them. The active one keeps the M3 pill. On dark glass the items are white (idle at 82 %) on a white pill at 22 %.
+
+**No fade on the host.** The popover and the tooltip grow out of their trigger with a transform. On glass, their painted parts fade instead of the host: the content, the refraction layer or the fallback glass, the `::after` shadow, and the rim (`filter: opacity`). This is the snackbar's rule, so the refraction is there from the first frame.
+
+**Dark glass popover content.** Dark glass is dark in either colour mode, and a popover holds whatever the app puts there (checkboxes, text buttons). The content tokens therefore flip to fixed white values: `on-surface` `#fff`, `on-surface-variant` at 78 %, outlines at 60 % and 24 %, and `on-primary` dark. Primary becomes primary 32 % + white. The inverse tokens would be dark in dark mode. The lightened primary is mixed on the glass (`--_primary-lit`) and read on the content, because defining a property from itself on one element is a cycle.
+
+**Built on WPopover.** `WMenu`, `WSelect`, `WCombobox`, `WDatePicker`, `WDateRangePicker`, `WSearch`, and the popover form of `WTimePicker` and `WTimeInput` paint their own surface, so they pass `glass: false`. This prevents a glass panel inside a glass panel. A test scans every component that uses `WPopover` for the opt-out. Off glass, a popover's content keeps the surface it was declared on, as before.
+
+**Focus ring.** The dark bar, rail and tooltip join the dark-glass focus-ring list in `glass.css`. Popover content is inside `.wk-glass--dark` already. Reduced transparency and forced colours need no new rules: the layers are `WGlass`, which those preferences already handle, and nav items already have their forced-colour states.
+
+**Stories:** *Navigation bar / Glass*, *Navigation rail / Glass*, *Popover / Glass* and *Tooltip / Glass*, each also as *Glass (dark)*. **Tests:** `packages/vue/test/components/glass-nav-layers.test.ts`.

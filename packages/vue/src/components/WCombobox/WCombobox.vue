@@ -435,6 +435,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
       match-width
       :auto-focus="false"
       surface-class="wk-select__popover"
+      :glass="false"
       @close="onPopoverClose"
     >
       <template #activator>

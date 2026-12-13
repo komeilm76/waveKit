@@ -288,6 +288,7 @@ defineExpose({ open: () => openList(), close: () => closeList(), focus: () => co
       match-width
       :auto-focus="false"
       surface-class="wk-select__popover"
+      :glass="false"
       :activator-props="{}"
       @close="onPopoverClose"
     >

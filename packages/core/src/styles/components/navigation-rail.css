@@ -20,6 +20,34 @@
   .wk-nav-rail__items { display: flex; flex-direction: column; align-items: center; gap: 4px; inline-size: 100%; }
   .wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
   .wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; align-items: center; }
+  /* Liquid Glass (`glass`, or the site-wide setting): a panel of regular glass (.wk-glass-layer) inset
+     8 px from the edges, as an iPadOS sidebar. The rail itself no longer scrolls: a scrolling host
+     would carry the layer away with its content, and its clip would cut the glass's shadow. The
+     destinations scroll instead, with room around them for the focus ring. */
+  .wk-nav-rail--glass {
+    position: relative;
+    isolation: isolate;
+    block-size: calc(100% - 16px);
+    margin: 8px;
+    margin-inline-start: max(8px, env(safe-area-inset-left, 0px));
+    padding-inline-start: 0;
+    border-radius: var(--wk-radius-xl);
+    background-color: transparent;
+    overflow: visible;
+  }
+  .wk-nav-rail--glass.wk-nav-rail--expanded { padding-inline: 12px; }
+  .wk-nav-rail--glass .wk-nav-rail__items {
+    box-sizing: border-box;
+    flex: 0 1 auto;
+    min-block-size: 0;
+    inline-size: calc(100% + 12px);
+    margin: -6px;
+    padding: 6px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .wk-nav-rail--glass.wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
   .wk-nav-rail--expanded .wk-nav-item__label { animation: wk-nav-rail-label var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
   @keyframes wk-nav-rail-label { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .wk-nav-rail { transition: none; } }

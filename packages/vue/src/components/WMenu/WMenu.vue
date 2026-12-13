@@ -452,6 +452,7 @@ defineExpose({
     :anchor="anchor"
     :activator-props="activatorProps"
     :surface-class="['wk-menu', { 'wk-menu--submenu': submenu, 'wk-menu--glass': glassTint, 'wk-menu--sliding': sliding }]"
+    :glass="false"
     :teleport="teleport"
     @opened="onOpened"
     @closed="emit('closed')"

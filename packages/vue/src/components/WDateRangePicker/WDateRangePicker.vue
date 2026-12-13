@@ -283,6 +283,7 @@ defineExpose({ focus: () => inputs()[0]?.focus(), open: show, close: () => close
       :label="label ?? t.open"
       :auto-focus="false"
       surface-class="wk-date-picker__popover"
+      :glass="false"
       @update:open="(v: boolean) => !v && close(false)"
       @opened="calendar?.focus()"
       @close="(reason: string) => reason === 'esc' && inputs()[0]?.focus()"

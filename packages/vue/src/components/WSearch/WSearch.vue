@@ -272,6 +272,7 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
       match-width
       :auto-focus="false"
       :surface-class="['wk-search__popover', { 'wk-search__popover--glass': glassTint, 'wk-search__popover--glass-dark': glassTint === 'dark' }]"
+      :glass="false"
       :teleport="teleport"
       @close="close"
       @opened="emit('opened')"

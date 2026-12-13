@@ -34,4 +34,65 @@
   }
   [data-wk-reduced-motion='true'] .wk-popover-enter-from,
   [data-wk-reduced-motion='true'] .wk-popover-leave-to { transform: none !important; }
+
+  /* ── Liquid Glass (`glass`, or the site-wide setting) ── a panel of regular glass (.wk-popover__glass,
+     a WGlass) inside the surface, which becomes only a positioned frame: no background, shadow or
+     clip of its own, since a scrolling, clipping host would carry the glass away and cut its shadow.
+     The content scrolls inside the glass instead. The light glass carries the theme's surface tint,
+     so it stays legible over anything and adapts to the theme (as a glass menu does). */
+  .wk-popover.wk-popover--glass {
+    display: flex;
+    flex-direction: column;
+    overflow: visible;
+    border-radius: 20px;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+  }
+  .wk-popover__glass { display: flex; flex: 1 1 auto; flex-direction: column; min-block-size: 0; }
+  .wk-popover__glass.wk-glass--light { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-regular), transparent); color: var(--wk-color-on-surface); }
+  /* Dark glass is dark in either colour mode, and its content is whatever the app put there (checkboxes,
+     text buttons…), each naming its own theme colours. So the content tokens flip to white for all of
+     it (as an inverse footer's do, but fixed: the inverse tokens would be dark in dark mode). The
+     lightened primary is mixed on the glass and read on the content: a property defined from itself
+     on one element would be a cycle. Surfaces are left alone. */
+  .wk-popover__glass.wk-glass--dark {
+    --_wash: var(--wk-glass-dark-regular);
+    --_primary-lit: color-mix(in oklab, var(--wk-color-primary) 32%, #fff);
+  }
+  .wk-popover__glass.wk-glass--dark > .wk-glass__content {
+    --wk-color-on-surface: #fff;
+    --wk-color-on-surface-variant: rgb(255 255 255 / 0.78);
+    --wk-color-primary: var(--_primary-lit);
+    --wk-color-on-primary: rgb(20 20 24);
+    --wk-color-outline: rgb(255 255 255 / 0.6);
+    --wk-color-outline-variant: rgb(255 255 255 / 0.24);
+  }
+  .wk-popover__glass > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; overflow: auto; overscroll-behavior: contain; border-radius: inherit; }
+
+  /* Motion: the panel never fades as a whole (an opacity on an ancestor of the refraction layer makes
+     it a backdrop root, and the glass would refract nothing until the fade ends). Its painted parts
+     fade instead (the content, the refraction layer or the fallback glass, the shadow, and the rim
+     light: a filter, as WGlass owns its opacity); the growth stays a transform on the surface. */
+  .wk-popover--glass:is(.wk-popover-enter-from, .wk-popover-leave-to) > .wk-popover__glass > .wk-glass__content,
+  .wk-popover--glass:is(.wk-popover-enter-from, .wk-popover-leave-to) > .wk-popover__glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-popover--glass:is(.wk-popover-enter-from, .wk-popover-leave-to) > .wk-popover__glass:not(.wk-glass--layered),
+  .wk-popover--glass:is(.wk-popover-enter-from, .wk-popover-leave-to) > .wk-popover__glass.wk-glass--layered::after { opacity: 0; }
+  .wk-popover--glass:is(.wk-popover-enter-from, .wk-popover-leave-to) > .wk-popover__glass > .wk-glass__rim { filter: opacity(0); }
+  .wk-popover--glass.wk-popover-enter-active > .wk-popover__glass > .wk-glass__content,
+  .wk-popover--glass.wk-popover-enter-active > .wk-popover__glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-popover--glass.wk-popover-enter-active > .wk-popover__glass:not(.wk-glass--layered),
+  .wk-popover--glass.wk-popover-enter-active > .wk-popover__glass.wk-glass--layered::after,
+  .wk-popover--glass.wk-popover-enter-active > .wk-popover__glass > .wk-glass__rim {
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      filter var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  .wk-popover--glass.wk-popover-leave-active > .wk-popover__glass > .wk-glass__content,
+  .wk-popover--glass.wk-popover-leave-active > .wk-popover__glass > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-popover--glass.wk-popover-leave-active > .wk-popover__glass:not(.wk-glass--layered),
+  .wk-popover--glass.wk-popover-leave-active > .wk-popover__glass.wk-glass--layered::after,
+  .wk-popover--glass.wk-popover-leave-active > .wk-popover__glass > .wk-glass__rim {
+    transition: opacity var(--wk-duration-short2) linear, filter var(--wk-duration-short2) linear;
+  }
 }

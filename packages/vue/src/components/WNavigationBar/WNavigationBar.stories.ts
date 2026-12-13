@@ -47,3 +47,27 @@ export const HideOnScroll: Story = {
     </div>`,
   }),
 }
+
+/**
+ * Liquid Glass: the bar floats as a capsule of regular glass 12 px above the bottom edge, as a tab bar
+ * does; idle destinations take the full content colour, the active one keeps the M3 pill.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WNavigationBar },
+    setup: () => ({ args, v: ref<string | number | null>('home') }),
+    template: `<section
+      aria-label="Glass navigation bar"
+      :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"
+      :style="{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box', inlineSize: 'min(640px, var(--sb-avail, 100vw))', minBlockSize: '420px', margin: '16px', padding: '0', color: args.glass === 'dark' ? '#fff' : undefined }"
+    >
+      <p style="margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong></p>
+      <WNavigationBar v-bind="args" v-model="v" position="static" />
+    </section>`,
+  }),
+}
+
+/** Dark glass: white destinations (idle a little dimmer) on a frosted white pill, for photos and video. */
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

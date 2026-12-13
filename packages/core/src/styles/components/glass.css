@@ -106,6 +106,8 @@
       .wk-fab--glass-dark,
       .wk-field--glass-dark,
       .wk-file-upload--glass-dark,
+      .wk-nav-bar--glass-dark,
+      .wk-nav-rail--glass-dark,
       .wk-otp--glass-dark,
       .wk-radio--glass-dark,
       .wk-radio-group--glass-dark,
@@ -115,7 +117,8 @@
       .wk-slider--glass-dark,
       .wk-snackbar--glass-dark,
       .wk-switch--glass-dark,
-      .wk-toolbar--glass-dark
+      .wk-toolbar--glass-dark,
+      .wk-tooltip--glass-dark
     ) {
     --wk-focus-ring-color: color-mix(in srgb, var(--wk-color-primary) 55%, #fff);
   }

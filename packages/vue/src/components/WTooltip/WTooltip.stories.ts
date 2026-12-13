@@ -71,3 +71,43 @@ export const Controlled: Story = {
     template: `<div style="padding: 64px"><WTooltip v-bind="args" v-model:open="open" text="Copied!"><WButton variant="tonal" @click="copy">Copy link</WButton></WTooltip></div>`,
   }),
 }
+
+/**
+ * Liquid Glass: a one-line tip is a capsule of regular glass, a rich tip a rounded pane; both grow out
+ * of their trigger and fade through their glass and text, never as a whole. Shown open; hover, focus
+ * or a long-press reopen them.
+ */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WTooltip, WButton },
+    setup: () => ({ args, plain: ref(true), rich: ref(true), share: iconSvg(icons.share) }),
+    template: `<section
+      aria-label="Glass tooltips"
+      :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"
+      style="box-sizing: border-box; inline-size: min(640px, var(--sb-avail, 100vw)); min-block-size: 420px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-around; gap: 48px; padding-block: 220px 48px"
+    >
+      <WTooltip v-model:open="plain" :glass="args.glass" text="Share this page" placement="top">
+        <WButton icon variant="tonal" :glass="args.glass" aria-label="Share"><template #leading><span v-html="share" /></template></WButton>
+      </WTooltip>
+      <WTooltip
+        v-model:open="rich"
+        :glass="args.glass"
+        variant="rich"
+        title="Auto-backup is off"
+        text="New photos stay on this device only. Turn on backup to keep them safe in your account."
+        placement="top"
+      >
+        <WButton variant="tonal" :glass="args.glass">Rich with actions</WButton>
+        <template #actions="{ close }">
+          <WButton variant="text" @click="close()">Turn on</WButton>
+          <WButton variant="text" @click="close()">Not now</WButton>
+        </template>
+      </WTooltip>
+    </section>`,
+  }),
+}
+
+/** Dark glass: white text, the actions lightened (as the dark glass focus ring is). */
+export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

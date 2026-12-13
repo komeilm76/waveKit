@@ -4139,7 +4139,7 @@
     {
       "name": "WNavigationBar",
       "file": "src/components/WNavigationBar/WNavigationBar.vue",
-      "description": "WNavigationBar — bottom navigation for compact windows (3–5 destinations).\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links.\n - Active pill grows from the centre; icons switch outlined → filled; badges per item.\n - Sits above the home indicator (`safe-area-inset-bottom`).\n - `hideOnScroll`: slides down while reading, returns on scroll up — never flickers.\n - Re-selecting the active destination emits `reselect` (convention: scroll to top).",
+      "description": "WNavigationBar — bottom navigation for compact windows (3–5 destinations).\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links.\n - Active pill grows from the centre; icons switch outlined → filled; badges per item.\n - Sits above the home indicator (`safe-area-inset-bottom`).\n - `hideOnScroll`: slides down while reading, returns on scroll up — never flickers.\n - Re-selecting the active destination emits `reselect` (convention: scroll to top).\n - **Liquid Glass** (`glass`, or the site-wide setting): the bar becomes a capsule of regular glass\n   floating above the bottom edge, as a tab bar does; destinations keep the M3 pill.",
       "props": [
         {
           "name": "items",
@@ -4180,6 +4180,13 @@
           "required": false,
           "default": "\"fixed\"",
           "description": ""
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -4484,7 +4491,7 @@
     {
       "name": "WNavigationRail",
       "file": "src/components/WNavigationRail/WNavigationRail.vue",
-      "description": "WNavigationRail — vertical navigation for medium+ windows. M3 Expressive rail:\n\n - collapsed (80 px, icon + label below) or `expanded` (labels inline in full-width pills,\n   the modern replacement for the standard drawer). Width morphs with a default spatial\n   spring; labels cross-fade, so the toggle feels like one object changing shape.\n - `header` slot for a menu toggle and a FAB; `footer` for settings / account.\n - `nav` landmark, `aria-current=\"page\"`.",
+      "description": "WNavigationRail — vertical navigation for medium+ windows. M3 Expressive rail:\n\n - collapsed (80 px, icon + label below) or `expanded` (labels inline in full-width pills,\n   the modern replacement for the standard drawer). Width morphs with a default spatial\n   spring; labels cross-fade, so the toggle feels like one object changing shape.\n - `header` slot for a menu toggle and a FAB; `footer` for settings / account.\n - `nav` landmark, `aria-current=\"page\"`.\n - **Liquid Glass** (`glass`, or the site-wide setting): the rail becomes a panel of regular glass\n   inset from the edges, as an iPadOS sidebar; destinations scroll inside it when they overflow.",
       "props": [
         {
           "name": "items",
@@ -4511,6 +4518,13 @@
           "required": false,
           "default": "\"start\"",
           "description": "Vertical alignment of destinations."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass rail (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
           "name": "modelValue",
@@ -4798,7 +4812,7 @@
     {
       "name": "WPopover",
       "file": "src/components/WPopover/WPopover.vue",
-      "description": "WPopover — non-modal floating surface anchored to its activator.\n\nThe foundation for WMenu and WSelect (and anything custom: filters, pickers, rich\ntooltips). Responsibilities:\n - positioning via core `computePosition` (flip / shift / max-height / transform-origin),\n   kept up to date on scroll, resize and mobile-keyboard viewport changes\n - light dismiss: pointer-down outside, Escape (top-most layer only), optional focus-out\n - focus: optionally moves focus into the surface on open, and restores it to the activator\n   when closed with the keyboard or Escape (not when the user clicked elsewhere)\n - motion: grows out of the anchor with a fast spatial spring; exits quickly. `motion` swaps in\n   script-driven hooks (WMenu's glass morph), and `cover` lays the surface over its anchor",
+      "description": "WPopover — non-modal floating surface anchored to its activator.\n\nThe foundation for WMenu and WSelect (and anything custom: filters, pickers, rich\ntooltips). Responsibilities:\n - positioning via core `computePosition` (flip / shift / max-height / transform-origin),\n   kept up to date on scroll, resize and mobile-keyboard viewport changes\n - light dismiss: pointer-down outside, Escape (top-most layer only), optional focus-out\n - focus: optionally moves focus into the surface on open, and restores it to the activator\n   when closed with the keyboard or Escape (not when the user clicked elsewhere)\n - motion: grows out of the anchor with a fast spatial spring; exits quickly. `motion` swaps in\n   script-driven hooks (WMenu's glass morph), and `cover` lays the surface over its anchor\n - **Liquid Glass** (`glass`, or the site-wide setting): the surface is a panel of regular glass\n   whose content scrolls inside it. A floating layer: it follows the site setting even from inside\n   a glass surface, and fades through its glass and content, never as a whole. Components built on\n   WPopover that paint their own surface (WMenu, WSelect, the pickers, WSearch) set `glass: false`.",
       "props": [
         {
           "name": "placement",
@@ -4893,6 +4907,13 @@
           "required": false,
           "default": "undefined",
           "description": "Script-driven enter / leave motion instead of the CSS transition."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass surface (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
           "name": "open",
@@ -9772,7 +9793,7 @@
     {
       "name": "WTooltip",
       "file": "src/components/WTooltip/WTooltip.vue",
-      "description": "WTooltip — short, non-interactive hint for a control.\n\nWorks on every input type (most tooltip libraries ignore touch):\n - mouse: show after `delay` on hover, hide on leave (hovering the tooltip keeps it open)\n - keyboard: show immediately on focus-visible, hide on blur\n - touch: long-press (≈500 ms) shows it, auto-hides 1.5 s after release\n - Esc dismisses (WCAG 1.4.13 \"dismissible, hoverable, persistent\")\nPositions itself with `position: fixed`, flips to the opposite side when it would overflow,\nclamps to the viewport, and grows out of the trigger side.\n\n`variant=\"rich\"`: an M3 rich tooltip — optional `title`, supporting text and an `actions` slot.\nWithout actions it is still a `tooltip`. With actions it holds interactive content, so it becomes a\nnon-modal `dialog` (labelled by the title) that persists until dismissed: Tab from the trigger\nmoves into the actions, Tab past the last action continues after the trigger, Shift+Tab returns\nto it, Esc closes and restores focus, and a touch long-press keeps it open until you tap elsewhere.",
+      "description": "WTooltip — short, non-interactive hint for a control.\n\nWorks on every input type (most tooltip libraries ignore touch):\n - mouse: show after `delay` on hover, hide on leave (hovering the tooltip keeps it open)\n - keyboard: show immediately on focus-visible, hide on blur\n - touch: long-press (≈500 ms) shows it, auto-hides 1.5 s after release\n - Esc dismisses (WCAG 1.4.13 \"dismissible, hoverable, persistent\")\nPositions itself with `position: fixed`, flips to the opposite side when it would overflow,\nclamps to the viewport, and grows out of the trigger side.\n\n`variant=\"rich\"`: an M3 rich tooltip — optional `title`, supporting text and an `actions` slot.\nWithout actions it is still a `tooltip`. With actions it holds interactive content, so it becomes a\nnon-modal `dialog` (labelled by the title) that persists until dismissed: Tab from the trigger\nmoves into the actions, Tab past the last action continues after the trigger, Shift+Tab returns\nto it, Esc closes and restores focus, and a touch long-press keeps it open until you tap elsewhere.\n\n**Liquid Glass** (`glass`, or the site-wide setting): the tip is a pane of regular glass (a capsule\nwhen it holds one line). A floating layer: it follows the site setting even from inside a glass\nsurface, and fades through its content and glass, never as a whole (no refraction lost).",
       "props": [
         {
           "name": "text",
@@ -9821,6 +9842,13 @@
           "required": false,
           "default": "undefined",
           "description": "Rich only: heading above the supporting text."
+        },
+        {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass tip (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
           "name": "open",

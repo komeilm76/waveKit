@@ -7,9 +7,14 @@
  *  - Sits above the home indicator (`safe-area-inset-bottom`).
  *  - `hideOnScroll`: slides down while reading, returns on scroll up — never flickers.
  *  - Re-selecting the active destination emits `reselect` (convention: scroll to top).
+ *  - **Liquid Glass** (`glass`, or the site-wide setting): the bar becomes a capsule of regular glass
+ *    floating above the bottom edge, as a tab bar does; destinations keep the M3 pill.
  */
 import { computed } from 'vue'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem } from '../WNavItem/types.ts'
 
@@ -24,8 +29,10 @@ const props = withDefaults(
     hideOnScroll?: boolean
     scrollTarget?: ScrollTarget
     position?: 'fixed' | 'static'
+    /** Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { label: 'Main', labels: 'always', scrollTarget: undefined, position: 'fixed' },
+  { label: 'Main', labels: 'always', scrollTarget: undefined, position: 'fixed', glass: undefined },
 )
 const model = defineModel<string | number | null>({ default: null })
 const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>()
@@ -33,6 +40,8 @@ defineSlots<{ icon?: (p: { item: NavItem; active: boolean }) => unknown }>()
 
 const scroll = useScrollBehavior(() => props.scrollTarget)
 const hidden = computed(() => props.hideOnScroll && scroll.value.hidden)
+const glassTint = useGlass(() => props.glass)
+provideGlassSurface(() => glassTint.value !== null)
 
 function onSelect(item: NavItem) {
   if (model.value === item.value) emit('reselect', item)
@@ -44,7 +53,25 @@ function onSelect(item: NavItem) {
 </script>
 
 <template>
-  <nav :aria-label="label" :class="['wk-nav-bar', `wk-nav-bar--${position}`, { 'wk-nav-bar--hidden': hidden }]">
+  <nav
+    :aria-label="label"
+    :class="[
+      'wk-nav-bar',
+      `wk-nav-bar--${position}`,
+      { 'wk-nav-bar--hidden': hidden, 'wk-nav-bar--glass': glassTint, 'wk-nav-bar--glass-dark': glassTint === 'dark' },
+    ]"
+  >
+    <WGlass
+      v-if="glassTint"
+      as="span"
+      class="wk-glass-layer wk-glass-layer--regular"
+      radius="auto"
+      :bezel="16"
+      :thickness="24"
+      :blur="2"
+      :specular="0.5"
+      :tint="glassTint"
+    />
     <WNavItem
       v-for="item in items"
       :key="item.value"

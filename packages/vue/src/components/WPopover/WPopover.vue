@@ -11,12 +11,19 @@
  *    when closed with the keyboard or Escape (not when the user clicked elsewhere)
  *  - motion: grows out of the anchor with a fast spatial spring; exits quickly. `motion` swaps in
  *    script-driven hooks (WMenu's glass morph), and `cover` lays the surface over its anchor
+ *  - **Liquid Glass** (`glass`, or the site-wide setting): the surface is a panel of regular glass
+ *    whose content scrolls inside it. A floating layer: it follows the site setting even from inside
+ *    a glass surface, and fades through its glass and content, never as a whole. Components built on
+ *    WPopover that paint their own surface (WMenu, WSelect, the pickers, WSearch) set `glass: false`.
  */
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { getDirection, getTabbable, onDismiss, type Placement } from '@wavekit/core'
 import { useFloating } from '../../composables/useFloating.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WPopover', inheritAttrs: false })
 
@@ -65,6 +72,8 @@ const props = withDefaults(
     cover?: boolean
     /** Script-driven enter / leave motion instead of the CSS transition. */
     motion?: PopoverMotion
+    /** Liquid Glass surface (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
   {
     placement: 'bottom-start',
@@ -77,6 +86,7 @@ const props = withDefaults(
     teleport: 'body',
     anchor: undefined,
     motion: undefined,
+    glass: undefined,
   },
 )
 const open = defineModel<boolean>('open', { default: false })
@@ -88,6 +98,10 @@ defineSlots<{
 
 const surfaceId = `wk-popover-${useId()}`
 const scope = useThemeScope()
+// A layer of its own: glass by the site setting even when opened from a glass surface. On glass its
+// content sits in the WGlass, which marks it as on glass; off glass the content keeps the surface it
+// was declared on, as before (the components built on this one decide for their own content).
+const glassTint = useGlass(() => props.glass, { layer: true })
 const anchorWrap = ref<HTMLElement | null>(null)
 const surface = ref<HTMLElement | null>(null)
 const anchorEl = computed(
@@ -227,10 +241,27 @@ defineExpose({ close, surface, anchor: anchorEl, surfaceId })
         :dir="dir"
         :aria-label="label"
         :tabindex="autoFocus ? -1 : undefined"
-        :class="['wk-popover', `wk-popover--${side}`, surfaceClass]"
+        :class="[
+          'wk-popover',
+          `wk-popover--${side}`,
+          { 'wk-popover--glass': glassTint, 'wk-popover--glass-dark': glassTint === 'dark' },
+          surfaceClass,
+        ]"
         :style="[scope.style, styles]"
       >
-        <slot :close="close" :side="side" />
+        <WGlass
+          v-if="glassTint"
+          class="wk-popover__glass"
+          :radius="20"
+          :bezel="16"
+          :thickness="30"
+          :blur="6"
+          :specular="0.55"
+          :tint="glassTint"
+        >
+          <slot :close="close" :side="side" />
+        </WGlass>
+        <slot v-else :close="close" :side="side" />
       </div>
     </Transition>
   </Teleport>

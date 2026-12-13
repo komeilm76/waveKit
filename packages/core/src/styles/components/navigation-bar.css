@@ -16,6 +16,31 @@
   .wk-nav-bar--fixed { position: fixed; inset-inline: 0; inset-block-end: 0; }
   .wk-nav-bar--hidden { transform: translate3d(0, 100%, 0); }
   .wk-nav-bar > .wk-nav-item { max-inline-size: 168px; }
+
+  /* Liquid Glass (`glass`, or the site-wide setting): a capsule of regular glass (.wk-glass-layer)
+     floating 12 px above the bottom edge (and the home indicator), as a tab bar does, at most 560 px
+     wide and centred. A glass slab running edge to edge would bend the screen edge into its rim. The
+     bar paints nothing of its own (the layer would refract it in); destinations keep the M3 pill. */
+  .wk-nav-bar--glass {
+    isolation: isolate;
+    gap: 4px;
+    min-block-size: 64px;
+    max-inline-size: 560px;
+    margin-inline: auto;
+    padding-inline: 6px;
+    padding-block-end: 0;
+    border-radius: var(--wk-radius-full);
+    background-color: transparent;
+  }
+  .wk-nav-bar--glass.wk-nav-bar--fixed {
+    inset-inline: 12px;
+    inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));
+    inline-size: auto;
+  }
+  .wk-nav-bar--glass.wk-nav-bar--static { position: relative; inline-size: calc(100% - 24px); margin-block-end: 12px; }
+  .wk-nav-bar--glass > .wk-nav-item--bar { padding-block: 6px 8px; }
+  /* Hidden: all the way out, past the gap, the home indicator and the glass's shadow. */
+  .wk-nav-bar--glass.wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 36px + env(safe-area-inset-bottom, 0px)), 0); }
   @media (prefers-reduced-motion: reduce) { .wk-nav-bar { transition: none; } }
   [data-wk-reduced-motion='true'] .wk-nav-bar { transition: none; }
 }

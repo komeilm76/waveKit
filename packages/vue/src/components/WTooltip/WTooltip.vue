@@ -15,11 +15,18 @@
  * non-modal `dialog` (labelled by the title) that persists until dismissed: Tab from the trigger
  * moves into the actions, Tab past the last action continues after the trigger, Shift+Tab returns
  * to it, Esc closes and restores focus, and a touch long-press keeps it open until you tap elsewhere.
+ *
+ * **Liquid Glass** (`glass`, or the site-wide setting): the tip is a pane of regular glass (a capsule
+ * when it holds one line). A floating layer: it follows the site setting even from inside a glass
+ * surface, and fades through its content and glass, never as a whole (no refraction lost).
  */
 import { getDirection } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import type { GlassPreference } from '../../context.ts'
+import WGlass from '../WGlass/WGlass.vue'
 
 defineOptions({ name: 'WTooltip' })
 
@@ -37,8 +44,10 @@ const props = withDefaults(
     variant?: 'plain' | 'rich'
     /** Rich only: heading above the supporting text. */
     title?: string
+    /** Liquid Glass tip (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { placement: 'top', delay: 400, offset: 8, text: undefined, variant: 'plain', title: undefined },
+  { placement: 'top', delay: 400, offset: 8, text: undefined, variant: 'plain', title: undefined, glass: undefined },
 )
 defineSlots<{ default?: () => unknown; content?: () => unknown; title?: () => unknown; actions?: (p: { close: () => void }) => unknown }>()
 const slots = useSlots()
@@ -51,6 +60,10 @@ const id = `wk-tooltip-${useId()}`
 const titleId = `${id}-title`
 const supportId = `${id}-text`
 const scope = useThemeScope()
+// A layer of its own: glass by the site setting even when declared in a glass surface. Its content
+// (rich actions) follows the tip's material, as a menu's does, not the trigger's surface.
+const glassTint = useGlass(() => props.glass, { layer: true })
+provideGlassSurface(() => glassTint.value !== null)
 const trigger = ref<HTMLElement | null>(null)
 const tip = ref<HTMLElement | null>(null)
 /**
@@ -248,18 +261,35 @@ const style = computed(() => ({ left: `${pos.value.x}px`, top: `${pos.value.y}px
         :aria-describedby="interactive ? supportId : undefined"
         :dir="dir"
         v-bind="scope.attrs"
-        :class="['wk-tooltip', `wk-tooltip--${actual}`, { 'wk-tooltip--rich': rich }]"
+        :class="[
+          'wk-tooltip',
+          `wk-tooltip--${actual}`,
+          { 'wk-tooltip--rich': rich, 'wk-tooltip--glass': glassTint, 'wk-tooltip--glass-dark': glassTint === 'dark' },
+        ]"
         :style="[scope.style, style]"
         @pointerenter="cancelHide"
         @pointerleave="hide(interactive ? 300 : 100)"
         @focusout="onTipFocusOut"
         @keydown="onTipKeydown"
       >
+        <WGlass
+          v-if="glassTint"
+          as="span"
+          class="wk-glass-layer wk-glass-layer--regular"
+          radius="auto"
+          :bezel="rich ? 14 : 8"
+          :thickness="rich ? 22 : 14"
+          :blur="4"
+          :specular="0.5"
+          :tint="glassTint"
+        />
         <template v-if="rich">
           <div v-if="hasTitle" :id="titleId" class="wk-tooltip__title"><slot name="title">{{ title }}</slot></div>
           <div :id="supportId" class="wk-tooltip__supporting"><slot name="content">{{ text }}</slot></div>
           <div v-if="$slots.actions" class="wk-tooltip__actions"><slot name="actions" :close="() => hide()" /></div>
         </template>
+        <!-- On glass the text is an element, so it can fade on its own (the tip never fades as a whole). -->
+        <span v-else-if="glassTint" class="wk-tooltip__label"><slot name="content">{{ text }}</slot></span>
         <slot v-else name="content">{{ text }}</slot>
       </div>
     </Transition>
