@@ -120,6 +120,17 @@ export const CONCAVE_REACH = 0.85
  */
 export const SADDLE_CONVEX = 0.75
 /**
+ * The saddle's across-axis gain, with the same convex optics as the along axis. The user's spec
+ * (third pass, with iOS 26 Beta 5/6 screenshots): the bar's edge lines must *wrap outward* around
+ * the bubble's top, bottom and corners. That wrap needs the across rim to sample inward — convex
+ * optics: a convex across rim pushes the edge lines away from the centre (measured: a line at
+ * source y 10 displays at y ≈ 7.5, above itself), while a concave one pulls outside content in and
+ * bends the lines toward the centre (the same line displays at y ≈ 11) — the pinch the user
+ * rejected. 0.75 matches `saddle-inverse`'s across rim, whose refraction scale the user approved.
+ * `saddle` builds its maps from `saddleAxesOutward`; `saddle-inverse` keeps `saddleAxes`.
+ */
+export const SADDLE_ACROSS = 0.75
+/**
  * How far around each corner the saddle's rim keeps reaching outward: the exponent `γ` of the
  * direction factor in the bend blend (`MapOptions.cornerOutward`). The user's spec for `saddle`:
  * the corners — top-left, top-right, bottom-left, bottom-right — curve *outward*, easing gradually
@@ -236,10 +247,22 @@ export function animateGlassOptics(from: GlassOptics, to: GlassOptics, { duratio
  * `y` across its height), concave along the other. The concave axis reaches out by `CONCAVE_REACH`,
  * as a concave material does, so it stays within the padding a material's layer already has. For
  * `MapOptions.axes` and `createLensMap`: a convex material then magnifies along one axis and
- * minifies along the other, its rim bending in at two ends and out at the other two.
+ * minifies along the other, its rim bending in at two ends and out at the other two. This is the
+ * direct crossing the user approved for `saddle-inverse` (WGlass `saddleCorner: 'direct'`).
  */
 export function saddleAxes(convex: 'x' | 'y'): readonly [number, number] {
   return convex === 'x' ? [SADDLE_CONVEX, -CONCAVE_REACH] : [-CONCAVE_REACH, SADDLE_CONVEX]
+}
+
+/**
+ * The bend per axis of the user's `saddle` (WGlass `saddleCorner: 'outward'`): convex along both
+ * axes — magnifying along the bar, and across it the rim samples inward so the bar's edge lines
+ * *wrap outward* around the top, bottom and corners (iOS 26 Beta 5/6's bubble; see
+ * `SADDLE_ACROSS`). Both gains are equal, so the bend is uniform 0.75 round the whole rim and the
+ * corners need no zero crossing — the gradual transition the user asked for is the uniform blend.
+ */
+export function saddleAxesOutward(convex: 'x' | 'y'): readonly [number, number] {
+  return convex === 'x' ? [SADDLE_CONVEX, SADDLE_ACROSS] : [SADDLE_ACROSS, SADDLE_CONVEX]
 }
 
 /**

@@ -659,9 +659,9 @@ onBeforeUnmount(() => {
       :material="CONCAVE"
       tint="none"
     />
-    <!-- Saddle: convex along the bar and concave across it, or the inverse (the bar's travel axis
-         turns with it). The saddle's corners reach outward (the user's spec); the inverse, approved
-         as-is, crosses directly from its convex bend to its concave one through each corner. -->
+    <!-- Saddle: convex along the bar, and across it the rim wraps outward so the bar's edge lines
+         sweep around the top, bottom and corners (the user's spec, iOS 26 Beta 5/6). The inverse,
+         approved as-is, crosses from its convex bend to its concave one through each corner. -->
     <WGlass
       v-else-if="curvature === 'saddle' || curvature === 'saddle-inverse'"
       as="span"

@@ -59,6 +59,7 @@ import {
   axesContract,
   lensScale,
   saddleAxes,
+  saddleAxesOutward,
   SADDLE_CORNER_OUTWARD,
   resolveGlassMaterial,
   sameGlassOptics,
@@ -111,7 +112,7 @@ const props = withDefaults(
     material?: GlassMaterialInput
     /** A saddle (anticlastic) glass: convex along this axis (`x` across its width, `y` across its height), concave along the other, so it magnifies one way and minifies the other. Materials only (their padded layer has the backdrop the concave axis reaches out for). */
     saddle?: 'x' | 'y'
-    /** With `saddle`: the rim reaches outward around each corner diagonal, easing gradually from the convex side's inward pull through flat into the concave side's outward reach (the user-specified `saddle`). `'direct'` (default) crosses through the diagonal (`saddle-inverse`). */
+    /** With `saddle`: the rim wraps outward — the bar's edge lines sweep around the top, bottom and corners (iOS 26 Beta 5/6's bubble; the user's spec). `'direct'` (default) crosses from the convex bend to the concave one through each corner (`saddle-inverse`). */
     saddleCorner?: 'direct' | 'outward'
     /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
     energized?: boolean
@@ -304,14 +305,16 @@ function build() {
   const bevel = mat !== null || props.edge === 'bevel'
   const bend = mat ? 1 : props.bend
   const dispersion = mat ? mat.dispersion : props.dispersion
-  // A saddle bends each axis its own way (materials only: see `saddle`).
+  // A saddle bends each axis its own way (materials only: see `saddle`). The user's `saddle`
+  // (`saddleCorner: 'outward'`) bends convex along BOTH axes, so the bar's edge lines wrap outward
+  // around the top, bottom and corners; `saddle-inverse` ('direct', approved as-is) crosses from
+  // its convex bend to its concave one through each corner.
   const saddle = mat && props.saddle ? props.saddle : null
-  const axes = saddle ? saddleAxes(saddle) : undefined
-  // A saddle's convex rim composes the lens zoom with the bevel pull; pass the per-axis factors so
+  const axes = saddle ? (props.saddleCorner === 'outward' ? saddleAxesOutward(saddle) : saddleAxes(saddle)) : undefined
+  // A saddle's convex rims compose the lens zoom with the bevel pull; pass the per-axis factors so
   // the painter caps the pull and the pair never folds (mirrored bands round the ends' corners).
   const contract = axes && mat ? axesContract(axes, mat.optics.zoom) : undefined
-  // The user-specified outward corner: `saddle` reaches outward around each corner diagonal;
-  // `saddle-inverse` (approved as-is) crosses directly from its convex bend to its concave one.
+  // The corner easing (γ): leans the corners toward the across bend.
   const cornerOutward = axes && mat && props.saddleCorner === 'outward' ? SADDLE_CORNER_OUTWARD : undefined
   lens.value = mat
     ? cachedMap(`lens|${w}x${h}${saddle ? `|saddle-${saddle}` : ''}`, () => {

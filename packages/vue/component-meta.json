@@ -3006,7 +3006,7 @@
           "name": "saddleCorner",
           "type": "\"direct\" | \"outward\"",
           "required": false,
-          "description": "With `saddle`: the rim reaches outward around each corner diagonal, easing gradually from the convex side's inward pull through flat into the concave side's outward reach (the user-specified `saddle`). `'direct'` (default) crosses through the diagonal (`saddle-inverse`)."
+          "description": "With `saddle`: the rim wraps outward — the bar's edge lines sweep around the top, bottom and corners (iOS 26 Beta 5/6's bubble; the user's spec). `'direct'` (default) crosses from the convex bend to the concave one through each corner (`saddle-inverse`)."
         },
         {
           "name": "energized",

@@ -256,13 +256,13 @@ export interface MapOptions {
    */
   contract?: readonly [number, number]
   /**
-   * How far around each corner the rim keeps reaching outward, as the exponent `γ ≥ 1` of the
-   * direction factor (saddles): the bend blends as `ax·dᵞ + ay·(1 − dᵞ)` instead of
-   * `ax·d + ay·(1 − d)`, so the zero crossing moves from the corner diagonal (`d ≈ 0.53`) into the
-   * convex side (`d ≈ 0.73` at γ 2) and the whole corner arc curves outward, easing gradually from
-   * the convex side's inward pull through flat into the concave side's outward reach — the user's
-   * spec for `saddle`. 1 or omitted is the direct crossing (§23's blend, byte-identical maps);
-   * `saddle-inverse`, approved as-is, stays direct. Only a saddle with mixed axes takes this branch.
+   * How far around each corner the rim leans toward the across-axis bend, as the exponent `γ ≥ 1`
+   * of the direction factor (saddles): the bend blends as `ax·dᵞ + ay·(1 − dᵞ)` instead of
+   * `ax·d + ay·(1 − d)` (d = the share of the x bend). With mixed-sign axes the zero crossing
+   * moves from the corner diagonal into the convex side; with the outward saddle's two convex axes
+   * it leans the corners toward the across wrap. Equal gains make the blend uniform regardless of
+   * γ. 1 or omitted is the direct crossing (§23's blend, byte-identical maps); `saddle-inverse`,
+   * approved as-is, stays direct.
    */
   cornerOutward?: number
 }
@@ -332,11 +332,10 @@ function paintMap({ width, height, radius, bezel, profile, axes, contract, corne
   // (see MapOptions.contract). Concave sides reach outward and cannot fold; they stay raw.
   const pullX = contract && ax > 0 ? cappedPull(profile, bezel, ax, contract[0], gain) : null
   const pullY = contract && ay > 0 ? cappedPull(profile, bezel, ay, contract[1], gain) : null
-  // The outward corner (saddles that pass `cornerOutward`): the bend blends over dᵞ, so its zero
-  // crossing moves into the convex side and the whole corner arc reaches outward, easing from the
-  // inward pull through flat into the outward reach. A unit normal keeps nx² + ny² = 1; γ 1 is the
-  // direct blend `ax·nx² + ay·ny²` untouched.
-  const gamma = cornerOutward && ax * ay < 0 && cornerOutward > 1 ? Math.min(4, cornerOutward) : 1
+  // The outward corner (saddles that pass `cornerOutward`): the bend blends over dᵞ, leaning the
+  // corners toward the across bend (with mixed-sign axes the zero crossing moves into the convex
+  // side). A unit normal keeps nx² + ny² = 1; γ 1 is the direct blend `ax·nx² + ay·ny²` untouched.
+  const gamma = cornerOutward && cornerOutward > 1 ? Math.min(4, cornerOutward) : 1
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const i = (py * w + px) * 4
