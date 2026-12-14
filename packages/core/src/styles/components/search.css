@@ -119,8 +119,29 @@
   /* Liquid Glass (`glass`, or the site-wide setting): the bar is a glass capsule (.wk-glass-layer, the
      regular material of bars); open, it keeps its shape and the suggestions float 8 px under it on a
      frosted panel (a list is dense content: blurred, not refracted). */
-  .wk-search--glass .wk-search__bar { isolation: isolate; position: relative; background-color: transparent; outline: 2px solid transparent; outline-offset: 2px; }
-  .wk-search--glass.wk-search--focused .wk-search__bar { box-shadow: none; outline-color: var(--wk-color-primary); }
+  .wk-search--glass .wk-search__bar { isolation: isolate; position: relative; background-color: transparent; outline: none; }
+  /* The focus rim reads as the fields' (field.css): an inset ring flush with the capsule plus an
+     inner glow — an outline would float detached 2 px outside the glass. Dark focuses on a rim
+     lightened with white, as the fields do. */
+  .wk-search--glass .wk-search__bar::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow: inset 0 0 0 0 transparent, inset 0 0 14px -3px transparent;
+    transition: box-shadow var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
+  }
+  .wk-search--glass.wk-search--focused .wk-search__bar {
+    box-shadow: none;
+  }
+  .wk-search--glass.wk-search--focused .wk-search__bar::after {
+    box-shadow: inset 0 0 0 2px var(--wk-color-primary), inset 0 0 14px -3px color-mix(in srgb, var(--wk-color-primary) 45%, transparent);
+  }
+  .wk-search--glass-dark.wk-search--focused .wk-search__bar::after {
+    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--wk-color-primary) 55%, #fff), inset 0 0 14px -3px color-mix(in srgb, var(--wk-color-primary) 50%, transparent);
+  }
+  .wk-search--glass.wk-search--focused .wk-search__bar > .wk-glass-layer { --_drop: 0 8px 24px -10px rgb(0 0 0 / 0.3); }
   .wk-search--glass.wk-search--open .wk-search__bar { border-radius: 28px; }
   @media (hover: hover) {
     .wk-search--glass:not(.wk-search--open) .wk-search__bar:hover { background-image: none; }
@@ -144,5 +165,5 @@
      glass refracting). */
   .wk-search--glass.wk-search--disabled { opacity: 1; }
   .wk-search--glass.wk-search--disabled .wk-search__bar > :not(.wk-glass-layer) { opacity: 0.38; }
-  .wk-search--glass.wk-search--disabled .wk-search__bar > .wk-glass-layer { opacity: 0.7; }
+  .wk-search--glass.wk-search--disabled .wk-search__bar > .wk-glass-layer { opacity: 0.6; }
 }

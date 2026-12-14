@@ -816,13 +816,15 @@ centre. A dish is not a lip without its rim, and a lip is not a dish without its
 
 **Where each belongs now.**
 - *Switch* (`WSwitch` / React `WSwitch`, `glassCurvature`): `convex` (dome, default), `concave`
-  (the dish, rim outward, dimpled resting knob), and — restored as an explicit variation — **`lip`**:
+  (the dish, rim outward, dimpled resting knob), — restored as an explicit variation — **`lip`**:
   a thin convex material (`clear`) with the whole-surface lens overridden to `zoom 0.95`, so the
   rim magnifies inward and the centre zooms out, composed fold-safely (at the rim the bevel's
-  inward pull and the lens's outward pull oppose; each half stays fold-free on its own). The raw
-  `surface="lip"` profile stays retired from the knob (§9: it folds at knob proportions).
-- *Tabs* (`WGlassTabs curvature`): the concave dish is a true concave — deliberate, user-approved
-  (§25); `saddle`/`saddle-inverse` are lens-axis combinations, not surfaces.
+  inward pull and the lens's outward pull oppose; each half stays fold-free on its own) — and, since
+  req-40, the tabs' **`saddle`** / **`saddle-inverse`** (see below). The raw `surface="lip"`
+  profile stays retired from the knob (§9: it folds at knob proportions).
+- *Tabs* (`WGlassTabs curvature`): `convex` (the dome lens), the concave dish — true concave,
+  deliberate, user-approved (§25) — `lip` (req-40; see below), and the `saddle`/`saddle-inverse`
+  lens-axis combinations, not surfaces.
 - *Everywhere else* (thumbs, radio, checkbox, slider, magnifier): convex-circle / convex-squircle
   bevels; nothing concave-shaped by accident.
 - *Raw surfaces* stay available on `WGlass surface=` (element-path glasses) with the fold guard:
@@ -835,3 +837,27 @@ all-outward hollow ring — the measured reason it is composed, not raw); `glass
 (vue) and `forms.test.tsx` (react) pin the switch's `lip` material + `zoom 0.95` against the
 concave material. *Stories:* *Switch / Glass, concave* grew a third **Lip** column (and the bubble
 sizes grid a third curvature).
+
+**Req-40: the cross-control parity pass.**
+- *Tabs* gained **`lip`** (`WGlassTabs curvature`, `WTabs glassCurvature`): the switch's composition
+  — a clear convex material over a minifying whole-surface lens (`zoom 0.95`) — at the saddles'
+  dish-parity band (§25: bezel 16, `thickness: 'regular'`, feather 0.6), so it bends as much as they
+  do; the copy under the lens minifies (as the concave's and the saddle-inverse's do), and the
+  resting look stays the dome's (no sunk-pill class). Verified first that no existing tab variant was
+  secretly a lip: the saddle bends uniformly convex (its lifted `--_mag-across` 0.94) and the
+  saddle-inverse's corners cross from its concave-along bend to the convex-across one directly —
+  neither composes an inward-refracting rim with a zoomed-out centre.
+- *Switch* gained the tabs' saddles (`glassCurvature "saddle"` / `"saddle-inverse"`, vue + react):
+  a thin clear convex material turned per axis with WGlass `saddle`/`saddleCorner` — `saddle` convex
+  along both axes (the rim wraps outward round the whole edge, iOS 26's lifted bubble),
+  `saddle-inverse` convex across the travel and concave along it; a vertical switch turns the convex
+  axis with its travel. Pressed-bubble only: the resting knob keeps the convex look (no dimple).
+- *WSearch*'s focus ring re-aligned to the field family (field.css): the same inset rim + glow
+  system instead of a bare `outline` — focused, a 2px primary rim with a 45 % primary glow (dark:
+  the rim lightened toward white, the glow at 50 %), the layer drop deepening while focused, the
+  spring transition; the disabled layer settled at 0.6. WSearch keeps `useGlass` (no field wobble) —
+  the alignment is CSS-only, deliberate.
+- *Stories:* **WGlass / Styles guide** — every bezel profile the kit renders (convex circle, convex
+  squircle, concave, lip, saddle, saddle-inverse) live over one striped scene, each labelled with
+  what its rays do at rim and centre and where it ships. *Switch / Glass, concave* grew Saddle and
+  Saddle-inverse columns (the bubble-sizes grid, five curvatures).

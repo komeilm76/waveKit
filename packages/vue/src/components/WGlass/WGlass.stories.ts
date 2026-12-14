@@ -325,3 +325,111 @@ export const GlassLab: Story = {
     </div>`,
   }),
 }
+
+/* ---------------------------------------------------------------- Styles guide */
+
+/** The demo scene every sample sits over: fine diagonal lines (the rim bends them), saturated
+ * colour fields with hard edges (shift, frost and the prism split show on them) and a base wash. */
+const guideScene = (dark: boolean) =>
+  [
+    `repeating-linear-gradient(135deg, ${dark ? 'rgb(255 255 255 / 0.14)' : 'rgb(255 255 255 / 0.4)'} 0 3px, transparent 3px 16px)`,
+    'radial-gradient(circle at 18% 24%, #ff7a59 0 14%, transparent 14.2%)',
+    'radial-gradient(circle at 82% 70%, #06d6a0 0 15%, transparent 15.2%)',
+    dark ? 'linear-gradient(150deg, #10123a, #2c1755 55%, #0e2a3e)' : 'linear-gradient(150deg, #4f7cff, #a46bff 55%, #ff8fb1)',
+  ].join(', ')
+
+/**
+ * The styles of Liquid Glass: every bezel profile the kit renders, live over one scene, with what
+ * its rays do. Read each tile at its **rim** (the diagonal lines bend there, the colour fields
+ * shift) and at its **centre** (the scene's drift shows what the middle magnifies or minifies).
+ */
+export const GlassStyles: Story = {
+  name: 'Styles guide',
+  parameters: { layout: 'fullscreen' },
+  render: (args, ctx) => ({
+    components: { WGlass },
+    setup: () => {
+      const dark = ctx.globals.theme === 'dark'
+      const styles: { name: string; slug: string; desc: string; use: string; w: string; h: string; radius: string; glass: Record<string, unknown> }[] = [
+        {
+          name: 'Convex circle', slug: 'convex-circle',
+          desc: 'A spherical dome. The rim bends rays toward the centre, so the rim magnifies inward and everything it shows lies inside the boundary; content crossing the edge gains a slight red/blue split.',
+          use: 'Thumbs, the tab lens, the magnifier (surface "convex-circle").',
+          w: '140px',
+          h: '140px',
+          radius: '999px',
+          glass: { edge: 'magnify', surface: 'convex-circle', radius: 999, bezel: 26, thickness: 20, minScale: 0.5, blur: 0, specular: 0.75, feather: 0.6, dispersion: 0.3, tint: 'none' },
+        },
+        {
+          name: 'Convex squircle', slug: 'convex-squircle',
+          desc: 'The same inward bend on Apple\u2019s squircle profile: the flat-to-curve transition is softer, so stretched into rectangles the rim shows no harsh interior edge and the bezel reads optically thinner than its physical size.',
+          use: 'The system bevel on bars, cards, buttons and panels (surface "convex-squircle").',
+          w: '200px',
+          h: '120px',
+          radius: '34px',
+          glass: { edge: 'magnify', surface: 'convex-squircle', radius: 34, bezel: 26, thickness: 20, minScale: 0.5, blur: 0, specular: 0.75, feather: 0.6, dispersion: 0.3, tint: 'none' },
+        },
+        {
+          name: 'Concave', slug: 'concave',
+          desc: 'The bowl. Every rim sample pushes outward, past the boundary — the dish shows what lies beyond its edge and minifies what is under it. One behaviour all round; nothing bends inward.',
+          use: 'WSwitch and WTabs glassCurvature "concave".',
+          w: '200px',
+          h: '100px',
+          radius: '999px',
+          glass: { radius: 999, bezel: 16, material: { preset: 'clear', curvature: 'concave', thickness: 'regular', frost: 'none' }, tint: 'none' },
+        },
+        {
+          name: 'Lip', slug: 'lip',
+          desc: 'Convex on the outside, concave in the middle (kube.io\u2019s switch): the rim refracts inward like a dome while the centre zooms out. Not a dish — its rim bends the other way; not a dome — its centre shrinks. The raw profile folds at knob proportions, so the kit composes it: a convex bevel over a minifying lens.',
+          use: 'WSwitch and WTabs glassCurvature "lip".',
+          w: '200px',
+          h: '100px',
+          radius: '999px',
+          glass: { radius: 999, bezel: 16, material: { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' }, zoom: 0.95, tint: 'none' },
+        },
+        {
+          name: 'Saddle', slug: 'saddle',
+          desc: 'Convex from every direction, uniformly 0.75. The round ends magnify inward, and the bar\u2019s edge lines wrap outward round the rim instead of pinching in. No corner ever crosses zero — the uniform gain is the smooth transition (iOS 26\u2019s lifted bubble).',
+          use: 'WTabs glassCurvature "saddle" (saddleCorner "outward").',
+          w: '200px',
+          h: '100px',
+          radius: '999px',
+          glass: { radius: 999, bezel: 16, feather: 0.6, material: { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' }, saddle: 'x', saddleCorner: 'outward', tint: 'none' },
+        },
+        {
+          name: 'Saddle-inverse', slug: 'saddle-inverse',
+          desc: 'The classic anticlastic saddle: concave along the bar — the round ends reach outward, drawing the neighbouring tabs in — and convex across it, the top and bottom bending inward. The rim crosses between the two bends directly through each corner.',
+          use: 'WTabs glassCurvature "saddle-inverse" (saddleCorner "direct").',
+          w: '200px',
+          h: '100px',
+          radius: '999px',
+          glass: { radius: 999, bezel: 16, feather: 0.6, material: { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' }, saddle: 'x', saddleCorner: 'direct', tint: 'none' },
+        },
+      ]
+      return { styles, scene: guideScene(dark) }
+    },
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="min-block-size: 100vh; padding: 44px 28px 72px">
+      <header style="inline-size: min(880px, 100%); margin: 0 auto 30px">
+        <h1 style="font: 700 26px/1.2 var(--wk-font-sans); margin: 0 0 10px">The styles of Liquid Glass</h1>
+        <p style="margin: 0; color: var(--wk-color-on-surface-variant); font: 400 14px/1.55 var(--wk-font-sans)">
+          Every bezel profile the kit renders, live over one scene. Read each tile at its
+          <strong>rim</strong> — the diagonal lines bend there and the colour fields shift — and at its
+          <strong>centre</strong>, which magnifies, minifies or zooms out on its own. Rays always bend at
+          the edge; the profile decides in which direction.
+        </p>
+      </header>
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 30px; inline-size: min(1180px, 100%); margin: 0 auto">
+        <section v-for="s in styles" :key="s.slug" :aria-labelledby="'style-' + s.slug" style="display: grid; gap: 12px; align-content: start">
+          <div :style="{ background: scene, blockSize: '190px', display: 'grid', placeItems: 'center', borderRadius: '22px', overflow: 'hidden' }">
+            <WGlass v-bind="s.glass" :style="{ inlineSize: s.w, blockSize: s.h, borderRadius: s.radius, display: 'block' }" />
+          </div>
+          <div>
+            <h2 :id="'style-' + s.slug" style="font: 600 15px/1.3 var(--wk-font-sans); margin: 0 0 6px">{{ s.name }}</h2>
+            <p style="margin: 0 0 6px; font: 400 13px/1.5 var(--wk-font-sans); color: var(--wk-color-on-surface-variant)">{{ s.desc }}</p>
+            <p style="margin: 0; font: 500 12px/1.4 var(--wk-font-sans); color: var(--wk-color-primary)">Ships in: {{ s.use }}</p>
+          </div>
+        </section>
+      </div>
+    </div>`,
+  }),
+}

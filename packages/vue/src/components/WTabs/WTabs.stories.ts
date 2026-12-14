@@ -121,7 +121,7 @@ export const Vertical: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('recent') }),
@@ -134,7 +134,9 @@ export const Glass: Story = {
  * dome that rises out of the bar: it grows, magnifies the tab under it, casts a shadow, and a press
  * swells the bar. `concave` is a dish pressed into it: it settles inside the bar, shrinks the tab
  * under it, is shaded inside instead of casting a shadow, a press sinks the bar a little, and the
- * resting selection sits sunk in. Drag the lens or click a tab to see the glass.
+ * resting selection sits sunk in. `lip` is the switch's profile: a convex rim over a centre that
+ * zooms out — the rim refracts inward where the dish's reaches outward, the copy shrinks where the
+ * dome's grows, and the resting look stays the dome's. Drag the lens or click a tab to see the glass.
  */
 export const GlassConcave: Story = {
   name: 'Glass, concave',
@@ -142,12 +144,14 @@ export const GlassConcave: Story = {
   argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
   render: (args) => ({
     components: { WTabs },
-    setup: () => ({ args, convex: ref('flights'), concave: ref('flights'), iconTabs }),
+    setup: () => ({ args, convex: ref('flights'), concave: ref('flights'), lip: ref('flights'), iconTabs }),
     template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
       <p class="sb-label" style="margin: 0">Convex (default)</p>
       <WTabs v-bind="args" v-model="convex" :items="iconTabs" label="Convex" glass-curvature="convex" />
       <p class="sb-label" style="margin: 16px 0 0">Concave</p>
       <WTabs v-bind="args" v-model="concave" :items="iconTabs" label="Concave" glass-curvature="concave" />
+      <p class="sb-label" style="margin: 16px 0 0">Lip (the switch's profile)</p>
+      <WTabs v-bind="args" v-model="lip" :items="iconTabs" label="Lip" glass-curvature="lip" />
     </div>`,
   }),
 }
@@ -219,7 +223,7 @@ export const GlassSaddle: Story = {
 export const GlassVertical: Story = {
   name: 'Glass, vertical',
   args: { glass: true, orientation: 'vertical' },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),
@@ -238,7 +242,7 @@ export const GlassVertical: Story = {
 export const GlassAlign: Story = {
   name: 'Glass, align',
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => ({ args, tab: ref('flights'), iconTabs }),
@@ -265,6 +269,9 @@ export const GlassAlign: Story = {
  *   reaches outward everywhere, the lens minifies, the tab under it shrinks, the resting pill sits
  *   sunk into the bar, and the dish is shaded inside instead of casting a shadow (a press sinks the
  *   bar a little).
+ * - `glassCurvature: "lip"` (the switch's profile): convex from the left, right, top and bottom at
+ *   the rim, while the centre zooms out — the copy shrinks with the centre where a dome's copy
+ *   grows. Unlike the dish, its rim still refracts inward; unlike the dome, its centre is a dish.
  * - `glassCurvature: "saddle"` (iOS 26's outward bubble): convex from the left, right, top and
  *   bottom — uniformly 0.75. The ends magnify inward; across the bar the inward bend wraps the
  *   bar's edge lines outward round the top, bottom and corners. The tab widens along the bar and
@@ -277,11 +284,11 @@ export const GlassAlign: Story = {
 export const GlassLiquidGallery: Story = {
   name: 'Glass, liquid gallery',
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WTabs },
     setup: () => {
-      const curvatures = ['convex', 'concave', 'saddle', 'saddle-inverse'] as const
+      const curvatures = ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] as const
       const bubbles = ['inset', 'onset', 'outset'] as const
       const hRows = curvatures.map((curvature) => ({ curvature, model: ref('flights') }))
       const vRows = curvatures.map((curvature) => ({ curvature, model: ref('flights') }))

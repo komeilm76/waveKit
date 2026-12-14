@@ -31,7 +31,11 @@
  * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
  *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled;
  *   `lip` is the switch's own profile (kube.io): convex on the outside, concave in the middle, so the
- *   centre zooms out while the edges refract — unlike the dish, its rim still refracts inward.
+ *   centre zooms out while the edges refract — unlike the dish, its rim still refracts inward;
+ *   `saddle` is convex from every direction, the rim wrapping outward round the whole edge (iOS 26's
+ *   lifted bubble); `saddle-inverse` is concave along the travel (the ends reach outward) and convex
+ *   across it, the rim crossing between the two bends through each corner. A vertical switch turns
+ *   both saddles with its travel.
  * - `glassBubble`: the pressed bubble's size against the track. `inset` sits inside it, `onset` is as
  *   thick as the track, `outset` (default) overhangs it. Every size works with every curvature.
  */
@@ -81,8 +85,8 @@ const props = withDefaults(
     loading?: boolean
     /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
-    /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it (the rim reaches outward too) and the resting knob is dimpled; `lip` is kube.io's switch profile — convex on the outside, concave in the middle, so the centre zooms out while the edges refract. */
-    glassCurvature?: 'convex' | 'concave' | 'lip'
+    /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it (the rim reaches outward too) and the resting knob is dimpled; `lip` is kube.io's switch profile — convex on the outside, concave in the middle, so the centre zooms out while the edges refract; `saddle` is convex from every direction, its rim wrapping outward; `saddle-inverse` is concave along the travel and convex across it. */
+    glassCurvature?: 'convex' | 'concave' | 'lip' | 'saddle' | 'saddle-inverse'
     /** The glass bubble's size: `inset` (inside the track), `onset` (as thick as the track) or `outset` (default: it overhangs the track). */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
@@ -135,6 +139,13 @@ const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', fros
 const LIP = { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' } as const
 /** How much the lip's centre zooms out (the concave middle of kube.io's lip bezel). */
 const LIP_ZOOM = 0.95
+/**
+ * The saddle bubble: a clear convex material whose bend WGlass turns per axis. `saddle`
+ * (`saddleCorner: 'outward'`) bends convex along both axes, so the rim wraps outward round the whole
+ * edge (iOS 26's lifted bubble); `saddle-inverse` ('direct') is concave along the travel and convex
+ * across it. A vertical switch turns the pair with its travel.
+ */
+const SADDLE = { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' } as const
 /** Nominal knob box and track thickness (px) per variant and size, as in switch.css. */
 const KNOB = { inset: { xs: 20, sm: 24, md: 32, lg: 40, xl: 48 }, outset: { xs: 14, sm: 16, md: 20, lg: 26, xl: 30 } } as const
 const TRACK = { inset: KNOB.inset, outset: { xs: 10, sm: 12, md: 14, lg: 18, xl: 22 } } as const
@@ -346,6 +357,21 @@ defineExpose({ focus: useExposedFocus() })
           :bezel="bubble.bezel"
           :material="LIP"
           :zoom="LIP_ZOOM"
+          tint="none"
+        />
+        <!-- The pressed bubble, saddle / saddle-inverse: a convex bevel whose bend WGlass turns per
+             axis — `saddle` stays convex every way (the rim wraps outward round the whole edge);
+             `saddle-inverse` is concave along the travel and convex across it, its rim crossing
+             between the two bends through each corner. -->
+        <WGlass
+          v-else-if="glassTint && (glassCurvature === 'saddle' || glassCurvature === 'saddle-inverse')"
+          as="span"
+          class="wk-switch__bubble"
+          radius="auto"
+          :bezel="bubble.bezel"
+          :material="SADDLE"
+          :saddle="(glassCurvature === 'saddle') !== vertical ? 'x' : 'y'"
+          :saddle-corner="glassCurvature === 'saddle' ? 'outward' : 'direct'"
           tint="none"
         />
         <!-- The pressed bubble, convex: clear (no wash), a slight red/blue split at its rim. -->

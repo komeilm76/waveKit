@@ -223,6 +223,12 @@ describe('bars', () => {
     expect(layer(w.find('.wk-search__bar').element)?.classList.contains('wk-glass--dark')).toBe(true)
     expect(w.findComponent({ name: 'WPopover' }).props('offset')).toBe(8)
     expect(w.findComponent({ name: 'WPopover' }).props('surfaceClass')).toEqual(['wk-search__popover', { 'wk-search__popover--glass': 'dark', 'wk-search__popover--glass-dark': true }])
+    // The focus rim reads as the fields': an inset ring + glow on the bar, never an outline outside it.
+    const s = css('components/search.css')
+    expect(s).toMatch(/\.wk-search--glass \.wk-search__bar \{[^}]*outline: none/)
+    expect(s).toMatch(/\.wk-search--glass\.wk-search--focused \.wk-search__bar::after \{\s*box-shadow: inset 0 0 0 2px var\(--wk-color-primary\), inset 0 0 14px -3px color-mix\(in srgb, var\(--wk-color-primary\) 45%, transparent\);/)
+    expect(s).toContain('.wk-search--glass-dark.wk-search--focused .wk-search__bar::after')
+    expect(s).not.toMatch(/\.wk-search--glass\.wk-search--focused \.wk-search__bar \{[^}]*outline-color/)
   })
   it('WSelect and WCombobox glass: the option list opens on a frosted panel (light or dark), plain fields keep the opaque one', () => {
     for (const C of [WSelect, WCombobox] as Component[]) {
@@ -301,6 +307,16 @@ describe('tabs: convex and concave glass', () => {
     // a concave material on a padded layer; the regular thickness and a wide band (16) so the dish bends as much as the saddles (§25)
     expect(lens().props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 16, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'concave', thickness: 'regular', frost: 'none' } })
     expect(lens().attributes('aria-hidden')).toBe('true')
+  })
+  it('WTabs glassCurvature "lip": a convex material with a minifying centre — the rim refracts inward, the centre zooms out', async () => {
+    const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+    const w = track(mount(WTabs, { props: { items, glass: true, glassCurvature: 'lip' } }))
+    const bar = w.findComponent(WGlassTabs)
+    expect(bar.props('curvature')).toBe('lip')
+    expect(bar.classes()).not.toContain('wk-glass-tabs--concave') // the lip keeps the dome's resting look (no sunk pill)
+    const lens = w.findAllComponents({ name: 'WGlass' }).find((g) => g.classes().includes('wk-glass-tabs__lens'))!
+    // composed fold-safely (as WSwitch's lip): a convex material, the whole-surface lens overridden to minify
+    expect(lens.props()).toMatchObject({ edge: 'bevel', radius: 999, bezel: 16, feather: 0.6, tint: 'none', material: { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' }, zoom: 0.95 })
   })
   it('WTabs passes glassBubble to the glass bar; unset, every curvature picks outset (§25)', async () => {
     const items = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
@@ -433,6 +449,21 @@ describe('switch and slider', () => {
     await w.setProps({ glassCurvature: 'concave' })
     expect(w.findComponent({ name: 'WGlass' }).props('material')).toMatchObject({ curvature: 'concave' })
     expect(w.findComponent({ name: 'WGlass' }).props('zoom')).toBeUndefined()
+  })
+  it('WSwitch glassCurvature "saddle" / "saddle-inverse": a convex material bent per axis — convex along the travel, or across it', async () => {
+    const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true, glassCurvature: 'saddle' } }))
+    expect(w.classes()).not.toContain('wk-switch--glass-concave') // the saddles keep the convex resting look
+    const bubble = () => w.findComponent({ name: 'WGlass' })
+    expect(bubble().props()).toMatchObject({ radius: 'auto', tint: 'none', material: { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' }, saddle: 'x', saddleCorner: 'outward' })
+    await w.setProps({ glassCurvature: 'saddle-inverse' })
+    expect(bubble().props()).toMatchObject({ saddle: 'y', saddleCorner: 'direct' }) // convex across the travel
+    // a vertical switch turns both saddles with its travel (the convex axis follows it)
+    await w.setProps({ orientation: 'vertical' })
+    expect(bubble().props('saddle')).toBe('x')
+    await w.setProps({ glassCurvature: 'saddle' })
+    expect(bubble().props('saddle')).toBe('y')
+    await w.setProps({ orientation: 'horizontal', glassCurvature: 'convex' })
+    expect(bubble().props('saddle')).toBeUndefined()
   })
   it('a concave glass switch: the bubble is lit from below, the resting knob dimpled (not when disabled or mixed)', () => {
     const s = css('components/switch.css')

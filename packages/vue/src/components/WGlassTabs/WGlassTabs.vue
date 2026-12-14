@@ -22,7 +22,9 @@
  *   stretching (the glass fades in at its lifted size), taps jump, a dragged lens still follows the
  *   pointer.
  * - `curvature`: `convex` (default) is a dome that magnifies the tab under it; `concave` a dish that
- *   shrinks it; `saddle` is convex from every direction (as iOS 26's lifted tab bubble reads): the
+ *   shrinks it; `lip` the switch's profile — convex on the outside, concave in the middle, so the
+ *   centre zooms out while the rim still refracts inward (the copy shrinks with the centre);
+ *   `saddle` is convex from every direction (as iOS 26's lifted tab bubble reads): the
  *   rim bends inward at the round ends and the bar's edge lines wrap outward round the top, bottom
  *   and corners, while the tab under it widens along the bar and flattens across it.
  *   `saddle-inverse` is the classic saddle: concave along the bar (the ends bend outward, drawing
@@ -68,8 +70,8 @@ const props = withDefaults(
     swipeable?: boolean
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
-    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex from every direction, the bar's edge lines wrapping outward round the rim; `saddle-inverse` is concave along the bar and convex across it, its corners crossing directly. */
-    curvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
+    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `lip` is the switch's profile — convex on the outside, concave in the middle, so the centre zooms out while the rim still refracts inward; `saddle` is convex from every direction, the bar's edge lines wrapping outward round the rim; `saddle-inverse` is concave along the bar and convex across it, its corners crossing directly. */
+    curvature?: 'convex' | 'concave' | 'lip' | 'saddle' | 'saddle-inverse'
     /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     bubble?: 'inset' | 'onset' | 'outset'
   }>(),
@@ -128,6 +130,15 @@ const pressed = ref(false)
 const dragging = ref(false)
 
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'regular', frost: 'none' } as const
+/**
+ * The lip lens (kube.io's switch profile, as `WSwitch glassCurvature "lip"`): a convex material —
+ * its rim refracts inward like the dome's — with the whole-surface lens overridden to minify, so
+ * the centre zooms out. Not a raw `surface="lip"`: at lens proportions that folds and the guard
+ * flattens its rim (liquid-glass.md §9); composed, each half stays fold-free.
+ */
+const LIP = { preset: 'clear', curvature: 'convex', thickness: 'regular', frost: 'none' } as const
+/** How much the lip lens's centre zooms out (the concave middle of the lip bezel). */
+const LIP_ZOOM = 0.95
 /** The saddle's rim band (px): wide enough to read as a lens along the bar, narrow enough that its
  * outward reach across the bar stays close to the bar's edge. */
 const SADDLE_BEZEL = 16
@@ -266,7 +277,7 @@ function paint() {
   const curvature = props.curvature
   const magnified = 1 + g * magnify
   const minified = 1 - g * MINIFY
-  const along = curvature === 'concave' || curvature === 'saddle-inverse' ? minified : magnified
+  const along = curvature === 'concave' || curvature === 'lip' || curvature === 'saddle-inverse' ? minified : magnified
   const across = curvature === 'saddle' ? minified : curvature === 'saddle-inverse' ? magnified : along
   s.setProperty('--_mag', String(along))
   s.setProperty('--_mag-across', String(across))
@@ -677,6 +688,20 @@ onBeforeUnmount(() => {
     <!-- Saddle: convex along the bar, and across it the rim wraps outward so the bar's edge lines
          sweep around the top, bottom and corners (the user's spec, iOS 26 Beta 5/6). The inverse,
          approved as-is, crosses from its convex bend to its concave one through each corner. -->
+    <!-- Lip: a convex rim over a minifying centre (kube.io's switch profile) — the rim refracts
+         inward where a dish's reaches outward, and the centre zooms out where a dome magnifies. -->
+    <WGlass
+      v-else-if="curvature === 'lip'"
+      as="span"
+      class="wk-glass-tabs__lens"
+      aria-hidden="true"
+      :radius="999"
+      :bezel="16"
+      :feather="0.6"
+      :material="LIP"
+      :zoom="LIP_ZOOM"
+      tint="none"
+    />
     <WGlass
       v-else-if="curvature === 'saddle' || curvature === 'saddle-inverse'"
       as="span"

@@ -187,7 +187,7 @@ export const Indeterminate: Story = {
  */
 export const Glass: Story = {
   args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
   render: (args) => ({
     components: { WSwitch },
     setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: false }) }),
@@ -210,7 +210,9 @@ export const Glass: Story = {
  * track; `concave` is a dish that shrinks it, its rim reaching outward and lit from below, and its
  * resting knob is dimpled; `lip` is the switch's own profile (kube.io): convex on the outside,
  * concave in the middle — the centre zooms out while the edges still refract inward, which is what
- * separates it from the dish (whose rim reaches outward too). Press and hold a switch in each column
+ * separates it from the dish (whose rim reaches outward too); `saddle` is convex from every direction,
+ * the rim wrapping outward round the whole edge; `saddle-inverse` is concave along the travel and
+ * convex across it, its corners crossing between the two bends. Press and hold a switch in each column
  * to compare the glass.
  */
 export const GlassConcave: Story = {
@@ -219,8 +221,8 @@ export const GlassConcave: Story = {
   argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
   render: (args) => ({
     components: { WSwitch },
-    setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: true, e: false, f: true, g: false, h: true, i: true }) }),
-    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail))">
+    setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: true, e: false, f: true, g: false, h: true, i: true, j: false, k: true, l: true, m: false, n: true, o: true }) }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(920px, var(--sb-avail))">
       <div style="display: flex; flex-wrap: wrap; gap: 32px; justify-content: center">
         <section aria-label="Convex" class="sb-col">
           <WSwitch v-bind="args" v-model="s.a" label="Convex" size="lg" glass-curvature="convex" />
@@ -236,6 +238,16 @@ export const GlassConcave: Story = {
           <WSwitch v-bind="args" v-model="s.g" label="Lip" size="lg" glass-curvature="lip" />
           <WSwitch v-bind="args" v-model="s.h" label="Icons" icons glass-curvature="lip" />
           <WSwitch v-bind="args" v-model="s.i" label="Outset" variant="outset" glass-curvature="lip" />
+        </section>
+        <section aria-label="Saddle" class="sb-col">
+          <WSwitch v-bind="args" v-model="s.j" label="Saddle" size="lg" glass-curvature="saddle" />
+          <WSwitch v-bind="args" v-model="s.k" label="Icons" icons glass-curvature="saddle" />
+          <WSwitch v-bind="args" v-model="s.l" label="Outset" variant="outset" glass-curvature="saddle" />
+        </section>
+        <section aria-label="Saddle-inverse" class="sb-col">
+          <WSwitch v-bind="args" v-model="s.m" label="Saddle-inverse" size="lg" glass-curvature="saddle-inverse" />
+          <WSwitch v-bind="args" v-model="s.n" label="Icons" icons glass-curvature="saddle-inverse" />
+          <WSwitch v-bind="args" v-model="s.o" label="Outset" variant="outset" glass-curvature="saddle-inverse" />
         </section>
       </div>
     </div>`,
@@ -257,11 +269,11 @@ export const GlassBubbleSizes: Story = {
     setup: () => ({
       args,
       sizes: ['inset', 'onset', 'outset'] as const,
-      curvatures: ['convex', 'concave', 'lip'] as const,
+      curvatures: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] as const,
       s: ref<Record<string, boolean>>({}),
     }),
-    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(640px, var(--sb-avail))">
-      <div style="display: grid; grid-template-columns: auto repeat(2, auto); gap: 20px 40px; align-items: center; justify-content: center">
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(880px, var(--sb-avail))">
+      <div style="display: grid; grid-template-columns: auto repeat(4, auto); gap: 20px 40px; align-items: center; justify-content: center">
         <span />
         <p v-for="c in curvatures" :key="c" class="sb-label" style="margin: 0; text-transform: capitalize">{{ c }}</p>
         <template v-for="b in sizes" :key="b">

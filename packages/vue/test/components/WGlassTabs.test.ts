@@ -365,7 +365,7 @@ describe('WGlassTabs', () => {
     })
 
     it('lifted, a convex lens magnifies the tab under it and a concave one shrinks it', async () => {
-      for (const curvature of ['convex', 'concave'] as const) {
+      for (const curvature of ['convex', 'concave', 'lip'] as const) {
         const { tabs, root } = mountTabs({ curvature })
         await flush()
         const mag = () => parseFloat(root().style.getPropertyValue('--_mag'))
@@ -376,7 +376,7 @@ describe('WGlassTabs', () => {
         await flush()
         await new Promise((r) => setTimeout(r, 120))
         if (curvature === 'convex') expect(mag()).toBeGreaterThan(1.04)
-        else expect(mag()).toBeLessThan(0.99)
+        else expect(mag()).toBeLessThan(0.99) // the lip's copy shrinks with its centre; its rim still refracts inward (a material lens, asserted in glass-unification)
         expect(mag()).toBeGreaterThanOrEqual(0.94) // the copy shrinks by 6 % at most (the dish's own lens adds the rest)
         expect(mag()).toBeLessThan(1.17)
       }
@@ -406,7 +406,7 @@ describe('WGlassTabs', () => {
 
     it('bubble sizes the lifted lens for every curvature: inset inside the tab, onset to the bar edge, outset past it', async () => {
       for (const [bubble, growBy] of [['inset', -2], ['onset', PAD], ['outset', PAD + 6]] as const) {
-        for (const curvature of ['convex', 'concave', 'saddle', 'saddle-inverse'] as const) {
+        for (const curvature of ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] as const) {
           const { list, root, tabs } = mountTabs({ bubble, curvature })
           await flush()
           const at = `${curvature} ${bubble}`
@@ -433,18 +433,18 @@ describe('WGlassTabs', () => {
           // outgrow an inset lens and lose its label's edges); a concave one always shrinks. A
           // saddle is the mix: convex along the bar, concave across it (`saddle-inverse` the other
           // way round), each axis zooming as its side of the glass does.
-          const minifies = curvature === 'concave' || curvature === 'saddle-inverse'
+          const minifies = curvature === 'concave' || curvature === 'lip' || curvature === 'saddle-inverse'
           if (minifies) expect(v('--_mag'), at).toBeCloseTo(0.94, 2)
           else if (bubble === 'inset') expect(v('--_mag'), at).toBe(1)
           else expect(v('--_mag'), at).toBeCloseTo(1.16, 2)
           if (curvature === 'saddle') expect(v('--_mag-across'), at).toBeCloseTo(0.94, 2)
           else if (curvature === 'saddle-inverse') expect(v('--_mag-across'), at).toBeCloseTo(bubble === 'inset' ? 1 : 1.16, 2)
-          else expect(v('--_mag-across'), at).toBe(v('--_mag'))
+          else expect(v('--_mag-across'), at).toBe(v('--_mag')) // the lip, like the dome and the dish, zooms both axes alike
           list.dispatchEvent(pointer('pointerup', { clientX: cx(0) + 30, clientY: 30 }))
           await flush()
         }
       }
-    }, 15_000) // nine real-time lifts
+    }, 20_000) // fifteen real-time lifts
 
     it('saddle: a clear convex material turned concave across the bar (x along a horizontal bar, y along a vertical one); its tinted copy widens and flattens', async () => {
       for (const orientation of ['horizontal', 'vertical'] as const) {

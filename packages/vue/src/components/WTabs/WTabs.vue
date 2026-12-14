@@ -19,9 +19,10 @@
  *   its draggable lens, horizontal or vertical. Items, label, activation, orientation, icon layout
  *   (secondary tabs keep inline icons), align, swipeable, slots and events carry over; `size` does
  *   not (the glass tab bar keeps its own heights: 62 px stacked, 48 px inline).
- * - `glassCurvature` (`convex` dome, `concave` dish, `saddle`: convex along the bar and concave
- *   across it, or `saddle-inverse`: the other way round) and `glassBubble` (the lifted lens's size: `inset`, `onset` or `outset`) shape the
- *   lens; every size works with every curvature.
+ * - `glassCurvature` (`convex` dome, `concave` dish, `lip` the switch's profile, `saddle` convex
+ *   from every direction, or `saddle-inverse`: concave along the bar and convex across it) and
+ *   `glassBubble` (the lifted lens's size: `inset`, `onset` or `outset`) shape the lens; every size
+ *   works with every curvature.
  */
 import { swipeIntent } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, useSlots, watch } from 'vue'
@@ -48,8 +49,8 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg'
     /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
-    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `saddle` is convex from every direction — the bar's edge lines wrap outward round the rim — widening the tab along the bar and flattening it across; `saddle-inverse` is concave along the bar and convex across it, narrowing the tab and stretching it tall. At rest the selected pill looks the same for all four. */
-    glassCurvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
+    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `lip` is the switch's profile — convex on the outside, concave in the middle, the centre zooming out; `saddle` is convex from every direction — the bar's edge lines wrap outward round the rim — widening the tab along the bar and flattening it across; `saddle-inverse` is concave along the bar and convex across it, narrowing the tab and stretching it tall. At rest the selected pill looks the same for all four. */
+    glassCurvature?: 'convex' | 'concave' | 'lip' | 'saddle' | 'saddle-inverse'
     /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
