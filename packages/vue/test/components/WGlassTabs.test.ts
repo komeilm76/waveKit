@@ -411,8 +411,8 @@ describe('WGlassTabs', () => {
         expect(root().classList.contains('wk-glass-tabs--concave'), orientation).toBe(false)
         const lens = w.findAllComponents(WGlass).find((g) => g.classes('wk-glass-tabs__lens'))!
         expect(lens.props('saddle'), orientation).toBe(orientation === 'vertical' ? 'y' : 'x')
-        // The saddle's corners relax to flat through each diagonal (the user's spec).
-        expect(lens.props('saddleFlat'), orientation).toBe(true)
+        // The saddle's corners reach outward through each diagonal (the user's spec).
+        expect(lens.props('saddleCorner'), orientation).toBe('outward')
         expect(lens.props('material'), orientation).toMatchObject({ preset: 'clear', curvature: 'convex', frost: 'none' })
         expect([lens.props('tint'), lens.props('radius')], orientation).toEqual(['none', 999])
         expect(w.findAllComponents(WGlass).filter((g) => g.classes('wk-glass-tabs__lens')), orientation).toHaveLength(1)
@@ -472,7 +472,7 @@ describe('WGlassTabs', () => {
         // WGlass `saddle` names the convex axis: across the bar here (y), along it once vertical (x).
         expect(lens.props('saddle'), orientation).toBe(orientation === 'vertical' ? 'x' : 'y')
         // The inverse crosses its bends directly through the corners (approved as-is).
-        expect(lens.props('saddleFlat'), orientation).toBe(false)
+        expect(lens.props('saddleCorner'), orientation).toBe('direct')
         expect(lens.props('material'), orientation).toMatchObject({ preset: 'clear', curvature: 'convex', frost: 'none' })
         expect([lens.props('tint'), lens.props('radius')], orientation).toEqual(['none', 999])
         expect(w.findAllComponents(WGlass).filter((g) => g.classes('wk-glass-tabs__lens')), orientation).toHaveLength(1)

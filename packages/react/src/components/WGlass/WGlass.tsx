@@ -34,7 +34,7 @@ import {
   createRimLightMap,
   energizeGlassOptics,
   axesContract,
-  SADDLE_CORNER_FLAT,
+  SADDLE_CORNER_OUTWARD,
   GLASS_MAX_OUTWARD,
   GLASS_MIN_ZOOM,
   lensScale,
@@ -86,8 +86,8 @@ export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'b
   material?: GlassMaterialInput
   /** A saddle (anticlastic) glass: convex along this axis (`x` across its width, `y` across its height), concave along the other, so it magnifies one way and minifies the other. Materials only (their padded layer has the backdrop the concave axis reaches out for). */
   saddle?: 'x' | 'y'
-  /** With `saddle`: the rim relaxes to flat through each corner diagonal, easing from the convex and concave bends on either side (the user-specified `saddle`). Without it the bend crosses directly through the diagonal (`saddle-inverse`). */
-  saddleFlat?: boolean
+  /** With `saddle`: the rim reaches outward around each corner diagonal, easing gradually from the convex side's inward pull through flat into the concave side's outward reach (the user-specified `saddle`). `'direct'` (default) crosses through the diagonal (`saddle-inverse`). */
+  saddleCorner?: 'direct' | 'outward'
   /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
   energized?: boolean
   className?: string
@@ -173,7 +173,7 @@ export function WGlass({
   edge = 'bevel',
   material,
   saddle,
-  saddleFlat = false,
+  saddleCorner,
   energized = false,
   className,
   style,
@@ -294,7 +294,7 @@ export function WGlass({
       const contract = axes && resolved ? axesContract(axes, resolved.optics.zoom) : undefined
       // The user-specified relaxed corner: `saddle` holds the rim flat through each corner diagonal;
       // `saddle-inverse` (approved as-is) keeps the direct convex↔concave crossing.
-      const cornerFlat = axes && resolved && saddleFlat ? SADDLE_CORNER_FLAT : undefined
+      const cornerOutward = axes && resolved && saddleCorner === 'outward' ? SADDLE_CORNER_OUTWARD : undefined
       setLens(
         mat
           ? cachedMap(`lens|${w}x${h}${sad ? `|saddle-${sad}` : ''}`, () => {
@@ -305,10 +305,10 @@ export function WGlass({
           : null,
       )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerFlat ? `|flat${cornerFlat}` : ''}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
+      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
       const built = cachedMap(key, (): Maps | null => {
         const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
-        const opts = { width: w, height: h, radius: r, bezel: b, profile, axes, contract, cornerFlat } as const
+        const opts = { width: w, height: h, radius: r, bezel: b, profile, axes, contract, cornerOutward } as const
         if (disp > 0) {
           const d = createDispersionMaps({ ...opts, amount: disp })
           const red = toDataUrl(d.r, d.width, d.height)
@@ -322,7 +322,7 @@ export function WGlass({
       })
       setMaps(built)
     },
-    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, saddleFlat, matDispersion, resolved?.optics.zoom],
+    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, saddleCorner, matDispersion, resolved?.optics.zoom],
   )
 
   useEffect(() => {

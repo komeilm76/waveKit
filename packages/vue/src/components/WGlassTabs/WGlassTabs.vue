@@ -64,7 +64,7 @@ const props = withDefaults(
     swipeable?: boolean
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
-    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex along the bar and concave across it, its corners easing to flat through each diagonal; `saddle-inverse` is the other way round, its corners crossing directly. */
+    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex along the bar and concave across it, its corners easing outward through each diagonal; `saddle-inverse` is the other way round, its corners crossing directly. */
     curvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
     /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     bubble?: 'inset' | 'onset' | 'outset'
@@ -660,7 +660,7 @@ onBeforeUnmount(() => {
       tint="none"
     />
     <!-- Saddle: convex along the bar and concave across it, or the inverse (the bar's travel axis
-         turns with it). The saddle's corners relax to flat (the user's spec); the inverse, approved
+         turns with it). The saddle's corners reach outward (the user's spec); the inverse, approved
          as-is, crosses directly from its convex bend to its concave one through each corner. -->
     <WGlass
       v-else-if="curvature === 'saddle' || curvature === 'saddle-inverse'"
@@ -672,7 +672,7 @@ onBeforeUnmount(() => {
       :feather="0.6"
       :material="SADDLE"
       :saddle="(curvature === 'saddle') !== vertical ? 'x' : 'y'"
-      :saddle-flat="curvature === 'saddle'"
+      :saddle-corner="curvature === 'saddle' ? 'outward' : 'direct'"
       tint="none"
     />
     <WGlass

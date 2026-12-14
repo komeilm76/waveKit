@@ -59,7 +59,7 @@ import {
   axesContract,
   lensScale,
   saddleAxes,
-  SADDLE_CORNER_FLAT,
+  SADDLE_CORNER_OUTWARD,
   resolveGlassMaterial,
   sameGlassOptics,
   GLASS_MAX_OUTWARD,
@@ -111,8 +111,8 @@ const props = withDefaults(
     material?: GlassMaterialInput
     /** A saddle (anticlastic) glass: convex along this axis (`x` across its width, `y` across its height), concave along the other, so it magnifies one way and minifies the other. Materials only (their padded layer has the backdrop the concave axis reaches out for). */
     saddle?: 'x' | 'y'
-    /** With `saddle`: the rim relaxes to flat through each corner diagonal, easing from the convex and concave bends on either side (the user-specified `saddle`). Without it the bend crosses directly through the diagonal (`saddle-inverse`). */
-    saddleFlat?: boolean
+    /** With `saddle`: the rim reaches outward around each corner diagonal, easing gradually from the convex side's inward pull through flat into the concave side's outward reach (the user-specified `saddle`). `'direct'` (default) crosses through the diagonal (`saddle-inverse`). */
+    saddleCorner?: 'direct' | 'outward'
     /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
     energized?: boolean
   }>(),
@@ -310,9 +310,9 @@ function build() {
   // A saddle's convex rim composes the lens zoom with the bevel pull; pass the per-axis factors so
   // the painter caps the pull and the pair never folds (mirrored bands round the ends' corners).
   const contract = axes && mat ? axesContract(axes, mat.optics.zoom) : undefined
-  // The user-specified relaxed corner: `saddle` holds the rim flat through each corner diagonal;
-  // `saddle-inverse` (approved as-is) keeps the direct convex↔concave crossing.
-  const cornerFlat = axes && mat && props.saddleFlat ? SADDLE_CORNER_FLAT : undefined
+  // The user-specified outward corner: `saddle` reaches outward around each corner diagonal;
+  // `saddle-inverse` (approved as-is) crosses directly from its convex bend to its concave one.
+  const cornerOutward = axes && mat && props.saddleCorner === 'outward' ? SADDLE_CORNER_OUTWARD : undefined
   lens.value = mat
     ? cachedMap(`lens|${w}x${h}${saddle ? `|saddle-${saddle}` : ''}`, () => {
         const m = createLensMap({ width: w, height: h, axes })
@@ -321,11 +321,11 @@ function build() {
       })
     : null
   const key = bevel
-    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerFlat ? `|flat${cornerFlat}` : ''}`
+    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}`
     : `maps|magnify|${w}x${h}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
   maps.value = cachedMap(key, (): Maps | null => {
     const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
-    const opts = { width: w, height: h, radius, bezel, profile, axes, contract, cornerFlat } as const
+    const opts = { width: w, height: h, radius, bezel, profile, axes, contract, cornerOutward } as const
     if (dispersion > 0) {
       const d = createDispersionMaps({ ...opts, amount: dispersion })
       const r = toDataUrl(d.r, d.width, d.height)
@@ -402,7 +402,7 @@ onBeforeUnmount(() => {
   stopTween()
 })
 watch(
-  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, props.saddleFlat, resolved.value === null, resolved.value?.dispersion, resolved.value?.optics.zoom],
+  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, props.saddleCorner, resolved.value === null, resolved.value?.dispersion, resolved.value?.optics.zoom],
   schedule,
 )
 

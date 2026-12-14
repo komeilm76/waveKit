@@ -120,14 +120,14 @@ export const CONCAVE_REACH = 0.85
  */
 export const SADDLE_CONVEX = 0.75
 /**
- * How much of the rim's direction around each corner of the saddle relaxes to flat, as a share of
- * the direction factor on each side of the corner diagonal (`MapOptions.cornerFlat`). The user's
- * spec for `saddle`: the corners — top-left, top-right, bottom-left, bottom-right — transition
- * gradually from the convex/concave curvature toward a flat state, instead of crossing directly
- * from inward pull to outward reach across the diagonal. `saddle` passes it; `saddle-inverse`,
- * approved as-is, keeps the direct crossing (§23's blend).
+ * How far around each corner the saddle's rim keeps reaching outward: the exponent `γ` of the
+ * direction factor in the bend blend (`MapOptions.cornerOutward`). The user's spec for `saddle`:
+ * the corners — top-left, top-right, bottom-left, bottom-right — curve *outward*, easing gradually
+ * from the convex side's inward pull through flat into the concave side's outward reach, instead of
+ * crossing directly at the diagonal. At γ 2 the crossing sits at d ≈ 0.73, so the whole corner arc
+ * reaches outward. `saddle` passes it; `saddle-inverse`, approved as-is, keeps the direct crossing.
  */
-export const SADDLE_CORNER_FLAT = 0.15
+export const SADDLE_CORNER_OUTWARD = 2
 /** Zoom per unit of thickness: convex magnifies, concave minifies. */
 const MAGNIFY = 0.05
 const MINIFY = 0.06

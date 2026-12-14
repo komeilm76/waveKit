@@ -11,7 +11,7 @@ import {
   surfaceFunctions,
   systemProfile,
 } from '../src/glass/displacement.ts'
-import { axesContract, createLensMap, lensScale, saddleAxes } from '../src/glass/material.ts'
+import { axesContract, createLensMap, lensScale, saddleAxes, SADDLE_CORNER_OUTWARD } from '../src/glass/material.ts'
 
 describe('surface functions', () => {
   it('convex surfaces rise from 0 at the edge to 1 at the end of the bezel', () => {
@@ -292,41 +292,43 @@ describe('saddle fold guard (contract)', () => {
   })
 })
 
-describe('the saddle\'s relaxed corners (cornerFlat)', () => {
-  // The user's spec for `saddle`: the corners transition gradually from the convex/concave
-  // curvature toward a flat state, instead of crossing directly from inward pull to outward
-  // reach across the corner diagonal. `saddle-inverse` (approved as-is) keeps the direct
-  // crossing — maps without `cornerFlat` are byte-identical to the §23 blend.
+describe('the saddle\'s outward corners (cornerOutward)', () => {
+  // The user's spec for `saddle`: the corner arcs — top-left, top-right, bottom-left,
+  // bottom-right — curve *outward*, easing gradually from the convex side's inward pull through
+  // flat into the concave side's outward reach, instead of crossing directly at the diagonal
+  // (which read as the corners curving inward toward the centre). `saddle-inverse` (approved
+  // as-is) keeps the direct crossing — maps without `cornerOutward` are byte-identical to §23's.
   const W = 110
   const H = 62
   const BEZEL = 16
   const profile = systemProfile({ bezel: BEZEL, bend: 1 })
   const axes = saddleAxes('x')
   const contract = axesContract(axes, 1.05)
-  const shaped = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, contract, cornerFlat: 0.15, amount: 0.3 })
+  const shaped = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, contract, cornerOutward: SADDLE_CORNER_OUTWARD, amount: 0.3 })
   const direct = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, contract, amount: 0.3 })
   // The rim's pull along the inward normal, sampled on the TL corner arc (r 23 from the arc's
-  // centre) at `deg` from the left rim (90 = left side, 0 = top side).
+  // centre) at `deg` from the left rim (90 = left end, 0 = top side). Positive: outward reach;
+  // negative: inward pull.
   const bendAt = (deg: number, arr: Uint8ClampedArray) => {
     const rad = (deg * Math.PI) / 180
     const px = Math.round(31 - 23 * Math.cos(rad))
     const py = Math.round(31 - 23 * Math.sin(rad))
     const i = (py * W + px) * 4
-    return (((arr[i]! - 128) / 127) * -Math.cos(rad) + ((arr[i + 1]! - 128) / 127) * -Math.sin(rad)) * guardedScale
+    return (((arr[i]! - 128) / 127) * -Math.cos(rad) + ((arr[i + 1]! - 128) / 127) * -Math.sin(rad)) * shapedScale
   }
-  const guardedScale = shaped.scale
+  const shapedScale = shaped.scale
 
-  it('the rim is flat through the corner diagonal and eases into both bends', () => {
-    // Inside the flat window (d = cos² ∈ [0.35, 0.65] ≈ 35° … 55°): no bend at all.
-    for (const deg of [55, 50, 45, 40, 35]) expect(Math.abs(bendAt(deg, shaped.g))).toBeLessThan(0.01)
-    // The direct blend bends there (the defect the flat window removes) — except exactly on the
-    // diagonal, where both cross zero.
-    expect(Math.abs(bendAt(40, direct.g))).toBeGreaterThan(0.01)
-    // The sides keep their full bends, easing from zero at the window's edge (65°: about half).
+  it('the corner arc reaches outward: the zero crossing moves into the convex side', () => {
+    // The diagonal and well past it toward the ends: outward (positive), full reach at the sides.
+    for (const deg of [55, 50, 45, 40, 35]) expect(bendAt(deg, shaped.g)).toBeGreaterThan(0.05)
+    // The direct blend pulls inward there (the behaviour the user rejected).
+    expect(bendAt(40, direct.g)).toBeLessThan(-0.05)
+    // The sides keep their full outward reach and the ends their (capped) inward pull.
     expect(bendAt(90, shaped.g)).toBeCloseTo(bendAt(90, direct.g), 6)
     expect(bendAt(0, shaped.g)).toBeCloseTo(bendAt(0, direct.g), 6)
-    expect(Math.abs(bendAt(65, shaped.g))).toBeGreaterThan(0)
-    expect(Math.abs(bendAt(65, shaped.g))).toBeLessThan(Math.abs(bendAt(65, direct.g))!)
+    // The inward pull is confined to about 33° around the end centres (the direct blend crosses at ~58°).
+    expect(bendAt(35, shaped.g)).toBeGreaterThan(0)
+    expect(bendAt(30, shaped.g)).toBeLessThan(0)
   })
   it('the sides away from the corners are untouched: top rim byte-equal to the direct blend', () => {
     for (let py = 0; py < 16; py++) {
@@ -336,7 +338,7 @@ describe('the saddle\'s relaxed corners (cornerFlat)', () => {
       }
     }
   })
-  it('the composed rim still never folds with the shaped blend', () => {
+  it('the composed rim still never folds with the outward blend', () => {
     const lens = createLensMap({ width: W, height: H, axes })
     const ls = lensScale(lens.extent, 1.05)
     const walk = (deg: number) => {
@@ -351,8 +353,8 @@ describe('the saddle\'s relaxed corners (cornerFlat)', () => {
         const px = Math.round(cx + ux * s)
         const py = Math.round(cy + uy * s)
         const i = (py * W + px) * 4
-        const dx = (ls * (lens.data[i]! - 128) + guardedScale * (shaped.g[i]! - 128)) / 255
-        const dy = (ls * (lens.data[i + 1]! - 128) + guardedScale * (shaped.g[i + 1]! - 128)) / 255
+        const dx = (ls * (lens.data[i]! - 128) + shapedScale * (shaped.g[i]! - 128)) / 255
+        const dy = (ls * (lens.data[i + 1]! - 128) + shapedScale * (shaped.g[i + 1]! - 128)) / 255
         const along = (px - cx) * ux + (py - cy) * uy + dx * ux + dy * uy
         if (prev !== null) worst = Math.min(worst, along - prev)
         prev = along
@@ -361,12 +363,12 @@ describe('the saddle\'s relaxed corners (cornerFlat)', () => {
     }
     for (const deg of [90, 67.5, 45, 22.5, 0]) expect(walk(deg)).toBeGreaterThanOrEqual(-0.05)
   })
-  it('cornerFlat only applies to a mixed-axis saddle; 0 matches the direct blend', () => {
-    const flat0 = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, contract, cornerFlat: 0, amount: 0.3 })
-    expect(flat0.g).toEqual(direct.g)
+  it('cornerOutward only applies to a mixed-axis saddle; γ 1 matches the direct blend', () => {
+    const gamma1 = createDispersionMaps({ width: W, height: H, radius: 31, bezel: BEZEL, profile, axes, contract, cornerOutward: 1, amount: 0.3 })
+    expect(gamma1.g).toEqual(direct.g)
     // A single-axis map (no saddle) ignores the option entirely: same bytes with it set.
     const plain = { width: W, height: H, radius: 31, bezel: BEZEL, profile, amount: 0.3 } as const
-    expect(createDispersionMaps({ ...plain, cornerFlat: 0.15 }).g).toEqual(createDispersionMaps({ ...plain }).g)
+    expect(createDispersionMaps({ ...plain, cornerOutward: 2 }).g).toEqual(createDispersionMaps({ ...plain }).g)
   })
 })
 

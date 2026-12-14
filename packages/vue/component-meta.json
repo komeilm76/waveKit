@@ -3003,10 +3003,10 @@
           "description": "A saddle (anticlastic) glass: convex along this axis (`x` across its width, `y` across its height), concave along the other, so it magnifies one way and minifies the other. Materials only (their padded layer has the backdrop the concave axis reaches out for)."
         },
         {
-          "name": "saddleFlat",
-          "type": "boolean",
+          "name": "saddleCorner",
+          "type": "\"direct\" | \"outward\"",
           "required": false,
-          "description": "With `saddle`: the rim relaxes to flat through each corner diagonal, easing from the convex and concave bends on either side (the user-specified `saddle`). Without it the bend crosses directly through the diagonal (`saddle-inverse`)."
+          "description": "With `saddle`: the rim reaches outward around each corner diagonal, easing gradually from the convex side's inward pull through flat into the concave side's outward reach (the user-specified `saddle`). `'direct'` (default) crosses through the diagonal (`saddle-inverse`)."
         },
         {
           "name": "energized",
@@ -3330,7 +3330,7 @@
           "type": "\"saddle\" | \"concave\" | \"convex\" | \"saddle-inverse\"",
           "required": false,
           "default": "\"convex\"",
-          "description": "The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex along the bar and concave across it, its corners easing to flat through each diagonal; `saddle-inverse` is the other way round, its corners crossing directly."
+          "description": "The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex along the bar and concave across it, its corners easing outward through each diagonal; `saddle-inverse` is the other way round, its corners crossing directly."
         },
         {
           "name": "bubble",
