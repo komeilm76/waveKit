@@ -26,12 +26,12 @@ import type { NavItem, NavItemLayout } from './types.ts'
 
 defineOptions({ name: 'WNavItem' })
 
-const props = defineProps<{ item: NavItem; active: boolean; layout: NavItemLayout; hideLabel?: boolean }>()
+const props = defineProps<{ item: NavItem; active: boolean; layout: NavItemLayout; hideLabel?: boolean; /** On a glass bar/rail/drawer: no Material ripple (the iOS press is the white wash). */ glass?: boolean }>()
 const emit = defineEmits<{ select: [item: NavItem, e: MouseEvent] }>()
 defineSlots<{ icon?: (p: { item: NavItem; active: boolean }) => unknown }>()
 
 const indicator = ref<HTMLElement | null>(null)
-useRipple(indicator, { disabled: () => Boolean(props.item.disabled) })
+useRipple(indicator, { disabled: () => Boolean(props.item.disabled) || !!props.glass })
 
 const badgeContent = computed(() => (typeof props.item.badge === 'boolean' ? undefined : props.item.badge))
 const inline = computed(() => props.layout === 'rail-expanded' || props.layout === 'drawer')

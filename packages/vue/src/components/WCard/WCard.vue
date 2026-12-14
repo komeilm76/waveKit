@@ -178,7 +178,12 @@ const glassTint = computed(() => {
 })
 provideGlassSurface(() => glassTint.value !== null)
 
-useTilt(el, () => props.tilt && !props.disabled, () => ({ max: props.tiltMax }))
+useTilt(el, () => props.tilt && !props.disabled, () => ({
+  max: props.tiltMax,
+  // The uniform press settle (iOS 26): the inline tilt transform would defeat the CSS press rule,
+  // so the settle rides the tilt's own spring. Non-interactive cards don't respond to press.
+  pressScale: props.interactive ? 0.96 : 0,
+}))
 
 function onClick(e: MouseEvent) {
   if (live.value) emit('click', e)

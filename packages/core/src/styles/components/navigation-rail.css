@@ -17,7 +17,7 @@
   .wk-nav-rail--expanded { inline-size: 240px; align-items: stretch; padding-inline: 12px; }
   .wk-nav-rail__header { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-end: 16px; }
   .wk-nav-rail--expanded .wk-nav-rail__header { align-items: flex-start; padding-inline-start: 8px; }
-  .wk-nav-rail__items { display: flex; flex-direction: column; align-items: center; gap: 4px; inline-size: 100%; }
+  .wk-nav-rail__items { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; inline-size: 100%; }
   .wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
   .wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; align-items: center; }
   /* Liquid Glass (`glass`, or the site-wide setting): a panel of regular glass (.wk-glass-layer) inset

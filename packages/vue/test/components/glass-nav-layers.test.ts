@@ -14,6 +14,7 @@ import WButton from '../../src/components/WButton/WButton.vue'
 import WCard from '../../src/components/WCard/WCard.vue'
 import { clearGlassMapCache } from '../../src/components/WGlass/cache.ts'
 import WMenu from '../../src/components/WMenu/WMenu.vue'
+import WNavigationDrawer from '../../src/components/WNavigationDrawer/WNavigationDrawer.vue'
 import WNavigationBar from '../../src/components/WNavigationBar/WNavigationBar.vue'
 import WNavigationRail from '../../src/components/WNavigationRail/WNavigationRail.vue'
 import WPopover from '../../src/components/WPopover/WPopover.vue'
@@ -99,8 +100,8 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(s).toContain('inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));')
     expect(s).toContain('.wk-nav-bar--glass.wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 36px + env(safe-area-inset-bottom, 0px)), 0); }')
     const n = css('components/nav-item.css')
-    expect(n).toContain(':is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item:not(.wk-nav-item--active) { color: var(--wk-color-on-surface); }')
-    expect(n).toContain(':is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item__indicator::before { background-color: rgb(255 255 255 / 0.22); }')
+    expect(n).toContain(':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not(.wk-nav-item--active) { color: var(--wk-color-on-surface); }')
+    expect(n).toContain(':is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-lens { background-color: rgb(255 255 255 / 0.22); }')
   })
 
   it('CSS: the glass rail neither scrolls nor clips (it would carry the layer away); its destinations scroll', () => {
@@ -111,6 +112,57 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(s).toContain('.wk-nav-rail--glass.wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }')
   })
 })
+
+  it.each([
+    ['WNavigationDrawer (standard)', () => h(WNavigationDrawer, { items, modelValue: 'home', modal: false, glass: true })],
+    ['WNavigationDrawer (modal)', () => h(WNavigationDrawer, { items, modelValue: 'home', modal: true, open: true, glass: true, teleport: false })],
+  ])('%s: a clear layer first in the panel, decorative; the travelling lens inside the items; classes', (_n, render) => {
+    const w = track(mount(defineComponent({ setup: () => () => h(WThemeProvider, { glass: true }, () => render()) }), { attachTo: document.body }))
+    const drawer = w.get('.wk-nav-drawer').element
+    expect(drawer.classList).toContain('wk-nav-drawer--glass')
+    const panel = drawer.classList.contains('wk-nav-drawer--modal') ? w.get('.wk-nav-drawer__panel').element : drawer
+    const l = layer(panel)
+    expect(panel.firstElementChild).toBe(l)
+    expect([...l!.classList]).toEqual(expect.arrayContaining(['wk-glass-layer', 'wk-glass-layer--clear', 'wk-glass--light']))
+    expect(l!.textContent).toBe('')
+    // the destinations are untouched; the lens is present and unready (no transition from 0/0)
+    expect(w.findAll('.wk-nav-item')).toHaveLength(3)
+    expect(w.get('[aria-current="page"]').text()).toContain('Home')
+    expect(w.get('.wk-nav-lens').classes()).not.toContain('wk-nav-lens--ready')
+  })
+
+  it('the dark glass drawer flips the content; off glass there is no layer and no lens', () => {
+    const d = track(mount(WNavigationDrawer, { props: { items, modelValue: 'home', modal: false, glass: 'dark' }, attachTo: document.body }))
+    expect(d.get('.wk-nav-drawer').classes()).toContain('wk-nav-drawer--glass-dark')
+    expect(layer(d.get('.wk-nav-drawer').element)!.classList).toContain('wk-glass--dark')
+    const plain = track(mount(WNavigationDrawer, { props: { items, modelValue: 'home', modal: false } }))
+    expect(plain.get('.wk-nav-drawer').classes()).not.toContain('wk-nav-drawer--glass')
+    expect(plain.find('.wk-glass-layer').exists()).toBe(false)
+    expect(plain.find('.wk-nav-lens').exists()).toBe(false)
+  })
+
+  it('a glass bar and rail render the travelling lens; a plain one does not; the M3 pill pop is off on glass', () => {
+    const bar = track(mount(WNavigationBar, { props: { items, modelValue: 'home', glass: true } }))
+    expect(bar.find('.wk-nav-lens').exists()).toBe(true)
+    const rail = track(mount(WNavigationRail, { props: { items, modelValue: 'home', glass: true } }))
+    expect(rail.find('.wk-nav-lens').exists()).toBe(true)
+    const plain = track(mount(WNavigationBar, { props: { items, modelValue: 'home' } }))
+    expect(plain.find('.wk-nav-lens').exists()).toBe(false)
+  })
+
+  it('CSS: the lens travels on the spatial spring; the drawer glass neither scrolls nor clips; the ripple is off on glass items', () => {
+    const n = css('components/nav-item.css')
+    expect(n).toContain('.wk-nav-lens--ready {')
+    expect(n).toMatch(/\.wk-nav-lens--ready \{[^}]*--wk-spring-default-spatial-duration[^}]*\}/)
+    expect(n).toMatch(/:is\(\.wk-nav-bar--glass, \.wk-nav-rail--glass, \.wk-nav-drawer--glass\) \.wk-nav-item__indicator::before \{ display: none; \}/)
+    const d = css('components/navigation-drawer.css')
+    expect(d).toMatch(/\.wk-nav-drawer--glass \{[^}]*background-color: transparent;[^}]*overflow: visible;/)
+    expect(d).toMatch(/\.wk-nav-drawer--modal\.wk-nav-drawer--glass \.wk-nav-drawer__panel \{[^}]*background-color: transparent;[^}]*overflow: visible;/)
+    expect(d).toContain('.wk-nav-drawer--glass .wk-nav-drawer__scrim { opacity: 0.22; }')
+    // the ripple: WNavItem passes glass to useRipple's disabled
+    const item = readFileSync(join(src, 'WNavItem/WNavItem.vue'), 'utf8')
+    expect(item).toContain('Boolean(props.item.disabled) || !!props.glass')
+  })
 
 describe('WTooltip glass', () => {
   const tip = () => document.querySelector<HTMLElement>('.wk-tooltip')!

@@ -55,6 +55,30 @@
   }
   .wk-nav-drawer__footer { margin-block-start: auto; padding-block-start: 16px; }
 
+  /* ── Liquid Glass (`glass`, or the site-wide setting): a clear panel, as the rail (iOS 26's
+     sidebar) — the content glows through with its own colour; the frost and the bright rim keep
+     the text legible. Like the rail, the panel neither scrolls nor clips (it would carry the layer
+     away): the content scrolls instead. The scrim steps back (the panel's own blur separates). ── */
+  /* `--standard` only: the modal overlay must keep its fixed positioning (equal specificity, and
+     this rule is later in the file, so unscoped it would win and collapse the overlay). */
+  .wk-nav-drawer--standard.wk-nav-drawer--glass { position: relative; background-color: transparent; overflow: visible; }
+  .wk-nav-drawer--glass .wk-nav-drawer__content { position: relative; block-size: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  /* Modal: the panel paints nothing (the glass would refract it); it stops scrolling — the layer
+     is a sibling of the content, not its child, and would scroll away. The drag transform and the
+     touch handling stay on the panel. */
+  .wk-nav-drawer--modal.wk-nav-drawer--glass .wk-nav-drawer__panel {
+    background-color: transparent;
+    box-shadow: none;
+    overflow: visible;
+  }
+  .wk-nav-drawer--modal.wk-nav-drawer--glass .wk-nav-drawer__panel > .wk-glass-layer { --_drop: 0 12px 32px -16px rgb(0 0 0 / 0.32); }
+  .wk-nav-drawer--glass .wk-nav-drawer__scrim { opacity: 0.22; }
+  /* Dark glass flips the content tokens to white, as a dark glass rail and popover do. */
+  .wk-nav-drawer--glass-dark { color: #fff; }
+  .wk-nav-drawer--glass-dark .wk-nav-drawer__title,
+  .wk-nav-drawer--glass-dark .wk-nav-drawer__section-label { color: rgb(255 255 255 / 0.72); }
+  .wk-nav-drawer--glass-dark .wk-nav-drawer__divider { background-color: rgb(255 255 255 / 0.18); }
+
   /* enter / leave */
   .wk-nav-drawer-enter-from .wk-nav-drawer__panel,
   .wk-nav-drawer-leave-to .wk-nav-drawer__panel { transform: translate3d(-100%, 0, 0); }

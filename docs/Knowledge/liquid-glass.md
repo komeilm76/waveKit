@@ -968,3 +968,47 @@ switch/slider fills are translucent at every state (probed computed styles, then
 screenshots). Tests: the nav layers' clear material and the control-glass contract
 (`glass-nav-layers.test.ts`), the wash pins in `glass.test.ts` (token names, unchanged), the full
 suite 4402 green, vue-tsc/tsc clean.
+
+## 31. The rest of the glass, rebuilt from the FAB and the tabs (2026-12)
+
+The user's calibration: the glass **FAB and the glass tabs are the standard** — "in terms of
+reflection, quality, softness and motion, quite beautiful, accurate and principled" — and cards,
+the drawer, the rail, the switch, the slider and the range must be brought up to them; "just
+turning things into bubbles is not enough"; the bubble's glass may need to be wider or thinner.
+What made the FAB and tabs right, applied everywhere:
+
+- **A real material, tuned per element, not a default bubble.** The FAB's layer carries a per-size
+  bezel/thickness and a tint *wash* on the glass; the tabs' lens is a per-curvature material
+  (§22, §25, §28). The switch's resting knob is now a **bright dome** — a contact shadow, a soft
+  cast, a top specular hairline and a faint underside shading — and both tracks are **glass
+  channels**: recessed (a dark inner cap and a light lip, `inset` shadows), the slider's
+  `backdrop-filter: blur(2px) saturate(1.15)` so the wallpaper smears behind the channel itself.
+  The slider's **value bubble is glass too** (a frosted capsule, blur 14, rimmed with light, a
+  soft shadow — iOS 26's value popover), not the inverse-surface tooltip.
+- **Motion belongs to the material.** The tabs' lens *travels*: the navigation components now
+  share it (`useNavLens`, new): one absolutely positioned capsule springs between destinations
+  (the default spatial spring, so it arrives with the rail's width spring) on glass bar, rail and
+  drawer — the per-item pill is off entirely (the M3 pop is gone from the DOM, not hidden), and
+  the Material **ripple is disabled at the source** (WNavItem `glass`; the press is the white
+  wash). The switch's knob **squashes and stretches** through its travel (a one-shot keyframe on
+  the spatial spring's duration, vertical variant included, reduced-motion cleared; the class is
+  driven by the value *change*, so programmatic writes stretch too — a React first-render guard
+  keeps the parity suite byte-identical), and the pressed bubble **pulls along the travel** while
+  dragged (`scale: 1.1 0.94`, vertical `0.94 1.1`) — a drop of liquid, not a flat ellipse.
+- **Press is a settle on the same spring.** `attachTilt` gained `pressScale`: the scale dips while
+  a pointer is down, on the tilt's own spring, so an *interactive tilted card* finally gives way
+  (its inline transform defeated the CSS press rule; measured mid-press 0.9904 and easing back).
+  A press that begins on a nested control does not settle the surface.
+- **The drawer joins the glass surfaces.** `WNavigationDrawer glass` (light/dark): a clear panel
+  as the rail (standard drawers position relative; **modal panels keep `position: fixed`** — the
+  glass rule is scoped `--standard`, an unscoped equal-specificity rule collapsed the overlay),
+  dark glass flips the content white, the scrim steps to 22 %, the travelling capsule springs
+  between rows, `Glass` / `Glass (dark)` / `Glass standard` stories.
+
+Verified live on ember (zoomed screenshots + real CDP pointer): the switch's dome and channel at
+rest, its bubble while pressed and its stretch mid-toggle (measured `scale(1.197, 0.847)`); the
+slider dragging with the frosted value bubble; the range with two lenses; the drawer light/dark
+standard and modal (open, select, lens travel 10 → 146 px eased through a mid state); the card
+press settle. Tests: the stretch class (vue), tilt `pressScale` (core), the drawer's glass DOM and
+lens (vue), CSS pins for the channels, the glass value bubble and the `--standard` scoping
+(glass-unification). Suite 4424 green, vue-tsc/tsc clean.

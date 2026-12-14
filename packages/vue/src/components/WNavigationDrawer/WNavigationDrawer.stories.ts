@@ -57,6 +57,47 @@ export const Standard: Story = {
 }
 
 /** `sections`: further groups after a divider and a headline — one `v-model` across all of them. */
+/** Liquid Glass: the drawer is a clear panel (as the rail); the capsule springs between rows. */
+export const Glass: Story = {
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WNavigationDrawer, WButton },
+    setup: () => ({ args, open: ref(false), v: ref<string | number | null>('inbox') }),
+    template: `<div :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']" :style="{ blockSize: '520px', margin: '16px', borderRadius: '24px', overflow: 'clip', position: 'relative', color: args.glass === 'dark' ? '#fff' : undefined }">
+      <WButton variant="tonal" @click="open = true">Open glass drawer</WButton>
+      <WNavigationDrawer v-bind="args" v-model:open="open" v-model="v" :glass="args.glass === 'dark' ? 'dark' : true" />
+    </div>`,
+  }),
+}
+
+/** Liquid Glass, dark: white content on the dark glass panel (as a dark glass rail). */
+export const GlassDark: Story = {
+  args: { glass: 'dark' },
+  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+  render: (args) => ({
+    components: { WNavigationDrawer, WButton },
+    setup: () => ({ args, open: ref(false), v: ref<string | number | null>('inbox') }),
+    template: `<div class="sb-backdrop" :style="{ blockSize: '520px', margin: '16px', borderRadius: '24px', overflow: 'clip', position: 'relative', color: '#fff' }">
+      <WButton variant="tonal" @click="open = true">Open glass drawer</WButton>
+      <WNavigationDrawer v-bind="args" v-model:open="open" v-model="v" glass="dark" />
+    </div>`,
+  }),
+}
+
+/** The standard (in-flow) drawer on glass, as a sidebar in a large window. */
+export const GlassStandard: Story = {
+  args: { glass: true, modal: false },
+  render: (args) => ({
+    components: { WNavigationDrawer },
+    setup: () => ({ args, v: ref<string | number | null>('home') }),
+    template: `<div :class="['sb-backdrop', 'sb-backdrop--themed']" :style="{ display: 'flex', blockSize: '420px', borderRadius: '24px', overflow: 'clip', margin: '16px' }">
+      <WNavigationDrawer v-bind="args" v-model="v" />
+      <div style="flex:1 0 7em;padding:16px">Selected: <strong>{{ v }}</strong></div>
+    </div>`,
+  }),
+}
+
 export const Sections: Story = {
   args: { modal: false },
   render: (args) => ({

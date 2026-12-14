@@ -4315,6 +4315,13 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass drawer (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+        },
+        {
           "name": "open",
           "type": "boolean",
           "required": false,

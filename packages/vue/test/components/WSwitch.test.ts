@@ -264,5 +264,23 @@ describe('WSwitch', () => {
       expect(css).toMatch(/\.wk-switch--indeterminate \.wk-switch__track \.wk-switch__handle \{[^}]*inline-size: calc\(var\(--_dot-on\) \* 0\.75\);[^}]*box-shadow: none;/)
     })
   })
+
+  describe('liquid glass', () => {
+    it('the knob squashes and stretches through its travel while the value change springs (iOS 26)', async () => {
+      const w = mount(WSwitch, { props: { modelValue: false, 'onUpdate:modelValue': (v: unknown) => w.setProps({ modelValue: v }), glass: true, label: 'Wi-Fi' } })
+      await w.get('[role="switch"]').trigger('click')
+      expect(w.classes()).toContain('wk-switch--moving')
+      await new Promise((r) => setTimeout(r, 600))
+      expect(w.classes()).not.toContain('wk-switch--moving')
+    })
+
+    it('does not stretch without glass; the ripple is disabled on glass items only', async () => {
+      const w = mount(WSwitch, { props: { modelValue: false, 'onUpdate:modelValue': (v: unknown) => w.setProps({ modelValue: v }), label: 'Wi-Fi' } })
+      await w.get('[role="switch"]').trigger('click')
+      expect(w.classes()).not.toContain('wk-switch--moving')
+      const item = readFileSync(join(__dirname, '../../src/components/WNavItem/WNavItem.vue'), 'utf8')
+      expect(item).toContain('Boolean(props.item.disabled) || !!props.glass')
+    })
+  })
 })
 

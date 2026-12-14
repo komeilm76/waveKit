@@ -40,7 +40,7 @@
  *   thick as the track, `outset` (default) overhangs it. Every size works with every curvature.
  */
 import { dragSlop, switchBubbleOptics } from '@wavekit/core'
-import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import { useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 import { useExposedFocus } from '../../utils/focus.ts'
@@ -128,6 +128,20 @@ const isOn = (v: unknown) => (props.trueValue !== undefined ? v === props.trueVa
 const on = computed(() => isOn(model.value))
 const locked = computed(() => props.disabled || props.readonly || props.loading)
 const glassTint = useGlass(() => props.glass)
+/**
+ * Liquid Glass: the knob squashes and stretches through its travel (iOS 26's toggle). A class
+ * drives a one-shot keyframe for as long as the spatial spring moves; programmatic model writes
+ * stretch too (the motion belongs to the value change, not to the gesture).
+ */
+const moving = ref(false)
+let movingTimer: ReturnType<typeof setTimeout> | undefined
+watch(on, () => {
+  if (!glassTint.value) return
+  moving.value = true
+  clearTimeout(movingTimer)
+  movingTimer = setTimeout(() => (moving.value = false), 500)
+})
+onBeforeUnmount(() => clearTimeout(movingTimer))
 /** The concave bubble: clear, unfrosted, thin (its rim reaches outward only a little). */
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
 /**
@@ -293,6 +307,7 @@ defineExpose({ focus: useExposedFocus() })
         'wk-switch--glass': glassTint,
         'wk-switch--glass-dark': glassTint === 'dark',
         'wk-switch--glass-concave': glassTint && glassCurvature === 'concave',
+        'wk-switch--moving': glassTint && moving,
         [`wk-switch--bubble-${glassBubble}`]: !!glassTint,
       },
       $attrs.class,

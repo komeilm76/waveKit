@@ -10,11 +10,12 @@
  *  - **Liquid Glass** (`glass`, or the site-wide setting): the bar becomes a capsule of regular glass
  *    floating above the bottom edge, as a tab bar does; destinations keep the M3 pill.
  */
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
 import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { useNavLens } from '../../composables/useNavLens.ts'
 import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem } from '../WNavItem/types.ts'
 
@@ -41,6 +42,11 @@ defineSlots<{ icon?: (p: { item: NavItem; active: boolean }) => unknown }>()
 const scroll = useScrollBehavior(() => props.scrollTarget)
 const hidden = computed(() => props.hideOnScroll && scroll.value.hidden)
 const glassTint = useGlass(() => props.glass)
+/* The travelling selection capsule (the glass tabs' lens, simplified): it springs between the
+   destinations instead of fading in place. */
+const navEl = ref<HTMLElement | null>(null)
+const { lensStyle, lensReady, measureLens } = useNavLens(navEl, glassTint)
+watch([model, () => props.items.length, () => props.labels], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
 
 function onSelect(item: NavItem) {
@@ -54,6 +60,7 @@ function onSelect(item: NavItem) {
 
 <template>
   <nav
+    ref="navEl"
     :aria-label="label"
     :class="[
       'wk-nav-bar',
@@ -72,12 +79,14 @@ function onSelect(item: NavItem) {
       :specular="0.6"
       :tint="glassTint"
     />
+    <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
     <WNavItem
       v-for="item in items"
       :key="item.value"
       :item="item"
       layout="bar"
       :active="model === item.value"
+      :glass="!!glassTint"
       :hide-label="labels === 'selected' && model !== item.value"
       @select="onSelect"
     >

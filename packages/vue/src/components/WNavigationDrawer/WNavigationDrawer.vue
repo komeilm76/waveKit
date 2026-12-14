@@ -23,8 +23,12 @@ import {
   type FocusTrap,
 } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
+import { useNavLens } from '../../composables/useNavLens.ts'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
+import WGlass from '../WGlass/WGlass.vue'
 import WNavItem from '../WNavItem/WNavItem.vue'
+import type { GlassPreference } from '../../context.ts'
 import type { NavItem, NavSection } from '../WNavItem/types.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 import { isTopModal, pushModal, removeModal } from '../../utils/modal-stack.ts'
@@ -48,8 +52,10 @@ const props = withDefaults(
     /** Heading shown above the destinations. */
     title?: string
     teleport?: string | false
+    /** Liquid Glass drawer (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
+    glass?: GlassPreference
   }>(),
-  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body' },
+  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', glass: undefined },
 )
 const open = defineModel<boolean>('open', { default: false })
 const model = defineModel<string | number | null>({ default: null })
@@ -71,6 +77,12 @@ defineSlots<{
 
 const scope = useThemeScope()
 const uid = useId()
+/** Liquid Glass: a clear panel (as the rail), the travelling capsule between destinations. */
+const glassTint = useGlass(() => props.glass)
+const contentEl = ref<HTMLElement | null>(null)
+const { lensStyle, lensReady, measureLens } = useNavLens(contentEl, glassTint)
+watch([model, () => props.items.length, () => props.sections.length, open], () => nextTick(measureLens))
+provideGlassSurface(() => glassTint.value !== null)
 const panel = ref<HTMLElement | null>(null)
 const dir = ref<'ltr' | 'rtl'>('ltr')
 const dragX = ref(0) // signed px toward the closing edge is negative in LTR
@@ -173,13 +185,34 @@ function onPointerUp(e: PointerEvent) {
   if (distance > 0 && shouldDismiss(distance, width, release.velocity * closingSign.value)) close('drag')
   else dragX.value = 0
 }
+
+function onAfterEnter() {
+  emit('opened')
+  measureLens()
+}
 </script>
 
 <template>
-  <nav v-if="!modal" :aria-label="label" class="wk-nav-drawer wk-nav-drawer--standard">
-    <div class="wk-nav-drawer__content">
+  <nav
+    v-if="!modal"
+    :aria-label="label"
+    :class="['wk-nav-drawer', 'wk-nav-drawer--standard', { 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark' }]"
+  >
+    <WGlass
+      v-if="glassTint"
+      as="span"
+      class="wk-glass-layer wk-glass-layer--clear"
+      radius="auto"
+      :bezel="16"
+      :thickness="24"
+      :blur="3"
+      :specular="0.6"
+      :tint="glassTint"
+    />
+    <div ref="contentEl" class="wk-nav-drawer__content">
+      <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
       <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>
-      <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
+      <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
         <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
       </WNavItem>
       <div
@@ -191,7 +224,7 @@ function onPointerUp(e: PointerEvent) {
       >
         <hr v-if="i > 0 || items.length" class="wk-nav-drawer__divider" aria-hidden="true" />
         <h3 v-if="section.label" :id="`${uid}-section-${i}`" class="wk-nav-drawer__section-label">{{ section.label }}</h3>
-        <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
+        <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
           <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
         </WNavItem>
       </div>
@@ -200,12 +233,12 @@ function onPointerUp(e: PointerEvent) {
     </div>
   </nav>
   <Teleport v-else-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
-    <Transition name="wk-nav-drawer" @after-enter="emit('opened')" @after-leave="emit('closed')">
+    <Transition name="wk-nav-drawer" @after-enter="onAfterEnter" @after-leave="emit('closed')">
       <div
         v-if="open"
         v-bind="scope.attrs"
         :dir="dir"
-        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging }]"
+        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging, 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark' }]"
         :style="[scope.style, { '--_drag': `${dragX}px` }]"
       >
         <div class="wk-nav-drawer__scrim" aria-hidden="true" @click="close('backdrop')" />
@@ -222,9 +255,21 @@ function onPointerUp(e: PointerEvent) {
           @pointercancel="onPointerCancel"
           @lostpointercapture.self="onPointerCancel"
         >
-          <nav :aria-label="label" class="wk-nav-drawer__content">
+          <WGlass
+            v-if="glassTint"
+            as="span"
+            class="wk-glass-layer wk-glass-layer--clear"
+            radius="auto"
+            :bezel="16"
+            :thickness="24"
+            :blur="3"
+            :specular="0.6"
+            :tint="glassTint"
+          />
+          <nav ref="contentEl" :aria-label="label" class="wk-nav-drawer__content">
+            <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
             <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>
-            <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
+            <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
               <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
             </WNavItem>
             <div
@@ -236,7 +281,7 @@ function onPointerUp(e: PointerEvent) {
             >
               <hr v-if="i > 0 || items.length" class="wk-nav-drawer__divider" aria-hidden="true" />
               <h3 v-if="section.label" :id="`${uid}-section-${i}`" class="wk-nav-drawer__section-label">{{ section.label }}</h3>
-              <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" @select="onSelect">
+              <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
                 <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
               </WNavItem>
             </div>

@@ -14,6 +14,6 @@ export function useTilt(enabled: boolean, options: Omit<TiltOptions, 'disabled'>
   useEffect(() => {
     if (!el || !enabled || reduced) return
     return attachTilt(el, opts.current)
-  }, [el, enabled, reduced, options.max, options.perspective, options.scale])
+  }, [el, enabled, reduced, options.max, options.perspective, options.scale, options.pressScale])
   return useCallback((node: HTMLElement | null) => setEl(node), [])
 }

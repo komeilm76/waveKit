@@ -19,7 +19,7 @@
  * - `glassBubble`: the pressed bubble's size against the track. `inset` sits inside it, `onset` is as
  *   thick as the track, `outset` (default) overhangs it. Every size works with either curvature.
  */
-import { useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type HTMLAttributes } from 'react'
 import { switchBubbleOptics, type GlassPreference } from '@wavekit/core'
 import { useGlass } from '../../hooks/useGlass.tsx'
 import { cx } from '../../internal/cx.ts'
@@ -99,6 +99,17 @@ export function WSwitch({
   const suppressClick = useRef(false)
   const lastPointer = useRef('mouse')
   const glassTint = useGlass(glass)
+  /** Liquid Glass: the knob squashes and stretches through its travel (iOS 26's toggle). The
+      motion belongs to the value *change*, never to the first render (as the Vue watch). */
+  const [moving, setMoving] = useState(false)
+  const prevOn = useRef(on)
+  useEffect(() => {
+    if (!glassTint || prevOn.current === on) return
+    prevOn.current = on
+    setMoving(true)
+    const t = setTimeout(() => setMoving(false), 500)
+    return () => clearTimeout(t)
+  }, [on, glassTint])
   /** The nominal knob box and track thickness (px, as in switch.css: equal on this inset track); the
       bubble's bezel and depth scale with its thickness across the track. */
   const knob = size === 'sm' ? 24 : 32
@@ -162,7 +173,7 @@ export function WSwitch({
     // Like Vue (`inheritAttrs: false`): className/style style the wrapper, every other prop
     // (aria-*, data-*, handlers…) belongs to the actual control.
     <label
-      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark', 'wk-switch--glass-concave': !!glassTint && glassCurvature === 'concave', [`wk-switch--bubble-${glassBubble}`]: !!glassTint }, className)}
+      className={cx('wk-switch', `wk-switch--${size}`, { 'wk-switch--on': on, 'wk-switch--disabled': disabled, 'wk-switch--start': labelPosition === 'start', 'wk-switch--glass': glassTint, 'wk-switch--glass-dark': glassTint === 'dark', 'wk-switch--glass-concave': !!glassTint && glassCurvature === 'concave', 'wk-switch--moving': !!glassTint && moving, [`wk-switch--bubble-${glassBubble}`]: !!glassTint }, className)}
       style={style}
       htmlFor={switchId}
     >

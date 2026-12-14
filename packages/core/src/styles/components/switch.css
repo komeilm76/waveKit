@@ -279,16 +279,32 @@
     border-color: transparent;
   }
   .wk-switch--glass .wk-switch__track { border-color: transparent; }
-  .wk-switch--glass:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklch, var(--wk-color-on-surface) 18%, transparent); }
-  .wk-switch--glass-dark:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: rgb(255 255 255 / 0.28); }
+  .wk-switch--glass:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track {
+    background-color: color-mix(in oklch, var(--wk-color-on-surface) 18%, transparent);
+    box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.18), inset 0 -1px 1px rgb(255 255 255 / 0.3);
+  }
+  .wk-switch--glass-dark:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track {
+    background-color: rgb(255 255 255 / 0.28);
+    box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.35), inset 0 -1px 1px rgb(255 255 255 / 0.2);
+  }
+  /* The ON track is a tinted glass capsule too: the tint glows, a hairline of light caps it. */
+  .wk-switch--glass.wk-switch--on:not(.wk-switch--disabled) .wk-switch__track {
+    box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.14), inset 0 -1px 1.5px rgb(255 255 255 / 0.28), inset 0 0 6px rgb(255 255 255 / 0.12);
+  }
   .wk-switch--glass.wk-switch--readonly:not(.wk-switch--on) .wk-switch__track { border-color: var(--wk-color-outline); }
-  /* The knob: white with a soft shadow (it reads on any backdrop), the on-size from the start. */
+  /* The knob: a bright dome (iOS 26's white glass knob) — it reads on any backdrop: a contact
+     shadow, a soft cast, a top specular hairline and a faint underside shading, the on-size from
+     the start. */
   .wk-switch--glass:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {
     inline-size: var(--_dot-on);
     block-size: var(--_dot-on);
     background-color: #fff;
     color: var(--wk-color-on-surface-variant);
-    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.28),
+      0 3px 7px rgb(0 0 0 / 0.16),
+      inset 0 1px 1.5px rgb(255 255 255 / 0.9),
+      inset 0 -2px 3px rgb(0 0 0 / 0.07);
     transition:
       inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       block-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
@@ -356,6 +372,35 @@
   /* Pressed: the knob gives way to the bubble, and the halo would only cloud the glass. */
   .wk-switch--glass .wk-switch__track:is([data-pressed], [data-dragging]) .wk-switch__handle { opacity: 0; }
   .wk-switch--glass .wk-switch__track[data-pressed] .wk-switch__thumb::before { opacity: 0; }
+  /* Drag: the bubble pulls along the travel like a drop of liquid (the lens stretches with its
+     speed on the tabs). The concave bubble is layered glass; the stretch rides the same box. */
+  .wk-switch--glass .wk-switch__track[data-dragging] .wk-switch__bubble.wk-glass { scale: 1.1 0.94; }
+  .wk-switch--glass.wk-switch--vertical .wk-switch__track[data-dragging] .wk-switch__bubble.wk-glass { scale: 0.94 1.1; }
+  /* Toggling: the knob squashes and stretches through its travel (iOS 26's liquid toggle), once,
+     on the same spatial spring that moves it. The square handle's corners travel with it. */
+  @keyframes wk-switch-stretch {
+    0% { scale: 1 1; }
+    35% { scale: 1.18 0.86; }
+    70% { scale: 0.94 1.05; }
+    100% { scale: 1 1; }
+  }
+  @keyframes wk-switch-stretch-vertical {
+    0% { scale: 1 1; }
+    35% { scale: 0.86 1.18; }
+    70% { scale: 1.05 0.94; }
+    100% { scale: 1 1; }
+  }
+  .wk-switch--glass.wk-switch--moving:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {
+    animation: wk-switch-stretch var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-switch--glass.wk-switch--vertical.wk-switch--moving:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {
+    animation-name: wk-switch-stretch-vertical;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-switch--glass.wk-switch--moving .wk-switch__handle { animation: none; }
+    .wk-switch--glass .wk-switch__track[data-dragging] .wk-switch__bubble.wk-glass { scale: 1; }
+  }
+  [data-wk-reduced-motion='true'] .wk-switch--glass.wk-switch--moving .wk-switch__handle { animation: none; }
 
   /* Hint under a start-labelled switch lines up with the label, not past the track */
   .wk-switch--start > .wk-support-text { padding-inline: 0 calc(var(--_w) + 12px); }

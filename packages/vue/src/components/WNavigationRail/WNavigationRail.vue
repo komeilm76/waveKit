@@ -10,9 +10,11 @@
  *  - **Liquid Glass** (`glass`, or the site-wide setting): the rail becomes a panel of regular glass
  *    inset from the edges, as an iPadOS sidebar; destinations scroll inside it when they overflow.
  */
+import { nextTick, ref, watch } from 'vue'
 import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { useNavLens } from '../../composables/useNavLens.ts'
 import WNavItem from '../WNavItem/WNavItem.vue'
 import type { NavItem } from '../WNavItem/types.ts'
 
@@ -35,6 +37,11 @@ const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>
 defineSlots<{ header?: () => unknown; footer?: () => unknown; icon?: (p: { item: NavItem; active: boolean }) => unknown }>()
 
 const glassTint = useGlass(() => props.glass)
+/* The travelling selection capsule (the glass tabs' lens, simplified): it springs between the
+   destinations instead of fading in place. */
+const itemsEl = ref<HTMLElement | null>(null)
+const { lensStyle, lensReady, measureLens } = useNavLens(itemsEl, glassTint)
+watch([model, () => props.expanded, () => props.items.length], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
 
 function onSelect(item: NavItem) {
@@ -70,13 +77,15 @@ function onSelect(item: NavItem) {
       :tint="glassTint"
     />
     <div v-if="$slots.header" class="wk-nav-rail__header"><slot name="header" /></div>
-    <div class="wk-nav-rail__items">
+    <div ref="itemsEl" class="wk-nav-rail__items">
+      <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
       <WNavItem
         v-for="item in items"
         :key="item.value"
         :item="item"
         :layout="expanded ? 'rail-expanded' : 'rail'"
         :active="model === item.value"
+        :glass="!!glassTint"
         @select="onSelect"
       >
         <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>

@@ -12,6 +12,8 @@
     padding-block-end: env(safe-area-inset-bottom, 0px);
     background-color: var(--wk-color-surface-container);
     transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+    /* The travelling glass capsule positions against the bar itself. */
+    position: relative;
   }
   .wk-nav-bar--fixed { position: fixed; inset-inline: 0; inset-block-end: 0; }
   .wk-nav-bar--hidden { transform: translate3d(0, 100%, 0); }

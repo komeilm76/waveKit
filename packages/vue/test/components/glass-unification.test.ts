@@ -685,6 +685,42 @@ describe('glass states (core CSS)', () => {
     expect(s).toContain(`${on} .wk-switch__handle { background-color: #fff; color: var(--wk-color-primary); }`)
   })
 
+  it('iOS 26 toggle life: the knob is a bright dome, the tracks are glass channels, the knob stretches', () => {
+    const s = css('components/switch.css')
+    // the resting dome: contact shadow, soft cast, top specular, underside shading
+    expect(s).toContain('0 3px 7px rgb(0 0 0 / 0.16)')
+    expect(s).toContain('inset 0 1px 1.5px rgb(255 255 255 / 0.9)')
+    // the glass channel on the OFF track, dark variant, and the glow on the ON track
+    expect(s).toContain('box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.18), inset 0 -1px 1px rgb(255 255 255 / 0.3);')
+    expect(s).toContain('box-shadow: inset 0 1px 1.5px rgb(0 0 0 / 0.35), inset 0 -1px 1px rgb(255 255 255 / 0.2);')
+    expect(s).toContain('inset 0 0 6px rgb(255 255 255 / 0.12)')
+    // the squash-and-stretch through the travel (glass only; reduced motion clears it)
+    expect(s).toContain('@keyframes wk-switch-stretch {')
+    expect(s).toContain('.wk-switch--glass.wk-switch--moving:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle {')
+    expect(s).toContain('.wk-switch--glass.wk-switch--vertical.wk-switch--moving')
+    expect(s).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\n    \.wk-switch--glass\.wk-switch--moving \.wk-switch__handle \{ animation: none; \}/)
+    // the drag pulls the bubble along the travel
+    expect(s).toContain('.wk-switch--glass .wk-switch__track[data-dragging] .wk-switch__bubble.wk-glass { scale: 1.1 0.94; }')
+  })
+
+  it('the slider track is a recessed glass channel and the value bubble a glass capsule (iOS 26)', () => {
+    const s = css('components/slider.css')
+    expect(s).toMatch(/\.wk-slider--glass \.wk-slider__track \{[^}]*backdrop-filter: blur\(2px\) saturate\(1\.15\);[^}]*box-shadow: inset 0 1px 1\.5px rgb\(0 0 0 \/ 0\.18\), inset 0 -1px 1px rgb\(255 255 255 \/ 0\.3\);/)
+    expect(s).toMatch(/\.wk-slider--glass-dark \.wk-slider__track \{[^}]*rgb\(255 255 255 \/ 0\.28\);[^}]*inset 0 1px 1\.5px rgb\(0 0 0 \/ 0\.35\)/)
+    expect(s).toMatch(/\.wk-slider--glass \.wk-slider__bubble \{[^}]*backdrop-filter: blur\(14px\) saturate\(1\.25\);[^}]*inset 0 0 0 1px rgb\(255 255 255 \/ 0\.55\)/)
+    expect(s).toContain('.wk-slider--glass-dark .wk-slider__bubble {')
+  })
+
+  it('an interactive tilted card settles on press through the tilt spring (pressScale)', () => {
+    const tilt = readFileSync(join(__dirname, '../../../core/src/dom/tilt.ts'), 'utf8')
+    expect(tilt).toContain('pressScale?: number')
+    expect(tilt).toContain(`closest('button, a, input, select, textarea, label, [role="button"], [aria-disabled="true"]')`)
+    const card = readFileSync(join(__dirname, '../../src/components/WCard/WCard.vue'), 'utf8')
+    expect(card).toContain('pressScale: props.interactive ? 0.96 : 0')
+    const reactCard = readFileSync(join(__dirname, '../../../react/src/components/WCard/WCard.tsx'), 'utf8')
+    expect(reactCard).toContain('pressScale: interactive ? 0.96 : 0')
+  })
+
   it('a slider thumb driven by keys shows the ring and the bubble like :focus-visible', () => {
     const s = css('components/slider.css')
     expect(s).not.toMatch(/__thumb:focus-visible/)

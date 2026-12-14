@@ -90,7 +90,8 @@ export function WCard({
   const headerId = `wk-card-header-${uid}`
   const bodyId = `wk-card-body-${uid}`
   const ripple = useRipple({ disabled: !live })
-  const tiltRef = useTilt(tilt && !disabled, { max: tiltMax })
+  // The press settle rides the tilt's spring (the inline transform defeats the CSS press rule).
+  const tiltRef = useTilt(tilt && !disabled, { max: tiltMax, pressScale: interactive ? 0.96 : 0 })
   const merged = useMergedRefs<HTMLElement>(ref, ripple, tiltRef)
   const labelledBy = header != null ? headerId : children != null ? bodyId : undefined
   const ariaDisabled = disabled || undefined
