@@ -48,7 +48,7 @@ const props = withDefaults(
     size?: 'sm' | 'md' | 'lg'
     /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
-    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `saddle` is convex along the bar and concave across it, widening the tab and flattening it; `saddle-inverse` is concave along the bar and convex across it, narrowing the tab and stretching it tall. At rest the selected pill looks the same for all three. */
+    /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `saddle` is convex from every direction — the bar's edge lines wrap outward round the rim — widening the tab along the bar and flattening it across; `saddle-inverse` is concave along the bar and convex across it, narrowing the tab and stretching it tall. At rest the selected pill looks the same for all four. */
     glassCurvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
     /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     glassBubble?: 'inset' | 'onset' | 'outset'

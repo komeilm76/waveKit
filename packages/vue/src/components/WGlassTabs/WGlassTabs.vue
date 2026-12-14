@@ -20,12 +20,14 @@
  *   stretching (the glass fades in at its lifted size), taps jump, a dragged lens still follows the
  *   pointer.
  * - `curvature`: `convex` (default) is a dome that magnifies the tab under it; `concave` a dish that
- *   shrinks it; `saddle` is convex along the bar and concave across it (as iOS 26's lifted tab
- *   bubble reads): it widens the tab under it and flattens it, its rim bending in at the ends and
- *   out at the top and bottom. `saddle-inverse` is the other way round, concave along the bar and
- *   convex across it: it narrows the tab and stretches it tall, its rim bending out at the ends and
- *   in at the top and bottom. A saddle's rim passes smoothly from one bend to the other through each
- *   corner. At rest every curvature shows the same soft pill.
+ *   shrinks it; `saddle` is convex from every direction (as iOS 26's lifted tab bubble reads): the
+ *   rim bends inward at the round ends and the bar's edge lines wrap outward round the top, bottom
+ *   and corners, while the tab under it widens along the bar and flattens across it.
+ *   `saddle-inverse` is the classic saddle: concave along the bar (the ends bend outward, drawing
+ *   the neighbouring tabs in) and convex across it (the top and bottom bend inward); the tab
+ *   narrows and stretches tall, and the rim crosses from one bend to the other directly through
+ *   each corner. A vertical bar turns both saddles with its travel. At rest every curvature shows
+ *   the same soft pill.
  * - `bubble`: the lifted lens's size against the bar. `inset` settles inside the tab, `onset` reaches
  *   the bar's edge, `outset` rises past it. Default: `outset` for every curvature.
  *   Every size works with every curvature.
@@ -64,7 +66,7 @@ const props = withDefaults(
     swipeable?: boolean
     /** Where a horizontal bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal tabs). */
     align?: 'start' | 'center' | 'stretch'
-    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex along the bar and concave across it, its corners easing outward through each diagonal; `saddle-inverse` is the other way round, its corners crossing directly. */
+    /** The lens's shape: `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it, and the selected pill sits sunk into the bar; `saddle` is convex from every direction, the bar's edge lines wrapping outward round the rim; `saddle-inverse` is concave along the bar and convex across it, its corners crossing directly. */
     curvature?: 'convex' | 'concave' | 'saddle' | 'saddle-inverse'
     /** The lifted lens's size: `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     bubble?: 'inset' | 'onset' | 'outset'
@@ -95,8 +97,7 @@ const DROP = uikit(0.36, 0.6)
  * this much inside the tab. `onset`: it grows by the bar's padding (measured), so its edge lies on
  * the bar's edge. `outset`: this much further, past the bar's edge.
  * A minifying (concave) lens pulls whatever it overlaps inwards, so at `onset` and `outset` the
- * bar's edge shows inside the dish as a curve: what a dish does over an edge, and why a concave
- * lens defaults to `inset`.
+ * bar's edge shows inside the dish as a curve: what a dish does over an edge.
  */
 const INSET_GROW = -2
 const OUTSET_OVERHANG = 6

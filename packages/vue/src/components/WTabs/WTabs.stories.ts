@@ -179,14 +179,15 @@ export const GlassBubbleSizes: Story = {
 }
 
 /**
- * The saddles. `glassCurvature="saddle"`: convex along the bar and concave across it, as iOS 26's
- * lifted tab bubble reads. The tab under it widens and flattens; its rim bends inward at the round
- * ends and outward at the top and bottom, drawing the bar's edges into the glass.
- * `glassCurvature="saddle-inverse"` is the other way round: concave along the bar, convex across it.
- * The tab narrows and stretches tall; the rim bends outward at the ends, drawing the neighbouring
- * tabs in, and inward at the top and bottom. On both, the rim passes from one bend to the other
- * smoothly through each corner. At rest they are the same pill as the other curvatures. Drag a lens,
- * or click a tab, to lift it; a vertical bar turns its saddle with its travel.
+ * The saddles. `glassCurvature="saddle"` is convex from every direction, as iOS 26's lifted tab
+ * bubble reads: the rim bends inward at the round ends, and across the bar it bends inward too, so
+ * the bar's edge lines *wrap outward* round the top, bottom and corners. The tab under it widens
+ * along the bar and flattens across it. `glassCurvature="saddle-inverse"` is the classic saddle:
+ * concave along the bar (the ends bend outward, drawing the neighbouring tabs in) and convex across
+ * it (the top and bottom bend inward); the tab narrows and stretches tall, and the rim crosses from
+ * one bend to the other directly through each corner. At rest they are the same pill as the other
+ * curvatures. Drag a lens, or click a tab, to lift it; a vertical bar turns both saddles with its
+ * travel.
  */
 export const GlassSaddle: Story = {
   name: 'Glass, saddle',
@@ -246,6 +247,67 @@ export const GlassAlign: Story = {
       <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Center" align="center" />
       <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Stretch" align="stretch" />
       <WTabs v-bind="args" v-model="tab" :items="iconTabs" label="Secondary" variant="secondary" />
+    </div>`,
+  }),
+}
+
+/**
+ * The liquid-glass gallery: every glass bar variation on one page, clearly separated — the four
+ * curvatures on a horizontal bar, the four on a vertical bar (each saddle turns with its travel),
+ * then every curvature at each bubble size. Drag a lens or click a tab to lift it.
+ *
+ * The per-direction spec (a horizontal bar; a vertical one swaps the along/cross roles):
+ *
+ * - `glassCurvature: "convex"` (the default dome): convex from the left, right, top and bottom —
+ *   the rim bends inward everywhere, the whole lens magnifies about its centre, the tab under it
+ *   grows on both axes, and the bubble casts a shadow (a press swells the bar).
+ * - `glassCurvature: "concave"` (the dish): concave from the left, right, top and bottom — the rim
+ *   reaches outward everywhere, the lens minifies, the tab under it shrinks, the resting pill sits
+ *   sunk into the bar, and the dish is shaded inside instead of casting a shadow (a press sinks the
+ *   bar a little).
+ * - `glassCurvature: "saddle"` (iOS 26's outward bubble): convex from the left, right, top and
+ *   bottom — uniformly 0.75. The ends magnify inward; across the bar the inward bend wraps the
+ *   bar's edge lines outward round the top, bottom and corners. The tab widens along the bar and
+ *   flattens across it; no corner ever crosses zero (the bend is uniform round the rim).
+ * - `glassCurvature: "saddle-inverse"` (the classic saddle): concave from the left and right,
+ *   convex from the top and bottom — the ends reach outward past the glass (drawing the
+ *   neighbouring tabs in), the top and bottom bend inward, and the rim crosses between the two
+ *   bends directly through each corner. The tab narrows along the bar and stretches tall.
+ */
+export const GlassLiquidGallery: Story = {
+  name: 'Glass, liquid gallery',
+  args: { glass: true },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] }, glassCurvature: { control: 'inline-radio', options: ['convex', 'concave', 'saddle', 'saddle-inverse'] }, glassBubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] } },
+  render: (args) => ({
+    components: { WTabs },
+    setup: () => {
+      const curvatures = ['convex', 'concave', 'saddle', 'saddle-inverse'] as const
+      const bubbles = ['inset', 'onset', 'outset'] as const
+      const hRows = curvatures.map((curvature) => ({ curvature, model: ref('flights') }))
+      const vRows = curvatures.map((curvature) => ({ curvature, model: ref('flights') }))
+      const bRows = curvatures.flatMap((curvature) => bubbles.map((bubble) => ({ curvature, bubble, model: ref('flights') })))
+      return { args, curvatures, bubbles, hRows, vRows, bRows, iconTabs }
+    },
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail)); gap: 8px">
+      <p class="sb-label" style="margin: 0; font-weight: 600">Curvatures · horizontal</p>
+      <template v-for="(row, i) in hRows" :key="'h' + row.curvature">
+        <p class="sb-label" :style="{ margin: i ? '14px 0 0' : '0', textTransform: 'capitalize' }">{{ row.curvature }}</p>
+        <WTabs v-bind="args" v-model="row.model.value" :items="iconTabs" :label="'Liquid glass horizontal, ' + row.curvature" :glass-curvature="row.curvature" />
+      </template>
+
+      <p class="sb-label" style="margin: 20px 0 0; font-weight: 600">Curvatures · vertical</p>
+      <div style="display: flex; gap: 24px; flex-wrap: wrap; margin-block-start: 8px">
+        <div v-for="row in vRows" :key="'v' + row.curvature" style="display: grid; gap: 8px">
+          <p class="sb-label" :style="{ margin: 0, textTransform: 'capitalize' }">{{ row.curvature }}</p>
+          <WTabs v-bind="args" v-model="row.model.value" :items="iconTabs" :label="'Liquid glass vertical, ' + row.curvature" :glass-curvature="row.curvature" orientation="vertical" />
+        </div>
+      </div>
+
+      <p class="sb-label" style="margin: 20px 0 0; font-weight: 600">Bubble sizes · inset / onset / outset</p>
+      <template v-for="row in bRows" :key="row.curvature + row.bubble">
+        <p class="sb-label" :style="{ margin: row.bubble === 'inset' ? '14px 0 0' : '6px 0 0', textTransform: 'capitalize' }">{{ row.curvature }}, {{ row.bubble }}</p>
+        <WTabs v-bind="args" v-model="row.model.value" :items="iconTabs" :label="'Liquid glass ' + row.curvature + ', ' + row.bubble + ' bubble'" :glass-curvature="row.curvature" :glass-bubble="row.bubble" />
+      </template>
     </div>`,
   }),
 }
