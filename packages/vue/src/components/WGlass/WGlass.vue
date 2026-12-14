@@ -235,7 +235,14 @@ const layered = computed(() => useRefraction.value && (resolved.value !== null |
  * any curvature, so a morph never moves the layer).
  */
 const pad = computed(() => {
-  if (!layered.value) return 0
+  if (!layered.value) {
+    // The element path (a magnify bevel filtered on the element itself) samples inward only, but its
+    // filter region must still reach past the box by the blur's 3 σ: the snapshot's own edge is
+    // transparent black, and while a size transition outruns the maps' rebuild (a chip growing its
+    // check mark, an expanding navigation rail) the blur mixes that edge into the rim — a dark
+    // fringe the rim light cannot cover. The padded region gives the blur real backdrop to read.
+    return supported.value && !props.fallback ? Math.ceil(3 * Math.max(0, props.blur)) + 1 : 0
+  }
   if (!resolved.value) return Math.ceil(3 * Math.max(0, props.blur)) + 1
   const { w, h } = size.value
   const band = Math.min(props.bezel === 'auto' ? bevelBand(w, h) : props.bezel, w / 2, h / 2)
@@ -246,9 +253,25 @@ const pad = computed(() => {
  * origin so every feImage covers it (a Chromium quirk drops a multi-image chain's displacement
  * when its feImages do not — see MapOptions.offset). */
 const mapDims = computed(() => ({ w: size.value.w + 2 * pad.value, h: size.value.h + 2 * pad.value }))
+/** Where every feImage starts: the filter region's origin. Layered, the region already starts at
+ * the padded backdrop layer's origin (0); the element path's region starts at −pad (see `pad`), so
+ * the maps — drawn with the pad as their offset — must be placed there to keep covering it. */
+const feImageAt = computed(() => (layered.value ? undefined : -pad.value))
 
 let ro: ResizeObserver | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
+/** When the maps were last built (the throttle's clock, ms). */
+let builtAt = 0
+/**
+ * The rebuild cadence while changes stream in. A pure 60 ms debounce starves while a size
+ * transition streams resize events (every one resets it), so the maps would stay stale for the
+ * whole animation: the rim would keep refracting by the old geometry, and the mismatch between the
+ * displaced sampling and the grown box reads as a dark crescent round the corners — the shadow that
+ * appears while a chip grows its check mark or a navigation rail expands. The first change builds
+ * at once; later ones within the interval wait for its end, and the last change settles. Maps are
+ * cached by size, so repeated sizes cost nothing.
+ */
+const REBUILD_THROTTLE = 50
 
 function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null {
   const canvas = document.createElement('canvas')
@@ -308,16 +331,23 @@ function settleSoon() {
 }
 
 function build() {
+  builtAt = performance.now()
   const first = !hasBuilt.value
   hasBuilt.value = true
   const { w, h } = size.value
   // The maps' canvas is the padded glass (see mapDims): the shape keeps its geometry via the
   // offset, the margin is what the displaced sampling reads.
   // The maps' pad, independent of `layered` (which reads `maps`): the same conditions as the map
-  // build itself, so the maps and the filter region agree whatever the render order.
+  // build itself, so the maps and the filter region agree whatever the render order. The layered
+  // paths reach outward (a material's concave rim, its minifying lens) plus the blur; the element
+  // path pads by the blur's reach alone, so its filter region never ends at the box — the
+  // snapshot's edge is transparent black, and a resizing glass (chip, rail) would show it as a dark
+  // rim while the maps lag the transition.
   const mapLayer = supported.value && !props.fallback && (resolved.value !== null || props.edge === 'bevel')
   const mapPad = !mapLayer
-    ? 0
+    ? supported.value && !props.fallback
+      ? Math.ceil(3 * Math.max(0, props.blur)) + 1
+      : 0
     : resolved.value
       ? glassPad(w, h, Math.min(props.bezel === 'auto' ? bevelBand(w, h) : props.bezel, w / 2, h / 2), padBlur.value)
       : Math.ceil(3 * Math.max(0, props.blur)) + 1
@@ -398,8 +428,16 @@ function build() {
 }
 
 function schedule() {
-  if (timer) clearTimeout(timer)
-  timer = setTimeout(build, 60)
+  if (timer) {
+    clearTimeout(timer)
+    timer = null
+  }
+  const since = performance.now() - builtAt
+  if (since >= REBUILD_THROTTLE) {
+    build()
+    return
+  }
+  timer = setTimeout(schedule, REBUILD_THROTTLE - since)
 }
 
 onMounted(() => {
@@ -536,17 +574,22 @@ const channels = [
   >
     <span v-if="layered" class="wk-glass__lens" aria-hidden="true"><span class="wk-glass__backdrop" :data-pad="pad" :style="backdropStyle" /></span>
     <svg v-if="useRefraction && maps" class="wk-glass__defs" aria-hidden="true" focusable="false" color-interpolation-filters="sRGB">
-      <filter :id="filterId" x="0" y="0" :width="mapDims.w" :height="mapDims.h" filterUnits="userSpaceOnUse">
+      <!-- Layered, the region starts at the (already padded) backdrop layer's origin; the element
+           path pads here: it must include the reach past the box (see `pad`), or the snapshot's
+           transparent edge mixes into the rim while the glass resizes. -->
+      <filter :id="filterId" :x="layered ? 0 : -pad" :y="layered ? 0 : -pad" :width="mapDims.w" :height="mapDims.h" filterUnits="userSpaceOnUse">
         <feGaussianBlur in="SourceGraphic" :stdDeviation="blurNow" result="blurred" />
         <!-- The whole-surface lens (materials): zooms the frosted backdrop about the centre. -->
         <template v-if="lens">
-          <feImage :href="lens.url" :width="mapDims.w" :height="mapDims.h" result="lens" preserveAspectRatio="none" />
+          <feImage :href="lens.url" :x="feImageAt" :y="feImageAt" :width="mapDims.w" :height="mapDims.h" result="lens" preserveAspectRatio="none" />
           <feDisplacementMap in="blurred" in2="lens" :scale="lensScaleNow" xChannelSelector="R" yChannelSelector="G" result="zoomed" />
         </template>
         <template v-if="maps.r && maps.b">
           <template v-for="c in channels" :key="c.key">
             <feImage
               :href="c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement"
+              :x="feImageAt"
+              :y="feImageAt"
               :width="mapDims.w"
               :height="mapDims.h"
               :result="`map-${c.key}`"
@@ -559,7 +602,7 @@ const channels = [
           <feComposite in="rg" in2="only-b" operator="arithmetic" k2="1" k3="1" result="refracted" />
         </template>
         <template v-else>
-          <feImage :href="maps.displacement" :width="mapDims.w" :height="mapDims.h" result="map" preserveAspectRatio="none" />
+          <feImage :href="maps.displacement" :x="feImageAt" :y="feImageAt" :width="mapDims.w" :height="mapDims.h" result="map" preserveAspectRatio="none" />
           <feDisplacementMap :in="lens ? 'zoomed' : 'blurred'" in2="map" :scale="bevelScale" xChannelSelector="R" yChannelSelector="G" result="refracted" />
         </template>
         <feColorMatrix in="refracted" type="saturate" :values="String(saturateNow)" />

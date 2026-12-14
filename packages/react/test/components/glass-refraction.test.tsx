@@ -136,7 +136,12 @@ describe('WGlass refraction (Chromium)', () => {
     expect(el.querySelector('.wk-glass__lens')).toBeNull()
     const filter = el.querySelector('filter')!
     expect(el.style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.id})`)
-    expect(filter.getAttribute('width')).toBe('200')
+    // The region reaches past the box by the blur's 3 σ (pad 7 at blur 2): the snapshot's own edge
+    // is transparent black, and a resizing glass (a chip growing its check, an expanding rail) must
+    // never show it as a dark rim while the maps lag the transition.
+    expect(filter.getAttribute('x')).toBe('-7')
+    expect(filter.getAttribute('y')).toBe('-7')
+    expect(filter.getAttribute('width')).toBe('214')
   })
 
   it('radius="auto" rebuilds when the corners change without a resize (host restyled, corner transition ends)', async () => {

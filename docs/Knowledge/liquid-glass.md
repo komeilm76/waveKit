@@ -861,3 +861,40 @@ sizes grid a third curvature).
   squircle, concave, lip, saddle, saddle-inverse) live over one striped scene, each labelled with
   what its rays do at rim and centre and where it ships. *Switch / Glass, concave* grew Saddle and
   Saddle-inverse columns (the bubble-sizes grid, five curvatures).
+
+## 29. Glass that resizes keeps its maps fresh (2026-12, the transition shadow)
+
+A glass whose **box changes while it is on screen** — a filter chip growing its check mark (the
+leading box animates `inline-size` on a spatial spring), a navigation rail expanding or collapsing,
+a FAB extending — grew a **transient shadow**: dark crescents at the corners and a band just inside
+the moving rim, strongest over crisp edges, gone the moment the box stopped. It took a slowed
+transition and frame-by-frame diffs to see it, and four isolation passes to name it: it survived a
+flat backdrop, plain `blur()` instead of the SVG filter, and both chips' shadows being removed; it
+vanished the moment the shadow was hidden on the resizing chip alone. Two causes, both proportional
+to how long the maps lag the box:
+
+- **The region ended at the box on the element path** (`edge="magnify"` filters the element
+  itself): a `backdrop-filter` snapshot is transparent black beyond the clipped box, and the blur
+  mixes that edge into the rim — on a *static* glass nothing of it survives the shape's own edge,
+  but mid-resize the blur's reach overhangs the snapshot while the maps still describe the old box.
+- **A pure 60 ms debounce starves on a resize *stream*.** A CSS size transition fires a resize
+  event per frame; every event reset the debounce, so the maps were rebuilt only *after* the
+  transition ended — for its whole duration the stale maps displaced the new-sized backdrop: the
+  rim refracted by the old geometry, and where the grown box outran the map's rim the sampling read
+  the region's transparent margin (dark), corner-first (the arcs bend fastest).
+
+**The fix (both adapters, identical):**
+- The element path's filter region reaches past the box by the blur's 3 σ (`pad`, as the layered
+  paths always had), and its feImages start at `−pad`, so the maps keep covering the shifted
+  region; the layered paths' region is unchanged (their backdrop layer is already padded).
+- The rebuild scheduler is a **throttle-and-settle**: the first change builds at once; later
+  changes within 50 ms wait for the interval's end and the last one settles. During a stream it
+  now rebuilds every ≤50 ms (cached by size, so repeated sizes cost nothing) instead of starving,
+  and the final frame still lands exactly.
+
+Verified live with a 1.2 s slowed chip transition and the navigation rail's expand/collapse: the
+crescents are gone from the first throttle tick onward; the residue is a 1 px rim sliver for at
+most one 50 ms interval mid-transition (a tick is pending), invisible at real speed. Tests: the
+element-path region pins (`glass.test.ts`, `glass-refraction.test.tsx`) now assert the padded
+region and the shifted feImages; the resize test drives a *stream* of five resize events and
+requires the maps to follow it — the case the debounce silently failed.

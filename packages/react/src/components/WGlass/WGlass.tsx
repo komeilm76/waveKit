@@ -266,7 +266,14 @@ export function WGlass({
    * so a morph never moves the layer).
    */
   const pad = !layered
-    ? 0
+    ? // The element path (a magnify bevel filtered on the element itself) samples inward only, but
+      // its filter region must still reach past the box by the blur's 3 σ: the snapshot's own edge
+      // is transparent black, and while a size transition outruns the maps' rebuild (a chip growing
+      // its check mark, an expanding navigation rail) the blur mixes that edge into the rim — a
+      // dark fringe. The padded region gives the blur real backdrop to read.
+      supported && !fallback
+      ? Math.ceil(3 * Math.max(0, blur)) + 1
+      : 0
     : !resolved
       ? Math.ceil(3 * Math.max(0, blur)) + 1
       : glassPad(size.w, size.h, Math.min(bezel === 'auto' ? bevelBand(size.w, size.h) : bezel, size.w / 2, size.h / 2), padBlur)
@@ -285,9 +292,11 @@ export function WGlass({
       // so every feImage covers it (a Chromium quirk drops a multi-image chain's displacement
       // when its feImages do not — see MapOptions.offset).
       // Maps-independent (the render's `layered` reads `maps`): the same conditions as the build,
-      // so the maps and the filter region agree whatever the render order.
+      // so the maps and the filter region agree whatever the render order. The element path pads
+      // by the blur's reach alone (see `pad`): the region must not end at the box — its snapshot
+      // edge is transparent black, and a resizing glass (chip, rail) shows it as a dark rim.
       const mapLayer = supportedRef.current && !fallback && (resolved !== null || edge === 'bevel')
-      const padPx = !mapLayer ? 0 : !resolved ? Math.ceil(3 * Math.max(0, padBlur)) + 1 : glassPad(w, h, Math.min(bezel === 'auto' ? bevelBand(w, h) : bezel, w / 2, h / 2), padBlur)
+      const padPx = !supportedRef.current || fallback ? 0 : !mapLayer ? Math.ceil(3 * Math.max(0, blur)) + 1 : !resolved ? Math.ceil(3 * Math.max(0, padBlur)) + 1 : glassPad(w, h, Math.min(bezel === 'auto' ? bevelBand(w, h) : bezel, w / 2, h / 2), padBlur)
       const mw = w + 2 * padPx
       const mh = h + 2 * padPx
       const mapOffset = [padPx, padPx] as const
@@ -422,11 +431,40 @@ export function WGlass({
     }
   }, [radius])
 
-  // Rebuild (debounced) when the size, the geometry props or (auto) the corners change.
+  /*
+   * Rebuild (throttled) when the size, the geometry props or (auto) the corners change. A pure
+   * 60 ms debounce starves while a size transition streams resize events (every one resets it), so
+   * the maps would stay stale for the whole animation: the rim would keep refracting by the old
+   * geometry, and the mismatch between the displaced sampling and the grown box reads as a dark
+   * crescent round the corners — the shadow that appears while a chip grows its check mark or a
+   * navigation rail expands. The first change builds at once; later ones within the interval wait
+   * for its end, and the last change settles. Maps are cached by size, so repeats cost nothing.
+   */
+  const builtAt = useRef(0)
+  const rebuildTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const rebuild = useCallback(() => {
+    if (rebuildTimer.current) {
+      clearTimeout(rebuildTimer.current)
+      rebuildTimer.current = undefined
+    }
+    const since = performance.now() - builtAt.current
+    if (since >= 50) {
+      builtAt.current = performance.now()
+      build(sizeRef.current.w, sizeRef.current.h)
+      return
+    }
+    rebuildTimer.current = setTimeout(() => {
+      rebuildTimer.current = undefined
+      builtAt.current = performance.now()
+      build(sizeRef.current.w, sizeRef.current.h)
+    }, 50 - since)
+  }, [build])
   useEffect(() => {
-    const t = setTimeout(() => build(size.w, size.h), 60)
-    return () => clearTimeout(t)
-  }, [size.w, size.h, build, cornerTick])
+    rebuild()
+    return () => {
+      if (rebuildTimer.current) clearTimeout(rebuildTimer.current)
+    }
+  }, [size.w, size.h, rebuild, cornerTick])
 
   const at = pad
   /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
@@ -459,12 +497,14 @@ export function WGlass({
       )}
       {useRefraction && maps && (
         <svg className="wk-glass__defs" aria-hidden="true" focusable="false" colorInterpolationFilters="sRGB">
-          <filter id={filterId} x="0" y="0" width={size.w + 2 * at} height={size.h + 2 * at} filterUnits="userSpaceOnUse">
+          {/* Layered, the region starts at the (already padded) backdrop layer's origin; the element
+              path pads here: it must include the reach past the box (see `pad`). */}
+          <filter id={filterId} x={layered ? 0 : -pad} y={layered ? 0 : -pad} width={size.w + 2 * at} height={size.h + 2 * at} filterUnits="userSpaceOnUse">
             <feGaussianBlur in="SourceGraphic" stdDeviation={blurNow} result="blurred" />
             {/* The whole-surface lens (materials): zooms the frosted backdrop about the centre. */}
             {lens && (
               <>
-                <feImage href={lens.url} width={size.w + 2 * at} height={size.h + 2 * at} result="lens" preserveAspectRatio="none" />
+                <feImage href={lens.url} x={layered ? undefined : -at} y={layered ? undefined : -at} width={size.w + 2 * at} height={size.h + 2 * at} result="lens" preserveAspectRatio="none" />
                 <feDisplacementMap in="blurred" in2="lens" scale={live ? lensScale(lens.extent, live.zoom * zoomRatio) * refraction + (settle ? 0.001 : 0) : 0} xChannelSelector="R" yChannelSelector="G" result="zoomed" />
               </>
             )}
@@ -472,7 +512,7 @@ export function WGlass({
               <>
                 {CHANNELS.map((c) => (
                   <Fragment key={c.key}>
-                    <feImage href={c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement} width={size.w + 2 * at} height={size.h + 2 * at} result={`map-${c.key}`} preserveAspectRatio="none" />
+                    <feImage href={c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement} x={layered ? undefined : -at} y={layered ? undefined : -at} width={size.w + 2 * at} height={size.h + 2 * at} result={`map-${c.key}`} preserveAspectRatio="none" />
                     <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2={`map-${c.key}`} scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result={`shift-${c.key}`} />
                     <feColorMatrix in={`shift-${c.key}`} type="matrix" values={c.matrix} result={`only-${c.key}`} />
                   </Fragment>
@@ -482,7 +522,7 @@ export function WGlass({
               </>
             ) : (
               <>
-                <feImage href={maps.displacement} width={size.w + 2 * at} height={size.h + 2 * at} result="map" preserveAspectRatio="none" />
+                <feImage href={maps.displacement} x={layered ? undefined : -at} y={layered ? undefined : -at} width={size.w + 2 * at} height={size.h + 2 * at} result="map" preserveAspectRatio="none" />
                 <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2="map" scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result="refracted" />
               </>
             )}

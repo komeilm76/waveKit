@@ -144,8 +144,14 @@ describe('WGlass refraction (Chromium)', () => {
     expect(w.find('.wk-glass__lens').exists()).toBe(false)
     const filter = w.find('filter')
     expect(el(w).style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.attributes('id')})`)
-    expect(filter.attributes('width')).toBe('200')
-    expect(w.findAll('feImage').every((i) => i.attributes('x') === undefined && i.attributes('width') === '200')).toBe(true)
+    // The region reaches past the box by the blur's 3 σ (pad 7 at blur 2): the snapshot's own edge
+    // is transparent black, and a resizing glass (a chip growing its check, an expanding rail) must
+    // never show it as a dark rim while the maps lag the transition.
+    expect(filter.attributes('x')).toBe('-7')
+    expect(filter.attributes('y')).toBe('-7')
+    expect(filter.attributes('width')).toBe('214')
+    expect(w.findAll('feImage').every((i) => i.attributes('x') === '-7' && i.attributes('y') === '-7' && i.attributes('width') === '214')).toBe(true)
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('214x114') // the maps draw at the padded size
     // The ray-traced profile and the system bevel are different curves: they never share maps.
     const bevel = mountGlass({ refraction: 0.5 })
     await nextTick()
@@ -252,17 +258,17 @@ describe('WGlass refraction (Chromium)', () => {
     resize(300, 120)
     resize(320, 140) // coalesced into one rebuild
     await nextTick()
-    expect(w.find('filter').attributes('width')).toBe('320') // size applies immediately…
+    expect(w.find('filter').attributes('width')).toBe('334') // size applies immediately (plus the blur's reach)…
     const before = w.findAll('feImage')[0]!.attributes('href')
-    expect(before).toContain('200x100') // …the maps catch up after the debounce
+    expect(before).toContain('214x114') // …the maps catch up after the debounce, at the padded size
     vi.advanceTimersByTime(80)
     await nextTick()
-    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('320x140')
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('334x154')
     resize(320, 140) // same size: no rebuild scheduled
     resize(240, 90, false)
     vi.advanceTimersByTime(80)
     await nextTick()
-    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('240x90')
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('254x104')
   })
 
   it('shape props rebuild the maps; `fallback` drops them (no stale data URLs kept)', async () => {
