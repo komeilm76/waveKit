@@ -18,6 +18,8 @@
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
   }
+  /* iOS 26: over a glass panel the panel's own blur does the separating — the scrim steps back. */
+  .wk-dialog:has(.wk-dialog__panel--glass) .wk-dialog__scrim { background-color: color-mix(in oklab, var(--wk-color-scrim) 28%, transparent); }
   .wk-dialog__panel {
     position: relative;
     display: flex;

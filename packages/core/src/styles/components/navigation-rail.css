@@ -49,6 +49,9 @@
   }
   .wk-nav-rail--glass.wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
   .wk-nav-rail--expanded .wk-nav-item__label { animation: wk-nav-rail-label var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
+  /* On glass the labels simply ride the width spring (revealed as the panel grows), as the
+     system's sidebar does — no separate fade over the refraction. */
+  .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-item__label { animation: none; }
   @keyframes wk-nav-rail-label { from { opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .wk-nav-rail { transition: none; } }
   [data-wk-reduced-motion='true'] .wk-nav-rail { transition: none; }

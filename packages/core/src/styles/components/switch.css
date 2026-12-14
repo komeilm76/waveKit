@@ -272,6 +272,12 @@
     --_bubble-l: min(calc(var(--_bubble-t) * 1.28), calc(var(--_knob) - 2 * var(--_bubble-gap)));
   }
   .wk-switch--glass-dark { color: #fff; }
+  /* iOS 26: the ON track is the colour seen through the glass, not a solid fill — the backdrop
+     glows through it. (After the plain ON rule, which it overrides in glass mode.) */
+  .wk-switch--glass.wk-switch--on:not(.wk-switch--disabled) .wk-switch__track {
+    background-color: color-mix(in oklab, var(--wk-color-primary) 72%, transparent);
+    border-color: transparent;
+  }
   .wk-switch--glass .wk-switch__track { border-color: transparent; }
   .wk-switch--glass:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: color-mix(in oklch, var(--wk-color-on-surface) 18%, transparent); }
   .wk-switch--glass-dark:not(.wk-switch--on, .wk-switch--disabled) .wk-switch__track { background-color: rgb(255 255 255 / 0.28); }
@@ -294,7 +300,7 @@
   .wk-switch--glass.wk-switch--outset:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { inline-size: var(--_knob); block-size: var(--_knob); }
   /* Outset and on: the same white knob over a solid track as the inset glass switch (the standard
      outset knob turns primary, which would make it the only coloured glass knob). */
-  .wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__track { background-color: var(--wk-color-primary); }
+  .wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-primary) 72%, transparent); }
   .wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate) .wk-switch__handle { background-color: #fff; color: var(--wk-color-primary); }
   .wk-switch__bubble.wk-glass {
     position: absolute;

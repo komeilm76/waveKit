@@ -64,12 +64,12 @@ function onSelect(item: NavItem) {
     <WGlass
       v-if="glassTint"
       as="span"
-      class="wk-glass-layer wk-glass-layer--regular"
+      class="wk-glass-layer wk-glass-layer--clear"
       radius="auto"
       :bezel="16"
       :thickness="24"
-      :blur="2"
-      :specular="0.5"
+      :blur="3"
+      :specular="0.6"
       :tint="glassTint"
     />
     <WNavItem

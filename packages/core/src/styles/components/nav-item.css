@@ -101,10 +101,24 @@
   .wk-nav-item--inline .wk-nav-item__label { flex: 1; min-inline-size: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wk-nav-item--inline.wk-nav-item--active { color: var(--wk-color-on-secondary-container); }
 
-  /* On a glass bar or rail (WNavigationBar / WNavigationRail `glass`): the backdrop moves under the
-     destinations, so the idle ones take the full content colour, not the variant. Dark glass: white
-     (idle a little dimmer) on a frosted white pill. */
+  /* On a glass bar or rail (WNavigationBar / WNavigationRail `glass`): iOS 26, not M3. The backdrop
+     moves under the destinations, so the idle ones take the full content colour, not the variant;
+     the active one is a *see-through* tint of the container — a liquid capsule the content glows
+     through — instead of the solid pill. The M3 pill pop (scaleX) is off on glass: the capsule
+     fades, the way the system's highlight eases in. Press and hover flash a light wash (the
+     system's bar buttons), not the ink state layer. */
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item:not(.wk-nav-item--active) { color: var(--wk-color-on-surface); }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item__indicator::before {
+    transform: none;
+    background-color: color-mix(in oklab, var(--wk-color-secondary-container) 62%, transparent);
+    transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
+  }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item__indicator::after { background-color: #fff; }
+  @media (hover: hover) {
+    :is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item:not([aria-disabled='true']):hover .wk-nav-item__indicator::after { opacity: 0.14; }
+  }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass) .wk-nav-item:not([aria-disabled='true']):active .wk-nav-item__indicator::after { opacity: 0.22; }
+  /* Dark glass: white (idle a little dimmer) on a frosted white capsule (after the tint above). */
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item:not(.wk-nav-item--active) { color: rgb(255 255 255 / 0.82); }
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item.wk-nav-item--active,
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark) .wk-nav-item--active .wk-nav-item__icon { color: #fff; }

@@ -678,10 +678,10 @@ describe('glass states (core CSS)', () => {
     expect(group).toContain('.wk-button-group--connected > .wk-button[data-pressed]:not(.wk-button--glass) { border-radius: var(--_inner); }')
   })
 
-  it('an outset glass switch that is on has the white glass knob over a primary track', () => {
+  it('an outset glass switch that is on has the white glass knob over the see-through primary track (iOS 26)', () => {
     const s = css('components/switch.css')
     const on = ".wk-switch--glass.wk-switch--outset.wk-switch--on:not(.wk-switch--disabled, .wk-switch--indeterminate)"
-    expect(s).toContain(`${on} .wk-switch__track { background-color: var(--wk-color-primary); }`)
+    expect(s).toContain(`${on} .wk-switch__track { background-color: color-mix(in oklab, var(--wk-color-primary) 72%, transparent); }`)
     expect(s).toContain(`${on} .wk-switch__handle { background-color: #fff; color: var(--wk-color-primary); }`)
   })
 

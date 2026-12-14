@@ -50,14 +50,14 @@ describe('WNavigationBar and WNavigationRail glass', () => {
   it.each([
     ['WNavigationBar', WNavigationBar, 'wk-nav-bar'],
     ['WNavigationRail', WNavigationRail, 'wk-nav-rail'],
-  ] as const)('%s: a regular layer first in the nav, decorative; classes; dark tint; off by default', (_n, C, block) => {
+  ] as const)('%s: a clear layer first in the nav (iOS 26: the content glows through), decorative; classes; dark tint; off by default', (_n, C, block) => {
     const w = track(mount(C, { props: { items, modelValue: 'home', glass: true } }))
     const nav = w.get('nav').element
     expect(nav.classList).toContain(`${block}--glass`)
     expect(nav.classList).not.toContain(`${block}--glass-dark`)
     const l = layer(nav)
     expect(nav.firstElementChild).toBe(l)
-    expect([...l!.classList]).toEqual(expect.arrayContaining(['wk-glass-layer', 'wk-glass-layer--regular', 'wk-glass--light']))
+    expect([...l!.classList]).toEqual(expect.arrayContaining(['wk-glass-layer', 'wk-glass-layer--clear', 'wk-glass--light']))
     expect(l!.textContent).toBe('')
     // the destinations are untouched: still the nav's buttons, the active one current
     expect(w.findAll('.wk-nav-item')).toHaveLength(3)
@@ -82,10 +82,15 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(inProvider(true, () => h(WCard, null, () => h(C, { items }))).get('nav').classes()).not.toContain(`${block}--glass`)
   })
 
-  it('a surface: the rail header buttons stay plain on the glass rail (no glass on glass)', () => {
+  it('a surface: header controls take the glass prop (their own iOS 26 glass over the panel); plain without it', () => {
+    // The no-glass-on-glass rule is for *panels* (popover, menu, alert, field). Controls mounted on
+    // a glass nav surface are their own glass, as the system's sidebar carries its own glass bar
+    // buttons and FAB — the user's direction; the panel's layer does not flatten them.
     const w = inProvider(true, () => h(WNavigationRail, { items }, { header: () => h(WButton, { icon: true, 'aria-label': 'Menu' }, () => 'M') }))
     expect(w.get('.wk-nav-rail').classes()).toContain('wk-nav-rail--glass')
-    expect(w.get('.wk-nav-rail__header .wk-button').classes()).not.toContain('wk-button--glass')
+    expect(w.get('.wk-nav-rail__header .wk-button').classes()).not.toContain('wk-button--glass') // default stays plain
+    const g = inProvider(true, () => h(WNavigationRail, { items }, { header: () => h(WButton, { icon: true, glass: true, 'aria-label': 'Menu' }, () => 'M') }))
+    expect(g.get('.wk-nav-rail__header .wk-button').classes()).toContain('wk-button--glass') // explicit glass wins
   })
 
   it('CSS: the bar is a floating capsule; the hidden bar clears the gap; idle items take the content colour', () => {

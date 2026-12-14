@@ -61,12 +61,14 @@ export const Glass: Story = {
             variant="text"
             color="neutral"
             icon
-            :style="args.glass === 'dark' ? { color: '#fff' } : undefined"
+            :glass="args.glass === 'dark' ? 'dark' : true"
             :aria-expanded="expanded ? 'true' : 'false'"
             aria-label="Toggle labels"
             @click="expanded = !expanded"
           ><span v-html="menu" /></WButton>
-          <WFab :icon="edit" label="Compose" :extended="expanded" lowered />
+          <!-- The system sidebar carries its own glass FAB and bar buttons — no plain Material
+               surfaces inside the glass panel. -->
+          <WFab :icon="edit" label="Compose" :extended="expanded" lowered :glass="args.glass === 'dark' ? 'dark' : true" />
         </template>
       </WNavigationRail>
       <p style="flex: 1; margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong></p>

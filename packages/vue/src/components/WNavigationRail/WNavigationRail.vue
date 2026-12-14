@@ -55,15 +55,18 @@ function onSelect(item: NavItem) {
       { 'wk-nav-rail--expanded': expanded, 'wk-nav-rail--glass': glassTint, 'wk-nav-rail--glass-dark': glassTint === 'dark' },
     ]"
   >
+    <!-- iOS 26 sidebar: *clear* glass — the content glows through with its own colour (the regular
+         wash read as a milky slab over rich backdrops); legibility comes from the light frost and
+         the bright rim, and the destinations carry their own tint when they need one. -->
     <WGlass
       v-if="glassTint"
       as="span"
-      class="wk-glass-layer wk-glass-layer--regular"
+      class="wk-glass-layer wk-glass-layer--clear"
       radius="auto"
       :bezel="16"
       :thickness="24"
-      :blur="2"
-      :specular="0.5"
+      :blur="3"
+      :specular="0.6"
       :tint="glassTint"
     />
     <div v-if="$slots.header" class="wk-nav-rail__header"><slot name="header" /></div>

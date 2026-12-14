@@ -915,3 +915,56 @@ fade's cleanup, and the stretched previous map, in both adapters. Tests: the
 element-path region pins (`glass.test.ts`, `glass-refraction.test.tsx`) now assert the padded
 region and the shifted feImages; the resize test drives a *stream* of five resize events and
 requires the maps to follow it — the case the debounce silently failed.
+
+## 30. The glass navigation rail sheds Material (2026-12, iOS 26)
+
+The user's report: on an ember wallpaper the rail read as an **opaque grey slab** opening and
+closing, in light mode plainly and in dark subtly — and its contents were still Material: an M3
+pill indicator that pops (`scaleX` from the icon side), labels that **slide** as the width springs,
+a plain FAB, plain header buttons. The direction: keep the refraction engine (§1–§29) but dress the
+rail the way iOS 26 dresses a sidebar — **everything inside it is glass too**, and nothing Material
+remains.
+
+**The surface goes `clear`.** Regular's 56 % wash over a dark ember reads as grey paint; clear
+(20 %, recalibrated below) lets the wallpaper glow through while blur 3 keeps text legible. The bar
+matches. This is the same material iOS 26 uses for a sidebar over media.
+
+**Destinations become see-through glass pills.** The active destination is no longer an M3
+`scaleX`-popped pill: it is a **capsule of the secondary-container colour at 62 % opacity** that
+*fades* in (`transform: none`, opacity transition) — iOS fades emphasis, it does not pop it. Hover
+and press wash the capsule with **white at 14 % / 22 %** (a glass tint, not an overlay swap). Dark
+glass keeps its own overrides (a lighter white wash, the content flipped). Idle labels sit at the
+content colour over the clear glass; on glass the label **fade rides the width spring** — the old
+keyframed label slide (a Material side-effect) is `animation: none`, so opening the rail is one
+spatial width motion with labels crossfading in place.
+
+**Controls on the rail take their own glass.** The header button and the FAB are glass components
+(`:glass` in the stories), as iOS 26's sidebar carries its own glass bar buttons and FAB. The
+**no-glass-on-glass contract narrows to panels**: popovers, menus, alerts, fields and dialogs stay
+plain inside a glass surface (a panel would flatten against the panel behind it), but a *control*
+mounted on a glass nav surface is its own independent glass — the surface's layer does not
+down-prop into it. Tests pin the new contract (the default stays plain; explicit `glass` wins).
+
+**The wash tokens were the milky look.** With cards, chips and the rail all on clear material, the
+clear wash (34 %) + thick (62 %) painted every panel milky-pink over the ember. Re-derived against
+the wallpapers: **clear 34 → 20 %**, **thick 62 → 54 %**, dark clear 0.38 → **0.3**, dark thick
+0.54 → **0.48** (`glassWash`/`glassDark` in `scales.ts`, generated into `tokens.css`). Regular,
+thin and dense are unchanged. This is a *global* recalibration — every clear/thick glass (cards,
+chips, dialogs, the rail) got more transparent at once, which is what iOS 26's "clear" is: barely
+there, the backdrop carries the colour.
+
+**Form controls follow.** A solid primary fill reads as Material at any blur, so the switch's ON
+track is now **primary at 72 %** in glass mode (the outset variant included, which had its own
+solid-primary rule), the slider's and range's fill **primary at 78 %** (disabled 32 % on-surface,
+error 78 % error), leaving the unfilled track at its 16–18 % see-through neutral — the backdrop
+shines through the filled part, the way a glass toggle reads on a photo. The glass dialog's scrim
+steps from 40 % to **28 %** (`:has(.wk-dialog__panel--glass)`): the panel's own blur separates,
+the scrim only dims.
+
+Verified live on the ember wallpaper: the rail glows through in light and dark, the active capsule
+is see-through, opening/closing shows the width spring with labels fading in place (screencast
+contact sheets, no console errors), cards read as glass over media instead of pink slabs, and
+switch/slider fills are translucent at every state (probed computed styles, then zoomed
+screenshots). Tests: the nav layers' clear material and the control-glass contract
+(`glass-nav-layers.test.ts`), the wash pins in `glass.test.ts` (token names, unchanged), the full
+suite 4402 green, vue-tsc/tsc clean.
