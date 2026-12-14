@@ -4,7 +4,9 @@
  * the iOS 26 tab bar.
  *
  * - Tap or click a tab to select it: the lens lifts into glass, springs over (stretching with its
- *   speed) and drops onto the new tab.
+ *   speed) and drops onto the new tab. A keyboard selection (arrows, Home/End, Enter in manual
+ *   mode) and a panel swipe travel the same way — at rest the glass is invisible, so without the
+ *   lift the move would read as nothing but the pill switching.
  * - Tabs share the width equally: 76 px each (the iOS item) when there is room, narrower on a small
  *   phone (labels ellipsize only when a word no longer fits); the bar never overflows.
  * - **Drag to select:** press the active tab (the lens) and drag. The lens lifts into clear glass,
@@ -361,7 +363,10 @@ function onPanelUp(e: PointerEvent) {
   const forward = (dir < 0) !== (getDirection(list.value) === 'rtl')
   const i = selectedIndex.value
   const target = nextEnabled(i, forward ? 1 : -1)
-  if ((forward && target > i) || (!forward && target < i)) select(target, false)
+  if ((forward && target > i) || (!forward && target < i)) {
+    liftForTravel()
+    select(target, false)
+  }
 }
 
 function onKeydown(e: KeyboardEvent, index: number) {
@@ -376,25 +381,34 @@ function onKeydown(e: KeyboardEvent, index: number) {
   else if (e.key === 'End') target = nextEnabled(props.items.length, -1)
   else if ((e.key === 'Enter' || e.key === ' ') && props.activation === 'manual') {
     e.preventDefault()
+    if (index !== selectedIndex.value) liftForTravel()
     select(index)
     return
   }
   if (target === null) return
   e.preventDefault()
   focusIndex.value = target
-  if (props.activation === 'auto') select(target)
+  if (props.activation === 'auto') {
+    // The selection travels as visibly as a click's: lift, spring across, drop on arrival.
+    if (target !== selectedIndex.value) liftForTravel()
+    select(target)
+  }
   else tabEls.value[target]?.focus()
 }
 
 /** A mouse click travels like a tap on iOS: the lens lifts into glass on the way and drops on arrival
- * (a touch press already lifted it on pointerdown). */
+ * (a touch press already lifted it on pointerdown). A keyboard selection and a panel swipe move the
+ * lens just as invisibly — at rest the glass is transparent (the resting pill shows) — so they share
+ * this: lift, let the lens spring across, drop when the tap's travel would settle. */
 let dropTimer: ReturnType<typeof setTimeout> | undefined
+function liftForTravel() {
+  if (reduced.value) return
+  setLift(true)
+  clearTimeout(dropTimer)
+  dropTimer = setTimeout(() => !press && !dragging.value && setLift(false), 200)
+}
 function onTabClick(e: MouseEvent, index: number) {
-  if (lastPointer === 'mouse' && e.detail > 0 && index !== selectedIndex.value && !props.items[index]?.disabled && !reduced.value) {
-    setLift(true)
-    clearTimeout(dropTimer)
-    dropTimer = setTimeout(() => !press && !dragging.value && setLift(false), 200)
-  }
+  if (lastPointer === 'mouse' && e.detail > 0 && index !== selectedIndex.value) liftForTravel()
   select(index)
 }
 watch(selectedIndex, (i) => {

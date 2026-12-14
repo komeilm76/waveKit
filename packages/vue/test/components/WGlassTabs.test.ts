@@ -321,6 +321,49 @@ describe('WGlassTabs', () => {
       expect(lift()).toBeLessThan(0.02)
     })
 
+    it('a keyboard selection travels like a click: the lens lifts on the way and drops on arrival', async () => {
+      const { tabs, root } = mountTabs()
+      await flush()
+      const lift = () => parseFloat(root().style.getPropertyValue('--_lift') || '0')
+      tabs()[0]!.focus()
+      tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 120))
+      expect(lift()).toBeGreaterThan(0.3)
+      await new Promise((r) => setTimeout(r, 900))
+      expect(lift()).toBeLessThan(0.02)
+      // Enter on a selected tab (manual activation) changes nothing: no travel.
+      tabs()[0]!.focus()
+      tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 80))
+      expect(lift()).toBeLessThan(0.02)
+    })
+
+    it('a manual-activation Enter selects and travels; focus-only arrows do not lift; reduced motion stays down', async () => {
+      const { tabs, root } = mountTabs({ activation: 'manual' })
+      await flush()
+      const lift = () => parseFloat(root().style.getPropertyValue('--_lift') || '0')
+      tabs()[0]!.focus()
+      tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 80))
+      expect(lift()).toBe(0) // arrows only moved focus; the lens did not travel
+      tabs()[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 120))
+      expect(lift()).toBeGreaterThan(0.3) // the selection travels like a click's
+      await new Promise((r) => setTimeout(r, 900))
+      expect(lift()).toBeLessThan(0.02)
+      setMedia('(prefers-reduced-motion: reduce)', true)
+      await flush()
+      tabs()[1]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }))
+      tabs()[0]!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
+      await flush()
+      await new Promise((r) => setTimeout(r, 80))
+      expect(lift()).toBeLessThan(0.02) // reduced motion: the selection changes without the lift
+    })
+
     it('lifted, a convex lens magnifies the tab under it and a concave one shrinks it', async () => {
       for (const curvature of ['convex', 'concave'] as const) {
         const { tabs, root } = mountTabs({ curvature })
