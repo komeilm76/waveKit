@@ -141,6 +141,7 @@ export const Glass: Story = {
       <WMaskInput :glass="args.glass" v-model="phone" mask="phone" label="Phone" clearable />
       <WMaskInput :glass="args.glass" v-model="card" mask="credit-card" label="Card number" />
       <WMaskInput :glass="args.glass" model-value="5551234567" mask="phone" label="Disabled" disabled />
+      <WMaskInput :glass="args.glass" model-value="55512" mask="phone" label="Error" error="The number is incomplete" />
     </div></div>`,
   }),
 }

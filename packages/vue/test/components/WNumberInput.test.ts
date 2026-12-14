@@ -15,6 +15,13 @@ describe('WNumberInput', () => {
     expect(input.attributes('inputmode')).toBe('numeric')
     expect((input.element as HTMLInputElement).value).toBe('3')
   })
+  it('tolerates a string modelValue (attribute / SSR-serialised props) instead of crashing', () => {
+    // The type warning is expected (the prop is number | null); the runtime must not crash on it.
+    ;(globalThis as { __wkAllowedVueWarnings?: RegExp[] }).__wkAllowedVueWarnings = [/Invalid prop: type check failed for prop "modelValue"/]
+    const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: '15' as unknown as number, min: 1, max: 12 } })
+    expect((w.find('input').element as HTMLInputElement).value).toBe('15')
+    expect(w.find('input').attributes('aria-valuenow')).toBe('15')
+  })
 
   it('keys: arrows step, PageUp/Down ×10, Home/End jump to the limits, all clamped', async () => {
     const w = mount(WNumberInput, { props: { label: 'Qty', modelValue: 5, min: 0, max: 20 } })

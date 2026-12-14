@@ -69,9 +69,11 @@ export const Glass: Story = {
       args,
       files: ref([new File(['x'.repeat(48000)], 'boarding-pass.pdf', { type: 'application/pdf' }), new File(['y'.repeat(2400000)], 'holiday.mov', { type: 'video/quicktime' })]),
       tooBig: (f: File) => (f.size > 1000000 ? 'Larger than 1 MB' : undefined),
+      empty: ref([] as File[]),
     }),
-    template: `<section aria-label="Glass file upload" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div style="inline-size: min(520px, var(--sb-avail, 100vw))">
+    template: `<section aria-label="Glass file upload" :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"><div style="inline-size: min(520px, var(--sb-avail, 100vw)); display: grid; gap: 16px">
       <WFileUpload :glass="args.glass" v-model="files" :file-error="tooBig" />
+      <WFileUpload :glass="args.glass" v-model="empty" disabled />
     </div></section>`,
   }),
 }

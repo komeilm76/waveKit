@@ -76,7 +76,11 @@ export const Glass: Story = {
   render: (args) => ({
     components: { WSelect },
     setup: () => ({ args, v: ref<string | null>('cherry') }),
-    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><section aria-label="Glass select" style="inline-size: min(320px, 100%)"><WSelect v-bind="args" v-model="v" /></section></div>`,
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><section aria-label="Glass select" style="inline-size: min(320px, 100%); display: grid; gap: 20px">
+      <WSelect v-bind="args" v-model="v" />
+      <WSelect v-bind="args" model-value="cherry" label="Error" error="Out of stock" />
+      <WSelect v-bind="args" model-value="cherry" label="Disabled" disabled />
+    </section></div>`,
   }),
 }
 export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { ...Glass.args, glass: 'dark' } }

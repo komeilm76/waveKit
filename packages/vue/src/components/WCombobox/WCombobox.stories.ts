@@ -102,7 +102,11 @@ export const Glass: Story = {
   render: (args) => ({
     components: { WCombobox },
     setup: () => ({ args, v: ref<string | null>(null) }),
-    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><section aria-label="Glass combobox" style="inline-size: min(340px, 100%)"><WCombobox v-bind="args" v-model="v" /></section></div>`,
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><section aria-label="Glass combobox" style="inline-size: min(340px, 100%); display: grid; gap: 20px">
+      <WCombobox v-bind="args" v-model="v" />
+      <WCombobox v-bind="args" model-value="Amsterdam" label="Error" error="Choose a served city" />
+      <WCombobox v-bind="args" model-value="Amsterdam" label="Disabled" disabled />
+    </section></div>`,
   }),
 }
 export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { ...Glass.args, glass: 'dark' } }

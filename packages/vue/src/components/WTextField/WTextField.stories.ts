@@ -89,15 +89,17 @@ export const ReadOnly: Story = { ...Playground, args: { readonly: true, modelVal
  * the toolbar to check dark mode and RTL.
  */
 export const States: Story = {
-  render: () => ({
+  args: { glass: false },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
     components: { WTextField, WNumberInput, WSelect, WCombobox },
-    setup: () => ({ fruits: ['Apple', 'Cherry', 'Pear'], text: ref('Ada'), num: ref(3), fruit: ref<string | null>('Cherry'), city: ref<string | null>('Pear') }),
-    template: `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(200px, (100% - 48px) / 4)), 1fr)); gap: 24px 16px; inline-size: min(1100px, var(--sb-avail))">
+    setup: () => ({ args, fruits: ['Apple', 'Cherry', 'Pear'], text: ref('Ada'), num: ref(3), fruit: ref<string | null>('Cherry'), city: ref<string | null>('Pear') }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(200px, (100% - 48px) / 4)), 1fr)); gap: 24px 16px; inline-size: min(1100px, var(--sb-avail))">
       <template v-for="s in [{ n: 'Enabled' }, { n: 'Read-only', readonly: true }, { n: 'Loading', loading: true }, { n: 'Disabled', disabled: true }, { n: 'Error', error: 'Something is wrong' }]" :key="s.n">
-        <WTextField v-model="text" :label="'Text · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" clearable />
-        <WNumberInput v-model="num" :label="'Number · ' + s.n" :readonly="s.readonly" :disabled="s.disabled" :error="s.error" />
-        <WSelect v-model="fruit" :options="fruits" :label="'Select · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" />
-        <WCombobox v-model="city" :options="fruits" :label="'Combobox · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" />
+        <WTextField v-model="text" :glass="args.glass" :label="'Text · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" clearable />
+        <WNumberInput v-model="num" :glass="args.glass" :label="'Number · ' + s.n" :readonly="s.readonly" :disabled="s.disabled" :error="s.error" />
+        <WSelect v-model="fruit" :glass="args.glass" :options="fruits" :label="'Select · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" />
+        <WCombobox v-model="city" :glass="args.glass" :options="fruits" :label="'Combobox · ' + s.n" :readonly="s.readonly" :loading="s.loading" :disabled="s.disabled" :error="s.error" />
       </template>
     </div>`,
   }),

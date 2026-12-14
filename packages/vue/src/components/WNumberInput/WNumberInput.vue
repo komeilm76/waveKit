@@ -100,7 +100,12 @@ const inputAttrs = computed(() => {
 })
 
 const decimals = computed(() => props.precision ?? (String(props.step).split('.')[1]?.length ?? 0))
-const format = (v: number | null) => (v == null || Number.isNaN(v) ? '' : v.toFixed(decimals.value))
+/** Renders the model as text. Tolerates a string `modelValue` (attribute / SSR-serialised props):
+ * plain `v.toFixed` would crash the watch on every render. */
+const format = (v: number | string | null) => {
+  const n = typeof v === 'number' ? v : v == null || v === '' ? null : Number(v)
+  return n == null || Number.isNaN(n) ? '' : n.toFixed(decimals.value)
+}
 const text = ref(format(model.value))
 watch(model, (v) => {
   // Keep the user's in-progress text when it already means this value ("1." while typing 1.5).

@@ -192,6 +192,31 @@ export const GlassDarkContent: Story = {
   }),
 }
 
+/**
+ * Glass states: a disabled glass card dims its content and its glass by its parts (an opacity on the
+ * whole glass would turn its refraction into a plain blur — a backdrop root); a loading card shows
+ * the spinner over the glass. Both keep the tint and the rim.
+ */
+export const GlassStates: Story = {
+  name: 'Glass, states',
+  args: { glass: true, variant: 'elevated' },
+  argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
+  render: (args) => ({
+    components: { WCard, WButton },
+    setup: () => ({ args }),
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="display: flex; flex-wrap: wrap; gap: 24px; align-items: start">
+      <WCard v-bind="args" title="Disabled" subtitle="Not available on your plan" :interactive="true" disabled style="inline-size: min(300px, 100%)">
+        <p style="margin: 0">Content of a disabled glass card: dimmed by its parts, the glass still refracts.</p>
+        <template #actions><WButton variant="text">Details</WButton></template>
+      </WCard>
+      <WCard v-bind="args" title="Loading" :loading="true" style="inline-size: min(300px, 100%)">
+        <p style="margin: 0">Content is loading; the spinner sits over the glass.</p>
+        <template #actions><WButton variant="text">Cancel</WButton></template>
+      </WCard>
+    </div>`,
+  }),
+}
+
 export const GlassMaterials: Story = {
   args: { glass: true, interactive: true },
   parameters: { layout: 'fullscreen' },

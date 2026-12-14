@@ -82,6 +82,7 @@ export const Glass: Story = {
         <div v-for="v in variants" :key="v" class="sb-row" style="gap: 16px">
           <WSplitButton v-bind="args" :variant="v">Save</WSplitButton>
           <WSplitButton v-bind="args" :variant="v" size="lg">Save</WSplitButton>
+          <WSplitButton v-bind="args" :variant="v" disabled>Save</WSplitButton>
         </div>
       </div>
     </section>`,

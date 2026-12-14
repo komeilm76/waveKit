@@ -119,6 +119,9 @@ export const Glass: Story = {
   render: (args) => ({
     components: { WSearch },
     setup: () => ({ args, q: ref(''), cities: ['Amsterdam', 'Barcelona', 'Berlin', 'Lisbon', 'London', 'Paris', 'Prague', 'Vienna'] }),
-    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start"><WSearch v-bind="args" v-model="q" view="docked" label="Search cities" placeholder="Search cities" :suggestions="cities" /></div>`,
+    template: `<div class="sb-backdrop sb-backdrop--themed" style="align-content: start">
+      <WSearch v-bind="args" v-model="q" view="docked" label="Search cities" placeholder="Search cities" :suggestions="cities" />
+      <WSearch v-bind="args" model-value="ams" view="docked" label="Disabled" disabled style="margin-block-start: 16px" />
+    </div>`,
   }),
 }
