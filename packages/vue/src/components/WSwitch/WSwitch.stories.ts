@@ -208,7 +208,10 @@ export const Glass: Story = {
 /**
  * `glassCurvature`: the shape of the glass. `convex` (default) is the dome above, which magnifies the
  * track; `concave` is a dish that shrinks it, its rim reaching outward and lit from below, and its
- * resting knob is dimpled. Press and hold a switch in each column to compare the glass.
+ * resting knob is dimpled; `lip` is the switch's own profile (kube.io): convex on the outside,
+ * concave in the middle — the centre zooms out while the edges still refract inward, which is what
+ * separates it from the dish (whose rim reaches outward too). Press and hold a switch in each column
+ * to compare the glass.
  */
 export const GlassConcave: Story = {
   name: 'Glass, concave',
@@ -216,7 +219,7 @@ export const GlassConcave: Story = {
   argTypes: { glass: { control: 'inline-radio', options: [false, true, 'dark'] } },
   render: (args) => ({
     components: { WSwitch },
-    setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: true, e: false, f: true }) }),
+    setup: () => ({ args, s: ref({ a: true, b: false, c: true, d: true, e: false, f: true, g: false, h: true, i: true }) }),
     template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(560px, var(--sb-avail))">
       <div style="display: flex; flex-wrap: wrap; gap: 32px; justify-content: center">
         <section aria-label="Convex" class="sb-col">
@@ -228,6 +231,11 @@ export const GlassConcave: Story = {
           <WSwitch v-bind="args" v-model="s.d" label="Concave" size="lg" glass-curvature="concave" />
           <WSwitch v-bind="args" v-model="s.e" label="Icons" icons glass-curvature="concave" />
           <WSwitch v-bind="args" v-model="s.f" label="Outset" variant="outset" glass-curvature="concave" />
+        </section>
+        <section aria-label="Lip" class="sb-col">
+          <WSwitch v-bind="args" v-model="s.g" label="Lip" size="lg" glass-curvature="lip" />
+          <WSwitch v-bind="args" v-model="s.h" label="Icons" icons glass-curvature="lip" />
+          <WSwitch v-bind="args" v-model="s.i" label="Outset" variant="outset" glass-curvature="lip" />
         </section>
       </div>
     </div>`,
@@ -249,7 +257,7 @@ export const GlassBubbleSizes: Story = {
     setup: () => ({
       args,
       sizes: ['inset', 'onset', 'outset'] as const,
-      curvatures: ['convex', 'concave'] as const,
+      curvatures: ['convex', 'concave', 'lip'] as const,
       s: ref<Record<string, boolean>>({}),
     }),
     template: `<div class="sb-backdrop sb-backdrop--themed" style="inline-size: min(640px, var(--sb-avail))">

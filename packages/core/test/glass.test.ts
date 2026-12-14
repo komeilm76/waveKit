@@ -38,6 +38,23 @@ describe('refraction profile (Snell’s law)', () => {
     const p = refractionProfile({ surface: 'concave', bezel: 20, thickness: 20 })
     expect(p.magnitudes.slice(5, 100).some((m) => m < 0)).toBe(true)
   })
+  it('the lip is its own variation: a convex (inward) rim over a concave (outward) interior — not a concave', () => {
+    const lip = refractionProfile({ surface: 'lip', bezel: 20, thickness: 20, minScale: -Infinity })
+    const concave = refractionProfile({ surface: 'concave', bezel: 20, thickness: 20, minScale: -Infinity })
+    const half = Math.floor(lip.magnitudes.length / 2)
+    // The lip's outer band bends inward (a dome rim) where the concave bends outward everywhere.
+    expect(Math.max(...lip.magnitudes.slice(0, half))).toBeGreaterThan(0)
+    expect(Math.max(...concave.magnitudes.slice(0, half))).toBeLessThan(0)
+    // And its interior reaches outward like the concave (the centre zooms out).
+    expect(Math.min(...lip.magnitudes.slice(half))).toBeLessThan(0)
+    expect(lip.magnitudes).not.toEqual(concave.magnitudes)
+    // At knob proportions the lip folds no matter the guard: the convex rim flattens into the
+    // concave valley and the whole bezel reads outward (the hollow ring that retired it from the
+    // switch in §9) — controls compose it from a convex bevel + a minifying lens instead.
+    const knob = refractionProfile({ surface: 'lip', bezel: 10, thickness: 14 })
+    expect(minScaleOf(knob, 10)).toBeGreaterThanOrEqual(0.25 - 1e-9)
+    expect(knob.magnitudes.filter((m) => m < 0).length).toBeGreaterThan(knob.magnitudes.length * 0.9)
+  })
   it('no refraction when glass has the same index as air', () => {
     const p = refractionProfile({ bezel: 20, thickness: 20, ior: 1 })
     expect(p.maxDisplacement).toBeCloseTo(0, 10)
@@ -54,8 +71,11 @@ describe('refraction profile (Snell’s law)', () => {
     for (let i = 1; i < m.length - 1; i++) min = Math.min(min, 1 + (m[i + 1]! - m[i - 1]!) / (2 * ds))
     return min
   }
-  // Every glass the library ships (bezel, thickness, surface): tab bar, tab lens, toolbar, slider, switch, default, story lens.
-  const shipped = [[16, 24, 'convex-squircle'], [12, 16, 'convex-squircle'], [14, 22, 'convex-squircle'], [12, 18, 'convex-squircle'], [10, 14, 'lip'], [18, 28, 'convex-squircle'], [40, 48, 'convex-squircle']] as const
+  // Every bevel-proportioned glass the library ships (bezel, thickness): tab bar, tab lens, toolbar,
+  // slider, default, story lens — all convex squircles, all fold raw and are clamped by the guard.
+  // The convex-circle thumbs (switch, radio, slider) do not fold at their proportions and are not
+  // listed. The lip is NOT shipped (its knob proportions fold; see the lip test below).
+  const shipped = [[16, 24, 'convex-squircle'], [12, 16, 'convex-squircle'], [14, 22, 'convex-squircle'], [12, 18, 'convex-squircle'], [18, 28, 'convex-squircle'], [40, 48, 'convex-squircle']] as const
   it('raw ray tracing folds the backdrop over near the rim of steep glass (a mirrored band, like a crystal ball)', () => {
     for (const [bezel, thickness, surface] of shipped) {
       expect(minScaleOf(refractionProfile({ surface, bezel, thickness, minScale: -Infinity }), bezel)).toBeLessThan(0)

@@ -422,6 +422,18 @@ describe('switch and slider', () => {
     expect(w.classes()).not.toContain('wk-switch--glass-concave') // no glass, no variant
     expect(w.find('.wk-switch__bubble').exists()).toBe(false)
   })
+  it('WSwitch glassCurvature "lip": a convex bevel with a minifying lens — its own variation, distinct from the concave dish', async () => {
+    const w = track(mount(WSwitch, { props: { label: 'Wi-Fi', glass: true, glassCurvature: 'lip' } }))
+    expect(w.classes()).not.toContain('wk-switch--glass-concave') // the lip keeps the convex resting look (no dimple)
+    const bubble = w.findComponent({ name: 'WGlass' })
+    expect(bubble.classes()).toContain('wk-switch__bubble')
+    // The lip is a convex (magnifying rim) material with the whole-surface lens overridden to minify:
+    // kube.io's switch profile — convex on the outside, concave in the middle. Not a concave material.
+    expect(bubble.props()).toMatchObject({ radius: 'auto', tint: 'none', material: { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' }, zoom: 0.95 })
+    await w.setProps({ glassCurvature: 'concave' })
+    expect(w.findComponent({ name: 'WGlass' }).props('material')).toMatchObject({ curvature: 'concave' })
+    expect(w.findComponent({ name: 'WGlass' }).props('zoom')).toBeUndefined()
+  })
   it('a concave glass switch: the bubble is lit from below, the resting knob dimpled (not when disabled or mixed)', () => {
     const s = css('components/switch.css')
     // its shading is the material's own shadow (--_drop, drawn by ::after): a layered glass paints no box-shadow

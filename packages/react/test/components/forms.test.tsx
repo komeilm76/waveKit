@@ -46,7 +46,7 @@ describe('WSwitch glassBubble', () => {
     const { container, rerender } = render(<WSwitch label="Wi-Fi" glass />)
     const classes = () => [...container.querySelector('.wk-switch')!.classList].filter((c) => c.startsWith('wk-switch--bubble-'))
     expect(classes()).toEqual(['wk-switch--bubble-outset'])
-    for (const glassCurvature of ['convex', 'concave'] as const) {
+    for (const glassCurvature of ['convex', 'concave', 'lip'] as const) {
       for (const glassBubble of ['inset', 'onset', 'outset'] as const) {
         rerender(<WSwitch label="Wi-Fi" glass glassCurvature={glassCurvature} glassBubble={glassBubble} />)
         expect(classes(), `${glassCurvature} ${glassBubble}`).toEqual([`wk-switch--bubble-${glassBubble}`])
@@ -74,6 +74,18 @@ describe('WSwitch glassCurvature', () => {
     rerender(<WSwitch label="Wi-Fi" glass={false} glassCurvature="concave" />)
     expect(root().classList.contains('wk-switch--glass-concave')).toBe(false)
     expect(bubbles()).toHaveLength(0)
+  })
+  it('"lip" is its own variation: a convex material with a minifying lens — not the concave dish', () => {
+    const { container, rerender } = render(<WSwitch label="Wi-Fi" glass glassCurvature="lip" />)
+    const root = () => container.querySelector('.wk-switch')!
+    const bubbles = () => container.querySelectorAll('.wk-switch__bubble')
+    expect(root().classList.contains('wk-switch--glass-concave')).toBe(false) // the lip keeps the convex resting look
+    expect(bubbles()).toHaveLength(1)
+    expect([...bubbles()[0]!.classList]).toEqual(expect.arrayContaining(['wk-glass--material', 'wk-glass--curve-convex', 'wk-glass--depth-thin', 'wk-glass--clarity-clear']))
+    expect(bubbles()[0]!.parentElement!.classList.contains('wk-switch__thumb')).toBe(true)
+    rerender(<WSwitch label="Wi-Fi" glass glassCurvature="concave" />)
+    expect([...bubbles()[0]!.classList]).toEqual(expect.arrayContaining(['wk-glass--curve-concave']))
+    expect(bubbles()[0]!.classList).not.toContain('wk-glass--curve-convex')
   })
 })
 

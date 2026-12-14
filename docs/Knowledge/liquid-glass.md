@@ -144,7 +144,7 @@ What WaveKit changed, after comparing candidates side by side in Chrome at 3× i
 
 Rejected along the way: a smootherstep dome (bends the label), a stronger circle (thickness 24, magnifies the label too much), a 1.2 px feather (the bubble looks out of focus), dispersion over the whole bezel (fringes the labels), and removing the shadow (on a light theme the bubble then nearly disappears).
 
-**The bubbles of the glass controls.** The switch and slider thumbs had the same flaw the tab lens had before §9's fix: laid out at their resting size and scaled up 1.45–1.6× when pressed, which stretched their refraction maps and thickened their 1 px rims. They are now laid out at the pressed size (switch 46 × 36, slider 54 × 38) and scaled down at rest, centred where the resting thumb sat. The switch's `lip` profile also went: once the fold clamp applied, its displacement was negative across the whole bezel and the swollen thumb showed a hollow inner ring. Both thumbs are convex circles now (switch 14/12, slider 16/14), `minScale` 0.5, dispersion 0.3. A feather was tried on them and rejected: on a small thumb over a solid colour it reads as out of focus.
+**The bubbles of the glass controls.** The switch and slider thumbs had the same flaw the tab lens had before §9's fix: laid out at their resting size and scaled up 1.45–1.6× when pressed, which stretched their refraction maps and thickened their 1 px rims. They are now laid out at the pressed size (switch 46 × 36, slider 54 × 38) and scaled down at rest, centred where the resting thumb sat. The switch's `lip` profile also went: at knob proportions (bezel 10, depth 14) the raw lip folds hard (local scale −4.9 — its convex rim's pull overruns its own concave middle), and once the fold clamp applied it flattened that rim into the concave valley, leaving 126 of 127 samples negative (outward): the swollen thumb showed a hollow inner ring instead of a rim that refracts. Both thumbs are convex circles now (switch 14/12, slider 16/14), `minScale` 0.5, dispersion 0.3. A feather was tried on them and rejected: on a small thumb over a solid colour it reads as out of focus. (The lip returns as an explicit `glassCurvature` — composed fold-safely from a convex bevel and a minifying lens; see §28.)
 
 **Core and WGlass.**
 - `createDisplacementMap` reads the profile with linear interpolation between samples instead of the nearest one (rounding stepped wide bezels in rings).
@@ -797,3 +797,41 @@ scene refracted; the Copy JSON lands in the clipboard.
 **Tests:** `packages/core/test/glass.test.ts` pins the rim-bend maps (convex points displace,
 concave scale negative, mixed signs interpolate, `rimBends` replaces the axes blend, maps without
 it stay byte-identical) — five tests, mutation-checked.
+
+## 28. Lip and concave are different glasses (2026-12, from kube.io's four surfaces)
+
+kube.io's article (the source this kit's ray tracer implements) defines **four** surface functions:
+convex circle, convex squircle, **concave**, and **lip** — and the last two are not the same glass.
+The core ships all four faithfully (`surfaceFunctions`); this section is the contract between them,
+because every earlier confusion here traced back to merging them.
+
+- **`concave`** is the pure bowl, `1 − squircle(x)`. Every rim sample pushes **outward**, past the
+  glass boundary, and the interior minifies with it. One behaviour everywhere: an outward reach.
+- **`lip`** is `mix(squircle, concave, smootherstep(x))`: **convex on the outside, concave in the
+  middle**. Its rim refracts inward like a dome while its interior zooms *out* — kube.io's own
+  switch ("the centre slider zoomed out, while the edges refract the inside").
+
+So the two vary in the **opposite directions at the rim** (inward vs outward) and agree only in the
+centre. A dish is not a lip without its rim, and a lip is not a dish without its inward edge.
+
+**Where each belongs now.**
+- *Switch* (`WSwitch` / React `WSwitch`, `glassCurvature`): `convex` (dome, default), `concave`
+  (the dish, rim outward, dimpled resting knob), and — restored as an explicit variation — **`lip`**:
+  a thin convex material (`clear`) with the whole-surface lens overridden to `zoom 0.95`, so the
+  rim magnifies inward and the centre zooms out, composed fold-safely (at the rim the bevel's
+  inward pull and the lens's outward pull oppose; each half stays fold-free on its own). The raw
+  `surface="lip"` profile stays retired from the knob (§9: it folds at knob proportions).
+- *Tabs* (`WGlassTabs curvature`): the concave dish is a true concave — deliberate, user-approved
+  (§25); `saddle`/`saddle-inverse` are lens-axis combinations, not surfaces.
+- *Everywhere else* (thumbs, radio, checkbox, slider, magnifier): convex-circle / convex-squircle
+  bevels; nothing concave-shaped by accident.
+- *Raw surfaces* stay available on `WGlass surface=` (element-path glasses) with the fold guard:
+  `concave` (pure outward) and `lip` (fold-prone at steep proportions — the guard flattens its rim,
+  which reads hollow; prefer composing as the switch does).
+
+**Tests:** `glass.test.ts` pins the distinction (the lip's outer band displaces inward where the
+concave displaces outward, its interior outward, and the knob-proportion lip clamps to an
+all-outward hollow ring — the measured reason it is composed, not raw); `glass-unification.test.ts`
+(vue) and `forms.test.tsx` (react) pin the switch's `lip` material + `zoom 0.95` against the
+concave material. *Stories:* *Switch / Glass, concave* grew a third **Lip** column (and the bubble
+sizes grid a third curvature).

@@ -95,6 +95,7 @@ const props = withDefaults(
     blur?: number
     /** Rim light strength 0 … 1 (0.6 and up lights the key corner fully). */
     specular?: number
+    /** The bezel profile (kube.io's surface functions), on the element itself (`edge="magnify"`): `convex-circle` / `convex-squircle` bend inward (a dome). `concave` is the pure bowl — every rim sample pushes outward past the glass. `lip` is convex on the outside and concave in the middle (the switch's profile: edges refract, centre zooms out) — at knob proportions it folds, which is why controls compose it from a convex bevel + a minifying lens instead. */
     surface?: GlassSurface
     tint?: 'light' | 'dark' | 'none'
     /** Force the fallback (useful for comparisons). */

@@ -29,9 +29,11 @@
  *   refracts through (the bubble is laid out at its swollen size and scaled down at rest, so the
  *   glass is drawn 1:1). Every size, variant, shape and state keeps working.
  * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
- *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled.
+ *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled;
+ *   `lip` is the switch's own profile (kube.io): convex on the outside, concave in the middle, so the
+ *   centre zooms out while the edges refract — unlike the dish, its rim still refracts inward.
  * - `glassBubble`: the pressed bubble's size against the track. `inset` sits inside it, `onset` is as
- *   thick as the track, `outset` (default) overhangs it. Every size works with either curvature.
+ *   thick as the track, `outset` (default) overhangs it. Every size works with every curvature.
  */
 import { dragSlop, switchBubbleOptics } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, ref, useId } from 'vue'
@@ -79,8 +81,8 @@ const props = withDefaults(
     loading?: boolean
     /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
-    /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it, and the resting knob is dimpled. */
-    glassCurvature?: 'convex' | 'concave'
+    /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it (the rim reaches outward too) and the resting knob is dimpled; `lip` is kube.io's switch profile — convex on the outside, concave in the middle, so the centre zooms out while the edges refract. */
+    glassCurvature?: 'convex' | 'concave' | 'lip'
     /** The glass bubble's size: `inset` (inside the track), `onset` (as thick as the track) or `outset` (default: it overhangs the track). */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
@@ -124,6 +126,15 @@ const locked = computed(() => props.disabled || props.readonly || props.loading)
 const glassTint = useGlass(() => props.glass)
 /** The concave bubble: clear, unfrosted, thin (its rim reaches outward only a little). */
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
+/**
+ * The lip bubble (kube.io's switch profile): a convex (magnifying) rim bevel with the whole-surface
+ * lens overridden to minify — convex on the outside, concave in the middle, so the centre zooms out
+ * while the edges refract. A true concave dish reaches outward at the rim too; the lip does not.
+ * Composed fold-safely: at the rim the bevel's inward pull and the lens's outward pull oppose.
+ */
+const LIP = { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' } as const
+/** How much the lip's centre zooms out (the concave middle of kube.io's lip bezel). */
+const LIP_ZOOM = 0.95
 /** Nominal knob box and track thickness (px) per variant and size, as in switch.css. */
 const KNOB = { inset: { xs: 20, sm: 24, md: 32, lg: 40, xl: 48 }, outset: { xs: 14, sm: 16, md: 20, lg: 26, xl: 30 } } as const
 const TRACK = { inset: KNOB.inset, outset: { xs: 10, sm: 12, md: 14, lg: 18, xl: 22 } } as const
@@ -322,6 +333,19 @@ defineExpose({ focus: useExposedFocus() })
           radius="auto"
           :bezel="bubble.bezel"
           :material="CONCAVE"
+          tint="none"
+        />
+        <!-- The pressed bubble, lip: a convex bevel whose whole-surface lens is overridden to minify
+             (convex on the outside, concave in the middle — kube.io's switch). Unlike the dish, its
+             rim still refracts inward; unlike the dome, its centre zooms out. -->
+        <WGlass
+          v-else-if="glassTint && glassCurvature === 'lip'"
+          as="span"
+          class="wk-switch__bubble"
+          radius="auto"
+          :bezel="bubble.bezel"
+          :material="LIP"
+          :zoom="LIP_ZOOM"
           tint="none"
         />
         <!-- The pressed bubble, convex: clear (no wash), a slight red/blue split at its rim. -->

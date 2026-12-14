@@ -30,6 +30,22 @@ import { clamp, smootherstep } from '../utils/math.ts'
 
 export type GlassSurface = 'convex-circle' | 'convex-squircle' | 'concave' | 'lip'
 
+/**
+ * The bezel profiles (kube.io's four surface functions). Convex surfaces rise from the outer edge
+ * to the flat top: rays bend toward the centre and stay inside the glass (a magnifying dome).
+ * The other two diverge, and they are **not** interchangeable:
+ *
+ * - `concave` — the pure bowl (`1 − squircle`): every rim sample pushes **outward**, past the glass
+ *   boundary, and the centre minifies with it. One concave behaviour everywhere.
+ * - `lip` — convex on the outside, concave in the middle (`mix(squircle, concave,
+ *   smootherstep(x))`): the outer rim refracts inward like a dome while the interior zooms **out**
+ *   — kube.io's switch knob ("the centre slider zoomed out, while the edges refract the inside").
+ *   At knob proportions the handover between the two is inherently steeper than the no-fold guard
+ *   allows (raw local scale −4.9 at bezel 10 / thickness 14; fold-free only from bezel ≈ 24 with
+ *   thickness ≤ 6), so the guard flattens its rim into a hollow ring — built-in controls express
+ *   the lip as a composed convex bevel + minifying lens instead (see `WSwitch glassCurvature
+ *   "lip"`), which keeps both halves fold-free.
+ */
 const convexCircle = (x: number) => Math.sqrt(Math.max(0, 1 - (1 - x) ** 2))
 const convexSquircle = (x: number) => Math.max(0, 1 - (1 - x) ** 4) ** 0.25
 const concave = (x: number) => 1 - convexSquircle(x)

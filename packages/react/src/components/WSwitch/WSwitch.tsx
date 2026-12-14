@@ -10,7 +10,9 @@
  *   a white knob; while pressed or dragged it swells into a clear convex bubble the track colour
  *   refracts through (laid out at its swollen size and scaled down at rest, so it is drawn 1:1).
  * - `glassCurvature`: `convex` (default) is that dome, which magnifies; `concave` is a dish that
- *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled.
+ *   shrinks the track under it, its rim reaching outward, lit from below; at rest the knob is dimpled;
+ *   `lip` is the switch's own profile (kube.io): convex on the outside, concave in the middle, so the
+ *   centre zooms out while the edges refract — unlike the dish, its rim still refracts inward.
  * - `glassBubble`: the pressed bubble's size against the track. `inset` sits inside it, `onset` is as
  *   thick as the track, `outset` (default) overhangs it. Every size works with either curvature.
  */
@@ -36,8 +38,8 @@ export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked
   haptics?: boolean
   /** Liquid Glass thumb (`true`, `'dark'` for white text); `false` opts out of the site-wide setting. */
   glass?: GlassPreference
-  /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it, and the resting knob is dimpled. */
-  glassCurvature?: 'convex' | 'concave'
+  /** The glass bubble's shape: `convex` (default) magnifies the track through a dome; `concave` is a dish that shrinks it (the rim reaches outward too) and the resting knob is dimpled; `lip` is kube.io's switch profile — convex on the outside, concave in the middle, so the centre zooms out while the edges refract. */
+  glassCurvature?: 'convex' | 'concave' | 'lip'
   /** The glass bubble's size: `inset` (inside the track), `onset` (as thick as the track) or `outset` (default: it overhangs the track). */
   glassBubble?: 'inset' | 'onset' | 'outset'
   id?: string
@@ -48,6 +50,15 @@ export interface WSwitchProps extends Omit<HTMLAttributes<HTMLElement>, 'checked
 
 /** The concave bubble: clear, unfrosted, thin (its rim reaches outward only a little). */
 const CONCAVE = { preset: 'clear', curvature: 'concave', thickness: 'thin', frost: 'none' } as const
+/**
+ * The lip bubble (kube.io's switch profile): a convex (magnifying) rim bevel with the whole-surface
+ * lens overridden to minify — convex on the outside, concave in the middle, so the centre zooms out
+ * while the edges refract. A true concave dish reaches outward at the rim too; the lip does not.
+ * Composed fold-safely: at the rim the bevel's inward pull and the lens's outward pull oppose.
+ */
+const LIP = { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' } as const
+/** How much the lip's centre zooms out (the concave middle of kube.io's lip bezel). */
+const LIP_ZOOM = 0.95
 
 export function WSwitch({
   checked,
@@ -171,8 +182,12 @@ export function WSwitch({
           {/* The pressed bubble, concave: a dish (a concave material: its rim reaches outward, which a
               filter on the element itself could not show, so it refracts on a padded inner layer). */}
           {glassTint && glassCurvature === 'concave' && <WGlass as="span" className="wk-switch__bubble" radius="auto" bezel={optics.bezel} material={CONCAVE} tint="none" />}
+          {/* The pressed bubble, lip: a convex bevel whose whole-surface lens is overridden to minify
+              (convex on the outside, concave in the middle — kube.io's switch). Unlike the dish, its
+              rim still refracts inward; unlike the dome, its centre zooms out. */}
+          {glassTint && glassCurvature === 'lip' && <WGlass as="span" className="wk-switch__bubble" radius="auto" bezel={optics.bezel} material={LIP} zoom={LIP_ZOOM} tint="none" />}
           {/* The pressed bubble, convex: clear (no wash), a slight red/blue split at its rim. */}
-          {glassTint && glassCurvature !== 'concave' && (
+          {glassTint && glassCurvature !== 'concave' && glassCurvature !== 'lip' && (
             <WGlass
               as="span"
               className="wk-switch__bubble"
