@@ -380,6 +380,105 @@ describe("the saddle's outward wrap (saddleAxesOutward)", () => {
     expect(saddleAxes('y')).toEqual([-0.85, 0.75])
   })
 })
+describe('per-rim bends (rimBends, the glass lab)', () => {
+  // The glass lab drives a bend at eight points round the rim (T, TR, R, BR, B, BL, L, TL), each
+  // −1 … 1 (+ convex / 0 flat / − concave), interpolated smoothly between neighbours — the user's
+  // per-corner convex/concave/flat control. It replaces `axes`; the fold guard composes with it.
+  const W = 110
+  const H = 62
+  const BEZEL = 16
+  const profile = systemProfile({ bezel: BEZEL, bend: 1 })
+  const contract = axesContract([0.75, 0.75], 1.05)
+  const opts = { width: W, height: H, radius: 31, bezel: BEZEL, profile, contract, amount: 0.3 } as const
+  const outward = (x: number, y: number, arr: Uint8ClampedArray) => {
+    const i = (y * W + x) * 4
+    return { x: (arr[i]! - 128) / 127, y: (arr[i + 1]! - 128) / 127 }
+  }
+
+  it('a uniform bend is the same inward pull at every rim angle', () => {
+    const m = createDispersionMaps({ ...opts, rimBends: [0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75] })
+    // top side (pull toward −y: G below 128), left side (pull toward +x: R above 128), TL diagonal
+    const top = outward(55, 2, m.g)
+    const left = outward(2, 31, m.g)
+    const diag = outward(10, 10, m.g) // on the TL arc (the capsule's ends are full semicircles)
+    expect(top.y).toBeGreaterThan(0) // convex top: the pull points inward (down, +y)
+    expect(left.x).toBeGreaterThan(0) // convex left: inward (+x)
+    expect(diag.x).toBeGreaterThan(0)
+    expect(diag.y).toBeGreaterThan(0)
+    // uniform: the diagonal pull is the side pull rotated (both are pull·(nx,ny))
+    const side = Math.hypot(top.x, top.y)
+    const corner = Math.hypot(diag.x, diag.y)
+    expect(Math.abs(side - corner) / side).toBeLessThan(0.15)
+  })
+  it('a concave point reaches outward; a flat point does not bend', () => {
+    const all0 = createDispersionMaps({ ...opts, rimBends: [0, 0, 0, 0, 0, 0, 0, 0] })
+    expect(outward(55, 2, all0.g).y).toBe(0)
+    const allC = createDispersionMaps({ ...opts, rimBends: [-0.85, -0.85, -0.85, -0.85, -0.85, -0.85, -0.85, -0.85] })
+    expect(outward(55, 2, allC.g).y).toBeLessThan(0) // concave top: reaches outward (up, −y)
+    const mixed = createDispersionMaps({ ...opts, rimBends: [0.75, 0, -0.85, 0, 0.75, 0, -0.85, 0] })
+    expect(outward(55, 2, mixed.g).y).toBeGreaterThan(0) // top convex: inward
+    expect(outward(2, 31, mixed.g).x).toBeLessThan(0) // left concave: outward
+  })
+  it('the bend interpolates smoothly between neighbouring points', () => {
+    const m = createDispersionMaps({ ...opts, rimBends: [1, 1, 1, 1, 1, 1, -1, -1] })
+    // Walking the TL arc at constant inset from its top tangent (T = +1) toward the left centre
+    // (L = −1, with TL = −1 too): the pull flips sign exactly once, halfway between the points,
+    // and is eased there — well inside the full ±1.
+    const proj = (deg: number) => {
+      const rad = (deg * Math.PI) / 180
+      const px = Math.round(31 + 25 * Math.cos(rad))
+      const py = Math.round(31 + 25 * Math.sin(rad))
+      const o = outward(px, py, m.g)
+      return o.x * Math.cos(rad) + o.y * Math.sin(rad)
+    }
+    const signs: number[] = []
+    for (let deg = 270; deg >= 180; deg -= 1) signs.push(Math.sign(proj(deg)))
+    let flips = 0
+    for (let i = 1; i < signs.length; i++) {
+      if (signs[i] !== 0 && signs[i - 1] !== 0 && signs[i] !== signs[i - 1]) {
+        // a flip only counts if it holds for 3 degrees (pixel rounding jitters at the crossing)
+        const held = signs.slice(i, i + 3).every((s) => s === signs[i])
+        if (held && signs[i - 1] !== signs[i]) flips++
+      }
+    }
+    expect(flips).toBe(1)
+    expect(Math.abs(proj(247.5))).toBeLessThan(0.4) // halfway between T and L: eased
+  })
+  it('the composed rim never folds with mixed convex points under the lens zoom', () => {
+    const m = createDispersionMaps({ ...opts, rimBends: [0.75, 0.4, 1, 0.4, 0.75, 0.4, 1, 0.4] })
+    const lens = createLensMap({ width: W, height: H, axes: [0.75, 0.75] })
+    const ls = lensScale(lens.extent, 1.05)
+    const walk = (from: readonly [number, number], u: readonly [number, number]) => {
+      const ul = Math.hypot(u[0], u[1])!
+      let prev: number | null = null
+      let worst = Infinity
+      for (let s = 0; s <= BEZEL; s += 1) {
+        const px = Math.round(from[0] + (u[0] / ul) * s)
+        const py = Math.round(from[1] + (u[1] / ul) * s)
+        const i = (py * W + px) * 4
+        const dx = (ls * (lens.data[i]! - 128) + m.scale * (m.g[i]! - 128)) / 255
+        const dy = (ls * (lens.data[i + 1]! - 128) + m.scale * (m.g[i + 1]! - 128)) / 255
+        const along = (px - from[0]) * (u[0] / ul) + (py - from[1]) * (u[1] / ul) + dx * (u[0] / ul) + dy * (u[1] / ul)
+        if (prev !== null) worst = Math.min(worst, along - prev)
+        prev = along
+      }
+      return worst!
+    }
+    expect(walk([1, 31], [1, 0])).toBeGreaterThanOrEqual(-0.05)
+    expect(walk([55, 1], [0, 1])).toBeGreaterThanOrEqual(-0.05)
+    expect(walk([12, 12], [1, 1])).toBeGreaterThanOrEqual(-0.05)
+  })
+  it('rimBends replaces the axes blend; maps without it are byte-identical', () => {
+    const withAxes = createDispersionMaps({ ...opts, axes: [0.75, -0.85] })
+    const without = createDispersionMaps(opts)
+    expect(withAxes.g).not.toEqual(without.g)
+    // A rimBends map is not the axes map either (the interpolation differs from nx² blending).
+    const rim = createDispersionMaps({ ...opts, rimBends: [0.75, 0.75, -0.85, -0.85, 0.75, 0.75, -0.85, -0.85] })
+    expect(rim.g).not.toEqual(withAxes.g)
+    expect(rim.g).not.toEqual(without.g)
+  })
+})
+
 describe('edge mask', () => {
   const data = createEdgeMask({ width: 92, height: 70, radius: 35, feather: 0.6 })
   const a = (px: number, py: number) => data[(py * 92 + px) * 4 + 3]!

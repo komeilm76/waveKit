@@ -35,8 +35,7 @@ import {
   energizeGlassOptics,
   axesContract,
   SADDLE_CORNER_OUTWARD,
-  GLASS_MAX_OUTWARD,
-  GLASS_MIN_ZOOM,
+  glassPad,
   lensScale,
   saddleAxes,
   saddleAxesOutward,
@@ -89,6 +88,10 @@ export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'b
   saddle?: 'x' | 'y'
   /** With `saddle`: the rim wraps outward — the bar's edge lines sweep around the top, bottom and corners (iOS 26 Beta 5/6's bubble; the user's spec). `'direct'` (default) crosses from the convex bend to the concave one through each corner (`saddle-inverse`). */
   saddleCorner?: 'direct' | 'outward'
+  /** A bend at eight points round the rim, clockwise from the top `[T, TR, R, BR, B, BL, L, TL]`, each −1 … 1 (+ convex, − concave, 0 flat), interpolated smoothly between them (the glass lab's per-corner control). Replaces `saddle`/`saddleCorner`; materials only. */
+  rimBends?: readonly number[]
+  /** Overrides the material's zoom (the whole-surface lens): 0.85 minifies, 1.15 magnifies (the glass lab). Materials only. */
+  zoom?: number
   /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
   energized?: boolean
   className?: string
@@ -175,13 +178,26 @@ export function WGlass({
   material,
   saddle,
   saddleCorner,
+  rimBends,
+  zoom,
   energized = false,
   className,
   style,
   children,
   ...rest
 }: WGlassProps) {
-  const filterId = `wk-glass-${useId()}`
+  // A build counter: bumped whenever the maps change, so the filter's `url(#…)` changes with them —
+  // a swapped feImage href alone does not re-render the backdrop (the compositor keeps the old one).
+  const uid = useId()
+  const [buildTick, setBuildTick] = useState(0)
+  const filterId = `wk-glass-${uid}-${buildTick}`
+  // True from the second build on: the first build has no composited backdrop to flush.
+  const hasBuilt = useRef(false)
+  // One frame of an invisible +0.001 on the filter scales after a rebuild: a swapped feImage href
+  // alone does not re-raster the backdrop (the compositor keeps the old one) — a scale tick does,
+  // as the material tween's per-frame scales already do.
+  const [settle, setSettle] = useState(false)
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const el = useRef<HTMLElement | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [maps, setMaps] = useState<Maps | null>(null)
@@ -192,6 +208,7 @@ export function WGlass({
   /** The plain outline as a mask image for the oversized layer (a rounded overflow clip fails inside 3-D transforms). */
   const [shape, setShape] = useState<string | null>(null)
   const [supported, setSupported] = useState(false)
+  const supportedRef = useRef(false)
 
   /* ---- Material: named settings resolved to optics, animated between changes. */
   const reduced = useReducedMotion()
@@ -251,11 +268,7 @@ export function WGlass({
     ? 0
     : !resolved
       ? Math.ceil(3 * Math.max(0, blur)) + 1
-      : Math.ceil(
-          Math.min(bezel === 'auto' ? bevelBand(size.w, size.h) : bezel, size.w / 2, size.h / 2) * GLASS_MAX_OUTWARD +
-            (Math.max(size.w, size.h) / 2) * (1 / GLASS_MIN_ZOOM - 1) +
-            3 * Math.max(0, padBlur),
-        ) + 1
+      : glassPad(size.w, size.h, Math.min(bezel === 'auto' ? bevelBand(size.w, size.h) : bezel, size.w / 2, size.h / 2), padBlur)
   const matDispersion = resolved ? resolved.dispersion : null
 
   /** The corners the maps were last built for (`auto`), and a tick that rebuilds when they change. */
@@ -266,6 +279,17 @@ export function WGlass({
 
   const build = useCallback(
     (w: number, h: number) => {
+      // The maps' canvas is the padded glass: the shape keeps its geometry via the offset, the
+      // margin is what the displaced sampling reads. The maps draw at the filter region's origin
+      // so every feImage covers it (a Chromium quirk drops a multi-image chain's displacement
+      // when its feImages do not — see MapOptions.offset).
+      // Maps-independent (the render's `layered` reads `maps`): the same conditions as the build,
+      // so the maps and the filter region agree whatever the render order.
+      const mapLayer = supportedRef.current && !fallback && (resolved !== null || edge === 'bevel')
+      const padPx = !mapLayer ? 0 : !resolved ? Math.ceil(3 * Math.max(0, padBlur)) + 1 : glassPad(w, h, Math.min(bezel === 'auto' ? bevelBand(w, h) : bezel, w / 2, h / 2), padBlur)
+      const mw = w + 2 * padPx
+      const mh = h + 2 * padPx
+      const mapOffset = [padPx, padPx] as const
       const r = clampShapeRadius(radiusPx(radius, el.current, w, h), w, h)
       builtRadius.current = radiusKey(r)
       setMask(feather > 0 && w >= 4 && h >= 4 ? cachedMap(`mask|${w}x${h}|${radiusKey(r)}|${feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius: r, feather }), Math.round(w), Math.round(h))) : null)
@@ -295,23 +319,29 @@ export function WGlass({
       const axes = sad ? (saddleCorner === 'outward' ? saddleAxesOutward(sad) : saddleAxes(sad)) : undefined
       // A saddle's convex rims compose the lens zoom with the bevel pull; pass the per-axis factors
       // so the painter caps the pull and the pair never folds (mirrored bands round the corners).
-      const contract = axes && resolved ? axesContract(axes, resolved.optics.zoom) : undefined
+      // The lab's zoom override scales the lens about the same centre (the contract follows it).
+      const z = resolved ? (zoom !== undefined ? Math.min(1.5, Math.max(0.5, zoom)) : resolved.optics.zoom) : 1
+      const contract = axes && resolved ? axesContract(axes, z) : undefined
+      // The lab's per-rim bends: eight points round the rim, replacing the axis blend (still fold-capped).
+      const rim = resolved && rimBends && rimBends.length === 8 ? rimBends : undefined
+      const rimContract = rim && resolved ? axesContract([1, 1] as const, z) : undefined
       // The corner easing (γ): leans the corners toward the across bend.
       const cornerOutward = axes && resolved && saddleCorner === 'outward' ? SADDLE_CORNER_OUTWARD : undefined
       setLens(
         mat
-          ? cachedMap(`lens|${w}x${h}${sad ? `|saddle-${sad}` : ''}`, () => {
-              const m = createLensMap({ width: w, height: h, axes })
+          ? cachedMap(`lens|${mw}x${mh}${sad ? `|saddle-${sad}` : ''}${rim ? '|rim' : ''}${zoom !== undefined ? `|z${z.toFixed(3)}` : ''}`, () => {
+              const m = createLensMap({ width: mw, height: mh, axes: rim ? [1, 1] : axes })
               const url = toDataUrl(m.data, m.width, m.height)
               return url ? { url, extent: m.extent } : null
             })
           : null,
       )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
-      const key = bevel ? `maps|bevel|${w}x${h}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}` : `maps|magnify|${w}x${h}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
+      const rimSig = rim ? `|r${rim.map((v) => Math.round(v * 100)).join('.')}` : ''
+      const key = bevel ? `maps|bevel|${mw}x${mh}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${rimSig}` : `maps|magnify|${mw}x${mh}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
       const built = cachedMap(key, (): Maps | null => {
         const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
-        const opts = { width: w, height: h, radius: r, bezel: b, profile, axes, contract, cornerOutward } as const
+        const opts = { width: mw, height: mh, radius: r, bezel: b, profile, offset: mapOffset, axes: rim ? undefined : axes, contract: rim ? rimContract : contract, cornerOutward: rim ? undefined : cornerOutward, rimBends: rim } as const
         if (disp > 0) {
           const d = createDispersionMaps({ ...opts, amount: disp })
           const red = toDataUrl(d.r, d.width, d.height)
@@ -323,13 +353,22 @@ export function WGlass({
         const displacement = toDataUrl(map.data, map.width, map.height)
         return displacement ? { displacement, scale: map.scale } : null
       })
+      setBuildTick((t) => t + 1)
+      const first = !hasBuilt.current
+      hasBuilt.current = true
+      if (!first) {
+        setSettle(true)
+        if (settleTimer.current) clearTimeout(settleTimer.current)
+        settleTimer.current = setTimeout(() => setSettle(false), 120)
+      }
       setMaps(built)
     },
-    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, saddleCorner, matDispersion, resolved?.optics.zoom],
+    [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, saddleCorner, rimBends, zoom, matDispersion, resolved?.optics.zoom],
   )
 
   useEffect(() => {
-    setSupported(supportsSvgBackdropFilter())
+    supportedRef.current = supportsSvgBackdropFilter()
+    setSupported(supportedRef.current)
     setGrain(cachedMap('grain|96', () => toDataUrl(createGrainTexture(96), 96, 96)))
     const node = el.current
     if (!node) return
@@ -390,7 +429,9 @@ export function WGlass({
 
   const at = pad
   /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
-  const bevelScale = maps ? maps.scale * (live ? live.bend : 1) * refraction : 0
+  const bevelScale = maps ? maps.scale * (live ? live.bend : 1) * refraction + (settle ? 0.001 : 0) : 0
+  // The lab's zoom override, as a ratio on the material's own zoom (the lens map stays the unit ramp).
+  const zoomRatio = resolved && zoom !== undefined ? Math.min(1.5, Math.max(0.5, zoom)) / resolved.optics.zoom : 1
   const outline = mask ?? shape
 
   return (
@@ -422,15 +463,15 @@ export function WGlass({
             {/* The whole-surface lens (materials): zooms the frosted backdrop about the centre. */}
             {lens && (
               <>
-                <feImage href={lens.url} x={at} y={at} width={size.w} height={size.h} result="lens" preserveAspectRatio="none" />
-                <feDisplacementMap in="blurred" in2="lens" scale={live ? lensScale(lens.extent, live.zoom) * refraction : 0} xChannelSelector="R" yChannelSelector="G" result="zoomed" />
+                <feImage href={lens.url} width={size.w + 2 * at} height={size.h + 2 * at} result="lens" preserveAspectRatio="none" />
+                <feDisplacementMap in="blurred" in2="lens" scale={live ? lensScale(lens.extent, live.zoom * zoomRatio) * refraction + (settle ? 0.001 : 0) : 0} xChannelSelector="R" yChannelSelector="G" result="zoomed" />
               </>
             )}
             {maps.r && maps.b ? (
               <>
                 {CHANNELS.map((c) => (
                   <Fragment key={c.key}>
-                    <feImage href={c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement} x={at} y={at} width={size.w} height={size.h} result={`map-${c.key}`} preserveAspectRatio="none" />
+                    <feImage href={c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement} width={size.w + 2 * at} height={size.h + 2 * at} result={`map-${c.key}`} preserveAspectRatio="none" />
                     <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2={`map-${c.key}`} scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result={`shift-${c.key}`} />
                     <feColorMatrix in={`shift-${c.key}`} type="matrix" values={c.matrix} result={`only-${c.key}`} />
                   </Fragment>
@@ -440,7 +481,7 @@ export function WGlass({
               </>
             ) : (
               <>
-                <feImage href={maps.displacement} x={at} y={at} width={size.w} height={size.h} result="map" preserveAspectRatio="none" />
+                <feImage href={maps.displacement} width={size.w + 2 * at} height={size.h + 2 * at} result="map" preserveAspectRatio="none" />
                 <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2="map" scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result="refracted" />
               </>
             )}

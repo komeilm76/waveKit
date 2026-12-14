@@ -297,6 +297,15 @@ export function lensScale(extent: number, zoom: number): number {
   return extent * (1 / Math.max(0.5, zoom) - 1)
 }
 
+/** The layer's reach (px): the furthest a concave rim and a minifying lens sample past the glass,
+ * plus the blur's 3 σ tail. The maps are built at the padded size and drawn at the filter region's
+ * origin so every feImage covers the region — a Chromium quirk drops a multi-image chain's
+ * displacement when its feImages do not (see `MapOptions.offset`). */
+export function glassPad(width: number, height: number, bezel: number, blur: number): number {
+  const band = Math.min(bezel, width / 2, height / 2)
+  return Math.ceil(band * GLASS_MAX_OUTWARD + (Math.max(width, height) / 2) * (1 / GLASS_MIN_ZOOM - 1) + 3 * Math.max(0, blur)) + 1
+}
+
 /**
  * The per-axis contraction the lens map applies to the backdrop (`MapOptions.contract` in
  * `displacement.ts`): along each axis a point samples the backdrop at `c + (p − c) × f`, so the

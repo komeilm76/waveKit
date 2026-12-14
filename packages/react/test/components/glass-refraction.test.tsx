@@ -65,7 +65,9 @@ describe('WGlass refraction (Chromium)', () => {
     expect(layer.dataset.pad).toBe(String(pad))
     expect(layer.style.getPropertyValue('--_reach')).toBe(`${pad}px`)
     expect(filter.getAttribute('width')).toBe(String(200 + 2 * pad))
-    for (const img of el.querySelectorAll('feImage')) expect([img.getAttribute('x'), img.getAttribute('width')]).toEqual([String(pad), '200'])
+    // The maps draw at the filter region's origin and cover it (a Chromium quirk drops a
+    // multi-image chain's displacement when its feImages do not — see MapOptions.offset).
+    for (const img of el.querySelectorAll('feImage')) expect([img.getAttribute('x'), img.getAttribute('width')]).toEqual([null, String(200 + 2 * pad)])
     expect(layer.style.maskImage).toContain('data:image/svg+xml')
     // The system bevel reaches a whole band (18) in at the edge: scale 36 × refraction.
     expect(Number(el.querySelector('feDisplacementMap')!.getAttribute('scale'))).toBeCloseTo(18)
@@ -93,8 +95,12 @@ describe('WGlass refraction (Chromium)', () => {
       createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
       putImageData: (img: { data: Uint8ClampedArray }) => drawn.push(img.data),
     })) as unknown as HTMLCanvasElement['getContext']
-    const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * 200 + x) * 4 + c]!
-    const ramps = () => drawn.filter((d) => d.length === 200 * 100 * 4 && Math.abs(at(d, 150, 50, 0) - at(d, 50, 50, 0)) > 40 && Math.abs(at(d, 100, 90, 1) - at(d, 100, 10, 1)) > 40)
+    // The maps draw on the padded canvas (the layer's reach): the shape sits at PAD.
+    const PAD = Math.ceil(18 * 0.85 * 1.35 + 100 * (1 / (1 - 0.06 * 1.35) - 1) + 9) + 1
+    const MW = 200 + 2 * PAD
+    const MH = 100 + 2 * PAD
+    const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * MW + x) * 4 + c]!
+    const ramps = () => drawn.filter((d) => d.length === MW * MH * 4 && Math.abs(at(d, 150 + PAD, 50 + PAD, 0) - at(d, 50 + PAD, 50 + PAD, 0)) > 40 && Math.abs(at(d, 100 + PAD, 90 + PAD, 1) - at(d, 100 + PAD, 10 + PAD, 1)) > 40)
     const signs = (d: Uint8ClampedArray) => [Math.sign(at(d, 150, 50, 0) - at(d, 50, 50, 0)), Math.sign(at(d, 100, 90, 1) - at(d, 100, 10, 1))]
     const plain = await renderGlass({ material: 'clear' })
     const before = drawn.length
@@ -103,12 +109,13 @@ describe('WGlass refraction (Chromium)', () => {
       vi.advanceTimersByTime(80)
     })
     const saddle = r.container.firstElementChild as HTMLElement
+    console.log('REACT DRAWN', JSON.stringify(drawn.map((d) => d.length)))
     expect(ramps().map(signs)).toEqual([[1, 1], [1, -1]])
     // The bevel maps: the top rim bends inward on plain glass, outward on the saddle.
-    const bevels = (from: number, to: number) => drawn.slice(from, to).filter((d) => d.length === 200 * 100 * 4 && at(d, 100, 50, 2) === 128 && [0, 1].every((c) => at(d, 100, 50, c) === 128 && at(d, 60, 50, c) === 128))
+    const bevels = (from: number, to: number) => drawn.slice(from, to).filter((d) => d.length === MW * MH * 4 && at(d, 100 + PAD, 50 + PAD, 2) === 128 && [0, 1].every((c) => at(d, 100 + PAD, 50 + PAD, c) === 128 && at(d, 60 + PAD, 50 + PAD, c) === 128))
     expect(bevels(0, before).length).toBeGreaterThan(0)
-    expect(bevels(before, drawn.length).map((d) => Math.sign(at(d, 100, 2, 1) - 128))).toEqual(bevels(0, before).map(() => -1))
-    for (const d of bevels(0, before)) expect(at(d, 100, 2, 1)).toBeGreaterThan(128)
+    expect(bevels(before, drawn.length).map((d) => Math.sign(at(d, 100 + PAD, 2 + PAD, 1) - 128))).toEqual(bevels(0, before).map(() => -1))
+    for (const d of bevels(0, before)) expect(at(d, 100 + PAD, 2 + PAD, 1)).toBeGreaterThan(128)
     const hrefs = (el: HTMLElement) => [...el.querySelectorAll('feImage')].map((i) => i.getAttribute('href'))
     for (const [i, href] of hrefs(saddle).entries()) expect(href).not.toBe(hrefs(plain)[i])
     expect(saddle.querySelector<HTMLElement>('.wk-glass__backdrop')!.dataset.pad).toBe(plain.querySelector<HTMLElement>('.wk-glass__backdrop')!.dataset.pad)

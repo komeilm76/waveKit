@@ -63,8 +63,7 @@ import {
   SADDLE_CORNER_OUTWARD,
   resolveGlassMaterial,
   sameGlassOptics,
-  GLASS_MAX_OUTWARD,
-  GLASS_MIN_ZOOM,
+  glassPad,
   refractionProfile,
   systemProfile,
   supportsSvgBackdropFilter,
@@ -114,6 +113,10 @@ const props = withDefaults(
     saddle?: 'x' | 'y'
     /** With `saddle`: the rim wraps outward — the bar's edge lines sweep around the top, bottom and corners (iOS 26 Beta 5/6's bubble; the user's spec). `'direct'` (default) crosses from the convex bend to the concave one through each corner (`saddle-inverse`). */
     saddleCorner?: 'direct' | 'outward'
+    /** A bend at eight points round the rim, clockwise from the top `[T, TR, R, BR, B, BL, L, TL]`, each −1 … 1 (+ convex, − concave, 0 flat), interpolated smoothly between them (the glass lab's per-corner control). Replaces `saddle`/`saddleCorner`; materials only. */
+    rimBends?: readonly number[]
+    /** Overrides the material's zoom (the whole-surface lens): 0.85 minifies, 1.15 magnifies (the glass lab). Materials only. */
+    zoom?: number
     /** Lit up by touch (pointer over or pressing): a deeper lens and brighter light. Materials only. */
     energized?: boolean
   }>(),
@@ -143,7 +146,11 @@ provideGlassSurface(() => true)
 const PHRASING = new Set(['span', 'a', 'button', 'label', 'em', 'strong', 'small', 'b', 'i', 'q', 'abbr', 'cite', 'code', 'mark', 's', 'u', 'sub', 'sup', 'time', 'output'])
 const contentTag = computed(() => (PHRASING.has(props.as) ? 'span' : 'div'))
 
-const filterId = `wk-glass-${useId()}`
+/** A build counter: bumped whenever the maps change, so the filter's `url(#…)` changes with them —
+ * a swapped feImage href alone does not re-render the backdrop (the compositor keeps the old one). */
+const uid = useId()
+const buildTick = ref(0)
+const filterId = computed(() => `wk-glass-${uid}-${buildTick.value}`)
 const el = ref<HTMLElement | null>(null)
 const size = ref({ w: 0, h: 0 })
 interface Maps {
@@ -231,9 +238,13 @@ const pad = computed(() => {
   if (!resolved.value) return Math.ceil(3 * Math.max(0, props.blur)) + 1
   const { w, h } = size.value
   const band = Math.min(props.bezel === 'auto' ? bevelBand(w, h) : props.bezel, w / 2, h / 2)
-  const outward = band * GLASS_MAX_OUTWARD + (Math.max(w, h) / 2) * (1 / GLASS_MIN_ZOOM - 1)
-  return Math.ceil(outward + 3 * Math.max(0, padBlur.value)) + 1
+  return glassPad(w, h, band, padBlur.value)
 })
+
+/** The maps' canvas: the glass grown by the layer's reach; the maps draw at the filter region's
+ * origin so every feImage covers it (a Chromium quirk drops a multi-image chain's displacement
+ * when its feImages do not — see MapOptions.offset). */
+const mapDims = computed(() => ({ w: size.value.w + 2 * pad.value, h: size.value.h + 2 * pad.value }))
 
 let ro: ResizeObserver | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
@@ -277,8 +288,41 @@ function buildMask(w: number, h: number, r: ShapeRadius) {
 /** The corners the maps were last built for (`auto`): see `watchCorners`. */
 let builtRadius = ''
 
+/** True from the second build on: the first build has no composited backdrop to flush. */
+const hasBuilt = ref(false)
+const settle = ref(false)
+let settleTimer: ReturnType<typeof setTimeout> | null = null
+/** One frame of an invisible +0.001 on the filter scales after a rebuild: a swapped feImage href
+ * alone does not re-raster the backdrop (the compositor keeps the old one) — a scale tick does, as
+ * the material tween's per-frame scales already do. */
+function settleSoon() {
+  settle.value = true
+  if (settleTimer) clearTimeout(settleTimer)
+  const clear = () => {
+    settle.value = false
+    settleTimer = null
+  }
+  settleTimer = setTimeout(clear, 120)
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => requestAnimationFrame(clear))
+}
+
 function build() {
+  const first = !hasBuilt.value
+  hasBuilt.value = true
   const { w, h } = size.value
+  // The maps' canvas is the padded glass (see mapDims): the shape keeps its geometry via the
+  // offset, the margin is what the displaced sampling reads.
+  // The maps' pad, independent of `layered` (which reads `maps`): the same conditions as the map
+  // build itself, so the maps and the filter region agree whatever the render order.
+  const mapLayer = supported.value && !props.fallback && (resolved.value !== null || props.edge === 'bevel')
+  const mapPad = !mapLayer
+    ? 0
+    : resolved.value
+      ? glassPad(w, h, Math.min(props.bezel === 'auto' ? bevelBand(w, h) : props.bezel, w / 2, h / 2), padBlur.value)
+      : Math.ceil(3 * Math.max(0, props.blur)) + 1
+  const mw = w + 2 * mapPad
+  const mh = h + 2 * mapPad
+  const mapOffset = [mapPad, mapPad] as const
   const r = radiusPx(w, h)
   buildMask(w, h, r)
   const radius = clampShapeRadius(r, w, h)
@@ -313,22 +357,28 @@ function build() {
   const axes = saddle ? (props.saddleCorner === 'outward' ? saddleAxesOutward(saddle) : saddleAxes(saddle)) : undefined
   // A saddle's convex rims compose the lens zoom with the bevel pull; pass the per-axis factors so
   // the painter caps the pull and the pair never folds (mirrored bands round the ends' corners).
-  const contract = axes && mat ? axesContract(axes, mat.optics.zoom) : undefined
+  // The lab's zoom override scales the lens about the same centre (the contract follows it).
+  const zoom = mat ? (props.zoom !== undefined ? Math.min(1.5, Math.max(0.5, props.zoom)) : mat.optics.zoom) : 1
+  const contract = axes && mat ? axesContract(axes, zoom) : undefined
+  // The lab's per-rim bends: eight points round the rim, replacing the axis blend (still fold-capped).
+  const bends = mat && props.rimBends && props.rimBends.length === 8 ? props.rimBends : undefined
+  const rimContract = bends && mat ? axesContract([1, 1] as const, zoom) : undefined
   // The corner easing (γ): leans the corners toward the across bend.
   const cornerOutward = axes && mat && props.saddleCorner === 'outward' ? SADDLE_CORNER_OUTWARD : undefined
   lens.value = mat
-    ? cachedMap(`lens|${w}x${h}${saddle ? `|saddle-${saddle}` : ''}`, () => {
-        const m = createLensMap({ width: w, height: h, axes })
+    ? cachedMap(`lens|${mw}x${mh}${saddle ? `|saddle-${saddle}` : ''}${bends ? '|rim' : ''}${props.zoom !== undefined ? `|z${zoom.toFixed(3)}` : ''}`, () => {
+        const m = createLensMap({ width: mw, height: mh, axes: bends ? [1, 1] : axes })
         const url = toDataUrl(m.data, m.width, m.height)
         return url ? { url, extent: m.extent } : null
       })
     : null
+  const bendSig = bends ? `|r${bends.map((v) => Math.round(v * 100)).join('.')}` : ''
   const key = bevel
-    ? `maps|bevel|${w}x${h}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}`
-    : `maps|magnify|${w}x${h}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
+    ? `maps|bevel|${mw}x${mh}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${bendSig}`
+    : `maps|magnify|${mw}x${mh}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
   maps.value = cachedMap(key, (): Maps | null => {
     const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
-    const opts = { width: w, height: h, radius, bezel, profile, axes, contract, cornerOutward } as const
+    const opts = { width: mw, height: mh, radius, bezel, profile, offset: mapOffset, axes: bends ? undefined : axes, contract: bends ? rimContract : contract, cornerOutward: bends ? undefined : cornerOutward, rimBends: bends } as const
     if (dispersion > 0) {
       const d = createDispersionMaps({ ...opts, amount: dispersion })
       const r = toDataUrl(d.r, d.width, d.height)
@@ -340,6 +390,10 @@ function build() {
     const displacement = toDataUrl(map.data, map.width, map.height)
     return displacement ? { displacement, scale: map.scale } : null
   })
+  if (maps.value && !first) {
+    buildTick.value++
+    settleSoon()
+  }
 }
 
 function schedule() {
@@ -402,10 +456,11 @@ onBeforeUnmount(() => {
   mo?.disconnect()
   for (const t of [el.value, host]) t?.removeEventListener('transitionend', onCornerTransition)
   if (timer) clearTimeout(timer)
+  if (settleTimer) clearTimeout(settleTimer)
   stopTween()
 })
 watch(
-  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, props.saddleCorner, resolved.value === null, resolved.value?.dispersion, resolved.value?.optics.zoom],
+  () => [props.radius, props.bezel, props.bend, props.thickness, props.surface, props.fallback, props.minScale, props.dispersion, props.feather, props.edge, props.saddle, props.saddleCorner, props.rimBends, props.zoom, resolved.value === null, resolved.value?.dispersion, resolved.value?.optics.zoom],
   schedule,
 )
 
@@ -432,7 +487,7 @@ const style = computed(() => ({
   '--wk-glass-specular': String(live.value ? live.value.rim * 0.6 : props.specular),
   // Layered, the element itself must not filter: a backdrop filter makes it the backdrop root of the
   // inner layer, which would then see nothing behind the glass.
-  backdropFilter: layered.value ? 'none' : useRefraction.value ? `url(#${filterId})` : undefined,
+  backdropFilter: layered.value ? 'none' : useRefraction.value ? `url(#${filterId.value})` : undefined,
   ...(mask.value && !layered.value ? maskStyle(mask.value, 0) : {}),
 }))
 
@@ -441,17 +496,18 @@ const backdropStyle = computed(() => ({
   // Its reach, as a variable its CSS places it with: a shape cut out of the lens (WMenu's morph) moves
   // it back with variables of the lens's own, which no re-render here can undo mid-motion.
   '--_reach': `${pad.value}px`,
-  backdropFilter: `url(#${filterId})`,
+  backdropFilter: `url(#${filterId.value})`,
   ...(mask.value || shape.value ? maskStyle((mask.value ?? shape.value)!, pad.value, size.value) : {}),
 }))
 /** Where the glass's own box starts inside the filter region. */
-const offset = computed(() => pad.value)
 /** The rim light over the wash: its map, at the strength `specular` asks for. */
 const rimStyle = computed(() => (rim.value ? { backgroundImage: `url(${rim.value})`, opacity: String(Math.round(rimNow.value * 1000) / 1000) } : undefined))
 /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
-const bevelScale = computed(() => (maps.value ? maps.value.scale * (live.value ? live.value.bend : 1) * props.refraction : 0))
+const bevelScale = computed(() => (maps.value ? maps.value.scale * (live.value ? live.value.bend : 1) * props.refraction + (settle.value ? 0.001 : 0) : 0))
+// The lab's zoom override, as a plain ref (the props destructure hides the props object from the template's helper scope).
+const zoomOverride = computed(() => (props.zoom !== undefined ? Math.min(1.5, Math.max(0.5, props.zoom)) / (resolved.value?.optics.zoom ?? 1) : 1))
 /** The lens's filter scale this frame (materials): magnifies above zoom 1, minifies below. */
-const lensScaleNow = computed(() => (lens.value && live.value ? lensScale(lens.value.extent, live.value.zoom) * props.refraction : 0))
+const lensScaleNow = computed(() => (lens.value && live.value ? lensScale(lens.value.extent, live.value.zoom * zoomOverride.value) * props.refraction + (settle.value ? 0.001 : 0) : 0))
 /** The material's classes: finish, curvature, thickness (the shadow) and clarity (the wash). */
 const materialClasses = computed(() => {
   const spec = resolved.value?.spec
@@ -479,21 +535,19 @@ const channels = [
   >
     <span v-if="layered" class="wk-glass__lens" aria-hidden="true"><span class="wk-glass__backdrop" :data-pad="pad" :style="backdropStyle" /></span>
     <svg v-if="useRefraction && maps" class="wk-glass__defs" aria-hidden="true" focusable="false" color-interpolation-filters="sRGB">
-      <filter :id="filterId" x="0" y="0" :width="size.w + 2 * offset" :height="size.h + 2 * offset" filterUnits="userSpaceOnUse">
+      <filter :id="filterId" x="0" y="0" :width="mapDims.w" :height="mapDims.h" filterUnits="userSpaceOnUse">
         <feGaussianBlur in="SourceGraphic" :stdDeviation="blurNow" result="blurred" />
         <!-- The whole-surface lens (materials): zooms the frosted backdrop about the centre. -->
         <template v-if="lens">
-          <feImage :href="lens.url" :x="offset" :y="offset" :width="size.w" :height="size.h" result="lens" preserveAspectRatio="none" />
+          <feImage :href="lens.url" :width="mapDims.w" :height="mapDims.h" result="lens" preserveAspectRatio="none" />
           <feDisplacementMap in="blurred" in2="lens" :scale="lensScaleNow" xChannelSelector="R" yChannelSelector="G" result="zoomed" />
         </template>
         <template v-if="maps.r && maps.b">
           <template v-for="c in channels" :key="c.key">
             <feImage
               :href="c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement"
-              :x="offset"
-              :y="offset"
-              :width="size.w"
-              :height="size.h"
+              :width="mapDims.w"
+              :height="mapDims.h"
               :result="`map-${c.key}`"
               preserveAspectRatio="none"
             />
@@ -504,7 +558,7 @@ const channels = [
           <feComposite in="rg" in2="only-b" operator="arithmetic" k2="1" k3="1" result="refracted" />
         </template>
         <template v-else>
-          <feImage :href="maps.displacement" :x="offset" :y="offset" :width="size.w" :height="size.h" result="map" preserveAspectRatio="none" />
+          <feImage :href="maps.displacement" :width="mapDims.w" :height="mapDims.h" result="map" preserveAspectRatio="none" />
           <feDisplacementMap :in="lens ? 'zoomed' : 'blurred'" in2="map" :scale="bevelScale" xChannelSelector="R" yChannelSelector="G" result="refracted" />
         </template>
         <feColorMatrix in="refracted" type="saturate" :values="String(saturateNow)" />

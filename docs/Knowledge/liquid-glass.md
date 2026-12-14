@@ -732,3 +732,68 @@ The concave lens uses a material, which takes the padded, layered bevel path. Th
 **Measured** (Chromium, *Tabs / Glass*, lens held over "Recent", wallpapers `tide` and `stripes`): all four curvatures draw the same 110 × 62 lens box; the saddle's rim is clean of glyph clones at 0.75; the concave dish bends the bar's edges as much as the saddles do.
 
 **Tests:** `packages/core/test/glass-material.test.ts` pins the saddle pair through the exported `SADDLE_CONVEX` and `CONCAVE_REACH`; `WGlassTabs.test.ts` expects the concave lifted dish at the outset size (grow 10 px) and the `outset` default for all four curvatures. Both mutation-checked.
+
+## 26. The padded filter region: the maps cover the whole backdrop layer (2026-12)
+
+**The outward reach died at the shape edge.** The displacement maps were painted at the glass's
+exact size, so wherever the rim samples *past* the shape — a concave rim's outward reach, the lens
+zoom's minification, a blur's tail — the filter read the maps' neutral margin (G = R = 128): a dead
+band hugging every edge and corner, exactly where the rim optics live. The maps said "no bend" for
+the pixels that most need a bend.
+
+**The fix: build the maps padded, place the feImages at the region's origin (core).**
+`glassPad(width, height, bezel, blur)` computes the layer's reach — the concave rim's
+`band · GLASS_MAX_OUTWARD`, the lens's `max(w, h) / 2 · (1 / GLASS_MIN_ZOOM − 1)`, the blur's
+`3 σ`, plus 1 px of rounding (a 200 × 100 glass with bezel 18 and blur 3 pads 40 px). The maps are
+painted at `size + 2 · pad` with the new `MapOptions.offset` (`[pad, pad]`): the shape keeps its
+geometry and the neutral margin now lives *inside* the canvas, so displaced sampling always has
+real map data. Both components size the filter region to the padded canvas and place **every
+feImage at the region's origin with the region's size** — the lens and the three dispersion maps
+all cover the region, and the lens map's scale becomes the padded extent's
+(`lensScale(w + 2·pad, zoom)`), which keeps the on-glass zoom unchanged. `createEdgeMask` and
+`createRimLightMap` stay unpadded: the mask and the rim light are drawn inside the shape.
+
+**The Chromium trap the padding exposed:** a multi-image displacement chain silently displaces
+*nothing* when its feImages do not cover the filter region — inset feImages (x/y at the padding)
+zeroed the whole chain in a minimal repro, while the same hrefs covering the region displaced
+normally (2808 differing pixels between maps, 0 against scale 0). The earlier in-page probes that
+"showed nothing" were reading this, not a dead filter. Cache note: after a workspace-dep rebuild a
+running Storybook keeps serving the stale dist — restart the dev server; HMR is not enough.
+
+**Tests:** the vue and react glass suites re-aimed to padded coordinates (the feImage geometry, the
+padded lens scale, the saddle probes at `+pad` offsets); the vue suite is 38 tests, the react pair
+17, all green, mutation-checked.
+
+## 27. Per-corner rim-bend signs and the glass lab (2026-12)
+
+**`rimBends` (core + both adapters).** A bend at eight points round the rim, clockwise from the
+top — `[T, TR, R, BR, B, BL, L, TL]` — each −1 … 1: + convex, − concave, 0 flat, interpolated
+smoothly between neighbouring points. It *replaces* the axis blend (`axes`/`cornerOutward`): the
+rim pulls like a bend-1 convex everywhere, scaled by its point's bend (concave points scale to
+negative — an outward reach), and composes with `contract` (the pull stays fold-capped, §22).
+Materials only: the concave reach needs the padded backdrop layer (§26). WGlass exposes it as
+`rimBends`; the default stays all-convex and every map without the option is byte-identical.
+
+**The glass lab (story `Effects / Liquid Glass / Glass lab`).** A fullscreen stage — a calm
+backdrop crossed by one horizontal and one vertical rod — with a control panel: 4- or 8-point mode,
+per-point Convex / Flat / Concave sign buttons with a bend-magnitude slider, material, refraction,
+zoom, dispersion, bezel, radius and size. **Copy** puts the current config on the clipboard as JSON
+so a tuned rim can be pasted into a component. The 4-point mode drives the corner groups
+(TL/TR/BR/BL), the 8-point mode adds the four across points.
+
+**A transformed glass is its own backdrop root.** The lab initially centred the glass with
+`translate(-50%, -50%)` — and the refraction rendered nothing: a transformed element is a Chromium
+*backdrop root*, so its inner `backdrop-filter` composited only the glass's own (empty) content
+instead of the stage behind it. The story now positions with `calc(50% − w/2)`. The rule generalises
+to every consumer: **never position (or animate the transform of) a glass root** — a transform
+silently turns the refraction off. The material-morph tick (blur/scale easing) is unaffected: it
+runs inside the glass, not on its root.
+
+**Measured** (Chromium, the lab): convex → concave swaps the rim's bend live (7519 pixels shift at
+a diff threshold of 1 across the glass — subtle by physics, since the rim shift is radial and the
+rods run through the interior where convex ≡ concave); fresh loads of each sign render the same
+scene refracted; the Copy JSON lands in the clipboard.
+
+**Tests:** `packages/core/test/glass.test.ts` pins the rim-bend maps (convex points displace,
+concave scale negative, mixed signs interpolate, `rimBends` replaces the axes blend, maps without
+it stay byte-identical) — five tests, mutation-checked.

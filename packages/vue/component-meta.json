@@ -3009,6 +3009,18 @@
           "description": "With `saddle`: the rim wraps outward — the bar's edge lines sweep around the top, bottom and corners (iOS 26 Beta 5/6's bubble; the user's spec). `'direct'` (default) crosses from the convex bend to the concave one through each corner (`saddle-inverse`)."
         },
         {
+          "name": "rimBends",
+          "type": "readonly number[]",
+          "required": false,
+          "description": "A bend at eight points round the rim, clockwise from the top `[T, TR, R, BR, B, BL, L, TL]`, each −1 … 1 (+ convex, − concave, 0 flat), interpolated smoothly between them (the glass lab's per-corner control). Replaces `saddle`/`saddleCorner`; materials only."
+        },
+        {
+          "name": "zoom",
+          "type": "number",
+          "required": false,
+          "description": "Overrides the material's zoom (the whole-surface lens): 0.85 minifies, 1.15 magnifies (the glass lab). Materials only."
+        },
+        {
           "name": "energized",
           "type": "boolean",
           "required": false,
@@ -9950,7 +9962,7 @@
       "props": [
         {
           "name": "name",
-          "type": "\"blur\" | \"fade-up\" | \"fade\" | \"fade-down\" | \"fade-left\" | \"fade-right\" | \"scale\" | \"zoom\" | \"flip-x\" | \"flip-y\" | \"rotate\" | \"slide-up\" | \"slide-down\" | \"slide-left\" | \"slide-right\"",
+          "type": "\"blur\" | \"zoom\" | \"fade-up\" | \"fade\" | \"fade-down\" | \"fade-left\" | \"fade-right\" | \"scale\" | \"flip-x\" | \"flip-y\" | \"rotate\" | \"slide-up\" | \"slide-down\" | \"slide-left\" | \"slide-right\"",
           "required": false,
           "default": "\"fade-up\"",
           "description": ""

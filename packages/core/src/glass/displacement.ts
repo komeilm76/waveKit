@@ -265,6 +265,23 @@ export interface MapOptions {
    * approved as-is, stays direct.
    */
   cornerOutward?: number
+  /**
+   * Per-rim bends (the glass lab): a bend at eight points round the rim, clockwise from the top —
+   * `[T, TR, R, BR, B, BL, L, TL]` — each −1 … 1 (+ convex, − concave, 0 flat), interpolated
+   * smoothly between neighbouring points. With `rimBends` the axis blend (`axes`) is replaced: the
+   * rim pulls like a bend-1 convex everywhere, scaled by its point's bend (concave points scale to
+   * negative — an outward reach). Composes with `contract` (the pull stays fold-capped, see §22).
+   * Materials only (the outward reach needs the padded backdrop layer).
+   */
+  rimBends?: readonly number[]
+  /**
+   * Where the shape sits in the canvas (`[x, y]` px; the canvas is the shape grown by it
+   * symmetrically): a padded canvas keeps the shape's geometry while the neutral margin gives the
+   * displaced sampling somewhere to read (the layer's reach). The maps are drawn at the filter
+   * region's origin so every feImage covers the region — a Chromium quirk drops a multi-image
+   * chain's displacement when its feImages do not.
+   */
+  offset?: readonly [number, number]
 }
 
 /** The profile at a fractional position in the bezel (0 = outer edge … 1 = flat top), linearly
@@ -322,10 +339,36 @@ function softNormal(px: number, py: number, w: number, h: number, radius: ShapeR
 
 /** Paint one map. `gain(inset)` scales the displacement per pixel; `norm` is the px value that maps
  * to a full channel (shared by maps that are meant to be used with one filter scale). */
-function paintMap({ width, height, radius, bezel, profile, axes, contract, cornerOutward }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
+/** The rim's eight bend points, in degrees clockwise from the top: T, TR, R, BR, B, BL, L, TL. */
+const RIM_POINTS = [0, 45, 90, 135, 180, 225, 270, 315] as const
+
+/**
+ * The interpolated bend at a rim point (given its unit normal, nx² + ny² = 1): each control governs
+ * the 45° span from its angle to the next point's, handed over with a smootherstep so neighbouring
+ * bends meet without a kink (the lab's dials read smooth round the rim).
+ */
+function rimBendAt(bends: readonly number[], nx: number, ny: number): number {
+  const deg = (Math.atan2(ny, nx) * 180) / Math.PI
+  const a = (deg + 450) % 360 // 0 = the top's outward normal (screen y points down)
+  const k = a / 45
+  const i = Math.floor(k) % 8
+  const t = k - Math.floor(k)
+  const s = t * t * t * (t * (t * 6 - 15) + 10)
+  const lo = bends[i] ?? 0
+  const hi = bends[(i + 1) % 8] ?? 0
+  return lo + (hi - lo) * s
+}
+
+function paintMap({ width, height, radius, bezel, profile, axes, contract, cornerOutward, rimBends, offset }: MapOptions, norm: number, gain?: (inset: number) => number): Uint8ClampedArray {
   const [ax, ay] = axes ?? [1, 1]
   const w = Math.max(1, Math.round(width))
   const h = Math.max(1, Math.round(height))
+  // The shape's box inside the (padded) canvas: the offset shifts every border query, the canvas
+  // margins stay neutral (see MapOptions.offset).
+  const ox = Math.max(0, Math.round(offset?.[0] ?? 0))
+  const oy = Math.max(0, Math.round(offset?.[1] ?? 0))
+  const sw = Math.max(1, w - 2 * ox)
+  const sh = Math.max(1, h - 2 * oy)
   const data = new Uint8ClampedArray(w * h * 4)
   const max = norm || 1
   // The fold guard (saddles): the convex sides' pull, capped so lens zoom + bevel never invert
@@ -336,14 +379,26 @@ function paintMap({ width, height, radius, bezel, profile, axes, contract, corne
   // corners toward the across bend (with mixed-sign axes the zero crossing moves into the convex
   // side). A unit normal keeps nx² + ny² = 1; γ 1 is the direct blend `ax·nx² + ay·ny²` untouched.
   const gamma = cornerOutward && cornerOutward > 1 ? Math.min(4, cornerOutward) : 1
+  // Per-rim bends (the glass lab): the unit-bend pull — fold-capped against the most conservative
+  // axis factor when the contract is known, raw otherwise — then scaled by the point's bend (a
+  // bend ≤ 1 keeps the composed rate within the cap). Concave points scale to negative — an
+  // outward reach, which cannot fold.
+  const rimUnit = rimBends
+    ? contract
+      ? cappedPull(profile, bezel, 1, Math.min(contract[0], contract[1]), gain)
+      : (t: number) => profileAt(profile, clamp(t, 0, bezel) / bezel) * (gain ? gain(Math.min(t, bezel)) : 1)
+    : null
+  const rimBend: ((nx: number, ny: number) => number) | null = rimBends
+    ? (nx, ny) => rimBendAt(rimBends, nx, ny)
+    : null
   for (let py = 0; py < h; py++) {
     for (let px = 0; px < w; px++) {
       const i = (py * w + px) * 4
-      const { inset } = roundedRectBorder(px + 0.5, py + 0.5, w, h, radius)
+      const { inset } = roundedRectBorder(px + 0.5 - ox, py + 0.5 - oy, sw, sh, radius)
       let vx = 0
       let vy = 0
       if (inset >= 0 && inset < bezel) {
-        const { nx, ny } = softNormal(px + 0.5, py + 0.5, w, h, radius, bezel)
+        const { nx, ny } = softNormal(px + 0.5 - ox, py + 0.5 - oy, sw, sh, radius, bezel)
         // Convex glass keeps its rays inside: the rim shows what lies further in (the inward normal).
         // Per axis (a saddle): the bend blends with the rim's direction, always along the normal; a
         // guarded convex side reads its capped pull instead of the raw profile.
@@ -353,9 +408,12 @@ function paintMap({ width, height, radius, bezel, profile, axes, contract, corne
         const wy = 1 - dp
         const g = gain ? gain(inset) : 1
         const raw = profileAt(profile, inset / bezel)
-        const m = (pullX || pullY
-          ? (pullX ? pullX(inset) * wx : raw * g * ax * wx) + (pullY ? pullY(inset) * wy : raw * g * ay * wy)
-          : raw * g * (ax * wx + ay * wy)) / max
+        // Per-rim bends: the unit pull scaled by the point's interpolated bend (see rimUnit).
+        const m = rimUnit && rimBend
+          ? (rimUnit(inset) * rimBend(nx, ny)) / max
+          : (pullX || pullY
+            ? (pullX ? pullX(inset) * wx : raw * g * ax * wx) + (pullY ? pullY(inset) * wy : raw * g * ay * wy)
+            : raw * g * (ax * wx + ay * wy)) / max
         vx = -nx * m
         vy = -ny * m
       }

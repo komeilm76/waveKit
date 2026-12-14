@@ -1,5 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/vue3-vite'
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { wallpaperStyle } from '../../../.storybook/wallpapers'
+import { glassPresets, type GlassPreset } from '@wavekit/core'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import WButton from '../WButton/WButton.vue'
+import WButtonGroup from '../WButtonGroup/WButtonGroup.vue'
+import WColorPicker from '../WColorPicker/WColorPicker.vue'
 import WSlider from '../WSlider/WSlider.vue'
 import WGlass from './WGlass.vue'
 
@@ -136,6 +141,187 @@ export const SoftBubble: Story = {
       <WGlass tint="none" :radius="999" surface="convex-circle" :bezel="24" :thickness="18" :min-scale="0.5" :blur="0" :specular="0.75" :feather="0.6" :dispersion="0.3"
         style="inline-size: 184px; block-size: 140px; display: grid; place-items: center; color: white; font-weight: 600">Soft</WGlass>
       <WGlass tint="none" :radius="999" :blur="0" style="inline-size: 184px; block-size: 140px; display: grid; place-items: center; color: white; font-weight: 600">Default</WGlass>
+    </div>`,
+  }),
+}
+
+/**
+ * **Glass lab.** The shared vocabulary tool: every dial of the rim lives here, so a look can be
+ * named and pasted back as a preset. Two coloured rods cross behind the bubble (adjustable colour
+ * and thickness) to study the reflection and the bend; the bubble's length, width and radius are
+ * adjustable; a bend is set at four or eight points round the rim (convex, flat or concave, with
+ * its own magnitude); refraction, zoom (the whole-surface lens), dispersion and the rim depth are
+ * sliders. **Copy** exports every setting as JSON — paste it back in a request and the look gets a
+ * name.
+ *
+ * The bend points are `[T, TR, R, BR, B, BL, L, TL]`, clockwise from the top, each −1 … 1. With
+ * four points the straight edges inherit the average of their two corners (T = (TL+TR)/2 and so
+ * on), so the shape stays continuous round the rim.
+ */
+export const GlassLab: Story = {
+  name: 'Glass lab',
+  parameters: { layout: 'fullscreen' },
+  render: (args, ctx) => ({
+    components: { WGlass, WSlider, WButtonGroup, WColorPicker, WButton },
+    setup: () => {
+      // ── The rim ───────────────────────────────────────────────────────────────────────────────
+      /** The eight bend magnitudes (0 … 1), clockwise from the top: T, TR, R, BR, B, BL, L, TL. */
+      const mag = reactive([0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75, 0.75])
+      /** The eight bend signs: +1 convex, 0 flat, −1 concave. */
+      const sign = reactive<number[]>([1, 1, 1, 1, 1, 1, 1, 1])
+      /** How many points the user bends: the four corners or all eight rim points. */
+      const points = ref<'4' | '8'>('8')
+      /** The corner indices (TL, TR, BR, BL) in the eight-point order. */
+      const cornerAt = [7, 1, 3, 5]
+      /** The bend at each rim point: in four-point mode the straight edges average their corners. */
+      const rimBends = computed(() => {
+        const b = mag.map((m, i) => m * sign[i]!)
+        if (points.value === '8') return b
+        const edge = (a: number, c: number) => (b[a]! + b[c]!) / 2
+        return [edge(7, 1), b[1]!, edge(1, 3), b[3]!, edge(3, 5), b[5]!, edge(5, 7), b[7]!]
+      })
+      const bendItems = [
+        { value: '1', label: 'Convex' },
+        { value: '0', label: 'Flat' },
+        { value: '-1', label: 'Concave' },
+      ]
+      const pointLabels = ['T', 'TR', 'R', 'BR', 'B', 'BL', 'L', 'TL']
+      const cornerLabels = ['TL', 'TR', 'BR', 'BL']
+      /** The rows shown: all eight points, or the four corners, each with its current dial. */
+      const rows = computed(() => {
+        const idx = points.value === '8' ? pointLabels.map((_, i) => i) : cornerAt
+        return idx.map((i) => ({ label: points.value === '8' ? pointLabels[i]! : cornerLabels[cornerAt.indexOf(i)]!, i, sign: String(sign[i]), mag: mag[i]! }))
+      })
+      const setSign = (i: number, v: unknown) => {
+        if (typeof v !== 'string') return
+        sign[i] = Number(v)
+      }
+      const setMag = (i: number, v: unknown) => {
+        if (typeof v !== 'number') return
+        mag[i] = v
+      }
+
+      // ── The glass ──────────────────────────────────────────────────────────────────────────────
+      const material = ref<GlassPreset>('crystal')
+      const materials = (Object.keys(glassPresets) as GlassPreset[]).map((p) => ({ value: p, label: p }))
+      const setMaterial = (v: unknown) => {
+        if (typeof v === 'string' && v in glassPresets) material.value = v as GlassPreset
+      }
+      const setPoints = (v: unknown) => {
+        if (v === '4' || v === '8') points.value = v
+      }
+      const refraction = ref(1)
+      const zoom = ref(1)
+      const dispersion = ref(0.3)
+      const bezel = ref(24)
+      const width = ref(260)
+      const height = ref(190)
+      const radius = ref(48)
+
+      // ── The rods ───────────────────────────────────────────────────────────────────────────────
+      const rod = reactive({
+        v: { color: '#ff5252', thickness: 10 },
+        h: { color: '#40c4ff', thickness: 10 },
+      })
+      const rodSwatches = ['#ff5252', '#ffd740', '#69f0ae', '#40c4ff', '#e040fb', '#ffffff']
+
+      // ── Copy the whole lab ─────────────────────────────────────────────────────────────────────
+      const copied = ref(false)
+      let copiedTimer: ReturnType<typeof setTimeout> | null = null
+      const settings = computed(() => ({
+        corners: Number(points.value),
+        rimBends: rimBends.value.map((v) => Math.round(v * 100) / 100),
+        bendPoints: points.value === '8' ? pointLabels : cornerLabels,
+        bendSigns: points.value === '8' ? sign.map((s) => (s > 0 ? 'convex' : s < 0 ? 'concave' : 'flat')) : cornerAt.map((i) => (sign[i]! > 0 ? 'convex' : sign[i]! < 0 ? 'concave' : 'flat')),
+        bendMagnitudes: points.value === '8' ? mag.map((m) => Math.round(m * 100) / 100) : cornerAt.map((i) => Math.round(mag[i]! * 100) / 100),
+        material: material.value,
+        refraction: refraction.value,
+        zoom: zoom.value,
+        dispersion: dispersion.value,
+        bezel: bezel.value,
+        size: { width: width.value, height: height.value, radius: radius.value },
+        rods: {
+          vertical: { color: rod.v.color, thickness: rod.v.thickness },
+          horizontal: { color: rod.h.color, thickness: rod.h.thickness },
+        },
+      }))
+      const settingsText = computed(() => JSON.stringify(settings.value, null, 2))
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(settingsText.value)
+        } catch {
+          // The preview may deny the clipboard: select the text so a manual copy still works.
+          const ta = document.createElement('textarea')
+          ta.value = settingsText.value
+          document.body.appendChild(ta)
+          ta.select()
+          document.execCommand('copy')
+          ta.remove()
+        }
+        copied.value = true
+        if (copiedTimer) clearTimeout(copiedTimer)
+        copiedTimer = setTimeout(() => (copied.value = false), 1600)
+      }
+      onBeforeUnmount(() => copiedTimer && clearTimeout(copiedTimer))
+
+      const backdrop = wallpaperStyle(ctx.globals.wallpaper)?.background ?? 'linear-gradient(160deg, #37474f, #263238)'
+      const panel = 'display: grid; gap: 10px'
+      const fieldLabel = 'font: 500 12px/16px var(--wk-font-sans); color: var(--wk-color-on-surface-variant)'
+      return {
+        args, points, rows, bendItems, setSign, setMag, setPoints, setMaterial, material, materials, refraction, zoom, dispersion, bezel, width, height, radius, rod, rodSwatches, copied, copy, settingsText, rimBends, backdrop, panel, fieldLabel,
+      }
+    },
+    template: `<div :style="{ position: 'relative', minBlockSize: '100vh', background: backdrop, display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '32px', padding: '32px 16px' }">
+      <div :style="{ position: 'relative', flex: '1 1 520px', minInlineSize: 'min(520px, 92vw)', blockSize: 'min(72vh, 640px)' }">
+        <!-- The two rods cross behind the bubble: the glass bends them, nothing else does. -->
+        <div aria-hidden="true" :style="{ position: 'absolute', left: '50%', top: 0, inlineSize: rod.v.thickness + 'px', blockSize: '100%', background: rod.v.color, transform: 'translateX(-50%)' }" />
+        <div aria-hidden="true" :style="{ position: 'absolute', top: '50%', left: 0, blockSize: rod.h.thickness + 'px', inlineSize: '100%', background: rod.h.color, transform: 'translateY(-50%)' }" />
+        <!-- Positioned by calc, not a transform: a transformed glass becomes Chromium's backdrop root,
+             and its own refraction would then see only the glass's (empty) content. -->
+        <WGlass v-bind="args" :material="material" :rim-bends="rimBends" :zoom="zoom" :refraction="refraction" :dispersion="dispersion" :bezel="bezel" :radius="radius" tint="none"
+          :style="{ position: 'absolute', left: 'calc(50% - ' + (width / 2) + 'px)', top: 'calc(50% - ' + (height / 2) + 'px)', inlineSize: width + 'px', blockSize: height + 'px' }" />
+      </div>
+      <section aria-label="Glass lab" :style="{ position: 'relative', display: 'grid', gap: '18px', padding: '20px', borderRadius: '24px', background: 'var(--wk-color-surface)', color: 'var(--wk-color-on-surface)', boxShadow: '0 10px 40px rgb(0 0 0 / .25)', maxInlineSize: 'min(430px, 92vw)', maxBlockSize: '82vh', overflowY: 'auto' }">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+          <strong style="font: 600 15px/20px var(--wk-font-sans)">Glass lab</strong>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <WButtonGroup :model-value="points" @update:model-value="setPoints" :items="[{ value: '4', label: '4 points' }, { value: '8', label: '8 points' }]" select="single" mandatory variant="connected" size="xs" label="Bend points" />
+            <WButton size="sm" :variant="copied ? 'filled' : 'tonal'" @click="copy">{{ copied ? 'Copied ✓' : 'Copy' }}</WButton>
+          </div>
+        </div>
+        <div v-for="r in rows" :key="r.i" style="display: grid; gap: 4px">
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px">
+            <span :style="fieldLabel">{{ r.label }}</span>
+            <WButtonGroup :model-value="r.sign" @update:model-value="(v) => setSign(r.i, v)" :items="bendItems" select="single" mandatory variant="connected" size="xs" :label="r.label + ' bend'" />
+          </div>
+          <WSlider :model-value="r.mag" @update:model-value="(v) => setMag(r.i, v)" :min="0" :max="1" :step="0.05" :label="r.label + ' bend magnitude'" size="xs" />
+        </div>
+        <div :style="panel">
+          <span :style="fieldLabel">Material</span>
+          <WButtonGroup :model-value="material" @update:model-value="setMaterial" :items="materials" select="single" mandatory variant="connected" size="xs" label="Material" block />
+        </div>
+        <WSlider v-model="refraction" :min="0" :max="1.5" :step="0.05" label="Refraction" />
+        <WSlider v-model="zoom" :min="0.7" :max="1.3" :step="0.01" label="Zoom (the whole-surface lens)" :format="(v) => '×' + v.toFixed(2)" />
+        <WSlider v-model="dispersion" :min="0" :max="1" :step="0.05" label="Dispersion" />
+        <WSlider v-model="bezel" :min="8" :max="40" :step="1" label="Rim depth (bezel)" />
+        <WSlider v-model="width" :min="120" :max="420" :step="2" label="Bubble width" />
+        <WSlider v-model="height" :min="100" :max="320" :step="2" label="Bubble length" />
+        <WSlider v-model="radius" :min="12" :max="160" :step="2" label="Corner radius" />
+        <div :style="panel">
+          <span :style="fieldLabel">Vertical rod — colour and thickness</span>
+          <WColorPicker v-model="rod.v.color" format="hex" :swatches="rodSwatches" label="Vertical rod colour" />
+          <WSlider v-model="rod.v.thickness" :min="2" :max="40" :step="1" label="Vertical rod thickness" />
+        </div>
+        <div :style="panel">
+          <span :style="fieldLabel">Horizontal rod — colour and thickness</span>
+          <WColorPicker v-model="rod.h.color" format="hex" :swatches="rodSwatches" label="Horizontal rod colour" />
+          <WSlider v-model="rod.h.thickness" :min="2" :max="40" :step="1" label="Horizontal rod thickness" />
+        </div>
+        <div :style="panel">
+          <span :style="fieldLabel">All settings (the Copy button puts this on your clipboard)</span>
+          <code style="display: block; font: 500 11px/16px ui-monospace, monospace; white-space: pre-wrap; word-break: break-word; padding: 10px; border-radius: 12px; background: var(--wk-color-surface-variant); color: var(--wk-color-on-surface-variant)">{{ settingsText }}</code>
+        </div>
+      </section>
     </div>`,
   }),
 }

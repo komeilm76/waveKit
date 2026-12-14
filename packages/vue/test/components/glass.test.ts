@@ -101,8 +101,10 @@ describe('WGlass refraction (Chromium)', () => {
     expect(layer.dataset.pad).toBe(String(pad))
     expect(filter.attributes('width')).toBe(String(200 + 2 * pad))
     expect(filter.attributes('height')).toBe(String(100 + 2 * pad))
+    // The maps draw at the filter region's origin and cover it (a Chromium quirk drops a
+    // multi-image chain's displacement when its feImages do not — see MapOptions.offset).
     for (const img of w.findAll('feImage')) {
-      expect([img.attributes('x'), img.attributes('y'), img.attributes('width'), img.attributes('height')]).toEqual([String(pad), String(pad), '200', '100'])
+      expect([img.attributes('x'), img.attributes('y'), img.attributes('width'), img.attributes('height')]).toEqual([undefined, undefined, String(200 + 2 * pad), String(100 + 2 * pad)])
     }
     // The outline is the layer's own mask too (a rounded overflow clip fails inside 3-D transforms).
     expect(layer.style.maskImage || layer.style.getPropertyValue('mask-image')).toContain('data:image/svg+xml')
@@ -143,7 +145,7 @@ describe('WGlass refraction (Chromium)', () => {
     const filter = w.find('filter')
     expect(el(w).style.backdropFilter.replace(/"/g, '')).toBe(`url(#${filter.attributes('id')})`)
     expect(filter.attributes('width')).toBe('200')
-    expect(w.findAll('feImage').every((i) => i.attributes('x') === '0')).toBe(true)
+    expect(w.findAll('feImage').every((i) => i.attributes('x') === undefined && i.attributes('width') === '200')).toBe(true)
     // The ray-traced profile and the system bevel are different curves: they never share maps.
     const bevel = mountGlass({ refraction: 0.5 })
     await nextTick()
@@ -506,10 +508,13 @@ describe('WGlass materials (named settings, morphing)', () => {
     const [lens, bevel] = w.findAll('feDisplacementMap')
     expect(lens!.attributes()).toMatchObject({ in: 'blurred', in2: 'lens', result: 'zoomed' })
     expect(bevel!.attributes()).toMatchObject({ in: 'zoomed', in2: 'map' })
-    // Regular: medium frost (7 px), the system bevel (bend 1: scale 2 × 18), magnified 5 % about the centre.
+    // Regular: medium frost (7 px), the system bevel (bend 1: scale 2 × 18), magnified 5 % about the
+    // centre. The lens map spans the padded canvas, so its scale is the padded extent's (the glass's
+    // zoom itself is unchanged: every point of the glass samples d/zoom from its centre).
     expect(w.find('feGaussianBlur').attributes('stdDeviation')).toBe('7')
     expect(scaleOf(w, 1)).toBeCloseTo(36)
-    expect(scaleOf(w, 0)).toBeCloseTo(200 * (1 / 1.05 - 1))
+    const mapPad = Math.ceil(18 * 0.85 * 1.35 + 100 * (1 / (1 - 0.06 * 1.35) - 1) + 3 * 7) + 1
+    expect(scaleOf(w, 0)).toBeCloseTo((200 + 2 * mapPad) * (1 / 1.05 - 1))
     expect(w.find('feColorMatrix[type="saturate"]').attributes('values')).toBe('1.7')
     expect(el(w).style.getPropertyValue('--wk-glass-blur')).toBe('7px')
     // Glossy: full rim and sheen, no grain; the layers sit under the rim light, before the content.
@@ -544,23 +549,28 @@ describe('WGlass materials (named settings, morphing)', () => {
     const before = drawn.length
     const saddle = mountGlass({ material: 'clear', saddle: 'x' })
     await nextTick()
+    const PAD = Math.ceil(18 * 0.85 * 1.35 + 100 * (1 / (1 - 0.06 * 1.35) - 1) + 9) + 1
     const hrefs = (w: VueWrapper) => w.findAll('feImage').map((i) => i.attributes('href'))
     expect(hrefs(saddle)).toHaveLength(hrefs(plain).length)
     for (const [i, href] of hrefs(saddle).entries()) expect(href).not.toBe(hrefs(plain)[i]) // no map shared
+    // The maps draw on the padded canvas (the layer's reach — the same PAD as the layer test
+    // below): the shape sits at PAD, the margin is what the displaced sampling reads.
+    const MW = 200 + 2 * PAD
+    const MH = 100 + 2 * PAD
     // The lens map (a ramp along the middle row): R rises across the width as before, G now falls
     // down the height (minify across the bar); a plain lens map rises on both.
-    const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * 200 + x) * 4 + c]!
-    const lenses = drawn.filter((d) => d.length === 200 * 100 * 4 && at(d, 150, 50, 0) - at(d, 50, 50, 0) > 40)
-    expect(lenses.map((d) => Math.sign(at(d, 100, 90, 1) - at(d, 100, 10, 1)))).toEqual([1, -1])
+    const at = (d: Uint8ClampedArray, x: number, y: number, c: number) => d[(y * MW + x) * 4 + c]!
+    const lenses = drawn.filter((d) => d.length === MW * MH * 4 && at(d, 150 + PAD, 50 + PAD, 0) - at(d, 50 + PAD, 50 + PAD, 0) > 40)
+    expect(lenses.map((d) => Math.sign(at(d, 100 + PAD, 90 + PAD, 1) - at(d, 100 + PAD, 10 + PAD, 1)))).toEqual([1, -1])
     // The bevel maps (flat, neutral middle; every dispersion channel): the top rim bends inward (+y)
     // on plain glass, outward (−y) on the saddle; the round ends bend inward on both.
-    const bevels = (from: number, to: number) => drawn.slice(from, to).filter((d) => d.length === 200 * 100 * 4 && at(d, 100, 50, 2) === 128 && [0, 1].every((c) => at(d, 100, 50, c) === 128 && at(d, 60, 50, c) === 128))
+    const bevels = (from: number, to: number) => drawn.slice(from, to).filter((d) => d.length === MW * MH * 4 && at(d, 100 + PAD, 50 + PAD, 2) === 128 && [0, 1].every((c) => at(d, 100 + PAD, 50 + PAD, c) === 128 && at(d, 60 + PAD, 50 + PAD, c) === 128))
     expect(bevels(0, before).length).toBeGreaterThan(0)
     expect(bevels(before, drawn.length)).toHaveLength(bevels(0, before).length)
-    for (const d of bevels(0, before)) expect(at(d, 100, 2, 1)).toBeGreaterThan(128)
+    for (const d of bevels(0, before)) expect(at(d, 100 + PAD, 2 + PAD, 1)).toBeGreaterThan(128)
     for (const d of bevels(before, drawn.length)) {
-      expect(at(d, 100, 2, 1)).toBeLessThan(128)
-      expect(at(d, 2, 50, 0)).toBeGreaterThan(128)
+      expect(at(d, 100 + PAD, 2 + PAD, 1)).toBeLessThan(128)
+      expect(at(d, 2 + PAD, 50 + PAD, 0)).toBeGreaterThan(128)
     }
     // Same geometry, the same layer: the concave axis's reach is inside a material's padding.
     expect(saddle.find('.wk-glass__backdrop').attributes('data-pad')).toBe(plain.find('.wk-glass__backdrop').attributes('data-pad'))
@@ -571,8 +581,8 @@ describe('WGlass materials (named settings, morphing)', () => {
     vi.advanceTimersByTime(80)
     await nextTick()
     expect(hrefs(saddle)[0]).not.toBe(hrefs(plain)[0])
-    const last = drawn.filter((d) => d.length === 200 * 100 * 4 && at(d, 100, 90, 1) - at(d, 100, 10, 1) > 40).pop()!
-    expect(at(last, 150, 50, 0)).toBeLessThan(at(last, 50, 50, 0)) // now concave across the width
+    const last = drawn.filter((d) => d.length === (200 + 2 * PAD) * (100 + 2 * PAD) * 4 && at(d, 100 + PAD, 90 + PAD, 1) - at(d, 100 + PAD, 10 + PAD, 1) > 40).pop()!
+    expect(at(last, 150 + PAD, 50 + PAD, 0)).toBeLessThan(at(last, 50 + PAD, 50 + PAD, 0)) // now concave across the width
     // Without a material there is no padding for the concave axis to reach into: ignored.
     const bare = mountGlass({ saddle: 'x' })
     const none = mountGlass({})
