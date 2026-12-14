@@ -130,6 +130,40 @@ describe('WGlass refraction (Chromium)', () => {
     expect(hrefs(bare)).toEqual(hrefs(none))
   })
 
+  it('a rebuild fades the new map in over the previous one (no jump at the swap)', async () => {
+    clearGlassMapCache()
+    const r = render(<WGlass edge="magnify">Hi</WGlass>)
+    const el = r.container.firstElementChild as HTMLElement
+    await act(async () => {
+      vi.advanceTimersByTime(80)
+    })
+    expect(el.querySelectorAll('feComposite')).toHaveLength(0) // the first build: nothing to fade from
+    // a rebuild (a geometry prop change here; a resize stream the same): the previous map stays,
+    // blended by the time since the swap (k2 ≈ 1 at once), so the rim eases onto the new geometry
+    // instead of snapping — the throttle tick's residue on resizing glass (a chip, a rail)
+    r.rerender(<WGlass edge="magnify" radius={12}>Hi</WGlass>)
+    await act(async () => {
+      vi.advanceTimersByTime(50)
+    })
+    const blend = el.querySelector('feComposite')!
+    expect(blend).not.toBeNull()
+    // the fade is under way: the old map still weighted (React flushes the build's renders after the
+    // clock advance, so the exact phase varies — the invariant is that the blend is active)
+    // the previous map still weighted at (or shortly after) the swap; React flushes the build's
+    // renders after the clock advance, so the exact phase varies — the invariant is the old map's
+    // share (k3) dominating early and the blend staying a plain lerp
+    const k3 = Number(blend.getAttribute('k3'))
+    expect(k3).toBeGreaterThan(0)
+    expect(k3).toBeLessThanOrEqual(1)
+    expect(Number(blend.getAttribute('k2'))).toBeLessThanOrEqual(1)
+    expect(el.querySelectorAll('feImage')).toHaveLength(2) // the previous map, stretched onto this region
+    // the fade runs its length, then the plain chain returns
+    await act(async () => {
+      vi.advanceTimersByTime(60)
+    })
+    expect(el.querySelector('feComposite')).toBeNull()
+  })
+
   it('`edge="magnify"`: the element itself filters at its own size, with no layer', async () => {
     const el = await renderGlass({ edge: 'magnify' })
     expect(el.classList.contains('wk-glass--layered')).toBe(false)

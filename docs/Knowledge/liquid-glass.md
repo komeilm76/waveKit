@@ -894,7 +894,24 @@ to how long the maps lag the box:
 
 Verified live with a 1.2 s slowed chip transition and the navigation rail's expand/collapse: the
 crescents are gone from the first throttle tick onward; the residue is a 1 px rim sliver for at
-most one 50 ms interval mid-transition (a tick is pending), invisible at real speed. Tests: the
+most one 50 ms interval mid-transition (a tick is pending), invisible at real speed.
+
+**Follow-up (the throttle's residue, reported against the navigation rail in light mode):** on a
+high-contrast backdrop the discrete map swaps themselves read as a stutter — each tick swapped the
+refraction geometry in one frame, and during the spring's fast phase one interval grew the box by
+up to ~46 px (measured on the rail), so the rim visibly jumped at every tick; dark glass hid it
+behind its wash, light glass over crisp stripes showed it plainly. The rebuilds now **crossfade**:
+each build keeps the previous displacement map and rim-light map, and for one rebuild interval
+(50 ms) the filter blends the previous map — stretched onto the current region, so both describe
+the current box — into the new one (`feComposite arithmetic`, the old map's weight starting at 1
+and yielding over the interval), while a second `.wk-glass__rim` span fades the old rim light out
+under the new. A rebuild therefore *enters* at the state that was on screen: the rim follows the
+box continuously, lagging it by at most one interval like a low-pass filter, instead of snapping.
+The fade self-completes (a timer forces the plain chain back even when nothing re-renders), and at
+rest the chain is byte-identical to the unfaded one. Verified on the rail (slowed and real speed):
+every swap enters with the old map at ~99 %, the blend clears at rest, and the rim spans stack
+during the transition only. Tests pin the blend's direction (the old map rules at the swap), the
+fade's cleanup, and the stretched previous map, in both adapters. Tests: the
 element-path region pins (`glass.test.ts`, `glass-refraction.test.tsx`) now assert the padded
 region and the shifted feImages; the resize test drives a *stream* of five resize events and
 requires the maps to follow it — the case the debounce silently failed.

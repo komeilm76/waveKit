@@ -220,6 +220,8 @@ describe('WGlass refraction (Chromium)', () => {
     vi.advanceTimersByTime(80)
     await nextTick()
     expect(w.findAll('feDisplacementMap')).toHaveLength(1)
+    vi.advanceTimersByTime(60) // the rebuild's fade runs out, then the plain chain returns
+    await nextTick()
     expect(w.find('feDisplacementMap').attributes('in2')).toBe('map')
   })
 
@@ -269,6 +271,45 @@ describe('WGlass refraction (Chromium)', () => {
     vi.advanceTimersByTime(80)
     await nextTick()
     expect(w.findAll('feImage')[0]!.attributes('href')).toContain('254x104')
+  })
+
+  it('a rebuild during a resize fades the new map in over the previous one (no jump at the swap)', async () => {
+    const w = mountGlass({ edge: 'magnify' })
+    await nextTick()
+    expect(w.find('feComposite').exists()).toBe(false) // the first build: nothing to fade from
+    resize(300, 120)
+    vi.advanceTimersByTime(50) // the throttle's first tick builds at once (the mount build was the last)
+    await nextTick()
+    // the swap keeps the previous map: the filter blends it into the new one by the time since the
+    // swap, so the rim eases onto the new geometry instead of snapping (the throttle tick's residue)
+    const blend = w.find('feComposite')
+    expect(blend.exists()).toBe(true)
+    // the fade just started: the previous map rules (k3 weights it), the new one eases in
+    expect(Number(blend.attributes('k2'))).toBeLessThan(0.1)
+    expect(Number(blend.attributes('k3'))).toBeGreaterThan(0.9)
+    const prevHref = w.findAll('feImage')[1]!.attributes('href')
+    expect(prevHref).not.toBe(w.findAll('feImage')[0]!.attributes('href'))
+    expect(w.findAll('feImage')[1]!.attributes('width')).toBe('314') // stretched onto the current region
+    // the fade runs its length, then the plain chain returns
+    vi.advanceTimersByTime(60)
+    await nextTick()
+    expect(w.find('feComposite').exists()).toBe(false)
+  })
+
+  it('a rim swap fades the previous rim-light map out under the new one', async () => {
+    const w = mountGlass()
+    await nextTick()
+    expect(w.findAll('.wk-glass__rim')).toHaveLength(1)
+    resize(300, 120)
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    // two stacked rim spans while the old glow fades out under the new one
+    expect(w.findAll('.wk-glass__rim')).toHaveLength(2)
+    const rims = w.findAll('.wk-glass__rim')
+    expect((rims[1]!.element as HTMLElement).style.backgroundImage).not.toBe((rims[0]!.element as HTMLElement).style.backgroundImage)
+    vi.advanceTimersByTime(60)
+    await nextTick()
+    expect(w.findAll('.wk-glass__rim')).toHaveLength(1)
   })
 
   it('shape props rebuild the maps; `fallback` drops them (no stale data URLs kept)', async () => {

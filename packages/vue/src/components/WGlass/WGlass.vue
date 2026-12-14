@@ -163,6 +163,29 @@ interface Maps {
   scale: number
 }
 const maps = ref<Maps | null>(null)
+/** The canvas the maps were built for (`mapDims` at build time): the fade stretches the previous
+ * map onto the current region by it. */
+const builtDims = ref({ w: 0, h: 0 })
+/**
+ * The previous build's map, kept briefly after every rebuild: the filter blends it (stretched onto
+ * the current region) with the new one, weighted by the time since the swap, so a rebuild during a
+ * resize *enters* at the state that was on screen and eases onto the new geometry — the rim follows
+ * the box continuously instead of jumping at every throttle tick (the transition shadow's residue:
+ * discrete map swaps read as a stutter over crisp backdrops, in light mode most of all). The fade
+ * is at most as long as the rebuild interval, so overlapping fades cannot occur.
+ */
+const prevMap = ref<{ maps: Maps; w: number; h: number } | null>(null)
+/** Bumped once per fade's end: a render is forced so the plain chain returns even when nothing else
+ * re-renders (a prop-driven rebuild on a static glass would otherwise freeze mid-fade). */
+const fadeTick = ref(0)
+let fadeTimer: ReturnType<typeof setTimeout> | null = null
+/** The previous rim-light map (a URL): faded out under the new one by the same clock, so the glow
+ * eases onto the new geometry with the refraction (its band stretches with the box meanwhile). */
+const prevRim = ref<string | null>(null)
+const swappedAt = ref(0)
+/** The fade's length (ms): the rebuild throttle's interval, so a fade is always done before — or at —
+ * the next swap. */
+const FADE_MS = 50
 /** The rim light (white, alpha = light; see createRimLightMap), painted over the wash in every engine. */
 const rim = ref<string | null>(null)
 /** The feathered outline (a mask image), independent of the refraction path. */
@@ -365,14 +388,26 @@ function build() {
   const hairlineAt = props.feather > 0 ? Math.max(1, props.feather * 2) : 0
   // The rim light at the screen's density (up to 2×): a 1× map smears the line on dense screens.
   const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
-  rim.value =
+  const prevRimUrl = rim.value
+  const nextRim =
     w >= 4 && h >= 4
       ? cachedMap(`rim|${w}x${h}|${radiusKey(radius)}|${bezel}|${hairlineAt}|${res}`, () =>
           toDataUrl(createRimLightMap({ width: w, height: h, radius, bezel, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)),
         )
       : null
+  rim.value = nextRim
+  if (nextRim && prevRimUrl && nextRim !== prevRimUrl) {
+    prevRim.value = prevRimUrl
+    swappedAt.value = performance.now()
+    if (fadeTimer) clearTimeout(fadeTimer)
+    fadeTimer = setTimeout(() => {
+      fadeTimer = null
+      fadeTick.value++
+    }, FADE_MS + 10)
+  }
   if (!supported.value || props.fallback || w < 4 || h < 4) {
     maps.value = null // drop stale (large) data-URL maps — they no longer match the surface
+    prevMap.value = null
     return
   }
   const mat = resolved.value
@@ -407,6 +442,9 @@ function build() {
   const key = bevel
     ? `maps|bevel|${mw}x${mh}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${bendSig}`
     : `maps|magnify|${mw}x${mh}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
+  const prev = maps.value
+  const prevDims = { ...builtDims.value }
+  const builtAtDims = { w: mw, h: mh }
   maps.value = cachedMap(key, (): Maps | null => {
     const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
     const opts = { width: mw, height: mh, radius, bezel, profile, offset: mapOffset, axes: bends ? undefined : axes, contract: bends ? rimContract : contract, cornerOutward: bends ? undefined : cornerOutward, rimBends: bends } as const
@@ -421,9 +459,23 @@ function build() {
     const displacement = toDataUrl(map.data, map.width, map.height)
     return displacement ? { displacement, scale: map.scale } : null
   })
-  if (maps.value && !first) {
-    buildTick.value++
-    settleSoon()
+  if (maps.value) {
+    builtDims.value = builtAtDims
+    if (prev && prev.displacement !== maps.value.displacement) {
+      prevMap.value = { maps: prev, w: prevDims.w, h: prevDims.h }
+      swappedAt.value = performance.now()
+      if (fadeTimer) clearTimeout(fadeTimer)
+      fadeTimer = setTimeout(() => {
+        fadeTimer = null
+        fadeTick.value++
+      }, FADE_MS + 10)
+    } else if (!prev) {
+      prevMap.value = null // the first build: nothing to fade from
+    }
+    if (!first) {
+      buildTick.value++
+      settleSoon()
+    }
   }
 }
 
@@ -496,6 +548,7 @@ onBeforeUnmount(() => {
   for (const t of [el.value, host]) t?.removeEventListener('transitionend', onCornerTransition)
   if (timer) clearTimeout(timer)
   if (settleTimer) clearTimeout(settleTimer)
+  if (fadeTimer) clearTimeout(fadeTimer)
   stopTween()
 })
 watch(
@@ -541,6 +594,28 @@ const backdropStyle = computed(() => ({
 /** Where the glass's own box starts inside the filter region. */
 /** The rim light over the wash: its map, at the strength `specular` asks for. */
 const rimStyle = computed(() => (rim.value ? { backgroundImage: `url(${rim.value})`, opacity: String(Math.round(rimNow.value * 1000) / 1000) } : undefined))
+/** The previous rim map, fading out under the new one (the same clock as the map fade). */
+const prevRimStyle = computed(() => {
+  const url = prevRim.value
+  if (!url || fadeT.value >= 1 || !rim.value) return null
+  return { backgroundImage: `url(${url})`, opacity: String(Math.round(rimNow.value * 1000) / 1000 * (1 - fadeT.value)) }
+})
+/** The fade's progress (0 = the previous map, 1 = the new one): time since the swap, re-read per
+ * render — a resize streams renders, so the fade tracks the animation. Frozen past its end (nothing
+ * re-renders), where it holds at 1: the plain chain's result. */
+const fadeT = computed(() => {
+  fadeTick.value // a dependency: the end-of-fade bump re-reads the clock
+  if (!prevMap.value || !maps.value) return 1
+  return Math.min(1, Math.max(0, (performance.now() - swappedAt.value) / FADE_MS))
+})
+/** The previous map's feImage placement: stretched onto the current region (its own canvas grown by
+ * its own pad — both canvases keep the shape proportional), so the blend mixes two maps that both
+ * describe the current box, the old geometry easing onto the new one. */
+const fadeStyle = computed(() => {
+  const prev = prevMap.value
+  if (!prev || !maps.value || fadeT.value >= 1) return null
+  return { url: prev.maps.displacement, x: layered.value ? undefined : -pad.value, y: layered.value ? undefined : -pad.value, w: mapDims.value.w, h: mapDims.value.h }
+})
 /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
 const bevelScale = computed(() => (maps.value ? maps.value.scale * (live.value ? live.value.bend : 1) * props.refraction + (settle.value ? 0.001 : 0) : 0))
 // The lab's zoom override, as a plain ref (the props destructure hides the props object from the template's helper scope).
@@ -603,7 +678,12 @@ const channels = [
         </template>
         <template v-else>
           <feImage :href="maps.displacement" :x="feImageAt" :y="feImageAt" :width="mapDims.w" :height="mapDims.h" result="map" preserveAspectRatio="none" />
-          <feDisplacementMap :in="lens ? 'zoomed' : 'blurred'" in2="map" :scale="bevelScale" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+          <!-- The fade: the previous map (stretched onto this region) rules at the swap and yields
+               to the new one over FADE_MS, so a rebuild during a resize enters where the old one was
+               — the rim eases onto the new geometry instead of jumping (§29). -->
+          <feImage v-if="fadeStyle" :href="fadeStyle.url" :x="fadeStyle.x" :y="fadeStyle.y" :width="fadeStyle.w" :height="fadeStyle.h" result="map-prev" preserveAspectRatio="none" />
+          <feComposite v-if="fadeStyle" in="map" in2="map-prev" operator="arithmetic" :k2="String(fadeT)" :k3="String(1 - fadeT)" result="map-blended" />
+          <feDisplacementMap :in="lens ? 'zoomed' : 'blurred'" :in2="fadeStyle ? 'map-blended' : 'map'" :scale="bevelScale" xChannelSelector="R" yChannelSelector="G" result="refracted" />
         </template>
         <feColorMatrix in="refracted" type="saturate" :values="String(saturateNow)" />
       </filter>
@@ -612,6 +692,7 @@ const channels = [
       <span class="wk-glass__sheen" aria-hidden="true" :style="sheenStyle" />
       <span class="wk-glass__grain" aria-hidden="true" :style="grainStyle" />
     </template>
+    <span v-if="prevRimStyle" class="wk-glass__rim" aria-hidden="true" :style="prevRimStyle" />
     <span v-if="rimStyle" class="wk-glass__rim" aria-hidden="true" :style="rimStyle" />
     <component :is="contentTag" class="wk-glass__content"><slot /></component>
   </component>

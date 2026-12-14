@@ -202,6 +202,28 @@ export function WGlass({
   const el = useRef<HTMLElement | null>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
   const [maps, setMaps] = useState<Maps | null>(null)
+  /**
+   * The previous build's map, kept briefly after every rebuild: the filter blends it (stretched onto
+   * the current region) with the new one, weighted by the time since the swap, so a rebuild during a
+   * resize *enters* at the state that was on screen and eases onto the new geometry — the rim follows
+   * the box continuously instead of jumping at every throttle tick (discrete map swaps read as a
+   * stutter over crisp backdrops, in light mode most of all). The fade is at most as long as the
+   * rebuild interval, so overlapping fades cannot occur.
+   */
+  const [prevMap, setPrevMap] = useState<{ maps: Maps; w: number; h: number } | null>(null)
+  const prevMapRef = useRef<{ maps: Maps; w: number; h: number } | null>(null)
+  /** Bumped once per fade's end: a render is forced so the plain chain returns even when nothing
+   * else re-renders (a prop-driven rebuild on a static glass would otherwise freeze mid-fade). */
+  const [, setFadeTick] = useState(0)
+  const fadeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  /** The canvas the maps were built for: the fade stretches the previous map onto the current region by it. */
+  const builtDims = useRef({ w: 0, h: 0 })
+  /** The swap clock (ms), shared by the map and rim fades. */
+  const swappedAt = useRef(0)
+  /** The fade's length (ms): the rebuild throttle's interval, so a fade is done at — or before — the next swap. */
+  const FADE_MS = 50
+  /** The previous rim-light map (a URL): faded out under the new one by the same clock. */
+  const [prevRim, setPrevRim] = useState<string | null>(null)
   /** The rim light (white, alpha = light), painted over the wash in every engine. */
   const [rim, setRim] = useState<string | null>(null)
   /** The feathered outline (a mask image), independent of the refraction path. */
@@ -210,6 +232,9 @@ export function WGlass({
   const [shape, setShape] = useState<string | null>(null)
   const [supported, setSupported] = useState(false)
   const supportedRef = useRef(false)
+  /** Mirrors of the map and rim states, readable inside the build callback without stale closures. */
+  const mapsRef = useRef<Maps | null>(null)
+  const rimRef = useRef<string | null>(null)
 
   /* ---- Material: named settings resolved to optics, animated between changes. */
   const reduced = useReducedMotion()
@@ -249,7 +274,13 @@ export function WGlass({
       onDone: () => setPadBlur(target.blur),
     })
   }, [target, resolved, reduced])
-  useEffect(() => () => tween.current.stop(), [])
+  useEffect(
+    () => () => {
+      tween.current.stop()
+      if (fadeTimer.current) clearTimeout(fadeTimer.current)
+    },
+    [],
+  )
   const blurNow = live?.blur ?? blur
   const rimNow = live ? live.rim : Math.min(1, Math.max(0, specular) * 1.6)
   const saturateNow = live ? Math.round(live.saturate * 1000) / 1000 : 1.6
@@ -310,12 +341,22 @@ export function WGlass({
       const hairlineAt = feather > 0 ? Math.max(1, feather * 2) : 0
       // The rim light at the screen's density (up to 2×): a 1× map smears the line on dense screens.
       const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
-      setRim(
-        w >= 4 && h >= 4
-          ? cachedMap(`rim|${w}x${h}|${radiusKey(r)}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)))
-          : null,
-      )
-      if (!supportsSvgBackdropFilter() || fallback || w < 4 || h < 4) return setMaps(null)
+      const prevRimUrl = rimRef.current
+      const nextRim = w >= 4 && h >= 4 ? cachedMap(`rim|${w}x${h}|${radiusKey(r)}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res))) : null
+      rimRef.current = nextRim
+      setRim(nextRim)
+      if (nextRim && prevRimUrl && nextRim !== prevRimUrl) {
+        setPrevRim(prevRimUrl)
+        swappedAt.current = performance.now()
+        if (fadeTimer.current) clearTimeout(fadeTimer.current)
+        fadeTimer.current = setTimeout(() => setFadeTick((t) => t + 1), FADE_MS + 10)
+      }
+      if (!supportsSvgBackdropFilter() || fallback || w < 4 || h < 4) {
+        mapsRef.current = null
+        prevMapRef.current = null
+        setPrevMap(null)
+        return setMaps(null)
+      }
       // A material's bend is the filter scale's sign and size (animated), so its map is the unit bevel.
       const mat = matDispersion !== null
       const bevel = mat || edge === 'bevel'
@@ -371,6 +412,20 @@ export function WGlass({
         if (settleTimer.current) clearTimeout(settleTimer.current)
         settleTimer.current = setTimeout(() => setSettle(false), 120)
       }
+      const prev = mapsRef.current
+      if (built && prev && built.displacement !== prev.displacement) {
+        const next = { maps: prev, w: builtDims.current.w, h: builtDims.current.h }
+        prevMapRef.current = next
+        setPrevMap(next)
+        swappedAt.current = performance.now()
+        if (fadeTimer.current) clearTimeout(fadeTimer.current)
+        fadeTimer.current = setTimeout(() => setFadeTick((t) => t + 1), FADE_MS + 10)
+      } else if (!prev) {
+        prevMapRef.current = null
+        setPrevMap(null) // the first build: nothing to fade from
+      }
+      builtDims.current = { w: mw, h: mh }
+      mapsRef.current = built
       setMaps(built)
     },
     [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, saddleCorner, rimBends, zoom, matDispersion, resolved?.optics.zoom],
@@ -467,6 +522,12 @@ export function WGlass({
   }, [size.w, size.h, rebuild, cornerTick])
 
   const at = pad
+  // The fade's progress (0 = the previous map, 1 = the new one): time since the swap, re-read per
+  // render — a resize streams renders, so the fade tracks the animation; frozen past its end.
+  const fadeT = prevMap && maps ? Math.min(1, Math.max(0, (performance.now() - swappedAt.current) / FADE_MS)) : 1
+  /** The previous map's feImage placement: stretched onto the current region, so the blend mixes two
+   * maps that both describe the current box, the old geometry easing onto the new one. */
+  const fadeImage = prevMap && maps && fadeT < 1 ? { url: prevMap.maps.displacement, x: layered ? undefined : -at, y: layered ? undefined : -at, w: size.w + 2 * at, h: size.h + 2 * at } : null
   /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
   const bevelScale = maps ? maps.scale * (live ? live.bend : 1) * refraction + (settle ? 0.001 : 0) : 0
   // The lab's zoom override, as a ratio on the material's own zoom (the lens map stays the unit ramp).
@@ -523,7 +584,12 @@ export function WGlass({
             ) : (
               <>
                 <feImage href={maps.displacement} x={layered ? undefined : -at} y={layered ? undefined : -at} width={size.w + 2 * at} height={size.h + 2 * at} result="map" preserveAspectRatio="none" />
-                <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2="map" scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result="refracted" />
+                {/* The fade: the previous map (stretched onto this region) rules at the swap and
+                    yields to the new one over FADE_MS, so a rebuild during a resize enters where the
+                    old one was — the rim eases onto the new geometry instead of jumping. */}
+                {fadeImage && <feImage href={fadeImage.url} x={fadeImage.x} y={fadeImage.y} width={fadeImage.w} height={fadeImage.h} result="map-prev" preserveAspectRatio="none" />}
+                {fadeImage && <feComposite in="map" in2="map-prev" operator="arithmetic" k2={String(fadeT)} k3={String(1 - fadeT)} result="map-blended" />}
+                <feDisplacementMap in={lens ? 'zoomed' : 'blurred'} in2={fadeImage ? 'map-blended' : 'map'} scale={bevelScale} xChannelSelector="R" yChannelSelector="G" result="refracted" />
               </>
             )}
             <feColorMatrix in="refracted" type="saturate" values={String(saturateNow)} />
@@ -536,6 +602,7 @@ export function WGlass({
           <span className="wk-glass__grain" aria-hidden="true" style={{ opacity: String(Math.round((live?.grain ?? 0) * 1000) / 1000), backgroundImage: grain ? `url(${grain})` : undefined }} />
         </>
       )}
+      {prevRim && rim && fadeT < 1 && <span className="wk-glass__rim" aria-hidden="true" style={{ backgroundImage: `url(${prevRim})`, opacity: String(Math.round(rimNow * 1000) / 1000 * (1 - fadeT)) }} />}
       {rim && <span className="wk-glass__rim" aria-hidden="true" style={{ backgroundImage: `url(${rim})`, opacity: String(Math.round(rimNow * 1000) / 1000) }} />}
       {/* Content on glass does not follow the site-wide glass switch (see GlassSurfaceContext). */}
       <GlassSurfaceProvider on>
