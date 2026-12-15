@@ -63,6 +63,17 @@ SourceGraphic (backdrop)
 
 Detection uses `supportsSvgBackdropFilter()`, which checks Chromium-only capability. The `fallback` prop forces the fallback for comparison.
 
+### The Safari decision (2026-12, from the Glisse study — [sources/12](../../docs/Knowledge/sources/12-glisse.md))
+
+Safari cannot SVG-filter a backdrop (WebKit bug 245510). The field's answers: paint a **marked**
+backdrop into a WebGL canvas and bend the texture (Glisse; texture limits, band repaints, and a
+CPU-costed live path), bend the glass's **own subtree** with `filter: url()` (Safari filters
+elements fine, just not backdrops), or bend a **copy** the app hands over. WaveKit keeps the frosted
+fallback for arbitrary DOM — frost, tint, rim light, never broken — and treats mark-and-WebGL as a
+roadmap item with known constraints; `filter: url()` remains available for glass that owns its
+content. Our fallback equals Glisse's unmarked-Safari behaviour, so the kit never claims less than
+the field's shipped baseline.
+
 ## 7. Performance rules
 - Maps are size-dependent. They rebuild only when the **rounded** size changes, debounced 60 ms through `ResizeObserver` (`borderBoxSize`).
 - Generating a map costs roughly `width × height` operations, using precomputed radial samples. Avoid giant glass surfaces.
