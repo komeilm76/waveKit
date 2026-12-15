@@ -9,10 +9,13 @@
  *    fixed lightness/chroma, so every generated colour has the same contrast with its text
  *    in both light and dark themes.
  *  - `status` adds a presence dot that respects the avatar shape.
+ *  - `to` / `href` make it a linked avatar (a profile link): the shared routing contract —
+ *    the router's link when the app has one, else `<a>`; no visual change, keyboard focusable.
  */
 import { getInitials, hashString } from '@wavekit/core'
 import { computed, ref } from 'vue'
 import { useImageStatus } from '../../utils/image.ts'
+import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 
 defineOptions({ name: 'WAvatar' })
 
@@ -26,8 +29,12 @@ const props = withDefaults(
     status?: 'online' | 'busy' | 'away' | 'offline'
     /** Use the theme's primary container instead of a name-derived colour. */
     neutral?: boolean
+    /** Renders an `<a>` when set (a linked avatar). */
+    href?: string
+    /** Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>` for a string. */
+    to?: RouteTarget
   }>(),
-  { size: 'md', shape: 'circle', src: undefined, name: undefined, alt: undefined, status: undefined },
+  { size: 'md', shape: 'circle', src: undefined, name: undefined, alt: undefined, status: undefined, href: undefined, to: undefined },
 )
 defineSlots<{ default?: () => unknown }>()
 
@@ -40,10 +47,25 @@ const initials = computed(() => (props.name ? getInitials(props.name) : ''))
 const hue = computed(() => (props.name ? hashString(props.name) % 360 : 0))
 const label = computed(() => props.alt ?? props.name)
 const showImage = computed(() => Boolean(props.src) && state.value !== 'error')
+/** The shared routing contract (WButton/WChip): the router's link while it can navigate, an `<a>`
+   for `href` or a string `to`, otherwise a plain span. */
+const routerLink = resolveRouterLink()
+const tag = computed(() => {
+  if (props.to !== undefined && routerLink) return routerLink
+  return props.href || typeof props.to === 'string' ? 'a' : 'span'
+})
+const linkAttrs = computed(() => {
+  if (typeof tag.value !== 'string') return { to: props.to }
+  if (tag.value !== 'a') return {}
+  const href = props.href ?? (typeof props.to === 'string' ? props.to : undefined)
+  return href ? { href } : {}
+})
 </script>
 
 <template>
-  <span
+  <component
+    :is="tag"
+    v-bind="linkAttrs"
     :class="[
       'wk-avatar',
       `wk-avatar--${shape}`,
@@ -73,5 +95,5 @@ const showImage = computed(() => Boolean(props.src) && state.value !== 'error')
       @error="onError"
     />
     <span v-if="status" :class="['wk-avatar__status', `wk-avatar__status--${status}`]" aria-hidden="true" />
-  </span>
+  </component>
 </template>

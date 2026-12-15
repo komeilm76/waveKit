@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
@@ -65,5 +67,29 @@ describe('WRadioGroup / WRadio', () => {
     const w = mount(() => h(WRadio, { value: 1, label: 'One', modelValue: v.value, 'onUpdate:modelValue': (x: RadioValue | null) => (v.value = x) }))
     await w.get('input').setValue(true)
     expect(v.value).toBe(1)
+  })
+
+  it('readonly: focusable and announced, shows its value, but cannot be changed', async () => {
+    // Standalone.
+    const v = ref<RadioValue | null>(1)
+    const w = mount(() => h(WRadio, { value: 1, label: 'One', readonly: true, modelValue: v.value, 'onUpdate:modelValue': (x: RadioValue | null) => (v.value = x) }))
+    expect(w.get('input').attributes('aria-readonly')).toBe('true')
+    expect(w.get('input').attributes('disabled')).toBeUndefined()
+    expect(w.get('label').classes()).toContain('wk-radio--readonly')
+    await w.get('input').setValue(true)
+    expect(v.value).toBe(1)
+    w.unmount()
+    // In a group: the change is swallowed, no ripple-light reaction.
+    const { w: g } = mountGroup({ readonly: true, modelValue: 'b' })
+    const inputs = g.findAll<HTMLInputElement>('input[type="radio"]')
+    expect(inputs.every((i) => i.attributes('aria-readonly') === 'true')).toBe(true)
+    await inputs[0]!.setValue(true)
+    expect(g.emitted('update:modelValue')).toBeUndefined()
+    g.unmount()
+    // CSS: the dashed-ring idiom, hover gated off for readonly like disabled.
+    const css = readFileSync(join(__dirname, '../../../core/src/styles/components/radio.css'), 'utf8')
+    expect(css).toContain('.wk-radio--readonly { cursor: default; }')
+    expect(css).toContain('.wk-radio--readonly .wk-radio__ring { border-style: dashed; }')
+    expect(css).toContain('.wk-radio:not(.wk-radio--disabled, .wk-radio--readonly):hover')
   })
 })

@@ -24,6 +24,7 @@ import { useRipple } from '../../composables/useRipple.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
+import WSpinner from '../WSpinner/WSpinner.vue'
 
 defineOptions({ name: 'WFab', inheritAttrs: false })
 
@@ -44,6 +45,10 @@ const props = withDefaults(
     /** Flat (no shadow) — e.g. when placed on a surface like a rail. */
     lowered?: boolean
     disabled?: boolean
+    /** Busy: a spinner in place of the icon (no layout shift), `aria-busy`; clicks and ripple are inert. */
+    loading?: boolean
+    /** Accessible text announced while loading. */
+    loadingLabel?: string
     href?: string
     /** Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>` for a string. */
     to?: RouteTarget
@@ -58,6 +63,7 @@ const props = withDefaults(
     extended: true,
     scrollTarget: undefined,
     visible: true,
+    loadingLabel: 'Loading',
     href: undefined,
     to: undefined,
     glass: undefined,
@@ -69,13 +75,14 @@ defineSlots<{ icon?: () => unknown }>()
 const attrs = useAttrs()
 const el = ref<HTMLElement | null>(null)
 const pressed = ref(false)
-useRipple(el, { disabled: () => Boolean(props.disabled) })
+useRipple(el, { disabled: () => Boolean(props.disabled || props.loading) })
 const scroll = props.collapseOnScroll ? useScrollBehavior(() => props.scrollTarget) : null
 const showLabel = computed(() => Boolean(props.label) && props.extended && !(scroll?.value.hidden ?? false))
 // A collapsed extended FAB keeps its label as the accessible name; otherwise pass through.
 const glassTint = useGlass(() => props.glass)
 /** Thin glass, its bend kept in the rim (a quarter of the size) and clear of the icon. */
 const glassBezel = computed(() => ({ sm: 10, md: 14, lg: 18, xl: 20 })[props.size])
+const spinnerSize = computed(() => ({ sm: 18, md: 22, lg: 26, xl: 28 })[props.size])
 const ariaLabel = computed(() => (props.label && !showLabel.value ? props.label : (attrs['aria-label'] as string | undefined)))
 /** The WButton routing contract: a router link while it can navigate, an `<a>` for `href` or a
  * string `to`, otherwise a button. Disabled, nothing navigates. */
@@ -94,7 +101,7 @@ const linkAttrs = computed(() => {
 })
 
 function onClick(e: MouseEvent) {
-  if (props.disabled) {
+  if (props.disabled || props.loading) {
     e.preventDefault()
     return
   }
@@ -119,12 +126,14 @@ function onClick(e: MouseEvent) {
           'wk-fab--collapsed': label && !showLabel,
           'wk-fab--fixed': fixed,
           'wk-fab--lowered': lowered,
+          'wk-fab--loading': loading,
           'wk-fab--glass': glassTint,
           'wk-fab--glass-dark': glassTint === 'dark',
         },
       ]"
       :aria-label="ariaLabel"
       :aria-disabled="disabled ? 'true' : undefined"
+      :aria-busy="loading ? 'true' : undefined"
       :data-pressed="pressed ? '' : undefined"
       @click="onClick"
       @pointerdown="pressed = !disabled"
@@ -146,6 +155,12 @@ function onClick(e: MouseEvent) {
       <span class="wk-fab__icon" aria-hidden="true">
         <slot name="icon"><span v-if="icon" class="wk-fab__svg" v-html="icon" /></slot>
       </span>
+      <Transition name="wk-fab-spinner">
+        <span v-if="loading" class="wk-fab__spinner">
+          <WSpinner :size="spinnerSize" :thickness="2.5" />
+          <span class="wk-visually-hidden">{{ loadingLabel }}</span>
+        </span>
+      </Transition>
       <span v-if="label" class="wk-fab__label-track" :aria-hidden="showLabel ? undefined : 'true'">
         <span class="wk-fab__label">{{ label }}</span>
       </span>

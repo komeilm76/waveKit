@@ -13,6 +13,9 @@
     font-weight: 500;
     user-select: none;
   }
+  /* A linked avatar (`href` / `to`) looks identical to a plain one — no underline, no colour shift;
+     the focus ring is the shared global one. */
+  a.wk-avatar { text-decoration: none; color: inherit; outline: none; }
   .wk-avatar--rounded { border-radius: calc(var(--_size) * 0.28); }
   .wk-avatar--square { border-radius: var(--wk-radius-xs); }
   .wk-avatar__fallback, .wk-avatar__img {

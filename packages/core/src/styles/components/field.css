@@ -15,6 +15,12 @@
     --_h: 56px;
     --_px: 16px; /* edge padding beside text */
     --_px-icon: 12px; /* edge padding beside a leading / trailing icon */
+    /* Density-composed outputs (floors: a compact field keeps a usable value row; underlined
+       fields override --_px/--_px-icon to 0 and the max() keeps them at 0, never negative). */
+    --_h-final: max(calc(var(--_h) + var(--wk-density-height)), 24px);
+    --_px-final: max(calc(var(--_px) + var(--wk-density-padding)), 0px);
+    --_px-icon-final: max(calc(var(--_px-icon) + var(--wk-density-padding) / 2), 0px);
+    --_row-pt-final: max(calc(var(--_row-pt) + var(--wk-density-row)), 0px);
     --_icon: 24px;
     --_action: 40px; /* clear / reveal buttons */
     --_row-pt: 16px; /* room for the floated label above the value (filled, underlined) */
@@ -34,16 +40,16 @@
     position: relative;
     display: flex;
     align-items: center;
-    min-block-size: var(--_h);
-    padding-inline: var(--_px);
+    min-block-size: var(--_h-final);
+    padding-inline: var(--_px-final);
     gap: 12px;
     cursor: text;
     transition: background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   /* M3: 12 px edge padding beside a leading/trailing icon, 16 px between icon and text. */
-  .wk-field__container:has(> .wk-field__icon--leading) { padding-inline-start: var(--_px-icon); }
+  .wk-field__container:has(> .wk-field__icon--leading) { padding-inline-start: var(--_px-icon-final); }
   /* Not `:last-child`: outlined fields end with the <fieldset> outline, so the action never is. */
-  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action) { padding-inline-end: var(--_px-icon); }
+  .wk-field__container:has(> .wk-field__icon--trailing, > .wk-field__action) { padding-inline-end: var(--_px-icon-final); }
   .wk-field__icon--leading { margin-inline-end: 4px; }
   .wk-field__icon--trailing { margin-inline-start: 4px; }
   .wk-field__body { position: relative; flex: 1; min-inline-size: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
@@ -72,7 +78,7 @@
   .wk-field__input:where(:dir(ltr)) { text-align: left; }
   .wk-field__input:where(:dir(rtl)) { text-align: right; }
   textarea.wk-field__input { resize: vertical; field-sizing: content; min-block-size: calc(var(--wk-type-body-lg-line-height) * 2); max-block-size: 40vh; }
-  .wk-field--multiline .wk-field__container { align-items: flex-start; padding-block: calc(var(--_row-pt) + 8px) 8px; }
+  .wk-field--multiline .wk-field__container { align-items: flex-start; padding-block: calc(var(--_row-pt-final) + 8px) 8px; }
   .wk-field__affix { color: var(--wk-color-on-surface-variant); font-size: var(--wk-type-body-lg-size); }
 
   .wk-field__label {
@@ -127,7 +133,7 @@
     .wk-field--outlined:not(.wk-field--disabled, .wk-field--readonly):not(.wk-field--focused) .wk-field__container:hover .wk-field__outline { border-color: var(--wk-color-on-surface); }
     .wk-field--underlined:not(.wk-field--disabled, .wk-field--readonly):not(.wk-field--focused):not(.wk-field--error) .wk-field__container:hover::after { background-color: var(--wk-color-on-surface); }
   }
-  :is(.wk-field--filled, .wk-field--underlined).wk-field--has-label .wk-field__row { padding-block-start: var(--_row-pt); }
+  :is(.wk-field--filled, .wk-field--underlined).wk-field--has-label .wk-field__row { padding-block-start: var(--_row-pt-final); }
   /* Floated: focused, filled, with a placeholder / prefix (`--floated`), or filled in by the browser's
      autofill — Chrome writes the value before any `input` event, so only `:autofill` can tell. */
   :is(.wk-field--filled, .wk-field--underlined):is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateY(var(--_float-y)) scale(0.75); }
@@ -148,7 +154,7 @@
     position: absolute;
     inset: -5px 0 0;
     margin: 0;
-    padding: 0 calc(var(--_px) - 4px);
+    padding: 0 calc(var(--_px-final) - 4px);
     border: 1px solid var(--wk-color-outline);
     border-radius: var(--wk-radius-xs);
     pointer-events: none;
@@ -156,7 +162,7 @@
     transition: border-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects), border-width var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   .wk-field--error .wk-field__outline { border-color: var(--_accent); }
-  .wk-field--focused .wk-field__outline { border-color: var(--_accent); border-width: 2px; padding-inline: calc(var(--_px) - 5px); }
+  .wk-field--focused .wk-field__outline { border-color: var(--_accent); border-width: 2px; padding-inline: calc(var(--_px-final) - 5px); }
   .wk-field__notch {
     float: unset;
     inline-size: auto;
@@ -171,15 +177,15 @@
   }
   .wk-field__notch > span { display: inline-block; padding-inline: 4px; }
   .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__notch { max-inline-size: 100%; transition-duration: var(--wk-duration-short4); }
-  .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(-50% - var(--_h) / 2)) scale(0.75); }
+  .wk-field--outlined:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(-50% - var(--_h-final) / 2)) scale(0.75); }
   /* With a leading icon the floated label moves into the notch at the start edge, like M3/MDC;
      otherwise the outline would strike through it. The label starts at the icon padding + icon + 16
      (gap and margin); the notch text at the text padding (outline padding + 4). At md: 16 − 52 = −36. */
-  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: calc(var(--_px) - var(--_px-icon) - var(--_icon) - 16px); }
-  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: calc(var(--_px-icon) + var(--_icon) + 16px - var(--_px)); }
+  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading) { --_label-x: calc(var(--_px-final) - var(--_px-icon-final) - var(--_icon) - 16px); }
+  .wk-field--outlined .wk-field__container:has(> .wk-field__icon--leading):dir(rtl) { --_label-x: calc(var(--_px-icon-final) + var(--_icon) + 16px - var(--_px-final)); }
   /* Floated: from the first line (centre h / 2) onto the outline (0), as a single-line field's. */
-  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(var(--_h) / -2)) scale(0.75); }
-  .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: calc(var(--_h) / 2 - 12px); }
+  .wk-field--outlined.wk-field--multiline:is(.wk-field--floated, :has(.wk-field__input:autofill)) .wk-field__label { transform: translateX(var(--_label-x, 0px)) translateY(calc(var(--_h-final) / -2)) scale(0.75); }
+  .wk-field--outlined.wk-field--multiline .wk-field__container { padding-block: calc(var(--_h-final) / 2 - 12px); }
 
   .wk-field__icon, .wk-field__action {
     display: inline-grid;
@@ -215,7 +221,7 @@
     display: flex;
     justify-content: space-between;
     gap: 16px;
-    padding: 4px var(--_px) 0;
+    padding: 4px var(--_px-final) 0;
     font-size: var(--wk-type-body-sm-size);
     line-height: var(--wk-type-body-sm-line-height);
     color: var(--wk-color-on-surface-variant);
@@ -374,7 +380,7 @@
   .wk-field--glass-dark :is(.wk-field__icon, .wk-field__action, .wk-field__affix) { color: rgb(255 255 255 / 0.78); }
   .wk-field--glass-dark .wk-field__input::placeholder { color: rgb(255 255 255 / 0.6); opacity: 1; }
   /* Support text sits outside the glass, over whatever is behind the field: a small tinted backing. */
-  .wk-field--glass .wk-field__support { padding-inline: calc(var(--_px) - 8px); }
+  .wk-field--glass .wk-field__support { padding-inline: calc(var(--_px-final) - 8px); }
   .wk-field--glass :is(.wk-field__support-text:not(:empty), .wk-field__counter) {
     padding: 2px 8px;
     border-radius: 8px;

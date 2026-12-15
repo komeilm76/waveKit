@@ -15,6 +15,7 @@
 import { computed, nextTick, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
 import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
@@ -30,6 +31,8 @@ const props = withDefaults(
     glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
+    /** How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     type?: string
     placeholder?: string
     helper?: string
@@ -97,7 +100,7 @@ const SELF_FILLED = new Set(['date', 'time', 'datetime-local', 'month', 'week', 
 const floated = computed(() => focused.value || filled.value || Boolean(props.placeholder) || Boolean(props.prefix) || SELF_FILLED.has(props.type))
 const isPassword = computed(() => props.type === 'password')
 const inputType = computed(() => (isPassword.value && revealed.value ? 'text' : props.type))
-const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
+const rootAttrs = computed(() => ({ ...densityAttrs(props.density), class: attrs.class, style: attrs.style }))
 const inputAttrs = computed(() => {
   const { class: _c, style: _s, ...rest } = attrs
   return rest

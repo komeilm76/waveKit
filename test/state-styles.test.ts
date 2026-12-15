@@ -156,7 +156,7 @@ describe('state styles — field actions', () => {
   it('trailing actions (clear, reveal) get the 12px M3 edge in outlined fields too', () => {
     // Outlined fields end with the <fieldset> outline, so a `:last-child` condition never matched.
     // The edge is the size variable `--_px-icon` (12 px at the default md size, M3).
-    const rule = rules('field.css').find((r) => r.selector.includes('.wk-field__container:has(') && r.body.includes('padding-inline-end: var(--_px-icon)'))
+    const rule = rules('field.css').find((r) => r.selector.includes('.wk-field__container:has(') && r.body.includes('padding-inline-end: var(--_px-icon-final)'))
     expect(rule?.selector).toContain('> .wk-field__action')
     expect(rule?.selector).not.toContain(':last-child')
     const base = rules('field.css').find((r) => r.selector === '.wk-field')?.body ?? ''
@@ -197,7 +197,10 @@ describe('state styles — pressed', () => {
     for (const c of ['checkbox', 'radio']) {
       const s = css(c)
       expect(s).toContain(`.wk-${c}:has(.wk-${c}__input:focus-visible) .wk-${c}__control::before { opacity: var(--wk-state-focus); }`)
-      expect(s).toContain(`.wk-${c}:not(.wk-${c}--disabled):active .wk-${c}__control::before { opacity: var(--wk-state-pressed); }`)
+      // The radio's pressed layer also stays off for readonly (WRadio shares the toggle-class contract);
+      // the checkbox has no readonly mode, so its :not() lists disabled only.
+      const inactive = c === 'radio' ? '.wk-radio--disabled, .wk-radio--readonly' : '.wk-checkbox--disabled'
+      expect(s).toContain(`.wk-${c}:not(${inactive}):active .wk-${c}__control::before { opacity: var(--wk-state-pressed); }`)
       expect(s).toMatch(new RegExp(`\\.wk-${c} \\{[^}]*user-select: none`))
     }
   })
@@ -276,7 +279,7 @@ describe('fields', () => {
   })
 
   it('icons sit 12 px from the container edge (M3) and the outlined label moves into the notch', () => {
-    expect(field).toMatch(/\.wk-field__container:has\(> \.wk-field__icon--leading\) \{[^}]*padding-inline-start: var\(--_px-icon\)/)
+    expect(field).toMatch(/\.wk-field__container:has\(> \.wk-field__icon--leading\) \{[^}]*padding-inline-start: var\(--_px-icon-final\)/)
     expect(field).toMatch(/\.wk-field \{[^}]*--_px-icon: 12px/)
     expect(field).toContain('--_label-x')
   })
@@ -287,8 +290,8 @@ describe('fields', () => {
   })
 
   it('the multi-select label is pinned above the chips instead of floating from the vertical centre', () => {
-    // Half the field height (28 px at md), so it follows the size.
-    expect(css('combobox')).toContain('.wk-combobox--has-chips .wk-field__label { inset-block-start: calc(var(--_h) / 2); }')
+    // Half the field height (28 px at md), so it follows the size and the density.
+    expect(css('combobox')).toContain('.wk-combobox--has-chips .wk-field__label { inset-block-start: calc(var(--_h-final) / 2); }')
   })
 })
 
@@ -312,9 +315,9 @@ describe('misc fixes', () => {
   })
 
   it('mixed-corner groups use a finite pill radius (9999px next to 8px scaled the small corners to ~0)', () => {
-    expect(css('button-group')).toContain('.wk-button-group--connected > .wk-button--round { --_radius: calc(var(--_h) / 2); }')
+    expect(css('button-group')).toContain('.wk-button-group--connected > .wk-button--round { --_radius: calc(var(--_h-final) / 2); }')
     // WButton's own pill is finite, so split buttons inherit it (see also 'shape morphs')
-    expect(css('button')).toMatch(/\.wk-button \{[^}]*--_radius: calc\(var\(--_h\) \/ 2\);/)
+    expect(css('button')).toMatch(/\.wk-button \{[^}]*--_radius: calc\(var\(--_h-final\) \/ 2\);/)
   })
 })
 

@@ -24,12 +24,15 @@ import { computed, getCurrentInstance, nextTick, onBeforeUnmount, onMounted, ref
 import { useRipple } from '../../composables/useRipple.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import type { SwipeAction } from './types.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 defineOptions({ name: 'WListItem' })
 
 const props = withDefaults(
   defineProps<{
     headline?: string
+    /** How much vertical bulk the row keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]` (a WList with a density cascades to its items). */
+    density?: Density
     supporting?: string
     overline?: string
     /** Render as a link. */
@@ -50,6 +53,7 @@ const props = withDefaults(
   }>(),
   {
     headline: undefined,
+    density: undefined,
     supporting: undefined,
     overline: undefined,
     href: undefined,
@@ -194,6 +198,7 @@ const quickActions = computed(() => [props.startAction, props.endAction].filter(
 <template>
   <li
     ref="root"
+    v-bind="densityAttrs(density)"
     :class="[
       'wk-list-item',
       `wk-list-item--${lines}-line`,

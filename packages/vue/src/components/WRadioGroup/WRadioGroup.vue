@@ -24,6 +24,8 @@ const props = withDefaults(
     name?: string
     orientation?: 'vertical' | 'horizontal'
     disabled?: boolean
+    /** Fixed values: radios stay focusable and announced (`aria-readonly`), changes swallowed (no dim, unlike `disabled`). */
+    readonly?: boolean
     /** Error state; a string is shown instead of the helper text (e.g. from `useForm`). */
     error?: string | boolean
     helper?: string
@@ -31,7 +33,7 @@ const props = withDefaults(
     /** Liquid Glass for the radios (a scope, as `<WThemeProvider glass>`; a radio's own prop wins); `false` opts the group out. */
     glass?: GlassPreference
   }>(),
-  { orientation: 'vertical', label: undefined, name: undefined, helper: undefined, error: undefined, glass: undefined },
+  { orientation: 'vertical', label: undefined, name: undefined, readonly: undefined, helper: undefined, error: undefined, glass: undefined },
 )
 const model = defineModel<RadioValue | null>({ default: null })
 /** `blur` fires once focus leaves the whole group (moving between radios is not a blur). */
@@ -52,6 +54,7 @@ provide(RADIO_GROUP_KEY, {
   name,
   model,
   disabled: toRef(props, 'disabled'),
+  readonly: computed(() => props.readonly === true),
   error: computed(() => Boolean(props.error)),
   select(value) {
     model.value = value
@@ -70,6 +73,7 @@ defineExpose({ focus: useExposedFocus() })
     :aria-labelledby="label || $slots.label ? labelId : undefined"
     :aria-describedby="joinIds($attrs['aria-describedby'], supportText ? helperId : undefined)"
     :aria-disabled="disabled ? 'true' : undefined"
+    :aria-readonly="readonly ? 'true' : undefined"
     :aria-required="required ? 'true' : undefined"
     :aria-invalid="error ? 'true' : undefined"
     @focusout="(e: FocusEvent) => focusLeaves(e, root) && emit('blur', e)"

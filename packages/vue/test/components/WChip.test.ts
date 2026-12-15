@@ -141,6 +141,21 @@ describe('WChip', () => {
     w.unmount()
   })
 
+  it('loading: the label dims away, a spinner fills in place, aria-busy, clicks inert', async () => {
+    const clicks: number[] = []
+    const w = mount(WChip, { props: { label: 'Syncing', loading: true, loadingLabel: 'Syncing', onClick: () => clicks.push(1) } })
+    const action = w.get('.wk-chip__action')
+    expect(action.attributes('aria-busy')).toBe('true')
+    expect(w.find('.wk-chip').classes()).toContain('wk-chip--loading')
+    expect(w.find('.wk-chip__spinner').exists()).toBe(true)
+    expect(w.find('.wk-chip__spinner').text()).toContain('Syncing')
+    await action.trigger('click')
+    expect(clicks).toEqual([])
+    const idle = mount(WChip, { props: { label: 'x' } })
+    expect(idle.find('.wk-chip__spinner').exists()).toBe(false)
+    expect(idle.get('.wk-chip__action').attributes('aria-busy')).toBeUndefined()
+  })
+
   it('disabled chip and link chips', () => {
     const w = mount(WChip, { props: { label: 'x', disabled: true } })
     expect(w.get('button').attributes('disabled')).toBeDefined()

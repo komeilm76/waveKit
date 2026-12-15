@@ -29,16 +29,16 @@
   .wk-button-group--standard > .wk-button[data-pressed] { transform: none; padding-inline: calc(var(--_gpx) * 1.3); }
   .wk-button-group--standard > .wk-button:has(+ .wk-button[data-pressed]),
   .wk-button-group--standard > .wk-button[data-pressed] + .wk-button { padding-inline: calc(var(--_gpx) * 0.7); }
-  .wk-button-group--standard > .wk-button--icon[data-pressed] { inline-size: calc(var(--_h) * 1.25); }
+  .wk-button-group--standard > .wk-button--icon[data-pressed] { inline-size: calc(var(--_h-final) * 1.25); }
   .wk-button-group--standard > .wk-button--icon:has(+ .wk-button[data-pressed]),
-  .wk-button-group--standard > .wk-button[data-pressed] + .wk-button--icon { inline-size: calc(var(--_h) * 0.85); }
+  .wk-button-group--standard > .wk-button[data-pressed] + .wk-button--icon { inline-size: calc(var(--_h-final) * 0.85); }
   .wk-button-group--standard > .wk-button--selected { --_radius: var(--wk-radius-md); }
 
   /* ── connected: segmented, selected morphs to round ── */
   .wk-button-group--connected { gap: 2px; }
   /* Mixed corners need a finite "full" radius: with 9999px next to an 8px corner, CSS scales every
      radius of the box down proportionally (sum > box height), which squared off the inner corners. */
-  .wk-button-group--connected > .wk-button--round { --_radius: calc(var(--_h) / 2); }
+  .wk-button-group--connected > .wk-button--round { --_radius: calc(var(--_h-final) / 2); }
   .wk-button-group--connected > .wk-button { --_inner: var(--wk-radius-sm); border-radius: var(--_inner); }
   .wk-button-group--connected.wk-button-group--lg > .wk-button,
   .wk-button-group--connected.wk-button-group--xl > .wk-button { --_inner: var(--wk-radius-md); }

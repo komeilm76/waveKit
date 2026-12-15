@@ -31,6 +31,7 @@ import { isNumericMask, maskHint, maskRemove, maskText, type MaskResult, type Ma
 import { computed, mergeProps, ref, useAttrs, watch } from 'vue'
 import WTextField from '../WTextField/WTextField.vue'
 import { useFormatHint } from '../../utils/format-hint.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import { holdsComposition, type FieldSize, type FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
 
@@ -56,6 +57,8 @@ const props = withDefaults(
     glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
+    /** The field's density, cascaded to the inner field: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     /** Shown while empty (default: the shape, `(___) ___-____`). `""` for none. */
     placeholder?: string
     /** The character that stands for an open slot in the shape and the hint. */
@@ -250,7 +253,7 @@ defineExpose({
 </script>
 
 <template>
-  <div ref="wrap" :class="['wk-mask-input', $attrs.class]" :style="($attrs.style as any)">
+  <div ref="wrap" v-bind="densityAttrs(density)" :class="['wk-mask-input', $attrs.class]" :style="($attrs.style as any)">
     <WTextField
       v-bind="inputAttrs"
       :id="id"

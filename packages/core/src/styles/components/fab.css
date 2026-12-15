@@ -81,6 +81,24 @@
   /* Extended: icon column shrinks to the icon plus padding; label unrolls. */
   .wk-fab--extended { grid-template-columns: calc(var(--_size) * 0.82) 1fr; padding-inline-start: calc(var(--_size) * 0.07); }
   .wk-fab--extended .wk-fab__icon { inline-size: auto; }
+  /* Loading (the WButton contract): the icon dims away, a spinner fills the circle in place —
+     the FAB's size and shape never change, so the layout cannot shift. */
+  .wk-fab--loading .wk-fab__icon { opacity: 0; }
+  .wk-fab__spinner {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+  }
+  .wk-fab-spinner-enter-active,
+  .wk-fab-spinner-leave-active {
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-fab-spinner-enter-from,
+  .wk-fab-spinner-leave-to { opacity: 0; transform: scale(0.6); }
   .wk-fab--collapsed { grid-template-columns: var(--_size) 0fr; padding-inline-start: 0; }
   .wk-fab--collapsed .wk-fab__label { opacity: 0; }
 

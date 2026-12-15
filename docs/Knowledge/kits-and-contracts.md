@@ -34,13 +34,13 @@ universal axes ([sources/03](./sources/03-vuetify.md)), Glisse's glass primitive
 | Contract | Values | Rule | Where it lives |
 |---|---|---|---|
 | **v-model** | `string \| number \| boolean \| Array \| null` per component | `defineModel`; a programmatic change is **never echoed** (the kit-wide echo test) | all form/selection components |
-| **Routing** (`to` / `href`) | `to: string \| { name, params }` (RouteTarget), `href: string` | `resolveRouterLink()` → NuxtLink → RouterLink → `<a href>` for a string; a disabled link keeps semantics, loses the target, stays focusable | WButton, WChip, WCard, WListItem, **WFab** (added 2026-12) |
+| **Routing** (`to` / `href`) | `to: string \| { name, params }` (RouteTarget), `href: string` | `resolveRouterLink()` → NuxtLink → RouterLink → `<a href>` for a string; a disabled link keeps semantics, loses the target, stays focusable | WButton, WChip, WCard, WListItem, WFab, WAvatar (added 2026-12) |
 | **Disabled** | boolean | No interaction, no navigation, dimmed (kit-specific dim); focusability per ARIA | 39/86 interactive components (action/input/toggle/select classes) |
-| **Readonly** | boolean | Value fixed, still focusable + in forms (native `readonly` semantics on fields) | field class |
+| **Readonly** | boolean | Value fixed, still focusable + in forms (native `readonly` semantics on fields); toggles: value shown, `aria-readonly`, changes swallowed, no dim — the dashed-ring idiom | field class + toggle class (switch, checkbox, radio, rating) |
 | **Loading** | boolean (+ `loadingLabel` where announced) | Progress announced without stealing focus; interaction suspended | action + select classes |
 | **Size** | `xs sm md lg xl` | Fields size via seven geometry variables ([variants-and-sizes](./variants-and-sizes.md)) | controls |
 | **Variant** | M3: `elevated flat tonal outlined text plain` + kit-specific (`glass`, `underlined`, …) | The look axis, never the state axis | 23/86 |
-| **Density** | `compact comfortable default` (Vuetify's axis) | Vertical rhythm without changing size | **1/86 — the largest shared-contract gap** |
+| **Density** | `default` (roomiest) → `comfortable` (−8 px height / −4 px padding) → `compact` (−16 / −8) — Material's density ladder, Vuetify's vocabulary | Deltas are tokens (`--wk-density-height/padding/gap/row`) set by `[data-density]` on **any ancestor**; components emit the attribute only when they override, so `default` inherits instead of blocking | buttons, the field family, list rows, menu rows (12 components); next: chips, tabs, toolbar, FAB |
 | **Glass layer** | `glass: boolean \| 'light' \| 'dark'` + `glassCurvature` (convex/concave/lip/saddle/saddle-inverse) + `glassBubble` (inset/onset/outset) | One engine; bubbles and curvatures are shared across kits' glass surfaces (nav trio, switch, FAB) | 40/86 |
 | **Close reasons** | `'esc' \| 'backdrop' \| 'select' \| 'drag' \| …` per family | One vocabulary per overlay family | dialogs, menus, sheets, drawer |
 | **Exposed focus** | `focus()` on every focusable composite | `useExposedFocus`; `focusInto` for fields | the 23-field matrix ([component-review-menus-and-fields](./component-review-menus-and-fields.md)) |
@@ -65,13 +65,13 @@ Semantics are per class, not per component:
 | Contract | Have | Gap class (the roadmap) |
 |---|---|---|
 | v-model | 50/86 | correct: displays/layout carry no model |
-| to/href | 6/86 | action class complete except WAvatar (a link target for linked avatars) |
+| to/href | 7/86 | action class complete (WAvatar joined 2026-12: linked avatars, no visual change, keyboard focusable) |
 | disabled | 39/86 | complete for action/input/toggle/select; containers intentionally excluded |
-| readonly | 14/86 | add to the toggle class (switch/checkbox/radio: fixed value, focusable) |
-| loading | 11/86 | add to the action class: WFab, WChip, WSplitButton |
+| readonly | 15/86 | toggle class complete (WRadio + WRadioGroup cascade added 2026-12; WSwitch's dashed-ring idiom reused) |
+| loading | 14/86 | action class complete (WFab, WChip, WSplitButton added 2026-12 — spinner in place, no layout shift, `aria-busy`) |
 | size | 28/86 | controls: extend to fab sizes vocabulary where missing |
 | variant | 23/86 | per-component by design |
-| density | 1/86 | **build the axis** (fields + buttons + lists first), token-driven |
+| density | 10/86 | **the axis exists**: WButton · WTextField · WNumberInput · WSelect · WCombobox · WMaskInput · WTimeInput · WList · WListItem · WMenu take the prop (and any component under a `[data-density]` ancestor inherits it through the tokens); next: chips, tabs, toolbar, FAB, and a WDataTable migration onto the shared tokens |
 | glass layer | 40/86 | by design: components whose look has no glass expression are excluded |
 
 Each addition follows the same bar: the prop joins the shared contract, its states join the class's

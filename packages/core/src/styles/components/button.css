@@ -16,10 +16,12 @@
     --_h: 40px;
     --_px: 20px;
     --_gap: 8px;
+    /* Height composed with the density axis (16 px floor: an xs + compact icon must stay drawable). */
+    --_h-final: max(calc(var(--_h) + var(--wk-density-height)), 16px);
     /* Pill = half the height, never 9999px: radii are interpolated numerically, so a spring from
        9999px to 12px overshoots to a negative value (painted as 0, i.e. sharp corners) and the
        visible part of the morph is squeezed into one frame. */
-    --_radius: calc(var(--_h) / 2);
+    --_radius: calc(var(--_h-final) / 2);
     --_radius-pressed: var(--wk-radius-md);
     --_font-size: var(--wk-type-label-lg-size);
     --_icon: 20px;
@@ -29,9 +31,9 @@
     align-items: center;
     justify-content: center;
     vertical-align: middle;
-    min-block-size: var(--_h);
-    padding-inline: var(--_px);
-    gap: var(--_gap);
+    min-block-size: var(--_h-final);
+    padding-inline: max(calc(var(--_px) + var(--wk-density-padding)), 0px);
+    gap: max(calc(var(--_gap) + var(--wk-density-gap)), 0px);
     border: 1px solid var(--_border);
     border-radius: var(--_radius);
     background-color: var(--_bg);
@@ -76,7 +78,7 @@
   .wk-button::after {
     content: '';
     position: absolute;
-    inset-block: min(0px, calc((var(--_h) - var(--wk-target-min)) / 2));
+    inset-block: min(0px, calc((var(--_h-final) - var(--wk-target-min)) / 2));
     inset-inline: min(0px, calc((100% - var(--wk-target-min)) / 2));
   }
   @media (hover: hover) {
@@ -151,7 +153,7 @@
   .wk-button--square { --_radius: var(--wk-radius-md); --_radius-pressed: var(--wk-radius-sm); }
   .wk-button--xl.wk-button--square,
   .wk-button--lg.wk-button--square { --_radius: var(--wk-radius-lg); }
-  .wk-button--icon { padding-inline: 0; inline-size: var(--_h); }
+  .wk-button--icon { padding-inline: 0; inline-size: var(--_h-final); }
   .wk-button--icon { --_icon: 24px; }
   .wk-button--icon.wk-button--xs { --_icon: 18px; }
   .wk-button--icon.wk-button--sm { --_icon: 20px; }
@@ -189,8 +191,8 @@
   .wk-button--glass.wk-button--filled:not(.wk-button--toggle):is(:not([aria-disabled='true']), .wk-button--loading) > .wk-glass-layer { --_wash: color-mix(in oklab, var(--_c) 80%, transparent); }
 
   /* Icon-button widths (M3: narrow 0.8×, default 1×, wide 1.3× the height). */
-  .wk-button--icon.wk-button--narrow { inline-size: calc(var(--_h) * 0.8); }
-  .wk-button--icon.wk-button--wide { inline-size: calc(var(--_h) * 1.3); }
+  .wk-button--icon.wk-button--narrow { inline-size: calc(var(--_h-final) * 0.8); }
+  .wk-button--icon.wk-button--wide { inline-size: calc(var(--_h-final) * 1.3); }
 
   /* Toggle buttons (M3 Expressive): unselected and selected colours per variant. */
   .wk-button--toggle.wk-button--filled:not(.wk-button--selected) { --_bg: var(--wk-color-surface-container); --_fg: var(--wk-color-on-surface-variant); }
@@ -207,7 +209,7 @@
   /* Shape morph on selection: round → square, square → round (finite radii, see --_radius). */
   .wk-button--toggle.wk-button--round.wk-button--selected { --_radius: var(--wk-radius-md); --_radius-pressed: var(--wk-radius-sm); }
   .wk-button--toggle.wk-button--round.wk-button--selected:is(.wk-button--lg, .wk-button--xl) { --_radius: var(--wk-radius-lg); --_radius-pressed: var(--wk-radius-md); }
-  .wk-button--toggle.wk-button--square.wk-button--selected { --_radius: calc(var(--_h) / 2); }
+  .wk-button--toggle.wk-button--square.wk-button--selected { --_radius: calc(var(--_h-final) / 2); }
 
   /* Disabled: 38 % content, 12 % container, no elevation — still focusable. */
   .wk-button[aria-disabled='true']:not(.wk-button--loading) {

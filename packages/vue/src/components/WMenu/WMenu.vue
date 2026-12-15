@@ -34,6 +34,7 @@ import { vRipple } from '../../directives/ripple.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { useGlass } from '../../composables/useGlass.ts'
 import { GlassSurface } from '../../utils/GlassSurface.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import type { GlassPreference } from '../../context.ts'
 import WPopover, { type PopoverCloseReason } from '../WPopover/WPopover.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
@@ -51,6 +52,8 @@ const props = withDefaults(
     /** Keep the menu open after selecting (useful for checkable items). */
     keepOpen?: boolean
     disabled?: boolean
+    /** The menu's density, cascaded to every row: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     /** External anchor (submenus / context menus). Normally the activator slot is used. */
     anchor?: HTMLElement | null
     /** @internal rendered as a submenu of another WMenu. */
@@ -460,7 +463,7 @@ defineExpose({
   >
     <template v-if="$slots.activator" #activator="slotProps"><slot name="activator" v-bind="slotProps" /></template>
     <component :is="glassTint ? WGlass : GlassSurface" v-bind="glassTint ? glassProps : { on: false }">
-    <div ref="listEl" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')" @pointerdown="onListPointerDown">
+    <div ref="listEl" v-bind="densityAttrs(density)" class="wk-menu__list" role="none" @keydown="onMenuKeydown" @pointerenter="emit('surface-enter')" @pointerdown="onListPointerDown">
       <span
         v-if="highlight"
         class="wk-menu__highlight"

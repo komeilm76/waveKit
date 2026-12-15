@@ -33,13 +33,17 @@ const props = withDefaults(
     color?: ButtonColor
     size?: ButtonSize
     disabled?: boolean
+    /** Busy: the main action shows its spinner in place (WButton's contract) and swallows clicks; the menu stays available. */
+    loading?: boolean
+    /** Accessible text announced on the main action while loading. */
+    loadingLabel?: string
     menuLabel?: string
     /** Full width (the main action grows): `true` always, `'compact'` only in compact windows. */
     block?: boolean | 'compact'
     /** Liquid Glass for both halves and the menu (`true`, `'dark'`); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
   }>(),
-  { label: undefined, glass: undefined, variant: 'filled', color: 'primary', size: 'md', menuLabel: 'More options' },
+  { label: undefined, glass: undefined, variant: 'filled', color: 'primary', size: 'md', loadingLabel: 'Loading', menuLabel: 'More options' },
 )
 const emit = defineEmits<{ click: [e: MouseEvent]; select: [value: string | number, item: MenuItem] }>()
 defineSlots<{ default?: () => unknown; leading?: () => unknown }>()
@@ -71,7 +75,7 @@ function onKeydown(e: KeyboardEvent) {
     ]"
     @keydown="onKeydown"
   >
-    <WButton class="wk-split-button__main" :variant="variant" :color="color" :size="size" :disabled="disabled" @click="emit('click', $event)">
+    <WButton class="wk-split-button__main" :variant="variant" :color="color" :size="size" :disabled="disabled" :loading="loading" :loading-label="loadingLabel" @click="emit('click', $event)">
       <template v-if="$slots.leading" #leading><slot name="leading" /></template>
       <slot>{{ label }}</slot>
     </WButton>

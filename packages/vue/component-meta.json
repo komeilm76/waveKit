@@ -135,7 +135,7 @@
     {
       "name": "WAvatar",
       "file": "src/components/WAvatar/WAvatar.vue",
-      "description": "WAvatar — image → initials → icon fallback chain.\n\n - The image fades in only once it has decoded, so slow networks never show a half-painted\n   photo; a broken URL silently falls back to initials. An image that loaded before hydration\n   (server render, cache) is picked up on mount.\n - Initials get a stable colour derived from the name (FNV-1a hash → hue) in OKLCH at a\n   fixed lightness/chroma, so every generated colour has the same contrast with its text\n   in both light and dark themes.\n - `status` adds a presence dot that respects the avatar shape.",
+      "description": "WAvatar — image → initials → icon fallback chain.\n\n - The image fades in only once it has decoded, so slow networks never show a half-painted\n   photo; a broken URL silently falls back to initials. An image that loaded before hydration\n   (server render, cache) is picked up on mount.\n - Initials get a stable colour derived from the name (FNV-1a hash → hue) in OKLCH at a\n   fixed lightness/chroma, so every generated colour has the same contrast with its text\n   in both light and dark themes.\n - `status` adds a presence dot that respects the avatar shape.\n - `to` / `href` make it a linked avatar (a profile link): the shared routing contract —\n   the router's link when the app has one, else `<a>`; no visual change, keyboard focusable.",
       "props": [
         {
           "name": "src",
@@ -184,6 +184,20 @@
           "type": "boolean",
           "required": false,
           "description": "Use the theme's primary container instead of a name-derived colour."
+        },
+        {
+          "name": "href",
+          "type": "string",
+          "required": false,
+          "default": "undefined",
+          "description": "Renders an `<a>` when set (a linked avatar)."
+        },
+        {
+          "name": "to",
+          "type": "string | Record<string, unknown>",
+          "required": false,
+          "default": "undefined",
+          "description": "Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>` for a string."
         }
       ],
       "events": [],
@@ -289,6 +303,13 @@
           "required": false,
           "default": "\"md\"",
           "description": ""
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "How much vertical bulk the button keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "shape",
@@ -1350,6 +1371,19 @@
           "description": ""
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy: the label dims away, a spinner fills in place, `aria-busy`; clicks are inert."
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading\"",
+          "description": "Accessible text announced while loading."
+        },
+        {
           "name": "removeLabel",
           "type": "string",
           "required": false,
@@ -1588,6 +1622,12 @@
           "required": false,
           "default": "\"md\"",
           "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "helper",
@@ -1866,7 +1906,7 @@
         },
         {
           "name": "density",
-          "type": "\"compact\" | \"comfortable\"",
+          "type": "\"comfortable\" | \"compact\"",
           "required": false,
           "default": "\"comfortable\"",
           "description": ""
@@ -2584,6 +2624,19 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy: a spinner in place of the icon (no layout shift), `aria-busy`; clicks and ripple are inert."
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading\"",
+          "description": "Accessible text announced while loading."
         },
         {
           "name": "href",
@@ -3770,6 +3823,13 @@
           "description": "Dividers between items."
         },
         {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The list's density, cascaded to every item that doesn't set its own: `default` (roomiest), `comfortable`, `compact` (densest)."
+        },
+        {
           "name": "leading",
           "type": "boolean",
           "required": false,
@@ -3811,6 +3871,13 @@
           "required": false,
           "default": "undefined",
           "description": ""
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "How much vertical bulk the row keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]` (a WList with a density cascades to its items)."
         },
         {
           "name": "supporting",
@@ -3963,6 +4030,12 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "The menu's density, cascaded to every row: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "anchor",
@@ -5224,7 +5297,7 @@
     {
       "name": "WRadio",
       "file": "src/components/WRadio/WRadio.vue",
-      "description": "WRadio — a real `<input type=\"radio\">` (visually hidden) with an animated dot.\n\nInside WRadioGroup it takes name / checked / disabled from the group. Standalone it works\nwith its own v-model (checked when `model === value`). The inner dot scales in with a\nfast spatial spring (slight overshoot in the expressive scheme); the outer ring changes\ncolour with an effects spring. 48 px touch target on every device.\n\n`glass` (or the site-wide setting, or a glass WRadioGroup; liquid-glass.md §19): the ring is a\nglass bead, filled with tinted glass when checked, its white dot springing in. While pressed it\nswells into a clear convex lens (`.wk-radio__bubble`), as the glass switch's knob does.",
+      "description": "WRadio — a real `<input type=\"radio\">` (visually hidden) with an animated dot.\n\nInside WRadioGroup it takes name / checked / disabled from the group. Standalone it works\nwith its own v-model (checked when `model === value`). The inner dot scales in with a\nfast spatial spring (slight overshoot in the expressive scheme); the outer ring changes\ncolour with an effects spring. 48 px touch target on every device.\n\n`readonly`: focusable and announced (`aria-readonly`), shows its value, but can't be changed —\nthe shared toggle-class state (WSwitch/WCheckbox have it too); change events are swallowed.\n\n`glass` (or the site-wide setting, or a glass WRadioGroup; liquid-glass.md §19): the ring is a\nglass bead, filled with tinted glass when checked, its white dot springing in. While pressed it\nswells into a clear convex lens (`.wk-radio__bubble`), as the glass switch's knob does.",
       "props": [
         {
           "name": "value",
@@ -5251,6 +5324,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Fixed value: focusable and announced, but change events are swallowed (no visual dim, unlike `disabled`)."
         },
         {
           "name": "name",
@@ -5333,6 +5413,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "readonly",
+          "type": "boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Fixed values: radios stay focusable and announced (`aria-readonly`), changes swallowed (no dim, unlike `disabled`)."
         },
         {
           "name": "error",
@@ -6396,6 +6483,12 @@
           "required": false,
           "default": "\"md\"",
           "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "min",
@@ -7490,6 +7583,12 @@
           "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
+        },
+        {
           "name": "multiple",
           "type": "boolean",
           "required": false,
@@ -8365,6 +8464,19 @@
           "description": ""
         },
         {
+          "name": "loading",
+          "type": "boolean",
+          "required": false,
+          "description": "Busy: the main action shows its spinner in place (WButton's contract) and swallows clicks; the menu stays available."
+        },
+        {
+          "name": "loadingLabel",
+          "type": "string",
+          "required": false,
+          "default": "\"Loading\"",
+          "description": "Accessible text announced on the main action while loading."
+        },
+        {
           "name": "menuLabel",
           "type": "string",
           "required": false,
@@ -8870,6 +8982,12 @@
           "required": false,
           "default": "\"md\"",
           "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "type",
@@ -9456,6 +9574,12 @@
           "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
         },
         {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "The field's density, cascaded to the inner field: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
+        },
+        {
           "name": "locale",
           "type": "string",
           "required": false,
@@ -9660,6 +9784,12 @@
           "required": false,
           "default": "\"md\"",
           "description": "Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "description": "The field's density, cascaded to the inner field: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "placeholder",

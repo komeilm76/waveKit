@@ -31,6 +31,7 @@ import WPopover from '../WPopover/WPopover.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import WTimePanel from '../WTimePicker/WTimePanel.vue'
 import { useFormatHint } from '../../utils/format-hint.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import { holdsComposition, type FieldSize, type FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
 
@@ -49,6 +50,8 @@ const props = withDefaults(
     glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
+    /** The field's density, cascaded to the inner field: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     locale?: string
     /** 12-hour clock with AM / PM (default: the locale's). */
     hour12?: boolean
@@ -313,7 +316,7 @@ defineExpose({ focus: () => input()?.focus(), open: openPicker, close: () => clo
 </script>
 
 <template>
-  <div ref="wrap" :class="['wk-time-input', $attrs.class]" :style="($attrs.style as any)">
+  <div ref="wrap" v-bind="densityAttrs(density)" :class="['wk-time-input', $attrs.class]" :style="($attrs.style as any)">
     <WTextField
       v-bind="inputAttrs"
       v-model="text"

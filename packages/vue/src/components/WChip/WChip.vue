@@ -26,6 +26,7 @@ import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import WSpinner from '../WSpinner/WSpinner.vue'
 import { CHIP_GROUP_KEY, type ChipSize, type ChipValue } from '../WChipGroup/context.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the action element.
@@ -38,6 +39,10 @@ const props = withDefaults(
     value?: ChipValue
     elevated?: boolean
     disabled?: boolean
+    /** Busy: the label dims away, a spinner fills in place, `aria-busy`; clicks are inert. */
+    loading?: boolean
+    /** Accessible text announced while loading. */
+    loadingLabel?: string
     /** Accessible label of the remove button (input chips). */
     removeLabel?: string
     href?: string
@@ -50,7 +55,7 @@ const props = withDefaults(
     /** Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the chip group / site-wide setting. */
     glass?: GlassPreference
   }>(),
-  { variant: 'assist', label: undefined, value: undefined, removeLabel: undefined, href: undefined, to: undefined, size: undefined, color: undefined, glass: undefined },
+  { variant: 'assist', label: undefined, value: undefined, loadingLabel: 'Loading', removeLabel: undefined, href: undefined, to: undefined, size: undefined, color: undefined, glass: undefined },
 )
 const selected = defineModel<boolean>('selected', { default: false })
 const emit = defineEmits<{ click: [e: MouseEvent]; remove: [] }>()
@@ -65,7 +70,7 @@ function setRoot(r: unknown) {
 /** The whole chip (action + remove button). */
 const chip = ref<HTMLElement | null>(null)
 const isDisabled = computed(() => props.disabled || Boolean(group?.disabled.value))
-useRipple(root, { disabled: () => isDisabled.value })
+useRipple(root, { disabled: () => isDisabled.value || Boolean(props.loading) })
 
 const routerLink = resolveRouterLink()
 /** `<a>` for `href` / a string `to`; the router's link for `to` while enabled; otherwise a button. */
@@ -86,9 +91,11 @@ const isOn = computed(() => (isFilter.value && group && props.value !== undefine
 const glassTint = useGlass(() => props.glass)
 /** Thin glass, its bend kept in the rim (three tenths of the height) and clear of the label. */
 const glassBezel = computed(() => ({ xs: 7, sm: 8, md: 10, lg: 12, xl: 14 })[chipSize.value])
+/** The spinner fits the chip's height: from the 24 px xs chip to the 48 px xl one. */
+const spinnerSize = computed(() => ({ xs: 12, sm: 14, md: 16, lg: 18, xl: 20 })[chipSize.value])
 
 function onClick(e: MouseEvent) {
-  if (isDisabled.value) return
+  if (isDisabled.value || props.loading) return
   if (isFilter.value) {
     if (group && props.value !== undefined) group.toggle(props.value)
     else selected.value = !selected.value
@@ -142,6 +149,7 @@ function onKeydown(e: KeyboardEvent) {
         'wk-chip--selected': isOn,
         'wk-chip--elevated': elevated,
         'wk-chip--disabled': isDisabled,
+        'wk-chip--loading': loading,
         'wk-chip--has-leading': $slots.leading || (isFilter && isOn),
         [`wk-chip--${chipSize}`]: chipSize !== 'md',
         [`wk-chip--${color} wk-chip--colored`]: !!color,
@@ -168,6 +176,7 @@ function onKeydown(e: KeyboardEvent) {
       :ref="setRoot"
       class="wk-chip__action"
       :aria-pressed="isFilter ? (isOn ? 'true' : 'false') : undefined"
+      :aria-busy="loading ? 'true' : undefined"
       @click="onClick"
       @keydown="onKeydown"
       v-bind="{ ...actionAttrs, ...$attrs, class: undefined, style: undefined }"
@@ -178,6 +187,12 @@ function onKeydown(e: KeyboardEvent) {
       </span>
       <span class="wk-chip__label"><slot>{{ label }}</slot></span>
       <span v-if="$slots.trailing && variant !== 'input'" class="wk-chip__trailing" aria-hidden="true"><slot name="trailing" /></span>
+      <Transition name="wk-chip-spinner">
+        <span v-if="loading" class="wk-chip__spinner">
+          <WSpinner :size="spinnerSize" :thickness="2.5" />
+          <span class="wk-visually-hidden">{{ loadingLabel }}</span>
+        </span>
+      </Transition>
     </component>
     <button
       v-if="variant === 'input'"

@@ -32,6 +32,7 @@ import { useGlass } from '../../composables/useGlass.ts'
 import { useWaveKit, type GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import { BUTTON_GROUP_KEY } from '../WButtonGroup/context.ts'
 import type { ButtonGroupValue } from '../WButtonGroup/types.ts'
@@ -44,6 +45,8 @@ const props = withDefaults(
     variant?: ButtonVariant
     color?: ButtonColor
     size?: ButtonSize
+    /** How much vertical bulk the button keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     shape?: 'round' | 'square'
     /** Square/circular icon-only button. Requires `aria-label`. */
     icon?: boolean
@@ -74,6 +77,7 @@ const props = withDefaults(
     variant: 'filled',
     color: 'primary',
     size: 'md',
+    density: undefined,
     shape: 'round',
     loadingLabel: 'Loading',
     ripple: true,
@@ -178,7 +182,7 @@ const spinnerSize = computed(() => ({ xs: 14, sm: 16, md: 18, lg: 20, xl: 24 })[
   <component
     :is="tag"
     :ref="setEl"
-    v-bind="{ ...a11y, ...attrs }"
+    v-bind="{ ...a11y, ...densityAttrs(density), ...attrs }"
     :class="[
       'wk-button',
       `wk-button--${variant}`,

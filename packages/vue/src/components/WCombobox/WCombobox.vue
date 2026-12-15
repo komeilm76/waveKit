@@ -29,6 +29,7 @@ import WPopover from '../WPopover/WPopover.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
 import { joinIds } from '../../utils/ids.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
@@ -46,6 +47,8 @@ const props = withDefaults(
     glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
+    /** How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     helper?: string
     error?: string | boolean
     disabled?: boolean
@@ -405,6 +408,7 @@ defineExpose({ focus: () => input.value?.focus(), open: () => openList(), close:
 
 <template>
   <div
+    v-bind="densityAttrs(density)"
     :class="[
       'wk-field',
       'wk-combobox',

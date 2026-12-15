@@ -297,6 +297,16 @@ describe('server rendering and hydration', () => {
     root.remove()
   })
 
+  it('WAvatar: linked avatars use the shared routing contract (router link, else <a href>)', () => {
+    const a = mount(WAvatar, { props: { name: 'Ada Lovelace', to: '/profile' } }).find('.wk-avatar')
+    expect(a.element.tagName).toBe('A')
+    expect(a.attributes('href')).toBe('/profile')
+    expect(a.classes()).toContain('wk-avatar--circle')
+    // A router link target with no router registered: still an <a> with the location.
+    const span = mount(WAvatar, { props: { name: 'Ada' } }).find('.wk-avatar')
+    expect(span.element.tagName).toBe('SPAN')
+  })
+
   it('WAvatar: a photo that loaded before hydration replaces the initials (it used to stay hidden)', async () => {
     const { root, app } = await hydrate(
       () => h(WAvatar, { src: SRC, name: 'Ada Lovelace' }),

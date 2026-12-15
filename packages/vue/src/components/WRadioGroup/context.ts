@@ -6,6 +6,8 @@ export interface RadioGroupContext {
   name: Ref<string>
   model: Ref<RadioValue | null | undefined>
   disabled: Ref<boolean>
+  /** Fixed values: the radios stay focusable and announced but swallow changes. */
+  readonly: Ref<boolean>
   error: Readonly<Ref<boolean>>
   select: (value: RadioValue) => void
 }

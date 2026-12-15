@@ -59,6 +59,25 @@
     overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Loading (the WButton contract): the label dims away, a spinner fills in place — the chip's
+     width never changes, so a group of chips cannot jump while one of them works. */
+  .wk-chip--loading .wk-chip__label { opacity: 0; }
+  .wk-chip--loading .wk-chip__leading { opacity: 0; }
+  .wk-chip__spinner {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+  }
+  .wk-chip-spinner-enter-active,
+  .wk-chip-spinner-leave-active {
+    transition:
+      opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+      transform var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
+  }
+  .wk-chip-spinner-enter-from,
+  .wk-chip-spinner-leave-to { opacity: 0; transform: scale(0.6); }
   .wk-chip__action::before {
     content: ''; position: absolute; inset: 0; background-color: currentColor; opacity: 0;
     transition: opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);

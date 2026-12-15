@@ -163,8 +163,28 @@ export function scaleCssVars(options: Pick<ThemeOptions, 'roundness' | 'fonts'> 
   for (const [k, v] of Object.entries(blur)) vars[`--wk-blur-${k}`] = v
   for (const [k, v] of Object.entries(glassWash)) vars[`--wk-glass-wash-${k}`] = v
   for (const [k, v] of Object.entries(glassDark)) vars[`--wk-glass-dark-${k}`] = v
+  for (const [k, v] of Object.entries(densityDeltas)) vars[`--wk-density-${k}`] = v
   return vars
 }
+
+/**
+ * The density axis (Material density semantics: `default` is the roomiest). The deltas are
+ * composed into every consumer's height/padding/gap at its consumption sites, floored so the
+ * densest setting never draws an unusable control. `[data-density]` on ANY ancestor cascades
+ * the values down; components set the attribute on their root only when they override.
+ */
+export const densityDeltas = {
+  height: '0px',
+  padding: '0px',
+  gap: '0px',
+  row: '0px',
+} as const
+
+/** Density states: comfortable is one step denser than default, compact the densest. */
+export const densityStates: Array<[string, Record<string, string>]> = [
+  ['comfortable', { height: '-8px', padding: '-4px', gap: '-2px', row: '-4px' }],
+  ['compact', { height: '-16px', padding: '-8px', gap: '-4px', row: '-8px' }],
+]
 
 export interface ResolvedTheme {
   light: Record<string, string>
@@ -201,6 +221,9 @@ export function themeToCss(options: ThemeOptions = {}, selector = ':root'): stri
   return [
     `${selector},\n[data-wk-theme="light"] {\n  color-scheme: light;\n${cssVarsToString(theme.light)}\n}`,
     `${selector} {\n${cssVarsToString(theme.scales)}\n${cssVarsToString(theme.motion)}\n}`,
+    ...densityStates.map(
+      ([state, deltas]) => `[data-density="${state}"] {\n${cssVarsToString(Object.fromEntries(Object.entries(deltas).map(([k, v]) => [`--wk-density-${k}`, v])))}\n}`,
+    ),
     `[data-wk-theme="dark"] {\n  color-scheme: dark;\n${cssVarsToString(theme.dark)}\n}`,
     `@media (prefers-color-scheme: dark) {\n  ${selector}:not([data-wk-theme="light"]) {\n    color-scheme: dark;\n${cssVarsToString(theme.dark, '    ')}\n  }\n}`,
     `[data-wk-motion="standard"] {\n${cssVarsToString(standardOnly)}\n}`,

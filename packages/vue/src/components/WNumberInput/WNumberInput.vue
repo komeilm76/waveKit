@@ -22,6 +22,7 @@ import { parseNumberText } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, useAttrs, useId, watch } from 'vue'
 import { joinIds } from '../../utils/ids.ts'
 import { useFieldGlass, type FieldSize, type FieldVariant } from '../../utils/field.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
 
@@ -36,6 +37,8 @@ const props = withDefaults(
     glass?: GlassPreference
     /** Height: `xs` 40 · `sm` 48 · `md` 56 (default) · `lg` 64 · `xl` 72 px. */
     size?: FieldSize
+    /** How much vertical bulk the field keeps: `default` (roomiest), `comfortable`, `compact` (densest). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     min?: number
     max?: number
     step?: number
@@ -93,7 +96,7 @@ const fieldGlass = useFieldGlass(
   () => ({ error: hasError.value, focused: focused.value, locked: props.disabled || props.readonly }),
 )
 const supportText = computed(() => (typeof props.error === 'string' ? props.error : '') || props.helper || '')
-const rootAttrs = computed(() => ({ class: attrs.class, style: attrs.style }))
+const rootAttrs = computed(() => ({ ...densityAttrs(props.density), class: attrs.class, style: attrs.style }))
 const inputAttrs = computed(() => {
   const { class: _c, style: _s, 'aria-describedby': _d, ...rest } = attrs
   return rest

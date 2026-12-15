@@ -95,6 +95,18 @@ describe('WButtonGroup', () => {
 })
 
 describe('WSplitButton', () => {
+  it('loading: the main action spins in place and swallows clicks; the menu stays available', async () => {
+    const clicks: number[] = []
+    const w = mount(WSplitButton, { props: { label: 'Send', items: [{ value: 'draft', label: 'Draft' }], loading: true, loadingLabel: 'Sending', onClick: () => clicks.push(1) } })
+    const main = w.get('.wk-split-button__main')
+    expect(main.attributes('aria-busy')).toBe('true')
+    expect(main.find('.wk-button__spinner').exists()).toBe(true)
+    await main.trigger('click')
+    expect(clicks).toEqual([])
+    // The menu activator is NOT disabled by loading (inspect the draft while sending).
+    expect(w.get('.wk-split-button__toggle').attributes('aria-disabled')).toBeUndefined()
+  })
+
   it('primary click and menu selection are separate; toggle exposes menu state', async () => {
     const events: string[] = []
     const w = mount(WSplitButton, {
@@ -151,6 +163,21 @@ describe('WFab', () => {
     await d.trigger('click')
     expect(clicks).toEqual([])
     expect(d.attributes('aria-disabled')).toBe('true')
+  })
+
+  it('loading: spinner in place of the icon, aria-busy, clicks inert, size unchanged', async () => {
+    const clicks: number[] = []
+    const w = mount(WFab, { props: { icon: svg, loading: true, loadingLabel: 'Sending', onClick: () => clicks.push(1) }, attrs: { 'aria-label': 'Send' } }).find('.wk-fab')
+    expect(w.attributes('aria-busy')).toBe('true')
+    expect(w.classes()).toContain('wk-fab--loading')
+    expect(w.find('.wk-fab__spinner').exists()).toBe(true)
+    expect(w.find('.wk-fab__spinner').text()).toContain('Sending')
+    await w.trigger('click')
+    expect(clicks).toEqual([])
+    // Not loading: no spinner, no aria-busy.
+    const idle = mount(WFab, { props: { icon: svg } }).find('.wk-fab')
+    expect(idle.find('.wk-fab__spinner').exists()).toBe(false)
+    expect(idle.attributes('aria-busy')).toBeUndefined()
   })
 
   it('the shared routing contract: `to` renders a router link (or an <a> for a string without a router), disabled navigates nowhere', async () => {

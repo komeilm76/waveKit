@@ -9,6 +9,7 @@ import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 import { useWaveKit } from '../../context.ts'
 import { getSpring, settleTime } from '@wavekit/core'
 import { LIST_KEY } from './context.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 defineOptions({ name: 'WList' })
 
@@ -16,6 +17,8 @@ const props = withDefaults(
   defineProps<{
     /** Dividers between items. */
     dividers?: boolean
+    /** The list's density, cascaded to every item that doesn't set its own: `default` (roomiest), `comfortable`, `compact` (densest). */
+    density?: Density
     /** Items have leading avatars / icons — insets dividers to line up with the text. */
     leading?: boolean
     /** Animate insertions / removals (keyed children required). */
@@ -26,7 +29,7 @@ const props = withDefaults(
      */
     variant?: 'standard' | 'segmented'
   }>(),
-  { animated: true, variant: 'standard' },
+  { animated: true, variant: 'standard', density: undefined },
 )
 defineSlots<{ default?: () => unknown }>()
 provide(LIST_KEY, { dividers: () => props.dividers })
@@ -85,11 +88,12 @@ function onLeave(el: Element, done: () => void) {
     v-if="animated"
     tag="ul"
     :css="false"
+    v-bind="densityAttrs(density)"
     :class="['wk-list', `wk-list--${variant}`, { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"
     @enter="onEnter"
     @leave="onLeave"
   >
     <slot />
   </TransitionGroup>
-  <ul v-else :class="['wk-list', `wk-list--${variant}`, { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"><slot /></ul>
+  <ul v-else v-bind="densityAttrs(density)" :class="['wk-list', `wk-list--${variant}`, { 'wk-list--dividers': dividers, 'wk-list--leading': leading }]"><slot /></ul>
 </template>
