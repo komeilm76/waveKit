@@ -178,6 +178,7 @@
   --wk-glass-dark-thick: rgb(20 20 24 / 0.48);
   --wk-glass-dark-clear: rgb(20 20 24 / 0.3);
   --wk-glass-dark-dense: rgb(20 20 24 / 0.72);
+  --wk-glass-edge-shade: 0.14;
   --wk-density-height: 0px;
   --wk-density-padding: 0px;
   --wk-density-gap: 0px;

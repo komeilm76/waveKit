@@ -9311,6 +9311,13 @@
           "description": "Liquid Glass for every component with a glass surface inside (`true` adaptive, `'dark'`, or\n`false` to turn an inherited glass site off for a dense region). A component's own `glass` prop wins."
         },
         {
+          "name": "glassClarity",
+          "type": "\"clear\" | \"regular\" | \"dense\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The glass transparency level (iOS 27's system slider): `clear` ultra-clear, `regular` default, `dense` most tinted. Ambient glass (a `WGlass` without its own material) takes it; a material, a layer level or a state wash always wins."
+        },
+        {
           "name": "seeds",
           "type": "Partial<ThemeSeeds>",
           "required": false,

@@ -1416,3 +1416,40 @@ behind every remaining artefact, plus one mismatch:
 - The travelling glass over an inter-row region reads empty at one instant (the magnifying copy
   samples what is under the lens; the passing row's copy enters as the lens reaches it) — the glass
   tabs' own travel behaviour, kept.
+
+## 41. The transparency dial and the darkened edge (2026-12, req 54 — the kit made definitive)
+
+iOS 27 replaced the binary Reduce-Transparency escape hatch with a graduated **system slider**
+(ultra-clear → fully tinted, [sources/11](./sources/11-apple-liquid-glass.md)). The kit already had
+every ingredient — the material system's `clarity` axis (`clear` 20% / `regular` 56% / `dense` 78%
+wash tokens), the `tint`, and the `prefers-reduced-transparency` opaque fallback (§2 of
+preferences.css) — but nothing connected them site-wide. Two additions close the loop:
+
+**The transparency dial.** A provider accepts `glassClarity` (`clear | regular | dense`) and writes
+`[data-glass-clarity]` on its root — the `[data-density]` pattern: one attribute on any ancestor,
+the engine consumes it through the tokens. Scope rules (deliberate, matching what the iOS slider
+does to system glass):
+
+- **Ambient glass only.** A surface without its own material (`WGlass` bare) takes the dial's
+  clarity as its default wash. A material (`wk-glass--clarity-*`), a layer level
+  (`wk-glass-layer--thin/regular/thick/clear`) or a state wash (selected, filled, error) always
+  wins — those are decisions, the dial is the default. `prefers-reduced-transparency` still forces
+  everything opaque (`!important` in preferences.css), so the dial cannot fight the user.
+- **Nesting blocks.** `regular` is an emitted attribute whose rules restate the base washes, so a
+  nested provider can *undo* an inherited `clear` for its subtree; unset inherits. That is why the
+  dial carries all three levels instead of two.
+
+**The darkened edge.** iOS 27 tunes diffusion as a rim *pair* — a brighter specular highlight AND
+a darkened band at the very edge that seats the glass on light backgrounds. The kit had the first
+half only (the rim map; fallback hairlines). The second half is a token-driven 1 px dark ring,
+`.wk-glass::before` with `inset 0 0 1px rgb(0 0 0 / var(--wk-glass-edge-shade))` (default 0.14,
+theme.ts `glassEdge`): it paints above the wash and the refracted backdrop, **under** the sheen,
+the rim light and the content — part of the glass, not of what is on it. One rule covers both
+engines (the fallback and the refraction filter) and every layered glass, because it hangs off the
+surface itself rather than a decorative child an engine may omit. `glassEdge.shade: 0` opts a kit
+out; forced-colors drops it with every shadow (borders take over).
+
+Both changes are CSS-first: no component touched, no glass DOM changed (the `::before` adds no
+nodes), 40/86 glass components inherit them. Pinned in `test/contracts/glass-clarity.test.ts`
+(provider wiring, cascade + blocking, the six dial rules and their guard, the edge token, the
+reduced-transparency end state).

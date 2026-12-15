@@ -6,6 +6,7 @@
 import type { MotionScheme } from '../motion/index.ts'
 import type { ColorMode, ThemeOptions, ThemeSeeds } from '../tokens/index.ts'
 import { colorCssVars, fontCssVars, shapeCssVars } from '../tokens/index.ts'
+import type { GlassClarity } from '../glass/material.ts'
 import { getPreset } from '../theming/index.ts'
 
 export type ThemeMode = 'light' | 'dark' | 'auto'
@@ -15,6 +16,8 @@ export type ReducedMotionPolicy = 'user' | 'always' | 'never'
  * `'dark'` = dark glass with white text (for photos and video), `false` = no glass.
  */
 export type GlassPreference = boolean | 'light' | 'dark'
+/** The site's glass transparency level (iOS 27's system slider, re-exported from the materials). */
+export type { GlassClarity } from '../glass/material.ts'
 /** A resolved glass tint, or `null` when the surface is not glass. */
 export type GlassTint = 'light' | 'dark'
 
@@ -36,6 +39,14 @@ export interface WaveKitConfig {
    * prop says otherwise. Nestable through providers (`false` turns it off for a dense region).
    */
   glass?: GlassPreference
+  /**
+   * The site's glass transparency level (iOS 27's system slider): `clear` is the ultra-clear end,
+   * `regular` the default, `dense` the most tinted. The provider writes `[data-glass-clarity]` on
+   * its root; ambient glass surfaces (a `WGlass` without its own material) take it as their default
+   * clarity. A material, a layer level or a state wash always wins, and
+   * `prefers-reduced-transparency` still forces every glass opaque.
+   */
+  glassClarity?: GlassClarity
   /**
    * Custom seed colours of the nearest provider. Carried in context so surfaces rendered
    * outside the provider's DOM subtree (dialogs, menus, tooltips) keep the same brand colours.
@@ -80,6 +91,7 @@ export interface ThemeProviderInput {
   reducedMotion?: ReducedMotionPolicy
   ripple?: boolean
   glass?: GlassPreference
+  glassClarity?: GlassClarity
   seeds?: Partial<ThemeSeeds>
   preset?: string
   roundness?: number
@@ -112,6 +124,7 @@ export function resolveProviderConfig(parent: WaveKitConfig, input: ThemeProvide
       reducedMotion: input.reducedMotion ?? parent.reducedMotion,
       ripple: input.ripple ?? parent.ripple,
       glass: input.glass ?? parent.glass,
+      glassClarity: input.glassClarity ?? parent.glassClarity,
       seeds: own.seeds ?? parent.seeds,
       roundness: own.roundness ?? parent.roundness,
       fonts: own.fonts ?? parent.fonts,

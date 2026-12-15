@@ -8,7 +8,7 @@
  */
 import { providerThemeAttr, resolveProviderConfig, themeStyle, type ColorMode, type MotionScheme, type ThemeOptions, type ThemeSeeds } from '@wavekit/core'
 import { computed, onBeforeUnmount, onMounted, provide, reactive, ref, watchEffect } from 'vue'
-import { WAVEKIT_KEY, providerRoots, useWaveKit, type GlassPreference, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
+import { WAVEKIT_KEY, providerRoots, useWaveKit, type GlassClarity, type GlassPreference, type ReducedMotionPolicy, type ThemeMode } from '../../context.ts'
 import { useColorMode } from '../../composables/useColorMode.ts'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 
@@ -25,6 +25,8 @@ const props = withDefaults(
      * `false` to turn an inherited glass site off for a dense region). A component's own `glass` prop wins.
      */
     glass?: GlassPreference
+    /** The glass transparency level (iOS 27's system slider): `clear` ultra-clear, `regular` default, `dense` most tinted. Ambient glass (a `WGlass` without its own material) takes it; a material, a layer level or a state wash always wins. */
+    glassClarity?: GlassClarity
     /** Custom seed colours; full palettes are generated in OKLCH. */
     seeds?: Partial<ThemeSeeds>
     /** Built-in preset id (`ocean`, `sunset`, `graphite`…); individual props override it. */
@@ -46,6 +48,7 @@ const props = withDefaults(
     reducedMotion: undefined,
     ripple: undefined,
     glass: undefined,
+    glassClarity: undefined,
     seeds: undefined,
     preset: undefined,
     roundness: undefined,
@@ -93,6 +96,7 @@ const themeAttr = computed(() => providerThemeAttr(config.theme, mode.value, Boo
     :class="{ 'wk-app': app, 'wk-theme-provider': true }"
     :data-wk-theme="themeAttr"
     :data-wk-motion="config.motion"
+    :data-glass-clarity="config.glassClarity"
     :data-wk-reduced-motion="reduced ? 'true' : undefined"
     :style="style"
   >

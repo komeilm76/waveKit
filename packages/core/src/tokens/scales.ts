@@ -153,6 +153,9 @@ export const perspective = {
  */
 export const glassWash = { thin: '50%', regular: '56%', thick: '54%', clear: '20%', dense: '78%' } as const
 export const glassDark = { thin: 'rgb(0 0 0 / 0.32)', regular: 'rgb(20 20 24 / 0.48)', thick: 'rgb(20 20 24 / 0.48)', clear: 'rgb(20 20 24 / 0.3)', dense: 'rgb(20 20 24 / 0.72)' } as const
+/** iOS 27's rim pair: the bright specular highlight and the darkened edge that seats the glass on
+    light backgrounds. The shade is the alpha of a 1 px dark ring just inside the rim. */
+export const glassEdge = { shade: '0.14' } as const
 
 /** Blur radii used by glass & scrim surfaces. */
 export const blur = {
