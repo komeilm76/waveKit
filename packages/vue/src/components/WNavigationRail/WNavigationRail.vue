@@ -54,7 +54,9 @@ watch(
       clearTimeout(phaseTimer)
       phaseTimer = undefined
     }
-    if (reduced || wide.value === v) {
+    /* ISOLATION (§35): the two-phase choreography is a liquid-glass motion — the default Material
+       rail applies `--expanded` at once, exactly as it always has. */
+    if (!glassTint.value || reduced || wide.value === v) {
       wide.value = v
       inline_.value = v
       return
@@ -75,6 +77,14 @@ watch(
   },
 )
 onBeforeUnmount(() => phaseTimer && clearTimeout(phaseTimer))
+/* Glass turning off (a provider change) must leave no glass-only state behind. */
+watch(glassTint, (g) => {
+  if (!g) {
+    const v = props.expanded ?? false
+    wide.value = v
+    inline_.value = v
+  }
+})
 /* The travelling selection capsule (the glass tabs' lens, simplified): it springs between the
    destinations instead of fading in place. Selection travels on the tabs' gentle spring; expand
    and collapse ride the panel's own width spring as fluid CSS — `morph` targets the panel's

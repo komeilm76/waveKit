@@ -28,9 +28,7 @@
     user-select: none;
   }
   .wk-nav-item--bar { flex: 1; justify-content: center; padding-block: 12px 16px; --_ind-w: 64px; }
-  /* The rail destination stretches always (the 80 px box + the rail's align switch were an instant
-     re-layout at the toggle); the pill's growth below carries the visual morph. */
-  .wk-nav-item--rail { padding-block: 4px 8px; align-self: stretch; }
+  .wk-nav-item--rail { padding-block: 4px 8px; inline-size: 80px; }
   .wk-nav-item__indicator {
     position: relative;
     display: flex;
@@ -42,22 +40,7 @@
     border-radius: var(--wk-radius-full);
     overflow: hidden;
     isolation: isolate;
-    /* The pill and its position ease with the panel's own spring: collapsed 32 → expanded 56, and
-       the rows below glide instead of stepping when the layout class swaps. */
-    transition:
-      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
-      block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
-      margin-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  /* The rail's pill is placed by a margin, not by the parent's alignment: the alignment switch
-     (centre → leading) repositioned it instantly at the layout swap. The calc keeps it centred
-     while the panel is collapsed and interpolates to the leading inset as the row goes inline. */
-  .wk-nav-item--rail .wk-nav-item__indicator {
-    align-self: flex-start;
-    margin-inline-start: calc((100% - min(var(--_ind-w), 100%)) / 2);
-    inline-size: min(var(--_ind-w), 100%);
-  }
-  .wk-nav-item--rail.wk-nav-item--inline .wk-nav-item__indicator { margin-inline-start: 0; inline-size: 100%; }
   /* Active pill (separate layer so it can scale without affecting the icon). */
   .wk-nav-item__indicator::before {
     content: '';
@@ -106,9 +89,11 @@
      drop mid-morph (the rows stepped), and its mount an instant drop-back. Where the engine can
      interpolate `auto` (Chrome 129+), the label folds on the panel's spring, matched to the pill's
      growth; the 4 px gap is folded in with a margin. Other engines keep the instant swap. */
+  /* GLASS only (§34): the below-icon label folds with the panel on the glass rails — the default
+     rail keeps the Material fade-up untouched. */
   @supports (interpolate-size: allow-keywords) {
-    .wk-nav-label-enter-active,
-    .wk-nav-label-leave-active {
+    :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-label-enter-active,
+    :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-label-leave-active {
       interpolate-size: allow-keywords;
       overflow: hidden;
       transition:
@@ -117,8 +102,12 @@
         block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
         margin-block-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
     }
-    .wk-nav-label-enter-from,
-    .wk-nav-label-leave-to { opacity: 0; translate: 0 -4px; block-size: 0; margin-block-start: -4px; }
+    :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) :is(.wk-nav-label-enter-from, .wk-nav-label-leave-to) {
+      opacity: 0;
+      translate: 0 -4px;
+      block-size: 0;
+      margin-block-start: -4px;
+    }
   }
 
   /* Inline layouts: expanded rail and drawer — one full-width pill with icon + label. */
@@ -156,6 +145,22 @@
      gesture, not scroll — the rest of the list still scrolls. Pinch-zoom stays available
      (WCAG 1.4.4). */
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item--active { touch-action: pinch-zoom; }
+  /* GLASS only (§34): the destination stretches with the panel and its pill glides — placed by a
+     margin (the alignment switch repositioned it instantly), growing on the panel's spring. The
+     default rail keeps the 80 px box, the centred pill and the M3 pop untouched. */
+  .wk-nav-rail--glass .wk-nav-item--rail { align-self: stretch; inline-size: auto; }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__indicator {
+    transition:
+      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      margin-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-nav-rail--glass .wk-nav-item--rail .wk-nav-item__indicator {
+    align-self: flex-start;
+    margin-inline-start: calc((100% - min(var(--_ind-w), 100%)) / 2);
+    inline-size: min(var(--_ind-w), 100%);
+  }
+  .wk-nav-rail--glass .wk-nav-item--rail.wk-nav-item--inline .wk-nav-item__indicator { margin-inline-start: 0; inline-size: 100%; }
   /* The travelling capsule: positioned by its container (the items list: `position: relative`
      here), sized and translated by the adapter (useNavLens). It leads with the same spatial
      spring the width spring uses, so the capsule arrives with the panel, not after it. */
@@ -168,9 +173,9 @@
        capsule, not on top of it. Pointer-events stay off the lens. */
     z-index: 2;
     inline-size: 0;
-    /* The capsule's height is measured (the icon + a below-icon label, §34): the stylesheet's
-       default is the bare indicator; useNavLens writes --_lens-h. */
-    block-size: var(--_lens-h, 32px);
+    /* The capsule's height is measured (the icon + a below-icon label + 6 px of breathing room,
+       §34): the stylesheet's default is the bare indicator + 6; useNavLens writes --_lens-h. */
+    block-size: var(--_lens-h, 38px);
     border-radius: var(--wk-radius-full);
     background-color: color-mix(in oklab, var(--wk-color-secondary-container) 62%, transparent);
     pointer-events: none;

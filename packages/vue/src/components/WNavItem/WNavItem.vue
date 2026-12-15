@@ -83,9 +83,9 @@ function onClick(e: MouseEvent) {
           <span v-if="item.icon" class="wk-nav-item__svg" aria-hidden="true" v-html="active && item.activeIcon ? item.activeIcon : item.icon" />
         </slot>
       </WBadge>
-      <!-- The inline label cross-fades in at the content phase (§34): the layout swap moves it from
-           below the icon to the row; the fade keeps the move from reading as a cut. -->
-      <Transition name="wk-nav-label">
+      <!-- The inline label cross-fades in at the glass content phase (§34); the default Material
+           rail swaps it instantly (no `wk-nav-none` styles exist, so no animation runs). -->
+      <Transition :name="glass ? 'wk-nav-label' : 'wk-nav-none'">
         <span v-if="inline" class="wk-nav-item__label">{{ item.label }}</span>
       </Transition>
     </span>

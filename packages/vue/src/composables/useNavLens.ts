@@ -45,6 +45,8 @@ const MORPH = uikit(0.322, 0.8)
 const DRAG_SLOP = 8
 /** A release fling is capped so the settle never launches. */
 const DRAG_MAX_VELOCITY = 4000
+/** The capsule's breathing room around the icon + label stack (§35): half on each side. */
+const LENS_PAD = 3
 
 export interface NavLensOptions {
   /** The axis selection travels along: `'x'` (a bar) or `'y'` (a rail, a drawer). */
@@ -238,14 +240,16 @@ export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPref
     const below = item.querySelector<HTMLElement>(':scope > .wk-nav-item__label')
     const stackH = Math.max(box.height, (below ? below.getBoundingClientRect().bottom : box.bottom) - box.top)
     if (!fluid) {
-      const w = `${box.width.toFixed(1)}px`
-      const h = `${stackH.toFixed(1)}px`
+      const w = `${(box.width + LENS_PAD * 2).toFixed(1)}px`
+      const h = `${(stackH + LENS_PAD * 2).toFixed(1)}px`
+      const y = `${((axis === 'x' ? box.top - listBox.top : 0) - LENS_PAD + (axis === 'x' ? list.scrollTop : 0)).toFixed(1)}px`
       const st = lensStyle.value
-      if (st.inlineSize !== w || st.blockSize !== h) lensStyle.value = { inlineSize: w, blockSize: h }
+      if (st.inlineSize !== w || st.blockSize !== h || st.insetBlockStart !== y) lensStyle.value = { inlineSize: w, blockSize: h, insetBlockStart: y }
     } else {
-      lensEl.value?.style.setProperty('--_lens-h', `${stackH.toFixed(1)}px`)
+      lensEl.value?.style.setProperty('--_lens-h', `${(stackH + LENS_PAD * 2).toFixed(1)}px`)
     }
-    const main = (axis === 'x' ? box.left - listBox.left : box.top - listBox.top) + (axis === 'x' ? list.scrollLeft : list.scrollTop)
+    /* The capsule rides the travel axis with LENS_PAD of breathing room on every side (§35). */
+    const main = (axis === 'x' ? box.left - listBox.left : box.top - listBox.top) + (axis === 'x' ? list.scrollLeft : list.scrollTop) - LENS_PAD
     // A stream of resize events (an expanding rail) re-measures constantly; the travel axis does
     // not move, so nothing retargets and the capsule rides the panel undisturbed.
     if (haveTarget && Math.abs(main - target) <= 1) return

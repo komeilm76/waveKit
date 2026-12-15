@@ -112,24 +112,60 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(s).toContain('.wk-nav-rail--glass.wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }')
   })
 
-  it('§33: the morph is continuous — padding, header/footer inset and the pill all ride the panel spring', () => {
+  it('§35: the glass choreography is isolated — the default Material rail is untouched by it', () => {
     const s = css('components/navigation-rail.css')
-    // the expanded rail's padding swap was an instant 12 px shift of everything inside
-    expect(s).toMatch(/\.wk-nav-rail \{[^}]*transition:[^}]*inline-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\),\s*padding-inline var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\);/s)
-    // the menu button's reposition glides (fluid inset between the collapsed centre and the expanded leading inset)
-    expect(s).toMatch(/\.wk-nav-rail__header, \.wk-nav-rail__footer \{[^}]*padding-inline-start: 28px;/)
-    expect(s).toContain('.wk-nav-rail--wide :is(.wk-nav-rail__header, .wk-nav-rail__footer) { padding-inline-start: 8px; }')
+    const n = css('components/nav-item.css')
+    // the default rail: the original width-only transition, the original expanded rules, the
+    // original centred header/footer and the 80 px destinations — no glass motion, no insets
+    expect(s).toContain('transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);')
+    expect(s).toContain('.wk-nav-rail--expanded { inline-size: 240px; align-items: stretch; padding-inline: 12px; }')
+    expect(s).toContain('.wk-nav-rail--expanded .wk-nav-rail__header { align-items: flex-start; padding-inline-start: 8px; }')
+    expect(s).toContain('.wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; align-items: center; }')
+    expect(n).toContain('.wk-nav-item--rail { padding-block: 4px 8px; inline-size: 80px; }')
+    // the default indicator has no glass transition, and the base pill sits by the parent's alignment
+    const indBlock = n.match(/\.wk-nav-item__indicator \{[^}]*\}/)![0]
+    expect(indBlock).not.toContain('transition')
+    // no base (non-glass) pill-placement rule: a base line starting with `.wk-nav-item--rail .wk-nav-item__indicator`
+    expect(n).not.toMatch(/^  \.wk-nav-item--rail \.wk-nav-item__indicator \{/m)
+    // every glass-only behaviour is scoped to a glass class
+    expect(s).toMatch(/\.wk-nav-rail--glass \{[^}]*transition:\s*inline-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\),\s*padding-inline var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\);/s)
+    // the header glides 28 → 8 px on its own transition (the approved req-47 mechanism); the FAB's
+    // exactness is a container-driven margin (rides the header's content box, no stolen transition)
+    expect(s).toMatch(/\.wk-nav-rail--glass :is\(\.wk-nav-rail__header, \.wk-nav-rail__footer\) \{\s*align-self: stretch;\s*align-items: flex-start;\s*padding-inline-start: 28px;/)
+    expect(s).toContain('.wk-nav-rail--glass.wk-nav-rail--wide :is(.wk-nav-rail__header, .wk-nav-rail__footer) { padding-inline-start: 8px; }')
+    expect(s).toContain('.wk-nav-rail--glass :is(.wk-nav-rail__header, .wk-nav-rail__footer) .wk-fab { margin-inline-start: calc((100% - 208px) / 17.5); }')
+    expect(n).toMatch(/:is\(\.wk-nav-bar--glass, \.wk-nav-rail--glass, \.wk-nav-drawer--glass\) \.wk-nav-item__indicator \{[^}]*transition:/s)
+    expect(n).toContain('.wk-nav-rail--glass .wk-nav-item--rail { align-self: stretch; inline-size: auto; }')
+    expect(n).toContain('.wk-nav-rail--glass .wk-nav-item--rail .wk-nav-item__indicator {')
+    expect(n).toMatch(/@supports \(interpolate-size: allow-keywords\) \{\s*:is\(\.wk-nav-bar--glass, \.wk-nav-rail--glass, \.wk-nav-drawer--glass\) \.wk-nav-label-enter-active,/)
+    // and the component skips the two-phase delays without glass
+    const rail = readFileSync(join(src, 'WNavigationRail/WNavigationRail.vue'), 'utf8')
+    expect(rail).toContain('if (!glassTint.value || reduced || wide.value === v)')
+    expect(rail).toMatch(/watch\(glassTint, \(g\) => \{/)
+    // the inline label cross-fade runs on glass only
+    const item = readFileSync(join(src, 'WNavItem/WNavItem.vue'), 'utf8')
+    expect(item).toContain(`:name="glass ? 'wk-nav-label' : 'wk-nav-none'"`)
+  })
+
+  it('§35: without glass the rail expands at once — no phase delays, no glass classes pending', async () => {
+    const w = track(mount(WNavigationRail, { props: { items, modelValue: 'home' } }))
+    await w.setProps({ expanded: true })
+    const nav = w.get('nav').element
+    // the Material rail applies the expanded layout immediately (the glass choreography is skipped)
+    expect(nav.classList).toContain('wk-nav-rail--expanded')
+    expect(nav.classList).toContain('wk-nav-rail--wide')
+    expect(nav.classList).not.toContain('wk-nav-rail--glass')
+    await w.setProps({ expanded: false })
+    expect(w.get('nav').element.classList).not.toContain('wk-nav-rail--expanded')
+    expect(w.get('nav').element.classList).not.toContain('wk-nav-rail--wide')
+  })
+
+  it('§34: the morph is continuous — padding, header/footer glide and the pill all ride the panel spring (glass)', () => {
+    const s = css('components/navigation-rail.css')
     // the width and the content are two phases: --wide (panel) and --expanded (content) are driven apart
     expect(s).toMatch(/\.wk-nav-rail--wide \{ inline-size: 240px; padding-inline: 12px; \}/)
-    // the destination stretches always (the 80 px box + the align switch re-laid it instantly)
-    const n = css('components/nav-item.css')
-    expect(n).toContain('.wk-nav-item--rail { padding-block: 4px 8px; align-self: stretch; }')
-    // the pill's growth eases with the panel; the below-icon label folds with it
-    expect(n).toMatch(/\.wk-nav-item__indicator \{[^}]*transition:\s*inline-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\),\s*block-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\),\s*margin-inline-start var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\);/s)
-    expect(n).toContain('.wk-nav-item--rail .wk-nav-item__indicator {')
-    expect(n).toMatch(/@supports \(interpolate-size: allow-keywords\) \{/)
-    expect(n).toMatch(/\.wk-nav-label-enter-from,\s*\.wk-nav-label-leave-to \{ opacity: 0; translate: 0 -4px; block-size: 0; margin-block-start: -4px; \}/)
     // the bubble is draggable: presses on the active destination are gesture, not scroll
+    const n = css('components/nav-item.css')
     expect(n).toContain(':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item--active { touch-action: pinch-zoom; }')
   })
 
@@ -264,19 +300,19 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(composable).toContain('axis')
     // the rail and drawer size the capsule with fluid insets riding the panel's width spring
     const rail = css('components/navigation-rail.css')
-    expect(rail).toContain('.wk-nav-rail--glass .wk-nav-lens { inset-inline: calc(50% - 28px); inline-size: auto; }')
-    expect(rail).toContain('.wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-lens { inset-inline: 14px; }')
-    expect(css('components/navigation-drawer.css')).toContain('.wk-nav-drawer--glass .wk-nav-lens { inset-inline: 20px; inline-size: auto; block-size: 56px; }')
+    expect(rail).toContain('.wk-nav-rail--glass .wk-nav-lens { inset-inline: calc(50% - 31px); inline-size: auto; }')
+    expect(rail).toContain('.wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-lens { inset-inline: 11px; }')
+    expect(css('components/navigation-drawer.css')).toContain('.wk-nav-drawer--glass .wk-nav-lens { inset-inline: 17px; inline-size: auto; }')
     // dark glass washes the layer white, as the span's paint
     expect(n).toContain(':is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-lens .wk-glass { --_wash: rgb(255 255 255 / 0.22); }')
     // §34: the content sits UNDER the glass (icons and text refract at the rim, as the wallpaper does)
     expect(n).toMatch(/\.wk-nav-lens \{[^}]*z-index: 2;/s)
     expect(n).not.toMatch(/:is\(\.wk-nav-bar--glass, \.wk-nav-rail--glass, \.wk-nav-drawer--glass\) \.wk-nav-item \{ position: relative; z-index: 1; \}/)
     // the capsule encloses the icon AND the text: the measured stack height drives the fluid height
-    expect(n).toMatch(/\.wk-nav-lens \{[^}]*block-size: var\(--_lens-h, 32px\);/s)
+    expect(n).toMatch(/\.wk-nav-lens \{[^}]*block-size: var\(--_lens-h, 38px\);/s)
     // the rail pill is margin-centred (the alignment switch repositioned it instantly)
-    expect(n).toMatch(/\.wk-nav-item--rail \.wk-nav-item__indicator \{[^}]*margin-inline-start: calc\(\(100% - min\(var\(--_ind-w\), 100%\)\) \/ 2\);/s)
-    expect(n).toContain('.wk-nav-item--rail.wk-nav-item--inline .wk-nav-item__indicator { margin-inline-start: 0; inline-size: 100%; }')
+    expect(n).toMatch(/\.wk-nav-rail--glass \.wk-nav-item--rail \.wk-nav-item__indicator \{[^}]*margin-inline-start: calc\(\(100% - min\(var\(--_ind-w\), 100%\)\) \/ 2\);/s)
+    expect(n).toContain('.wk-nav-rail--glass .wk-nav-item--rail.wk-nav-item--inline .wk-nav-item__indicator { margin-inline-start: 0; inline-size: 100%; }')
   })
 
 describe('WTooltip glass', () => {

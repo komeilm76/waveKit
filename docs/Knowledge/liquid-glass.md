@@ -1141,3 +1141,45 @@ Live-verified on ember (dpr 2): collapsed lens 56 × 52 centred (icon + label in
 at the bottom rim), expanded 200 × 56 with the icon and label under the glass, bar 64 × 52, dark
 glass white content refracting under the capsule; the phase probe shows `wide → (delay) → expanded`
 and `expanded-off → (delay) → wide-off`; a CDP drag still ends on "Selected: explore".
+
+## 35. The glass choreography is isolated from the Material rail (2026-12, req 48)
+
+The user's report: the rail's buttons are not perfectly centred; the bubble should be slightly
+larger; and — the directive — the motion work had changed the *default Material* style, which is
+unacceptable: **all liquid-glass code (styles, motion, everything) must be completely isolated so
+it cannot touch any other state.** "Even with `glass=false`, glass-mode code still affects/breaks
+the default rail — investigate thoroughly and fix."
+
+- **The leak audit.** Diffing the base stylesheets against the req-44 baseline (`47840e1`) found
+  six glass-only changes that had leaked into the shared rules: the header/footer stretch +
+  28 px inset (a left-aligned collapse *and* an 8 px off-centre FAB on the default rail), the
+  destinations' `align-self: stretch` (the 80 px box lost), a 3-property indicator transition,
+  an unscoped `@supports` label-fold, the content rules moved from `--expanded` to `--wide` (a
+  class the default rail now carries for two phases), and the two-phase delays + label cross-fade
+  running in the adapter unconditionally.
+- **Isolation.** The base `navigation-rail.css` and `nav-item.css` are restored byte-for-byte to
+  the req-44 baseline (width-only transition, the `--expanded` block, centred header/footer, the
+  80 px destinations, no base indicator transition); every glass behaviour lives under a
+  `--glass` class. The adapter gates the phase machine on glass (`!glassTint || reduced ||
+  wide === v` applies both classes at once, a `watch(glassTint)` resets on toggle), and the inline
+  label transition runs as `glass ? 'wk-nav-label' : 'wk-nav-none'` (no styles = an instant swap).
+  A static-pin test asserts the default rules verbatim and that each glass rule is scoped; a
+  behaviour test toggles a non-glass rail and asserts both classes flip with no glass class.
+- **The centring.** The approved req-47 header glide (28 → 8 px on its own transition) is kept,
+  and the 56 px compose FAB is made exact by a **container-driven margin**
+  (`calc((100% - 208px) / 17.5)`, −8 px collapsed → 0 expanded): a % margin resolves against the
+  header's content box, which itself rides the same spring, so the correction moves continuously
+  with no transition of its own. A per-child `translate` transition was tried first and stole the
+  FAB's own grid/padding expand morph (it froze at 56 px wide); a translate keyed to `--expanded`
+  let the flex position jump ~72 px before gliding back. Collapsed the header's content box is
+  68 px wide, so the margin is exactly −8 px.
+- **The bigger bubble.** `LENS_PAD` 2 → 3 in `useNavLens` (the measured capsule grows 6 px on
+  every side of the icon + label stack; the stylesheet fallback follows at 38 px) and the fluid
+  lens insets open to match: rail `calc(50% - 31px)` collapsed / `11px` expanded, drawer `17px`.
+
+Live-verified on ember (dpr 2): default rail menu/FAB/rail centres all 48.0 (was 44/48) with the
+80 px destinations and an instant class flip; glass rail collapsed centres 72.0 / 72.0 / 72.0,
+expanded leading edge 44.0 with the FAB's width morph alive (56 → 135.3 across the glide, the
+menu's x monotonic 52 → 44); capsule 62 × 58 collapsed / 206 × 58 expanded (bar 70 × 58, drawer
+326 × 62 — pill edges under the 5 px bezel as approved); re-collapse returns to exact centre.
+Suite 4431 green, typechecks clean.
