@@ -402,6 +402,8 @@ describe('WNavigationScaffold', () => {
     expect(value.value).toBe('inbox')
     setViewport(1300)
     await nextTick()
+    // the content phase (--expanded) follows the panel's width after the choreography's delay (§34)
+    await new Promise((r) => setTimeout(r, 320))
     expect(document.querySelector('.wk-nav-rail--expanded')).not.toBeNull()
   })
 
@@ -413,6 +415,7 @@ describe('WNavigationScaffold', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     toggle.click()
     await nextTick()
+    await new Promise((r) => setTimeout(r, 320)) // the content phase lags the width (§34)
     expect(document.querySelector('.wk-nav-rail--expanded')).not.toBeNull()
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     const skip = document.querySelector<HTMLAnchorElement>('.wk-scaffold__skip')!

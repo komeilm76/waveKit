@@ -89,7 +89,7 @@ function onSelect(item: NavItem) {
       :tint="glassTint"
     />
     <!-- The selection capsule: a clear glass lens, its tint as a wash on the layer, no drop. -->
-    <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true">
+    <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady, 'wk-nav-lens--glassed': lensReady }" :style="lensStyle" aria-hidden="true">
       <WGlass
         v-if="lensReady"
         as="span"
@@ -98,7 +98,7 @@ function onSelect(item: NavItem) {
         bezel="auto"
         :thickness="14"
         :blur="0"
-        :specular="0.55"
+        :specular="0.35"
         :tint="glassTint === 'dark' ? 'dark' : 'light'"
       />
     </span>

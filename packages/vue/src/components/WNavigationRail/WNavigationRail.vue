@@ -10,7 +10,7 @@
  *  - **Liquid Glass** (`glass`, or the site-wide setting): the rail becomes a panel of regular glass
  *    inset from the edges, as an iPadOS sidebar; destinations scroll inside it when they overflow.
  */
-import { nextTick, ref, watch } from 'vue'
+import { nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
@@ -37,6 +37,44 @@ const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>
 defineSlots<{ header?: () => unknown; footer?: () => unknown; icon?: (p: { item: NavItem; active: boolean }) => unknown }>()
 
 const glassTint = useGlass(() => props.glass)
+/* The width and the content morph in TWO PHASES (§34, the user's choreography): expanding runs the
+   panel's width first and widens the content (inline labels, full-width pills) after a slight
+   delay; collapsing narrows the content first and closes the panel after a short delay. `wide`
+   drives the panel's classes, `inline` the destinations' layout. Reduced motion skips the delays. */
+const wide = ref(props.expanded ?? false)
+const inline_ = ref(props.expanded ?? false)
+let phaseTimer: ReturnType<typeof setTimeout> | undefined
+const EXPAND_CONTENT_DELAY = 260
+const COLLAPSE_WIDTH_DELAY = 220
+watch(
+  () => props.expanded ?? false,
+  (v) => {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (phaseTimer) {
+      clearTimeout(phaseTimer)
+      phaseTimer = undefined
+    }
+    if (reduced || wide.value === v) {
+      wide.value = v
+      inline_.value = v
+      return
+    }
+    if (v) {
+      wide.value = true
+      phaseTimer = setTimeout(() => {
+        phaseTimer = undefined
+        inline_.value = true
+      }, EXPAND_CONTENT_DELAY)
+    } else {
+      inline_.value = false
+      phaseTimer = setTimeout(() => {
+        phaseTimer = undefined
+        wide.value = false
+      }, COLLAPSE_WIDTH_DELAY)
+    }
+  },
+)
+onBeforeUnmount(() => phaseTimer && clearTimeout(phaseTimer))
 /* The travelling selection capsule (the glass tabs' lens, simplified): it springs between the
    destinations instead of fading in place. Selection travels on the tabs' gentle spring; expand
    and collapse ride the panel's own width spring as fluid CSS — `morph` targets the panel's
@@ -50,7 +88,7 @@ const { setLensEl, lensReady, measureLens } = useNavLens(itemsEl, glassTint, {
   },
 })
 watch([model, () => props.items.length], () => nextTick(measureLens))
-watch(() => props.expanded, () => nextTick(() => measureLens({ morph: true })))
+watch([wide, inline_], () => nextTick(() => measureLens({ morph: true })))
 provideGlassSurface(() => glassTint.value !== null)
 
 function onSelect(item: NavItem) {
@@ -68,7 +106,7 @@ function onSelect(item: NavItem) {
     :class="[
       'wk-nav-rail',
       `wk-nav-rail--${align}`,
-      { 'wk-nav-rail--expanded': expanded, 'wk-nav-rail--glass': glassTint, 'wk-nav-rail--glass-dark': glassTint === 'dark' },
+      { 'wk-nav-rail--wide': wide, 'wk-nav-rail--expanded': inline_, 'wk-nav-rail--glass': glassTint, 'wk-nav-rail--glass-dark': glassTint === 'dark' },
     ]"
   >
     <!-- iOS 26 sidebar: *clear* glass — the content glows through with its own colour (the regular
@@ -89,16 +127,16 @@ function onSelect(item: NavItem) {
     <div ref="itemsEl" class="wk-nav-rail__items">
       <!-- The selection capsule: a clear glass lens (bezel auto: it widens with the bigger expanded
            pill), its tint as a wash on the layer, no drop (it sits inside the panel's glass). -->
-      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" aria-hidden="true">
+      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady, 'wk-nav-lens--glassed': lensReady }" aria-hidden="true">
         <WGlass
           v-if="lensReady"
           as="span"
           class="wk-nav-lens__glass"
           radius="auto"
-          bezel="auto"
-          :thickness="14"
+          :bezel="5"
+          :thickness="12"
           :blur="0"
-          :specular="0.55"
+          :specular="0.35"
           :tint="glassTint === 'dark' ? 'dark' : 'light'"
         />
       </span>
@@ -106,7 +144,7 @@ function onSelect(item: NavItem) {
         v-for="item in items"
         :key="item.value"
         :item="item"
-        :layout="expanded ? 'rail-expanded' : 'rail'"
+        :layout="inline_ ? 'rail-expanded' : 'rail'"
         :active="model === item.value"
         :glass="!!glassTint"
         @select="onSelect"

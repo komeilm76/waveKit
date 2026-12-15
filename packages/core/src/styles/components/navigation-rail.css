@@ -19,7 +19,10 @@
       inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
       padding-inline var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-rail--expanded { inline-size: 240px; align-items: stretch; padding-inline: 12px; }
+  /* The width and the content are two phases (§34, the user's choreography): `--wide` expands the
+     panel first and the content follows after a slight delay; collapsing narrows the content first
+     and `--wide` drops after a short delay. The adapter drives both classes. */
+  .wk-nav-rail--wide { inline-size: 240px; padding-inline: 12px; }
   .wk-nav-rail__header { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-end: 16px; }
   /* The header (and footer) stretch always, and their content is placed by an inset that
      transitions between the collapsed centre (28 px on the 96 px rail centres the 40 px control)
@@ -33,7 +36,7 @@
     padding-inline-start: 28px;
     transition: padding-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-rail--expanded :is(.wk-nav-rail__header, .wk-nav-rail__footer) { padding-inline-start: 8px; }
+  .wk-nav-rail--wide :is(.wk-nav-rail__header, .wk-nav-rail__footer) { padding-inline-start: 8px; }
   .wk-nav-rail__items { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; inline-size: 100%; }
   .wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
   .wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; gap: 8px; }
@@ -70,8 +73,12 @@
      the panel, exactly, at no per-frame cost. Collapsed it centres a 56 × 32 pill on the active
      indicator (the indicator's own box); expanded it is the row pill inset 8 px from the content
      edges (a 14 px inset of the overhanging box), so it never touches the glass rim. */
-  .wk-nav-rail--glass .wk-nav-lens { inset-inline: 26px; inline-size: auto; block-size: 32px; }
-  .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-lens { inset-inline: 14px; block-size: 56px; }
+  /* Collapsed, the capsule centres on the items box (percent insets track the live width during
+     the morph — px would leave it stranded while the panel is wide but the content collapsed);
+     inline, it is the row pill inset 8 px from the content edges. The height is the measured
+     icon + label stack (--_lens-h). */
+  .wk-nav-rail--glass .wk-nav-lens { inset-inline: calc(50% - 28px); inline-size: auto; }
+  .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-lens { inset-inline: 14px; }
   .wk-nav-rail--expanded .wk-nav-item__label { animation: wk-nav-rail-label var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
   /* On glass the labels simply ride the width spring (revealed as the panel grows), as the
      system's sidebar does — no separate fade over the refraction. */

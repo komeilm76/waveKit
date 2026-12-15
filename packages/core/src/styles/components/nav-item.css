@@ -42,13 +42,22 @@
     border-radius: var(--wk-radius-full);
     overflow: hidden;
     isolation: isolate;
-    /* The pill and its height ease with the panel's own spring: collapsed 32 → expanded 56, and
+    /* The pill and its position ease with the panel's own spring: collapsed 32 → expanded 56, and
        the rows below glide instead of stepping when the layout class swaps. */
     transition:
       inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
-      block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+      block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      margin-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-item--rail .wk-nav-item__indicator { inline-size: min(var(--_ind-w), 100%); }
+  /* The rail's pill is placed by a margin, not by the parent's alignment: the alignment switch
+     (centre → leading) repositioned it instantly at the layout swap. The calc keeps it centred
+     while the panel is collapsed and interpolates to the leading inset as the row goes inline. */
+  .wk-nav-item--rail .wk-nav-item__indicator {
+    align-self: flex-start;
+    margin-inline-start: calc((100% - min(var(--_ind-w), 100%)) / 2);
+    inline-size: min(var(--_ind-w), 100%);
+  }
+  .wk-nav-item--rail.wk-nav-item--inline .wk-nav-item__indicator { margin-inline-start: 0; inline-size: 100%; }
   /* Active pill (separate layer so it can scale without affecting the icon). */
   .wk-nav-item__indicator::before {
     content: '';
@@ -136,7 +145,7 @@
      buttons), not the ink state layer, and the Material ripple is disabled at the source
      (WNavItem `glass`). */
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not(.wk-nav-item--active) { color: var(--wk-color-on-surface); }
-  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item { position: relative; z-index: 1; }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item { position: relative; }
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__indicator::before { display: none; }
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__indicator::after { background-color: #fff; }
   @media (hover: hover) {
@@ -154,9 +163,14 @@
     position: absolute;
     inset-block-start: 0;
     inset-inline-start: 0;
-    z-index: 0;
+    /* The lens rides ABOVE the destinations (§34): the icon and the text sit under the glass and
+       refract at its rim, as the wallpaper does — iOS 26 carries the selected content inside the
+       capsule, not on top of it. Pointer-events stay off the lens. */
+    z-index: 2;
     inline-size: 0;
-    block-size: 0;
+    /* The capsule's height is measured (the icon + a below-icon label, §34): the stylesheet's
+       default is the bare indicator; useNavLens writes --_lens-h. */
+    block-size: var(--_lens-h, 32px);
     border-radius: var(--wk-radius-full);
     background-color: color-mix(in oklab, var(--wk-color-secondary-container) 62%, transparent);
     pointer-events: none;
@@ -174,13 +188,15 @@
   }
   /* The lens is real glass now: a clear WGlass capsule inside the span — rim light and refraction
      on the layer, the tint as a wash on it, and no drop shadow (it sits inside the panel's own
-     glass). The span's paint above remains as the pre-glass fallback; they are the same colour. */
+     glass). The span's paint above is the pre-glass fallback ONLY: once the glass mounts it steps
+     aside (the two paints would stack into a milky capsule, §34). */
+  .wk-nav-lens--glassed { background-color: transparent; }
   .wk-nav-lens .wk-glass {
     position: absolute;
     inset: 0;
     border-radius: inherit;
     --_drop: none;
-    --_wash: color-mix(in oklab, var(--wk-color-secondary-container) 62%, transparent);
+    --_wash: color-mix(in oklab, var(--wk-color-secondary-container) 30%, transparent);
   }
   /* Dark glass: white (idle a little dimmer) on a frosted white capsule (after the tint above). */
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-item:not(.wk-nav-item--active) { color: rgb(255 255 255 / 0.82); }

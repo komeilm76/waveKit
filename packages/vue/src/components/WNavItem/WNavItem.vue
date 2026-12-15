@@ -83,7 +83,11 @@ function onClick(e: MouseEvent) {
           <span v-if="item.icon" class="wk-nav-item__svg" aria-hidden="true" v-html="active && item.activeIcon ? item.activeIcon : item.icon" />
         </slot>
       </WBadge>
-      <span v-if="inline" class="wk-nav-item__label">{{ item.label }}</span>
+      <!-- The inline label cross-fades in at the content phase (§34): the layout swap moves it from
+           below the icon to the row; the fade keeps the move from reading as a cut. -->
+      <Transition name="wk-nav-label">
+        <span v-if="inline" class="wk-nav-item__label">{{ item.label }}</span>
+      </Transition>
     </span>
     <!-- labels-only-when-selected: the label fades up as its item becomes active (leaves at once) -->
     <Transition name="wk-nav-label">

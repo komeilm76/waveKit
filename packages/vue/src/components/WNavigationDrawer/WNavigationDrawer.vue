@@ -219,16 +219,16 @@ function onAfterEnter() {
     />
     <div ref="contentEl" class="wk-nav-drawer__content">
       <!-- The selection capsule: a clear glass lens, its tint as a wash on the layer, no drop. -->
-      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" aria-hidden="true">
+      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady, 'wk-nav-lens--glassed': lensReady }" aria-hidden="true">
         <WGlass
           v-if="lensReady"
           as="span"
           class="wk-nav-lens__glass"
           radius="auto"
-          bezel="auto"
-          :thickness="14"
+          :bezel="5"
+          :thickness="12"
           :blur="0"
-          :specular="0.55"
+          :specular="0.35"
           :tint="glassTint === 'dark' ? 'dark' : 'light'"
         />
       </span>
@@ -288,16 +288,16 @@ function onAfterEnter() {
             :tint="glassTint"
           />
           <nav ref="contentEl" :aria-label="label" class="wk-nav-drawer__content">
-            <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" aria-hidden="true">
+            <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady, 'wk-nav-lens--glassed': lensReady }" aria-hidden="true">
               <WGlass
                 v-if="lensReady"
                 as="span"
                 class="wk-nav-lens__glass"
                 radius="auto"
-                bezel="auto"
-                :thickness="14"
+                :bezel="5"
+                :thickness="12"
                 :blur="0"
-                :specular="0.55"
+                :specular="0.35"
                 :tint="glassTint === 'dark' ? 'dark' : 'light'"
               />
             </span>

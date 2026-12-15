@@ -1106,3 +1106,38 @@ Live-verified (ember, dpr 2): the per-frame probe now shows monotonic glides —
 44.9 → 43 (was an instant 52 → 44), no step in item/indicator width, and a real CDP drag from Home
 through Inbox to Explore ends on "Selected: explore" with the story's model updated. Mid-morph
 corner/edge zooms show the rim hugging the moving edge, no band.
+
+## 34. The capsule encloses the content, and the content lives under the glass (2026-12, req 47)
+
+The user's read of the rail/bar: the bubble is "not centered relative to the icon and text", the
+text sits *on top of* the bubble (the wallpaper refracts behind the glass, the menu's own icons and
+text do not), and the below-icon → inline label change is abrupt — try widening the rail first and
+the content after a delay, and reversing that on close.
+
+- **Enclosure.** The capsule covered only the indicator (the icon pill): the below-icon label hung
+  below it, outside the glass, and *above* it in z-order — the "not centred" read. The capsule now
+  spans the indicator's top to the label's bottom (`useNavLens` measures the icon + label stack;
+  fluid capsules get it as `--_lens-h`, the bar in its reactive style). Collapsed rail 56 × 52,
+  bar 64 × 52 — centred on the stack, the label inside the capsule exactly as iOS 26's is.
+- **The content lives under the glass.** The destinations dropped their `z-index: 1` (the lens's
+  `z-index: 2` now rides above): the icon and the text refract at the capsule's rim exactly as the
+  wallpaper does — the selected content is carried *inside* the glass, not printed over it. The
+  wash steps down to 30 % and the span's own fallback paint steps aside when the glass mounts
+  (`wk-nav-lens--glassed`): the two paints stacked into a milky capsule (proven by elimination —
+  hiding wash, rim, backdrop layer, then the whole WGlass still left the milk; only the span's
+  62 % explained it). The bend hugs the rim (bezel 5, thickness 12, specular 0.35), so the label's
+  refraction band reads at the capsule's edge, not across its face.
+- **The pill is margin-centred.** The rail's indicator was placed by the parent's `align-items`
+  switch (centre → leading at the layout swap = an instant reposition); it now sits at
+  `margin-inline-start: calc((100% - min(var(--_ind-w), 100%)) / 2)` and interpolates to 0 inline.
+- **The two-phase choreography** (the user's spec): `WNavigationRail` splits `expanded` into
+  `--wide` (the panel: width, padding, header/footer inset) and `--expanded` (the content: inline
+  labels, full-width pills). Expanding runs the width first and widens the content after 260 ms;
+  collapsing narrows the content first and drops the width after 220 ms. Reduced motion skips the
+  delays; an interrupted phase resolves immediately. The inline label cross-fades in at the content
+  phase (`wk-nav-label` transition), so the layout swap reads as a move, not a cut.
+
+Live-verified on ember (dpr 2): collapsed lens 56 × 52 centred (icon + label inside, label bending
+at the bottom rim), expanded 200 × 56 with the icon and label under the glass, bar 64 × 52, dark
+glass white content refracting under the capsule; the phase probe shows `wide → (delay) → expanded`
+and `expanded-off → (delay) → wide-off`; a CDP drag still ends on "Selected: explore".

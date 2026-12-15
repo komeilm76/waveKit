@@ -230,11 +230,20 @@ export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPref
        (the capsule is absolutely positioned in the scrolled content, so it travels with it). */
     const listBox = list.getBoundingClientRect()
     const box = ind.getBoundingClientRect()
+    /* The bubble encloses the icon AND the text (§34): a below-icon label (collapsed rail, bar)
+       belongs inside the capsule, as iOS 26's does — the capsule spans the indicator's top to the
+       label's bottom. An inline label (expanded rail, drawer) is inside the indicator already.
+       Fluid capsules get the height as a variable written straight to the element (the stylesheet
+       owns the rest); measured ones (the bar) get it in the reactive style. */
+    const below = item.querySelector<HTMLElement>(':scope > .wk-nav-item__label')
+    const stackH = Math.max(box.height, (below ? below.getBoundingClientRect().bottom : box.bottom) - box.top)
     if (!fluid) {
       const w = `${box.width.toFixed(1)}px`
-      const h = `${box.height.toFixed(1)}px`
+      const h = `${stackH.toFixed(1)}px`
       const st = lensStyle.value
       if (st.inlineSize !== w || st.blockSize !== h) lensStyle.value = { inlineSize: w, blockSize: h }
+    } else {
+      lensEl.value?.style.setProperty('--_lens-h', `${stackH.toFixed(1)}px`)
     }
     const main = (axis === 'x' ? box.left - listBox.left : box.top - listBox.top) + (axis === 'x' ? list.scrollLeft : list.scrollTop)
     // A stream of resize events (an expanding rail) re-measures constantly; the travel axis does
