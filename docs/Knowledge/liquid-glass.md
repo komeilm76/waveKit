@@ -1066,3 +1066,43 @@ same spring; the slider's knob is at rest **clear glass** (white 52 % wash + rim
 24 %) — iOS 26's slider — while drag still swells it and shows the frosted value bubble (bumped
 to 44 % for legibility on dark backdrops). Tests: WGlass stream/rebuild pins (vue), lens material
 + motion pins (glass-nav-layers §32). Suite green, typechecks clean.
+
+## 33. The rail morph, made continuous (2026-12, req 46)
+
+The user's follow-up on the rail: the menu button "does not move smoothly" through the expand/collapse,
+the bubble "cannot be moved by touch", the glass panel "exhibits a noticeable jump or glitch", the
+`border-radius` adjusts "stiff and delayed", elements jitter — and a "faint background layer moves
+differently" from the liquid-glass motion. A per-frame probe of the expanding rail found every one:
+
+- **The expanded rail's `padding-inline: 12px` swap was an instant 12 px shift** of everything
+  inside (items, capsule, header) the frame the toggle flipped. The padding now rides the same
+  spring as the width.
+- **The header/footer's `align-items` switch** repositioned the menu button instantly (52 → 44 px
+  measured). They now stretch always and place their content with a **transitioned inline inset**
+  (28 px on the collapsed 96 px rail centres a 40 px control; 8 px expanded). Percent values
+  (`calc(50% - 20px)`) balloon mid-morph — they interpolate against the *growing* width — so the
+  collapsed value stays in px.
+- **The destinations' 80 px box + the rail's `align-items` swap** re-laid every row instantly; the
+  row now stretches always and the **pill's inline/block size ease on the panel spring**
+  (`min(var(--_ind-w), 100%)`), so its growth reads as the morph instead of a step.
+- **The below-icon label's unmount** was an instant height drop mid-morph (the rows stepped again).
+  Where the engine interpolates `auto` (Chrome 129+, `interpolate-size: allow-keywords`), the label
+  folds on the panel's spring (block-size 0, the 4 px gap folded into the margin); other engines
+  keep the instant swap.
+- **The "faint background layer" was the kept rim light**: a stale rim map stretches with the box
+  (`background-size: 100% 100%`) and its glow read as a band that moved differently — proven by
+  hiding `.wk-glass__rim` mid-morph (the band vanished). Mid-stream a panel now **rebuilds its rim
+  at 1×** (≈ 14 ms instead of 72 ms at 2×): the geometry tracks the box, and the settle build
+  restores the crisp 2× line. The mask keeps its stretch (its 0.6 → 1.5 px feather drift is
+  imperceptible, and rebuilding it every tick doubled the build cost).
+- **The bubble drags now** (as the glass tabs' lens does): a press on the *active* destination
+  (only there — the rest of the list scrolls; `touch-action: pinch-zoom` keeps WCAG 1.4.4) becomes
+  a drag past an 8 px slop; the capsule follows the pointer along the travel axis (clamped to the
+  list, blended release velocity), release selects the destination nearest the capsule, and the
+  click the release would fire is suppressed (`suppressNextClick`). WNavigationRail/Bar/Drawer map
+  the released index to their items (the drawer's sections included).
+
+Live-verified (ember, dpr 2): the per-frame probe now shows monotonic glides — menu x 52 → 49.7 →
+44.9 → 43 (was an instant 52 → 44), no step in item/indicator width, and a real CDP drag from Home
+through Inbox to Explore ends on "Selected: explore" with the story's model updated. Mid-morph
+corner/edge zooms show the rim hugging the moving edge, no band.

@@ -46,7 +46,15 @@ const glassTint = useGlass(() => props.glass)
    destinations instead of fading in place. A bar never morphs, so the capsule travels on x and
    carries its measured size (equal-flex destinations, `fluid: false`). */
 const navEl = ref<HTMLElement | null>(null)
-const { setLensEl, lensStyle, lensReady, measureLens } = useNavLens(navEl, glassTint, { axis: 'x', fluid: false })
+const { setLensEl, lensStyle, lensReady, measureLens } = useNavLens(navEl, glassTint, {
+  axis: 'x',
+  fluid: false,
+  // drag the bubble: the destination nearest the capsule at release wins
+  onSelectIndex: (i) => {
+    const it = props.items[i]
+    if (it && !it.disabled) onSelect(it)
+  },
+})
 watch([model, () => props.items.length, () => props.labels], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
 

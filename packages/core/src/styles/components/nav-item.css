@@ -28,7 +28,9 @@
     user-select: none;
   }
   .wk-nav-item--bar { flex: 1; justify-content: center; padding-block: 12px 16px; --_ind-w: 64px; }
-  .wk-nav-item--rail { padding-block: 4px 8px; inline-size: 80px; }
+  /* The rail destination stretches always (the 80 px box + the rail's align switch were an instant
+     re-layout at the toggle); the pill's growth below carries the visual morph. */
+  .wk-nav-item--rail { padding-block: 4px 8px; align-self: stretch; }
   .wk-nav-item__indicator {
     position: relative;
     display: flex;
@@ -40,7 +42,13 @@
     border-radius: var(--wk-radius-full);
     overflow: hidden;
     isolation: isolate;
+    /* The pill and its height ease with the panel's own spring: collapsed 32 → expanded 56, and
+       the rows below glide instead of stepping when the layout class swaps. */
+    transition:
+      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
+  .wk-nav-item--rail .wk-nav-item__indicator { inline-size: min(var(--_ind-w), 100%); }
   /* Active pill (separate layer so it can scale without affecting the icon). */
   .wk-nav-item__indicator::before {
     content: '';
@@ -85,6 +93,24 @@
   .wk-nav-label-enter-from { opacity: 0; translate: 0 -4px; }
   @media (prefers-reduced-motion: reduce) { .wk-nav-label-enter-from { translate: none; } }
   [data-wk-reduced-motion='true'] .wk-nav-label-enter-from { translate: none; }
+  /* The rail's below-icon label collapses/expands WITH the panel: its unmount was an instant height
+     drop mid-morph (the rows stepped), and its mount an instant drop-back. Where the engine can
+     interpolate `auto` (Chrome 129+), the label folds on the panel's spring, matched to the pill's
+     growth; the 4 px gap is folded in with a margin. Other engines keep the instant swap. */
+  @supports (interpolate-size: allow-keywords) {
+    .wk-nav-label-enter-active,
+    .wk-nav-label-leave-active {
+      interpolate-size: allow-keywords;
+      overflow: hidden;
+      transition:
+        opacity var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects),
+        translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
+        block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+        margin-block-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+    }
+    .wk-nav-label-enter-from,
+    .wk-nav-label-leave-to { opacity: 0; translate: 0 -4px; block-size: 0; margin-block-start: -4px; }
+  }
 
   /* Inline layouts: expanded rail and drawer — one full-width pill with icon + label. */
   .wk-nav-item--inline { flex-direction: row; align-items: stretch; inline-size: 100%; }
@@ -117,6 +143,10 @@
     :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not([aria-disabled='true']):hover .wk-nav-item__indicator::after { opacity: 0.14; }
   }
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not([aria-disabled='true']):active .wk-nav-item__indicator::after { opacity: 0.22; }
+  /* The bubble is draggable (as the glass tabs' lens is): presses on the active destination are
+     gesture, not scroll — the rest of the list still scrolls. Pinch-zoom stays available
+     (WCAG 1.4.4). */
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item--active { touch-action: pinch-zoom; }
   /* The travelling capsule: positioned by its container (the items list: `position: relative`
      here), sized and translated by the adapter (useNavLens). It leads with the same spatial
      spring the width spring uses, so the capsule arrives with the panel, not after it. */

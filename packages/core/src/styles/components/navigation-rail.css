@@ -12,14 +12,31 @@
     padding-inline-start: env(safe-area-inset-left, 0px);
     background-color: var(--wk-color-surface);
     overflow: hidden auto;
-    transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+    /* The width AND the inline padding ride the same spring: the expanded rail's padding swap was
+       an instant 12 px shift of everything inside (items, capsule, header) at the toggle — the
+       "jump". Padding is animatable, so the whole panel glides as one. */
+    transition:
+      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      padding-inline var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
   .wk-nav-rail--expanded { inline-size: 240px; align-items: stretch; padding-inline: 12px; }
   .wk-nav-rail__header { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-end: 16px; }
-  .wk-nav-rail--expanded .wk-nav-rail__header { align-items: flex-start; padding-inline-start: 8px; }
+  /* The header (and footer) stretch always, and their content is placed by an inset that
+     transitions between the collapsed centre (28 px on the 96 px rail centres the 40 px control)
+     and the expanded leading inset — the alignment switch itself was an instant reposition of the
+     menu button. Percent values would interpolate against the *growing* width and balloon mid-morph,
+     so the collapsed value stays in px. Controls of other widths sit within half a step of centre
+     collapsed, and glide. */
+  .wk-nav-rail__header, .wk-nav-rail__footer {
+    align-self: stretch;
+    align-items: flex-start;
+    padding-inline-start: 28px;
+    transition: padding-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-nav-rail--expanded :is(.wk-nav-rail__header, .wk-nav-rail__footer) { padding-inline-start: 8px; }
   .wk-nav-rail__items { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; inline-size: 100%; }
   .wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
-  .wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; align-items: center; }
+  .wk-nav-rail__footer { margin-block-start: auto; display: flex; flex-direction: column; gap: 8px; }
   /* Liquid Glass (`glass`, or the site-wide setting): a panel of regular glass (.wk-glass-layer) inset
      8 px from the edges, as an iPadOS sidebar. The rail itself no longer scrolls: a scrolling host
      would carry the layer away with its content, and its clip would cut the glass's shadow. The
@@ -60,6 +77,11 @@
      system's sidebar does — no separate fade over the refraction. */
   .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-item__label { animation: none; }
   @keyframes wk-nav-rail-label { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .wk-nav-rail, .wk-nav-rail .wk-nav-lens--ready { transition: none; } }
-  [data-wk-reduced-motion='true'] .wk-nav-rail, [data-wk-reduced-motion='true'] .wk-nav-rail .wk-nav-lens--ready { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-nav-rail, .wk-nav-rail .wk-nav-lens--ready, .wk-nav-rail__header, .wk-nav-rail__footer { transition: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-nav-rail,
+  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-nav-lens--ready,
+  [data-wk-reduced-motion='true'] .wk-nav-rail__header,
+  [data-wk-reduced-motion='true'] .wk-nav-rail__footer { transition: none; }
 }

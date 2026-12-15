@@ -8,7 +8,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, nextTick } from 'vue'
 import WButton from '../../src/components/WButton/WButton.vue'
 import WCard from '../../src/components/WCard/WCard.vue'
@@ -110,6 +110,65 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(s).toMatch(/\.wk-nav-rail--glass \.wk-nav-rail__items \{[^}]*min-block-size: 0;[^}]*overflow: hidden auto;/)
     // centring still applies (the negative margin that makes room for focus rings must not undo it)
     expect(s).toContain('.wk-nav-rail--glass.wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }')
+  })
+
+  it('§33: the morph is continuous — padding, header/footer inset and the pill all ride the panel spring', () => {
+    const s = css('components/navigation-rail.css')
+    // the expanded rail's padding swap was an instant 12 px shift of everything inside
+    expect(s).toMatch(/\.wk-nav-rail \{[^}]*transition:[^}]*inline-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\),\s*padding-inline var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\);/s)
+    // the menu button's reposition glides (fluid inset between the collapsed centre and the expanded leading inset)
+    expect(s).toMatch(/\.wk-nav-rail__header, \.wk-nav-rail__footer \{[^}]*padding-inline-start: 28px;/)
+    expect(s).toContain('.wk-nav-rail--expanded :is(.wk-nav-rail__header, .wk-nav-rail__footer) { padding-inline-start: 8px; }')
+    // the destination stretches always (the 80 px box + the align switch re-laid it instantly)
+    const n = css('components/nav-item.css')
+    expect(n).toContain('.wk-nav-item--rail { padding-block: 4px 8px; align-self: stretch; }')
+    // the pill's growth eases with the panel; the below-icon label folds with it
+    expect(n).toMatch(/\.wk-nav-item__indicator \{[^}]*transition:\s*inline-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\),\s*block-size var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\);/s)
+    expect(n).toContain('.wk-nav-item--rail .wk-nav-item__indicator { inline-size: min(var(--_ind-w), 100%); }')
+    expect(n).toMatch(/@supports \(interpolate-size: allow-keywords\) \{/)
+    expect(n).toMatch(/\.wk-nav-label-enter-from,\s*\.wk-nav-label-leave-to \{ opacity: 0; translate: 0 -4px; block-size: 0; margin-block-start: -4px; \}/)
+    // the bubble is draggable: presses on the active destination are gesture, not scroll
+    expect(n).toContain(':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item--active { touch-action: pinch-zoom; }')
+  })
+
+  it('§33: the bubble drags — release over another destination selects it and the click is suppressed', async () => {
+    // happy-dom has no layout: stub the geometry the drag reads (three stacked destinations)
+    const rect = (x: number, y: number, width: number, height: number) => ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON: () => null })
+    const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      if (this.classList.contains('wk-nav-item')) {
+        const i = [...(this.parentElement?.querySelectorAll('.wk-nav-item') ?? [])].indexOf(this)
+        return rect(0, i * 116, 96, 64) as DOMRect
+      }
+      if (this.classList.contains('wk-nav-rail__items')) return rect(0, 0, 96, 300) as DOMRect
+      if (this.classList.contains('wk-nav-lens')) {
+        const t = Number(this.style.transform.match(/,\s*([-\d.]+)px/)?.[1] ?? 0)
+        return rect(0, t, 96, 32) as DOMRect
+      }
+      return rect(0, 0, 0, 0) as DOMRect
+    })
+    const w = track(mount(WNavigationRail, { props: { items, modelValue: 'home', glass: true }, attachTo: document.body }))
+    await nextTick()
+    const active = w.get('[aria-current="page"]').element as HTMLElement
+    // a press on the active destination that moves past the slop is a drag
+    const pe = (type: string, y: number) => {
+      const e = new Event(type, { bubbles: true }) as PointerEvent
+      Object.defineProperty(e, 'pointerId', { value: 1 })
+      Object.defineProperty(e, 'pointerType', { value: 'touch' })
+      Object.defineProperty(e, 'button', { value: 0 })
+      Object.defineProperty(e, 'clientY', { value: y })
+      Object.defineProperty(e, 'clientX', { value: 50 })
+      return e
+    }
+    active.dispatchEvent(pe('pointerdown', 20))
+    window.dispatchEvent(pe('pointermove', 100))
+    window.dispatchEvent(pe('pointermove', 300))
+    window.dispatchEvent(pe('pointerup', 300))
+    await nextTick()
+    spy.mockRestore()
+    // the last destination (Profile) sits nearest the release point
+    expect(w.emitted('update:modelValue')?.at(-1)).toEqual(['profile'])
+    // and the click the release would have fired on the drag's origin is suppressed (no reselect)
+    expect(w.emitted('reselect')).toBeUndefined()
   })
 })
 

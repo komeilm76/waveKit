@@ -81,7 +81,14 @@ const uid = useId()
    capsule travels on y; its width is fluid CSS riding the panel (as the expanded rail's). */
 const glassTint = useGlass(() => props.glass)
 const contentEl = ref<HTMLElement | null>(null)
-const { setLensEl, lensReady, measureLens } = useNavLens(contentEl, glassTint)
+const { setLensEl, lensReady, measureLens } = useNavLens(contentEl, glassTint, {
+  // drag the bubble: the destination nearest the capsule at release wins (sections' items included)
+  onSelectIndex: (i) => {
+    const flat = [...props.items, ...props.sections.flatMap((s) => s.items ?? [])]
+    const it = flat[i]
+    if (it && !it.disabled) onSelect(it)
+  },
+})
 watch([model, () => props.items.length, () => props.sections.length, open], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
 const panel = ref<HTMLElement | null>(null)

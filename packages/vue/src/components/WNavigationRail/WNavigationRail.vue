@@ -42,7 +42,13 @@ const glassTint = useGlass(() => props.glass)
    and collapse ride the panel's own width spring as fluid CSS — `morph` targets the panel's
    spring so the capsule lands exactly with the panel (§32). */
 const itemsEl = ref<HTMLElement | null>(null)
-const { setLensEl, lensReady, measureLens } = useNavLens(itemsEl, glassTint)
+const { setLensEl, lensReady, measureLens } = useNavLens(itemsEl, glassTint, {
+  // drag the bubble: the destination nearest the capsule at release wins
+  onSelectIndex: (i) => {
+    const it = props.items[i]
+    if (it && !it.disabled) onSelect(it)
+  },
+})
 watch([model, () => props.items.length], () => nextTick(measureLens))
 watch(() => props.expanded, () => nextTick(() => measureLens({ morph: true })))
 provideGlassSurface(() => glassTint.value !== null)

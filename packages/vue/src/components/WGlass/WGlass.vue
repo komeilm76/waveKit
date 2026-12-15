@@ -420,9 +420,10 @@ function build() {
   const mapOffset = [mapPad, mapPad] as const
   const big = w * h > STREAM_AREA
   const r = radiusPx(w, h)
-  // Mid-stream a panel keeps its existing mask: it stretches with the box (mask-size 100% 100%),
-  // and the settle build restores the crisp feather. Only while the box itself changes — a prop
-  // change (a feather, a corner) at the same size must always rebuild.
+  // Mid-stream a panel keeps its existing mask: it stretches with the box and the feather's
+  // softness scales with it (0.6 px → 1.5 px over a rail morph — imperceptible, unlike the rim's
+  // glow), and the settle build restores the crisp feather. Rebuilding it every tick (16 ms) on
+  // top of the rim doubled the build cost and starved the frames again.
   if (!(streaming && big && sizeChanged && mask.value)) buildMask(w, h, r)
   const radius = clampShapeRadius(r, w, h)
   builtRadius = radiusKey(radius)
@@ -432,16 +433,18 @@ function build() {
   // A feathered outline fades its outer ~1.5 feather px in: the light peaks there, not on the edge pixel.
   const hairlineAt = props.feather > 0 ? Math.max(1, props.feather * 2) : 0
   // The rim light at the screen's density (up to 2×): a 1× map smears the line on dense screens.
-  // Mid-stream a panel keeps its previous rim (it stretches with the box): rebuilding it every
-  // throttle tick cost 40–56 ms a build on a 240 × 780 panel at 2× — the expand morph starved.
+  // Mid-stream a panel builds its rim at 1× (≈ 14 ms instead of 72 on a 240 × 780 panel — the
+  // expand morph starved at 2×): the geometry stays right with the box (a kept rim stretches and
+  // its glow reads as a band that moves differently), and the settle build restores the 2× line.
   const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
   const prevRimUrl = rim.value
   const rimKept = streaming && big && sizeChanged && !!prevRimUrl
+  const rimRes = streaming && big ? 1 : res
   const nextRim = rimKept
       ? prevRimUrl
       : w >= 4 && h >= 4
-        ? cachedMap(`rim|${w}x${h}|${radiusKey(radius)}|${bezel}|${hairlineAt}|${res}`, () =>
-            toDataUrl(createRimLightMap({ width: w, height: h, radius, bezel, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)),
+        ? cachedMap(`rim|${w}x${h}|${radiusKey(radius)}|${bezel}|${hairlineAt}|${rimRes}`, () =>
+            toDataUrl(createRimLightMap({ width: w, height: h, radius, bezel, hairlineAt, resolution: rimRes }), Math.round(w * rimRes), Math.round(h * rimRes)),
           )
         : null
   rim.value = nextRim
