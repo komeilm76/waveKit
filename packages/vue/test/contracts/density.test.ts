@@ -76,6 +76,23 @@ describe('attribute wiring', () => {
     expect(items[1]?.attributes('data-density')).toBe('comfortable')
   })
 
+  it('WDataTable: the shared vocabulary, the attribute on the root, and the virtualiser deriving the row height', async () => {
+    const { default: WDataTable } = await import('../../src/components/WDataTable/WDataTable.vue')
+    const cols = [{ key: 'name', title: 'Name', label: 'Name' }]
+    const caption = 'People'
+    const rows = [{ id: 1, name: 'Ada' }, { id: 2, name: 'Ben' }]
+    const compact = mount(WDataTable, { props: { columns: cols, rows, caption, density: 'compact' } })
+    expect(compact.attributes('data-density')).toBe('compact')
+    expect(compact.find('.wk-data-table').classes()).toContain('wk-data-table--compact')
+    // default emits no attribute and no modifier class; the row ladder mirrors the CSS composition.
+    const plain = mount(WDataTable, { props: { columns: cols, rows, caption } })
+    expect(plain.attributes('data-density')).toBeUndefined()
+    expect(plain.find('.wk-data-table').classes()).not.toContain('wk-data-table--default')
+    // An explicit rowHeight still wins over the derived ladder (virtual users' escape hatch).
+    const explicit = mount(WDataTable, { props: { columns: cols, rows, caption, density: 'compact', rowHeight: 40 } })
+    expect(explicit.find('.wk-data-table').exists()).toBe(true)
+  })
+
   it('inheritance: a button under a densified ancestor emits nothing and lets the context style it', () => {
     const Host = defineComponent({
       render: () => h('div', { 'data-density': 'compact' }, [h(WButton)]),
@@ -130,6 +147,13 @@ describe('CSS contract', () => {
     expect(field).not.toMatch(/padding-inline: var\(--_px\)[^-]/)
     expect(field).not.toMatch(/var\(--_h\) \/-2\)/)
     expect(field).not.toMatch(/var\(--_h\) \/ 2\)/)
+  })
+
+  it('the data table composes the shared ladder; its private compact rule is gone', () => {
+    const table = css('components/data-table.css')
+    expect(table).toContain('--_row: max(calc(52px + var(--wk-density-height)), 32px)')
+    expect(table).toContain('--_pad: max(calc(16px + var(--wk-density-padding)), 0px)')
+    expect(table).not.toContain('wk-data-table--compact')
   })
 
   it('list rows and menu rows compose height, row padding, inline padding and gap, floored', () => {

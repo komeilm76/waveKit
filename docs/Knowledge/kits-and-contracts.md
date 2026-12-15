@@ -71,7 +71,7 @@ Semantics are per class, not per component:
 | loading | 14/86 | action class complete (WFab, WChip, WSplitButton added 2026-12 — spinner in place, no layout shift, `aria-busy`) |
 | size | 28/86 | controls: extend to fab sizes vocabulary where missing |
 | variant | 23/86 | per-component by design |
-| density | 10/86 | **the axis exists**: WButton · WTextField · WNumberInput · WSelect · WCombobox · WMaskInput · WTimeInput · WList · WListItem · WMenu take the prop (and any component under a `[data-density]` ancestor inherits it through the tokens); next: chips, tabs, toolbar, FAB, and a WDataTable migration onto the shared tokens |
+| density | 11/86 | **the axis exists**: WButton · WTextField · WNumberInput · WSelect · WCombobox · WMaskInput · WTimeInput · WList · WListItem · WMenu · **WDataTable** (migrated 2026-12 off its private compact rule; the virtualiser derives the row height from the same ladder, so CSS and itemSize cannot drift) take the prop — and anything under a `[data-density]` ancestor inherits through the tokens; next: chips, tabs, toolbar, FAB, WSearch |
 | glass layer | 40/86 | by design: components whose look has no glass expression are excluded |
 
 Each addition follows the same bar: the prop joins the shared contract, its states join the class's

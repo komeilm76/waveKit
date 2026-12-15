@@ -31,6 +31,7 @@ import WPagination from '../WPagination/WPagination.vue'
 import WSkeleton from '../WSkeleton/WSkeleton.vue'
 import WTextField from '../WTextField/WTextField.vue'
 import type { DataTableColumn } from './types.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 defineOptions({ name: 'WDataTable' })
 
@@ -52,9 +53,11 @@ const props = withDefaults(
     virtual?: boolean
     /** Scroll height (CSS) for virtual / sticky-header tables. */
     height?: string
+    /** Row height for virtual tables; `undefined` derives it from `density` (52 / 44 / 36 px). */
     rowHeight?: number
     loading?: boolean
-    density?: 'comfortable' | 'compact'
+    /** The shared density ladder: `default` 52 px rows (roomiest), `comfortable` 44, `compact` 36. Also sets `[data-density]` on the root, so controls inside cells densify with the table. */
+    density?: Density
     cardMode?: 'auto' | 'always' | 'never'
     /** Server-side data: rows are already sorted/filtered/paged; give `total`. */
     manual?: boolean
@@ -82,10 +85,13 @@ const props = withDefaults(
     }
   }>(),
   {
-    rowKey: 'id', showCaption: false, selectable: false, searchable: false, pageSize: 10, virtual: false, height: undefined, rowHeight: 52,
-    loading: false, density: 'comfortable', cardMode: 'auto', manual: false, total: undefined, locale: undefined, grid: false, labels: () => ({}),
+    rowKey: 'id', showCaption: false, selectable: false, searchable: false, pageSize: 10, virtual: false, height: undefined, rowHeight: undefined,
+    loading: false, density: undefined, cardMode: 'auto', manual: false, total: undefined, locale: undefined, grid: false, labels: () => ({}),
   },
 )
+/** The row ladder mirrors the CSS composition (52 px + the density height delta): one vocabulary,
+ * so the virtualiser's itemSize and the rows' `block-size` can never drift apart again. */
+const effectiveRowHeight = computed(() => props.rowHeight ?? ({ default: 52, comfortable: 44, compact: 36 } as const)[props.density ?? 'default'])
 const sort = defineModel<SortRule[]>('sort', { default: () => [] })
 const search = defineModel<string>('search', { default: '' })
 const page = defineModel<number>('page', { default: 1 })
@@ -157,7 +163,7 @@ const { range, reveal } = useVirtualList({
   enabled: virtualOn,
   count: () => pageRows.value.length,
   list: body,
-  itemSize: props.rowHeight,
+  itemSize: effectiveRowHeight.value,
   itemSelector: '.wk-data-table__row',
 })
 const visible = computed(() =>
@@ -240,7 +246,7 @@ const grid = useDataGrid({
   pageStep: () => {
     // A screenful of rows minus one (context is kept); 10 when there is no layout to measure.
     const height = tableEl.value?.parentElement?.clientHeight ?? 0
-    return height > 0 ? Math.max(1, Math.floor(height / props.rowHeight) - 1) : 10
+    return height > 0 ? Math.max(1, Math.floor(height / effectiveRowHeight.value) - 1) : 10
   },
   onActivate: (r, e) => emit('row-activate', pageRows.value[r]!, e),
   onToggle: (r, e) => props.selectable && toggleRow(r, e.shiftKey),
@@ -254,7 +260,7 @@ const skeletonRows = computed(() => Math.min(paged.value ? props.pageSize : 6, 8
 </script>
 
 <template>
-  <div :class="['wk-data-table', `wk-data-table--${density}`, { 'wk-data-table--cards': asCards }]">
+  <div v-bind="densityAttrs(density)" :class="['wk-data-table', { 'wk-data-table--comfortable': density === 'comfortable', 'wk-data-table--compact': density === 'compact', 'wk-data-table--cards': asCards }]">
     <div v-if="searchable || $slots.toolbar" class="wk-data-table__toolbar">
       <WTextField v-if="searchable" v-model="search" class="wk-data-table__search" :label="t.search" type="search" clearable variant="outlined">
         <template #leading>

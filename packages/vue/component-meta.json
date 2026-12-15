@@ -1894,8 +1894,8 @@
           "name": "rowHeight",
           "type": "number",
           "required": false,
-          "default": "52",
-          "description": ""
+          "default": "undefined",
+          "description": "Row height for virtual tables; `undefined` derives it from `density` (52 / 44 / 36 px)."
         },
         {
           "name": "loading",
@@ -1906,10 +1906,10 @@
         },
         {
           "name": "density",
-          "type": "\"comfortable\" | \"compact\"",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
           "required": false,
-          "default": "\"comfortable\"",
-          "description": ""
+          "default": "undefined",
+          "description": "The shared density ladder: `default` 52 px rows (roomiest), `comfortable` 44, `compact` 36. Also sets `[data-density]` on the root, so controls inside cells densify with the table."
         },
         {
           "name": "cardMode",

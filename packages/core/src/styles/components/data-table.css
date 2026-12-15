@@ -1,7 +1,9 @@
 /* WDataTable — framework-neutral styles (BEM `.wk-data-table`); used by every adapter. */
 @layer wavekit.components {
-  .wk-data-table { --_row: 52px; --_pad: 16px; display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
-  .wk-data-table--compact { --_row: 40px; --_pad: 12px; }
+  /* Density composes the shared ladder (default 52 px rows, comfortable 44, compact 36; cell
+     padding 16 → 12 → 8). Headers keep their 56 px sticky height — the sort target stays put.
+     The virtualiser derives the same numbers (WDataTable's effectiveRowHeight). */
+  .wk-data-table { --_row: max(calc(52px + var(--wk-density-height)), 32px); --_pad: max(calc(16px + var(--wk-density-padding)), 0px); display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; color: var(--wk-color-on-surface); font-family: var(--wk-font-sans); }
   .wk-data-table__toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
   .wk-data-table__search { flex: 1 1 240px; max-inline-size: 360px; }
   .wk-data-table__scroll {

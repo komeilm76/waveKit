@@ -39,9 +39,9 @@ const columns: DataTableColumn<Person>[] = [
 const meta = {
   title: 'Data/Data Table',
   component: WDataTable,
-  args: { columns, rows: people, caption: 'Team members', selectable: true, searchable: true, pageSize: 10, density: 'comfortable', cardMode: 'auto', loading: false, grid: false },
+  args: { columns, rows: people, caption: 'Team members', selectable: true, searchable: true, pageSize: 10, density: undefined, cardMode: 'auto', loading: false, grid: false },
   argTypes: {
-    density: { control: 'inline-radio', options: ['comfortable', 'compact'] },
+    density: { control: 'inline-radio', options: ['default', 'comfortable', 'compact'] },
     cardMode: { control: 'inline-radio', options: ['auto', 'always', 'never'] },
   },
   parameters: {
@@ -73,7 +73,7 @@ export const Virtual10k: Story = {
   render: () => ({
     components: { WDataTable },
     setup: () => ({ columns, many }),
-    template: `<div style="max-inline-size: var(--sb-avail)"><WDataTable :columns="columns" :rows="many" caption="5,000 rows, virtualised" virtual height="480px" density="compact" :row-height="40" card-mode="never" searchable /></div>`,
+    template: `<div style="max-inline-size: var(--sb-avail)"><WDataTable :columns="columns" :rows="many" caption="5,000 rows, virtualised" virtual height="480px" density="compact" card-mode="never" searchable /></div>`,
   }),
 }
 
