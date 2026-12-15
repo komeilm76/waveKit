@@ -202,15 +202,15 @@ describe('field sizes and variants', () => {
   it('CSS: every size sets its height; geometry reads the size variables, not 56 px constants', () => {
     const src = css('field')
     for (const [size, h] of [['xs', 40], ['sm', 48], ['lg', 64], ['xl', 72]] as const) expect(src).toMatch(new RegExp(`\\.wk-field--${size} \\{[^}]*--_h: ${h}px`))
-    expect(src).toMatch(/\.wk-field__container \{[^}]*padding-inline: var\(--_px\)/)
-    expect(src).toMatch(/--_label-x: calc\(var\(--_px\) - var\(--_px-icon\) - var\(--_icon\) - 16px\)/)
+    expect(src).toMatch(/\.wk-field__container \{[^}]*padding-inline: var\(--_px-final\)/)
+    expect(src).toMatch(/--_label-x: calc\(var\(--_px-final\) - var\(--_px-icon-final\) - var\(--_icon\) - 16px\)/)
     // The value never drops below 16 px (iOS zooms into smaller inputs on focus).
     expect(src).not.toMatch(/\.wk-field--(xs|sm)[^{]*\{[^}]*font-size/)
     // Underlined shares the filled line and label float, and keeps its text at the edge in every size.
     expect(src).toMatch(/:is\(\.wk-field--filled, \.wk-field--underlined\) \.wk-field__container::after/)
     expect(src).toMatch(/\.wk-field--underlined:is\(\.wk-field--xs, \.wk-field--sm, \.wk-field--xl\) \{ --_px: 0px/)
-    expect(css('combobox')).toMatch(/inset-block-start: calc\(var\(--_h\) \/ 2\)/)
-    expect(css('number-input')).toMatch(/min\(var\(--wk-target-min\), var\(--_h\)\)/)
+    expect(css('combobox')).toMatch(/inset-block-start: calc\(var\(--_h-final\) \/ 2\)/)
+    expect(css('number-input')).toMatch(/min\(var\(--wk-target-min\), var\(--_h-final\)\)/)
   })
 })
 

@@ -852,7 +852,7 @@ describe('scenario coverage', () => {
     expect(f).toMatch(/\.wk-field__body \{ position: relative;/)
     expect(f).toMatch(/\.wk-field--multiline \.wk-field__label \{ inset-block-start: 4px; transform: none; \}/)
     expect(f).toMatch(/\(\.wk-field--filled, \.wk-field--underlined\)\.wk-field--multiline:is\(\.wk-field--floated[^{]*\.wk-field__label \{ transform: translateY\(-19px\) scale\(0\.75\); \}/)
-    expect(f).toMatch(/\.wk-field--outlined\.wk-field--multiline:is\(\.wk-field--floated[^{]*\.wk-field__label \{ transform: translateX\(var\(--_label-x, 0px\)\) translateY\(calc\(var\(--_h\) \/ -2\)\) scale\(0\.75\); \}/)
+    expect(f).toMatch(/\.wk-field--outlined\.wk-field--multiline:is\(\.wk-field--floated[^{]*\.wk-field__label \{ transform: translateX\(var\(--_label-x, 0px\)\) translateY\(calc\(var\(--_h-final\) \/ -2\)\) scale\(0\.75\); \}/)
     expect(f).not.toMatch(/multiline \.wk-field__label \{ inset-block-start: calc\(var\(--_row-pt\)/)
   })
 })
