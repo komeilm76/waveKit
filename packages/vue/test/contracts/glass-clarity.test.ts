@@ -57,21 +57,31 @@ describe('provider wiring', () => {
 })
 
 describe('CSS contract', () => {
-  it('the dial restates the clarity washes for ambient glass, with the explicit-choice guard', () => {
+  it('the dial defines the ambient wash as a custom property; the base washes read it with their defaults', () => {
     const glass = css('components/glass.css')
-    const guard = ':not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear)'
-    for (const [level, wash] of [
-      ['clear', 'var(--wk-glass-wash-clear)'],
-      ['regular', 'rgb(255 255 255 / 0.08)'],
-      ['dense', 'var(--wk-glass-wash-dense)'],
-    ] as const) {
-      expect(glass).toContain(`[data-glass-clarity='${level}'] .wk-glass--light${guard} { --_wash: color-mix(in srgb, var(--wk-color-surface-container) ${wash}, transparent); }`.replace('color-mix(in srgb, var(--wk-color-surface-container) rgb(255 255 255 / 0.08), transparent)', 'rgb(255 255 255 / 0.08)'))
-    }
-    expect(glass).toContain(`[data-glass-clarity='clear'] .wk-glass--dark${guard} { --_wash: var(--wk-glass-dark-clear); }`)
-    expect(glass).toContain(`[data-glass-clarity='dense'] .wk-glass--dark${guard} { --_wash: var(--wk-glass-dark-dense); }`)
-    expect(glass).toContain(`[data-glass-clarity='regular'] .wk-glass--dark${guard} { --_wash: rgb(0 0 0 / 0.18); }`)
-    // All six dial rules carry the same guard.
-    expect(glass.match(/data-glass-clarity=/g)).toHaveLength(6)
+    // The three attribute rules define the ambient vars (both tints per level).
+    expect(glass).toContain("[data-glass-clarity='clear'] {\n    --wk-glass-ambient-wash-light: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent);\n    --wk-glass-ambient-wash-dark: var(--wk-glass-dark-clear);\n  }")
+    expect(glass).toContain("[data-glass-clarity='regular'] {\n    --wk-glass-ambient-wash-light: rgb(255 255 255 / 0.08);\n    --wk-glass-ambient-wash-dark: rgb(0 0 0 / 0.18);\n  }")
+    expect(glass).toContain("[data-glass-clarity='dense'] {\n    --wk-glass-ambient-wash-light: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-dense), transparent);\n    --wk-glass-ambient-wash-dark: var(--wk-glass-dark-dense);\n  }")
+    // The base washes consume the inherited var; the fallback IS the base wash.
+    expect(glass).toContain('.wk-glass--light { --_wash: var(--wk-glass-ambient-wash-light, rgb(255 255 255 / 0.08)); }')
+    expect(glass).toContain('.wk-glass--dark { --_wash: var(--wk-glass-ambient-wash-dark, rgb(0 0 0 / 0.18)); color: #fff; }')
+    // No guard lists, no --_wash overrides from the dial: explicit washes win by construction.
+    expect(glass.match(/data-glass-clarity=/g)).toHaveLength(3)
+  })
+
+  it('explicit washes are direct --_wash declarations the dial cannot reach (menu, filled button, search)', () => {
+    // jsdom does not resolve custom-property cascades, so the behavioural end-state is verified
+    // in the live-browser probe; here the mechanism is pinned textually: the dial's ONLY output
+    // is the ambient vars (asserted above), and the explicit washes set --_wash directly at a
+    // specificity above the base rule — the invariant that makes them dial-proof by construction.
+    const menu = css('components/menu.css')
+    expect(menu).toContain('.wk-menu__glass.wk-glass--light { --_wash: ')
+    const button = css('components/button.css')
+    expect(button).toContain('.wk-button--glass.wk-button--filled')
+    expect(button).toMatch(/wk-button--glass[^{]*> \.wk-glass-layer { --_wash: /)
+    const search = css('components/search.css')
+    expect(search).toMatch(/wk-glass-layer\.wk-glass--light { --_wash: /)
   })
 
   it('the darkened edge is a token-driven 1 px band inside the rim, on every glass surface', () => {

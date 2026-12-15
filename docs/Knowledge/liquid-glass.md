@@ -1426,18 +1426,23 @@ wash tokens), the `tint`, and the `prefers-reduced-transparency` opaque fallback
 preferences.css) — but nothing connected them site-wide. Two additions close the loop:
 
 **The transparency dial.** A provider accepts `glassClarity` (`clear | regular | dense`) and writes
-`[data-glass-clarity]` on its root — the `[data-density]` pattern: one attribute on any ancestor,
-the engine consumes it through the tokens. Scope rules (deliberate, matching what the iOS slider
-does to system glass):
+`[data-glass-clarity]` on its root — the `[data-density]` pattern: one attribute on any ancestor.
+The mechanism is **custom-property indirection**, not selector strength (a first cut used guarded
+override rules and would have retinted the menu's and popover's legibility washes, whose
+specificity sits below the dial's): the attribute rules define
+`--wk-glass-ambient-wash-light/-dark` for their subtree, and the base washes read them with their
+defaults as the fallback — `--_wash: var(--wk-glass-ambient-wash-light, rgb(255 255 255 / 0.08))`.
+Consequences, by construction rather than by guard lists:
 
-- **Ambient glass only.** A surface without its own material (`WGlass` bare) takes the dial's
-  clarity as its default wash. A material (`wk-glass--clarity-*`), a layer level
-  (`wk-glass-layer--thin/regular/thick/clear`) or a state wash (selected, filled, error) always
-  wins — those are decisions, the dial is the default. `prefers-reduced-transparency` still forces
-  everything opaque (`!important` in preferences.css), so the dial cannot fight the user.
-- **Nesting blocks.** `regular` is an emitted attribute whose rules restate the base washes, so a
-  nested provider can *undo* an inherited `clear` for its subtree; unset inherits. That is why the
-  dial carries all three levels instead of two.
+- **Ambient glass only.** A surface without its own wash decision (a bare `WGlass`) resolves the
+  inherited var → the dial's clarity. Every explicit wash — a material's clarity, a layer level, a
+  state tint (a filled glass button, a selected chip, a menu's legibility surface) — sets `--_wash`
+  directly above the base rule and wins regardless of the dial. `prefers-reduced-transparency`
+  still forces everything opaque (`!important` in preferences.css), so the dial cannot fight the
+  user.
+- **Nesting blocks.** A nested provider redefines the vars on its own root; `regular` restates the
+  base washes; unset inherits (Vue omits the attribute when the provider set nothing). That is why
+  the dial carries all three levels instead of two.
 
 **The darkened edge.** iOS 27 tunes diffusion as a rim *pair* — a brighter specular highlight AND
 a darkened band at the very edge that seats the glass on light backgrounds. The kit had the first

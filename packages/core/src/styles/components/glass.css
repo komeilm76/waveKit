@@ -24,8 +24,14 @@
       inset 0 0 0 0.5px rgb(255 255 255 / calc(var(--wk-glass-specular) * 0.3)),
       var(--_drop);
   }
-  .wk-glass--light { --_wash: rgb(255 255 255 / 0.08); }
-  .wk-glass--dark { --_wash: rgb(0 0 0 / 0.18); color: #fff; }
+  /* The AMBIENT wash — what a bare glass falls back to — is a custom property
+     (--wk-glass-ambient-wash-*, defined per level by the [data-glass-clarity] dial below and
+     inherited from the nearest provider). Custom-property indirection, not selector strength:
+     every explicit wash (a material's clarity, a layer level, a state tint like a filled glass
+     button or a menu's legibility surface) sets --_wash directly and keeps winning by
+     construction — no specificity arms race, no guard lists. */
+  .wk-glass--light { --_wash: var(--wk-glass-ambient-wash-light, rgb(255 255 255 / 0.08)); }
+  .wk-glass--dark { --_wash: var(--wk-glass-ambient-wash-dark, rgb(0 0 0 / 0.18)); color: #fff; }
   /* The darkened edge (iOS 27's rim pair: a brighter specular highlight AND a dark band at the
      very edge that seats the glass on light backgrounds). It paints above the wash and the
      refracted backdrop, under the sheen, the rim light and the content — part of the glass, not
@@ -156,17 +162,22 @@
   .wk-glass--clarity-regular.wk-glass--dark { --_wash: var(--wk-glass-dark-regular); }
   .wk-glass--clarity-dense.wk-glass--dark { --_wash: var(--wk-glass-dark-dense); }
   /* The site-wide transparency dial (iOS 27's system slider — WThemeProvider's `glassClarity`):
-     the provider writes [data-glass-clarity] on its root (the [data-density] pattern) and every
-     AMBIENT glass surface — one without its own material (a .wk-glass--clarity-* class) or layer
-     level (.wk-glass-layer--*) — takes that clarity's wash as its default. Explicit choices
-     always win; "regular" restates the base washes so a nested provider can block an inherited
-     dial; prefers-reduced-transparency (preferences.css) still forces every glass opaque. */
-  [data-glass-clarity='clear'] .wk-glass--light:not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear) { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent); }
-  [data-glass-clarity='regular'] .wk-glass--light:not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear) { --_wash: rgb(255 255 255 / 0.08); }
-  [data-glass-clarity='dense'] .wk-glass--light:not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear) { --_wash: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-dense), transparent); }
-  [data-glass-clarity='clear'] .wk-glass--dark:not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear) { --_wash: var(--wk-glass-dark-clear); }
-  [data-glass-clarity='regular'] .wk-glass--dark:not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear) { --_wash: rgb(0 0 0 / 0.18); }
-  [data-glass-clarity='dense'] .wk-glass--dark:not(.wk-glass--clarity-clear, .wk-glass--clarity-regular, .wk-glass--clarity-dense, .wk-glass-layer--thin, .wk-glass-layer--regular, .wk-glass-layer--thick, .wk-glass-layer--clear) { --_wash: var(--wk-glass-dark-dense); }
+     the provider writes [data-glass-clarity] on its root (the [data-density] pattern) and the
+     attribute defines the ambient wash for its subtree. A nested provider redefines the vars on
+     its own root and blocks the inherited dial; "regular" restates the base washes;
+     prefers-reduced-transparency (preferences.css) still forces every glass opaque. */
+  [data-glass-clarity='clear'] {
+    --wk-glass-ambient-wash-light: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-clear), transparent);
+    --wk-glass-ambient-wash-dark: var(--wk-glass-dark-clear);
+  }
+  [data-glass-clarity='regular'] {
+    --wk-glass-ambient-wash-light: rgb(255 255 255 / 0.08);
+    --wk-glass-ambient-wash-dark: rgb(0 0 0 / 0.18);
+  }
+  [data-glass-clarity='dense'] {
+    --wk-glass-ambient-wash-light: color-mix(in srgb, var(--wk-color-surface-container) var(--wk-glass-wash-dense), transparent);
+    --wk-glass-ambient-wash-dark: var(--wk-glass-dark-dense);
+  }
   .wk-glass--depth-thin { --_drop: 0 4px 14px -6px rgb(0 0 0 / 0.22); }
   .wk-glass--depth-thick { --_drop: 0 18px 44px -18px rgb(0 0 0 / 0.36); }
   /* Glossy: the broad reflection of the sky on the upper surface, from the upper left (where the
