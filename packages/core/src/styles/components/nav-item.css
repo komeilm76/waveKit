@@ -134,27 +134,40 @@
      buttons), not the ink state layer, and the Material ripple is disabled at the source
      (WNavItem `glass`). */
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not(.wk-nav-item--active) { color: var(--wk-color-on-surface); }
-  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item { position: relative; }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item { position: relative; border-radius: var(--wk-radius-full); }
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__indicator::before { display: none; }
-  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__indicator::after { background-color: #fff; }
-  @media (hover: hover) {
-    :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not([aria-disabled='true']):hover .wk-nav-item__indicator::after { opacity: 0.14; }
-  }
-  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not([aria-disabled='true']):active .wk-nav-item__indicator::after { opacity: 0.22; }
-  /* The bubble is draggable (as the glass tabs' lens is): presses on the active destination are
-     gesture, not scroll — the rest of the list still scrolls. Pinch-zoom stays available
-     (WCAG 1.4.4). */
-  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item--active { touch-action: pinch-zoom; }
-  /* GLASS only (§34): the destination stretches with the panel and its pill glides — placed by a
-     margin (the alignment switch repositioned it instantly), growing on the panel's spring. The
-     default rail keeps the 80 px box, the centred pill and the M3 pop untouched. */
-  .wk-nav-rail--glass .wk-nav-item--rail { align-self: stretch; inline-size: auto; }
+  /* Hover and press are the glass tabs' (§36): the tab's CONTENT dims (0.72 hover, 0.56 press, a
+     short standard fade) — never a state layer inside the pill, which on glass reads as a boxy
+     translucent patch pasted over the wallpaper. The selected destination is excluded, as the
+     tabs' selected tab is (its press is the lens's drag, and a wash under the lens would milk it). */
   :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__indicator {
     transition:
       inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
       block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
-      margin-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+      margin-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      opacity var(--wk-duration-short2) var(--wk-ease-standard);
   }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item__label { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard), font-weight var(--wk-duration-short2) linear; }
+  @media (hover: hover) {
+    :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not([aria-disabled='true'], .wk-nav-item--active):hover :is(.wk-nav-item__indicator, .wk-nav-item__label) { opacity: 0.72; }
+  }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:not([aria-disabled='true'], .wk-nav-item--active):active :is(.wk-nav-item__indicator, .wk-nav-item__label) { opacity: 0.56; }
+  /* Focus hugs the destination (the tabs inset the ring on the tab): on the item's own capsule —
+     it encloses the icon + label, as the bubble does — inset by a ring width. The indicator-level
+     ring (the Material rule) is for the default rail only. */
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:focus-visible .wk-nav-item__indicator { outline: none; }
+  /* Disabled reads as the tabs': dimmed, not "forbidden". */
+  :is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item[aria-disabled='true'] { cursor: default; }
+  /* The bubble is draggable (as the glass tabs' lens is): presses on the active destination are
+     gesture, not scroll — the rest of the list still scrolls. Pinch-zoom stays available
+     (WCAG 1.4.4). `draggable` (the tabs' prop) opts out, and then the active destination scrolls
+     the list like everything else. */
+  :is(.wk-nav-bar--glass:not(.wk-nav-bar--no-drag), .wk-nav-rail--glass:not(.wk-nav-rail--no-drag), .wk-nav-drawer--glass:not(.wk-nav-drawer--no-drag)) .wk-nav-item--active { touch-action: pinch-zoom; }
+  /* GLASS only (§34): the destination stretches with the panel and its pill glides — placed by a
+     margin (the alignment switch repositioned it instantly), growing on the panel's spring. The
+     default rail keeps the 80 px box, the centred pill and the M3 pop untouched. */
+  .wk-nav-rail--glass .wk-nav-item--rail { align-self: stretch; inline-size: auto; }
   .wk-nav-rail--glass .wk-nav-item--rail .wk-nav-item__indicator {
     align-self: flex-start;
     margin-inline-start: calc((100% - min(var(--_ind-w), 100%)) / 2);

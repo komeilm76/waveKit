@@ -1183,3 +1183,39 @@ expanded leading edge 44.0 with the FAB's width morph alive (56 → 135.3 across
 menu's x monotonic 52 → 44); capsule 62 × 58 collapsed / 206 × 58 expanded (bar 70 × 58, drawer
 326 × 62 — pill edges under the 5 px bezel as approved); re-collapse returns to exact centre.
 Suite 4431 green, typechecks clean.
+
+## 36. The navigation trio borrows the glass tabs' states (2026-12, req 49)
+
+The user's directive: the bar, the rail and the drawer all have issues "primarily related to hover,
+focus, and active states"; the glass tabs are the standard ("apply the styles, motion effects, and
+props used in the Tab component to these three components — examine the Tab component carefully").
+
+- **The state gap.** Live probes against the tabs: their hover and press dim the tab's *content*
+  (opacity 0.72 hover, 0.56 press, a 100 ms standard fade; the selected tab is excluded — its press
+  is the lens), their focus ring is inset on the tab's own capsule
+  (`outline-offset: calc(-1 * width)`), and their disabled tab reads as dimmed, cursor default. The
+  nav trio instead painted a white state layer *inside* the indicator (a boxy translucent patch over
+  the wallpaper on glass), floated the focus ring outside the indicator box, and kept the Material
+  "forbidden" cursor on disabled.
+- **The treatments ported.** On all three glass surfaces: hover/press dim the destination's
+  indicator + label (0.72/0.56, excluded for the selected destination), the focus ring is inset on
+  the item's own capsule (`border-radius: full` on the item; the indicator-level Material ring is
+  suppressed), and disabled takes the tabs' cursor. The bar also takes the tabs' **press flex** (the
+  frame swells to scale 1.04 under a touch press — `pointerdown` non-mouse only, as the tabs' mouse
+  press stays a plain click; reduced motion keeps it still). Verified: press 0.56, hover 0.72, the
+  ring inset on a rounded capsule, the bar's matrix 1.04 under a CDP touch and `none` on release.
+- **The props ported.** `draggable` (the tabs' lens prop, default `true`): `useNavLens` gained a
+  getter, `false` adds `--no-drag`, which frees the active destination's `touch-action` (the list
+  scrolls from anywhere) and refuses the drag — taps still select. `bubble` and `curvature` are the
+  tabs' own lens profiles and stay there: the capsule's sizing is the approved fluid model (§35) and
+  its refraction is the approved under-glass look (§34).
+- **A stale-measure flaw found and fixed.** Selecting *during* the bar's press flex measured the
+  scaled box: the capsule settled 12.7 px right of its indicator and 2.6 px too wide
+  (72.6 vs 70). `useNavLens` now divides measured sizes and offsets by the list's transform matrix
+  (a uniform scale scales every size and difference by the same factor — the layout values are
+  recovered exactly; the rail/drawer never scale), and the drag's release target is measured against
+  the list's *live* box, not the pre-flex one captured at `pointerdown`.
+
+Live-verified on ember (dpr 2): tap-to-select mid-flex settles the capsule exactly on its indicator
+(x370/w70 for ind x373/w64), a gap tap changes nothing, drag-on selects, drag-off (draggable=false)
+keeps the tap and drops the gesture; suite 4433 green, typechecks clean.

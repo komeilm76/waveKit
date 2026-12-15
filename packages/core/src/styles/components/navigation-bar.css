@@ -43,6 +43,14 @@
   .wk-nav-bar--glass > .wk-nav-item--bar { padding-block: 6px 8px; }
   /* Hidden: all the way out, past the gap, the home indicator and the glass's shadow. */
   .wk-nav-bar--glass.wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 36px + env(safe-area-inset-bottom, 0px)), 0); }
+  /* Pressing the bar flexes it, lens and all (the glass tabs' frame, UIKit's 1.0488): a touch
+     press swells the capsule under the finger and it settles back on release. The transform
+     transition is the bar's own (the hide animation's spatial spring). A mouse press keeps the
+     plain click, as in the tabs. */
+  .wk-nav-bar--glass.wk-nav-bar--pressed { transform: scale(1.04); transition-duration: 314ms; transition-timing-function: var(--wk-ease-standard); }
   @media (prefers-reduced-motion: reduce) { .wk-nav-bar { transition: none; } }
   [data-wk-reduced-motion='true'] .wk-nav-bar { transition: none; }
+  /* Reduced motion: no swell (as the tabs' frame). */
+  @media (prefers-reduced-motion: reduce) { .wk-nav-bar--glass.wk-nav-bar--pressed { transform: none; } }
+  [data-wk-reduced-motion='true'] .wk-nav-bar--glass.wk-nav-bar--pressed { transform: none; }
 }

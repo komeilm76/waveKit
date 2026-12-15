@@ -4227,6 +4227,13 @@
           "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
         },
         {
+          "name": "draggable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+        },
+        {
           "name": "modelValue",
           "type": "null | string | number",
           "required": false,
@@ -4320,6 +4327,13 @@
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass drawer (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+        },
+        {
+          "name": "draggable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work."
         },
         {
           "name": "open",
@@ -4570,6 +4584,13 @@
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass rail (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+        },
+        {
+          "name": "draggable",
+          "type": "boolean",
+          "required": false,
+          "default": "true",
+          "description": "Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work."
         },
         {
           "name": "modelValue",

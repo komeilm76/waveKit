@@ -147,6 +147,96 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(item).toContain(`:name="glass ? 'wk-nav-label' : 'wk-nav-none'"`)
   })
 
+  it('§36: hover, press, focus and disabled on glass are the glass tabs\u2019 treatments — never a state layer', () => {
+    const n = css('components/nav-item.css')
+    const G = ':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass)'
+    // hover and press dim the CONTENT (the tabs\u2019 face, 0.72 / 0.56) \u2014 the boxy white wash is gone
+    expect(n).not.toContain(`${G} .wk-nav-item__indicator::after { background-color: #fff; }`)
+    expect(n).toMatch(new RegExp(`${G.replace(/([()])/g, '\\$1')} \\.wk-nav-item__indicator \\{[\\s\\S]*?opacity var\\(--wk-duration-short2\\) var\\(--wk-ease-standard\\);`))
+    expect(n).toContain(`${G} .wk-nav-item:not([aria-disabled='true'], .wk-nav-item--active):hover :is(.wk-nav-item__indicator, .wk-nav-item__label) { opacity: 0.72; }`)
+    expect(n).toContain(`${G} .wk-nav-item:not([aria-disabled='true'], .wk-nav-item--active):active :is(.wk-nav-item__indicator, .wk-nav-item__label) { opacity: 0.56; }`)
+    expect(n).toMatch(/@media \(hover: hover\) \{\s*[^}]*opacity: 0\.72/)
+    // the dim excludes the selected destination (the tabs\u2019 selected tab is excluded too)
+    expect(n).toContain(".wk-nav-item:not([aria-disabled='true'], .wk-nav-item--active):hover")
+    // focus hugs the destination: inset on the item\u2019s own capsule, the indicator ring is Material-only
+    expect(n).toContain(`${G} .wk-nav-item { position: relative; border-radius: var(--wk-radius-full); }`)
+    expect(n).toContain(`${G} .wk-nav-item:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }`)
+    expect(n).toContain(`${G} .wk-nav-item:focus-visible .wk-nav-item__indicator { outline: none; }`)
+    // disabled reads as the tabs\u2019 (dimmed, not forbidden)
+    expect(n).toContain(`${G} .wk-nav-item[aria-disabled='true'] { cursor: default; }`)
+    // the bar flexes under a touch press (the tabs\u2019 frame), reduced motion keeps it still
+    const bar = css('components/navigation-bar.css')
+    expect(bar).toContain('.wk-nav-bar--glass.wk-nav-bar--pressed { transform: scale(1.04); transition-duration: 314ms; transition-timing-function: var(--wk-ease-standard); }')
+    expect(bar).toContain('@media (prefers-reduced-motion: reduce) { .wk-nav-bar--glass.wk-nav-bar--pressed { transform: none; } }')
+    expect(bar).toContain("[data-wk-reduced-motion='true'] .wk-nav-bar--glass.wk-nav-bar--pressed { transform: none; }")
+    // the bar\u2019s pressed class is driven by a non-mouse pointerdown and cleared on release
+    const barVue = readFileSync(join(src, 'WNavigationBar/WNavigationBar.vue'), 'utf8')
+    expect(barVue).toContain("if (e.pointerType !== 'mouse' && glassTint.value) pressed.value = true")
+    expect(barVue).toContain("'wk-nav-bar--pressed': pressed")
+    // draggable (the tabs\u2019 prop, default on): off adds --no-drag, which also frees touch-action,
+    // and useNavLens refuses the drag
+    const rail = readFileSync(join(src, 'WNavigationRail/WNavigationRail.vue'), 'utf8')
+    const drawer = readFileSync(join(src, 'WNavigationDrawer/WNavigationDrawer.vue'), 'utf8')
+    expect(barVue).toContain('draggable?: boolean')
+    expect(rail).toContain('draggable?: boolean')
+    expect(drawer).toContain('draggable?: boolean')
+    expect(rail).toContain("'wk-nav-rail--no-drag': glassTint && !props.draggable")
+    expect(barVue).toContain("'wk-nav-bar--no-drag': glassTint && !props.draggable")
+    expect(drawer).toContain("'wk-nav-drawer--no-drag': glassTint && !props.draggable")
+    const lens = readFileSync(join(__dirname, '../../src/composables/useNavLens.ts'), 'utf8')
+    expect(lens).toContain('if (draggable && !draggable()) return')
+    expect(lens).toContain('draggable?: () => boolean')
+  })
+
+  it('§36: draggable=false keeps the taps and drops the drag — the bubble stays put under a swipe', async () => {
+    const rect = (x: number, y: number, width: number, height: number) => ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON: () => null })
+    const pe = (type: string, y: number, id: number) => {
+      const e = new Event(type, { bubbles: true }) as PointerEvent
+      Object.defineProperty(e, 'pointerId', { value: id })
+      Object.defineProperty(e, 'pointerType', { value: 'touch' })
+      Object.defineProperty(e, 'button', { value: 0 })
+      Object.defineProperty(e, 'clientY', { value: y })
+      Object.defineProperty(e, 'clientX', { value: 50 })
+      return e
+    }
+    const gesture = async (draggable: boolean) => {
+      const spy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+        if (this.classList.contains('wk-nav-item')) {
+          const i = [...(this.parentElement?.querySelectorAll('.wk-nav-item') ?? [])].indexOf(this)
+          return rect(0, i * 116, 96, 64) as DOMRect
+        }
+        if (this.classList.contains('wk-nav-rail__items')) return rect(0, 0, 96, 300) as DOMRect
+        if (this.classList.contains('wk-nav-lens')) {
+          const t = Number(this.style.transform.match(/,\s*([-\d.]+)px/)?.[1] ?? 0)
+          return rect(0, t, 96, 32) as DOMRect
+        }
+        return rect(0, 0, 0, 0) as DOMRect
+      })
+      const w = track(mount(WNavigationRail, { props: { items, modelValue: 'home', glass: true, draggable }, attachTo: document.body }))
+      await nextTick()
+      const nav = w.get('nav').element
+      const wasNoDrag = nav.classList.contains('wk-nav-rail--no-drag')
+      const active = w.get('[aria-current="page"]').element as HTMLElement
+      active.dispatchEvent(pe('pointerdown', 20, 1))
+      window.dispatchEvent(pe('pointermove', 100, 1))
+      window.dispatchEvent(pe('pointermove', 300, 1))
+      window.dispatchEvent(pe('pointerup', 300, 1))
+      await nextTick()
+      spy.mockRestore()
+      const selected = w.emitted('update:modelValue')?.at(-1)
+      w.unmount()
+      return { wasNoDrag, selected }
+    }
+    // draggable=false: the class flips, the gesture is not a drag, and the tap-select still fires
+    const off = await gesture(false)
+    expect(off.wasNoDrag).toBe(true)
+    expect(off.selected).toBeUndefined()
+    // draggable (the default): the same gesture drags and selects the destination under the bubble
+    const on = await gesture(true)
+    expect(on.wasNoDrag).toBe(false)
+    expect(on.selected).toEqual(['profile'])
+  })
+
   it('§35: without glass the rail expands at once — no phase delays, no glass classes pending', async () => {
     const w = track(mount(WNavigationRail, { props: { items, modelValue: 'home' } }))
     await w.setProps({ expanded: true })
@@ -166,7 +256,7 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(s).toMatch(/\.wk-nav-rail--wide \{ inline-size: 240px; padding-inline: 12px; \}/)
     // the bubble is draggable: presses on the active destination are gesture, not scroll
     const n = css('components/nav-item.css')
-    expect(n).toContain(':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item--active { touch-action: pinch-zoom; }')
+    expect(n).toContain(':is(.wk-nav-bar--glass:not(.wk-nav-bar--no-drag), .wk-nav-rail--glass:not(.wk-nav-rail--no-drag), .wk-nav-drawer--glass:not(.wk-nav-drawer--no-drag)) .wk-nav-item--active { touch-action: pinch-zoom; }')
   })
 
   it('§33: the bubble drags — release over another destination selects it and the click is suppressed', async () => {

@@ -71,8 +71,13 @@ describe('state styles — hover', () => {
 describe('state styles — focus ring', () => {
   it('every :focus-visible outline is drawn from the focus-ring tokens (themes and dark glass restyle it in one place)', () => {
     // Deliberate exceptions: the glass field's clear button takes the field's accent; a sliding menu
-    // shows focus with its indicator instead of an outline.
-    const allowed = new Set(['.wk-glass-field__clear:focus-visible', '.wk-menu--sliding .wk-menu__item:focus-visible'])
+    // shows focus with its indicator instead of an outline; and on a glass bar/rail/drawer the ring
+    // is drawn on the item's own capsule, so the Material indicator ring is reset (`outline: none`).
+    const allowed = new Set([
+      '.wk-glass-field__clear:focus-visible',
+      '.wk-menu--sliding .wk-menu__item:focus-visible',
+      ':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:focus-visible .wk-nav-item__indicator',
+    ])
     const offenders = all
       .filter((r) => /:focus-visible/.test(r.selector) && !/:not\(:focus-visible\)/.test(r.selector) && /(^|;)\s*outline\s*:/.test(r.body))
       .filter((r) => !allowed.has(r.selector) && !/var\(--wk-focus-ring-color\)/.test(r.body))

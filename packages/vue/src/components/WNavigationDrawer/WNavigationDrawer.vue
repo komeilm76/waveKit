@@ -54,8 +54,10 @@ const props = withDefaults(
     teleport?: string | false
     /** Liquid Glass drawer (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work. */
+    draggable?: boolean
   }>(),
-  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', glass: undefined },
+  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', glass: undefined, draggable: true },
 )
 const open = defineModel<boolean>('open', { default: false })
 const model = defineModel<string | number | null>({ default: null })
@@ -82,6 +84,7 @@ const uid = useId()
 const glassTint = useGlass(() => props.glass)
 const contentEl = ref<HTMLElement | null>(null)
 const { setLensEl, lensReady, measureLens } = useNavLens(contentEl, glassTint, {
+  draggable: () => props.draggable,
   // drag the bubble: the destination nearest the capsule at release wins (sections' items included)
   onSelectIndex: (i) => {
     const flat = [...props.items, ...props.sections.flatMap((s) => s.items ?? [])]
@@ -204,7 +207,7 @@ function onAfterEnter() {
   <nav
     v-if="!modal"
     :aria-label="label"
-    :class="['wk-nav-drawer', 'wk-nav-drawer--standard', { 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark' }]"
+    :class="['wk-nav-drawer', 'wk-nav-drawer--standard', { 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark', 'wk-nav-drawer--no-drag': glassTint && !props.draggable }]"
   >
     <WGlass
       v-if="glassTint"
@@ -259,7 +262,7 @@ function onAfterEnter() {
         v-if="open"
         v-bind="scope.attrs"
         :dir="dir"
-        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging, 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark' }]"
+        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging, 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark', 'wk-nav-drawer--no-drag': glassTint && !props.draggable }]"
         :style="[scope.style, { '--_drag': `${dragX}px` }]"
       >
         <div class="wk-nav-drawer__scrim" aria-hidden="true" @click="close('backdrop')" />

@@ -29,8 +29,10 @@ const props = withDefaults(
     align?: 'start' | 'center'
     /** Liquid Glass rail (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work. */
+    draggable?: boolean
   }>(),
-  { label: 'Main', align: 'start', glass: undefined },
+  { label: 'Main', align: 'start', glass: undefined, draggable: true },
 )
 const model = defineModel<string | number | null>({ default: null })
 const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>()
@@ -91,6 +93,7 @@ watch(glassTint, (g) => {
    spring so the capsule lands exactly with the panel (§32). */
 const itemsEl = ref<HTMLElement | null>(null)
 const { setLensEl, lensReady, measureLens } = useNavLens(itemsEl, glassTint, {
+  draggable: () => props.draggable,
   // drag the bubble: the destination nearest the capsule at release wins
   onSelectIndex: (i) => {
     const it = props.items[i]
@@ -116,7 +119,13 @@ function onSelect(item: NavItem) {
     :class="[
       'wk-nav-rail',
       `wk-nav-rail--${align}`,
-      { 'wk-nav-rail--wide': wide, 'wk-nav-rail--expanded': inline_, 'wk-nav-rail--glass': glassTint, 'wk-nav-rail--glass-dark': glassTint === 'dark' },
+      {
+        'wk-nav-rail--wide': wide,
+        'wk-nav-rail--expanded': inline_,
+        'wk-nav-rail--glass': glassTint,
+        'wk-nav-rail--glass-dark': glassTint === 'dark',
+        'wk-nav-rail--no-drag': glassTint && !props.draggable,
+      },
     ]"
   >
     <!-- iOS 26 sidebar: *clear* glass — the content glows through with its own colour (the regular

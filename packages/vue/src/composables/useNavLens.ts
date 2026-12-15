@@ -57,9 +57,12 @@ export interface NavLensOptions {
   /** Drag the bubble: called with the index (within all `.wk-nav-item`s of the list) nearest the
    * capsule at release. */
   onSelectIndex?: (index: number) => void
+  /** Whether the bubble can be dragged (the glass tabs' `draggable`, on by default). A getter so
+   * a prop change applies without re-binding. Taps always select. */
+  draggable?: () => boolean
 }
 
-export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPreference | null>, { axis = 'y', fluid = true, onSelectIndex }: NavLensOptions = {}) {
+export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPreference | null>, { axis = 'y', fluid = true, onSelectIndex, draggable }: NavLensOptions = {}) {
   const reduced = useReducedMotion()
   const lensEl = ref<HTMLElement | null>(null)
   const lensStyle = ref<Record<string, string>>({})
@@ -131,10 +134,26 @@ export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPref
     const b = el.getBoundingClientRect()
     return Math.max(1, axis === 'x' ? b.width : b.height)
   }
+  /* The press flex (the glass tabs' frame swell, the bar's scale 1.04): a getBoundingClientRect
+     during the flex reads the scaled box, and a capsule measured then would settle stale-sized
+     and off-centre once the bar returns. A uniform scale about one origin scales every size and
+     every difference by the same factor, so the layout values are recovered exactly by dividing
+     them out. The rail and the drawer never scale (the matrix is the identity). */
+  function scaleOf(el: HTMLElement): { w: number; h: number } {
+    const t = typeof getComputedStyle === 'function' ? getComputedStyle(el).transform : 'none'
+    if (!t || t === 'none') return { w: 1, h: 1 }
+    try {
+      const m = new DOMMatrixReadOnly(t)
+      return { w: Math.abs(m.a) || 1, h: Math.abs(m.d) || 1 }
+    } catch {
+      return { w: 1, h: 1 }
+    }
+  }
 
   function onPointerDown(e: PointerEvent): void {
     const list = listEl.value
     if (!list || !glass.value || drag || reduced.value) return
+    if (draggable && !draggable()) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     /* Only the active destination (the bubble) starts a drag; everywhere else the list scrolls. */
     const active = [...list.querySelectorAll<HTMLElement>('.wk-nav-item')].find((x) => x.getAttribute('aria-current') === 'page')
@@ -199,8 +218,12 @@ export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPref
       if (best >= 0) {
         const ind = items[best]!.querySelector<HTMLElement>('.wk-nav-item__indicator') ?? items[best]!
         const ib = ind.getBoundingClientRect()
+        /* The release target is measured NOW, against the list's live box and scale — drag.box
+           predates the flex, and a capsule that settles during it would land off-centre. */
+        const fresh = list.getBoundingClientRect()
+        const sc = scaleOf(list)
         sim.velocity = Math.max(-DRAG_MAX_VELOCITY, Math.min(DRAG_MAX_VELOCITY, d.v))
-        sim.setTarget(mainOf(axis === 'x' ? ib.left : ib.top, d.box, list))
+        sim.setTarget(((axis === 'x' ? ib.left - fresh.left : ib.top - fresh.top)) / (axis === 'x' ? sc.w : sc.h) + (axis === 'x' ? list.scrollLeft : list.scrollTop))
         kick()
         onSelectIndex?.(best)
       }
@@ -232,24 +255,26 @@ export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPref
        (the capsule is absolutely positioned in the scrolled content, so it travels with it). */
     const listBox = list.getBoundingClientRect()
     const box = ind.getBoundingClientRect()
+    const sc = scaleOf(list)
     /* The bubble encloses the icon AND the text (§34): a below-icon label (collapsed rail, bar)
        belongs inside the capsule, as iOS 26's does — the capsule spans the indicator's top to the
        label's bottom. An inline label (expanded rail, drawer) is inside the indicator already.
        Fluid capsules get the height as a variable written straight to the element (the stylesheet
-       owns the rest); measured ones (the bar) get it in the reactive style. */
+       owns the rest); measured ones (the bar) get it in the reactive style. Heights divide by the
+       transform's y scale, widths by its x scale (the press flex, above). */
     const below = item.querySelector<HTMLElement>(':scope > .wk-nav-item__label')
-    const stackH = Math.max(box.height, (below ? below.getBoundingClientRect().bottom : box.bottom) - box.top)
+    const stackH = Math.max(box.height, (below ? below.getBoundingClientRect().bottom : box.bottom) - box.top) / sc.h
     if (!fluid) {
-      const w = `${(box.width + LENS_PAD * 2).toFixed(1)}px`
+      const w = `${(box.width / sc.w + LENS_PAD * 2).toFixed(1)}px`
       const h = `${(stackH + LENS_PAD * 2).toFixed(1)}px`
-      const y = `${((axis === 'x' ? box.top - listBox.top : 0) - LENS_PAD + (axis === 'x' ? list.scrollTop : 0)).toFixed(1)}px`
+      const y = `${((axis === 'x' ? box.top - listBox.top : 0) / sc.h - LENS_PAD + (axis === 'x' ? list.scrollTop : 0)).toFixed(1)}px`
       const st = lensStyle.value
       if (st.inlineSize !== w || st.blockSize !== h || st.insetBlockStart !== y) lensStyle.value = { inlineSize: w, blockSize: h, insetBlockStart: y }
     } else {
       lensEl.value?.style.setProperty('--_lens-h', `${(stackH + LENS_PAD * 2).toFixed(1)}px`)
     }
     /* The capsule rides the travel axis with LENS_PAD of breathing room on every side (§35). */
-    const main = (axis === 'x' ? box.left - listBox.left : box.top - listBox.top) + (axis === 'x' ? list.scrollLeft : list.scrollTop) - LENS_PAD
+    const main = (axis === 'x' ? box.left - listBox.left : box.top - listBox.top) / (axis === 'x' ? sc.w : sc.h) + (axis === 'x' ? list.scrollLeft : list.scrollTop) - LENS_PAD
     // A stream of resize events (an expanding rail) re-measures constantly; the travel axis does
     // not move, so nothing retargets and the capsule rides the panel undisturbed.
     if (haveTarget && Math.abs(main - target) <= 1) return

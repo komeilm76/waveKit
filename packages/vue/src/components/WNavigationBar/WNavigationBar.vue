@@ -32,8 +32,10 @@ const props = withDefaults(
     position?: 'fixed' | 'static'
     /** Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work. */
+    draggable?: boolean
   }>(),
-  { label: 'Main', labels: 'always', scrollTarget: undefined, position: 'fixed', glass: undefined },
+  { label: 'Main', labels: 'always', scrollTarget: undefined, position: 'fixed', glass: undefined, draggable: true },
 )
 const model = defineModel<string | number | null>({ default: null })
 const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>()
@@ -49,6 +51,7 @@ const navEl = ref<HTMLElement | null>(null)
 const { setLensEl, lensStyle, lensReady, measureLens } = useNavLens(navEl, glassTint, {
   axis: 'x',
   fluid: false,
+  draggable: () => props.draggable,
   // drag the bubble: the destination nearest the capsule at release wins
   onSelectIndex: (i) => {
     const it = props.items[i]
@@ -57,6 +60,16 @@ const { setLensEl, lensStyle, lensReady, measureLens } = useNavLens(navEl, glass
 })
 watch([model, () => props.items.length, () => props.labels], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
+
+/* Pressing the bar flexes it (the glass tabs' frame swell, a touch press only — a mouse press
+   stays a plain click, as in the tabs). */
+const pressed = ref(false)
+function onPressDown(e: PointerEvent) {
+  if (e.pointerType !== 'mouse' && glassTint.value) pressed.value = true
+}
+function onPressEnd() {
+  pressed.value = false
+}
 
 function onSelect(item: NavItem) {
   if (model.value === item.value) emit('reselect', item)
@@ -74,8 +87,17 @@ function onSelect(item: NavItem) {
     :class="[
       'wk-nav-bar',
       `wk-nav-bar--${position}`,
-      { 'wk-nav-bar--hidden': hidden, 'wk-nav-bar--glass': glassTint, 'wk-nav-bar--glass-dark': glassTint === 'dark' },
+      {
+        'wk-nav-bar--hidden': hidden,
+        'wk-nav-bar--glass': glassTint,
+        'wk-nav-bar--glass-dark': glassTint === 'dark',
+        'wk-nav-bar--pressed': pressed,
+        'wk-nav-bar--no-drag': glassTint && !props.draggable,
+      },
     ]"
+    @pointerdown="onPressDown"
+    @pointerup="onPressEnd"
+    @pointercancel="onPressEnd"
   >
     <WGlass
       v-if="glassTint"
