@@ -30,6 +30,7 @@ import { useGlass } from '../../composables/useGlass.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlassTabs from '../WGlassTabs/WGlassTabs.vue'
 import type { TabItem } from './types.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 defineOptions({ name: 'WTabs' })
 
@@ -47,6 +48,8 @@ const props = withDefaults(
     orientation?: 'horizontal' | 'vertical'
     /** Tab height: `sm` 32 px, `md` 40 px, `lg` 48 px (M3 default); +16 px with stacked icons. */
     size?: 'sm' | 'md' | 'lg'
+    /** The tabs' density — half-strength on the fine-grained ladder (compact `md` = the `sm` tab). The glass tab bar keeps its pinned geometry. Unset inherits the nearest `[data-density]`. */
+    density?: Density
     /** Liquid Glass tab bar (WGlassTabs, either orientation): `true` adaptive, `'dark'`; `false` opts out of the site-wide setting. */
     glass?: GlassPreference
     /** The glass lens's shape (with `glass`): `convex` (default) magnifies the tab under it through a dome; `concave` is a dish that shrinks it; `lip` is the switch's profile — convex on the outside, concave in the middle, the centre zooming out; `saddle` is convex from every direction — the bar's edge lines wrap outward round the rim — widening the tab along the bar and flattening it across; `saddle-inverse` is concave along the bar and convex across it, narrowing the tab and stretching it tall. At rest the selected pill looks the same for all four. */
@@ -54,7 +57,7 @@ const props = withDefaults(
     /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
-  { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', glass: undefined },
+  { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', density: undefined, glass: undefined },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })
@@ -228,6 +231,7 @@ function onPanelUp(e: PointerEvent) {
   </WGlassTabs>
   <div
     v-else
+    v-bind="densityAttrs(density)"
     :class="[
       'wk-tabs',
       `wk-tabs--${variant}`,

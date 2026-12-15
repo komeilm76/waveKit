@@ -45,6 +45,15 @@ universal axes ([sources/03](./sources/03-vuetify.md)), Glisse's glass primitive
 | **Close reasons** | `'esc' \| 'backdrop' \| 'select' \| 'drag' \| …` per family | One vocabulary per overlay family | dialogs, menus, sheets, drawer |
 | **Exposed focus** | `focus()` on every focusable composite | `useExposedFocus`; `focusInto` for fields | the 23-field matrix ([component-review-menus-and-fields](./component-review-menus-and-fields.md)) |
 
+### The density strength rule
+
+The deltas compose at **full strength** where the height ladder is coarse (buttons, fields, table
+rows, the 64 px toolbar, the FAB, the search bar) and at **half strength** where the size axis is
+already fine-grained (chips: 24–48 in 4–8 px rungs, tabs: 32–48) — so compact `md` lands on the
+next rung down (a compact md chip is the xs chip's 24 px; a compact md tab is the sm tab) instead
+of collapsing below the smallest size. Every composition is floored so the densest setting stays
+drawable, and the touch-target insets (`::after`, 48 px) read the composed height.
+
 ## 3. The states checklist (every component, every kit)
 
 Each component documents and tests: **hover · focus-visible · active/press · disabled · readonly ·
@@ -71,7 +80,7 @@ Semantics are per class, not per component:
 | loading | 14/86 | action class complete (WFab, WChip, WSplitButton added 2026-12 — spinner in place, no layout shift, `aria-busy`) |
 | size | 28/86 | controls: extend to fab sizes vocabulary where missing |
 | variant | 23/86 | per-component by design |
-| density | 11/86 | **the axis exists**: WButton · WTextField · WNumberInput · WSelect · WCombobox · WMaskInput · WTimeInput · WList · WListItem · WMenu · **WDataTable** (migrated 2026-12 off its private compact rule; the virtualiser derives the row height from the same ladder, so CSS and itemSize cannot drift) take the prop — and anything under a `[data-density]` ancestor inherits through the tokens; next: chips, tabs, toolbar, FAB, WSearch |
+| density | 16/86 | **the axis exists**: WButton · WTextField · WNumberInput · WSelect · WCombobox · WMaskInput · WTimeInput · WList · WListItem · WMenu · WDataTable (the virtualiser derives the row height from the same ladder) · WChip + WChipGroup · WTabs · WToolbar · WFab · WSearch take the prop — and anything under a `[data-density]` ancestor inherits through the tokens |
 | glass layer | 40/86 | by design: components whose look has no glass expression are excluded |
 
 Each addition follows the same bar: the prop joins the shared contract, its states join the class's

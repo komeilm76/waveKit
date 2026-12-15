@@ -334,7 +334,7 @@ describe('glass FAB menu styles', () => {
   })
   it('the glass FAB is a circle (or capsule) at rest, pressed and open: its glass maps are built for one radius', () => {
     const fab = css('fab')
-    expect(fab).toMatch(/\.wk-fab--glass \{[^}]*--_radius: calc\(var\(--_size\) \/ 2\);[^}]*--_radius-pressed: calc\(var\(--_size\) \/ 2\);/)
+    expect(fab).toMatch(/\.wk-fab--glass \{[^}]*--_radius: calc\(var\(--_size-final\) \/ 2\);[^}]*--_radius-pressed: calc\(var\(--_size-final\) \/ 2\);/)
     expect(s).toContain('.wk-fab-menu--open .wk-fab-menu__fab.wk-fab--glass { --_radius-pressed: calc(var(--_size) / 2); }')
   })
 })

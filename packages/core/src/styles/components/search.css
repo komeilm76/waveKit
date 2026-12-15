@@ -8,12 +8,13 @@
   .wk-search__header {
     display: flex;
     align-items: center;
-    gap: 4px;
-    min-block-size: 56px;
+    gap: max(calc(4px + var(--wk-density-gap)), 0px);
+    /* Density (field-height bar: full-strength, like the field family; 40 px floor). */
+    min-block-size: max(calc(56px + var(--wk-density-height)), 40px);
     padding-inline: 4px;
   }
   .wk-search__bar {
-    border-radius: 28px; /* half the 56 px bar; finite so it animates and mixes with square corners */
+    border-radius: max(calc(28px + var(--wk-density-height) / 2), 14px); /* half the bar's composed height; finite so it animates and mixes with square corners */
     background-color: var(--wk-color-surface-container-high);
     transition:
       border-radius var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
@@ -30,8 +31,8 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    inline-size: 48px;
-    block-size: 48px;
+    inline-size: max(calc(48px + var(--wk-density-height)), 40px);
+    block-size: max(calc(48px + var(--wk-density-height)), 40px);
     color: var(--wk-color-on-surface-variant);
   }
   .wk-search__leading svg,

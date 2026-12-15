@@ -27,6 +27,7 @@ import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
 import type { GlassPreference } from '../../context.ts'
 import WGlass from '../WGlass/WGlass.vue'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 defineOptions({ name: 'WToolbar' })
 
@@ -43,8 +44,10 @@ const props = withDefaults(
     label?: string
     /** Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
     glass?: GlassPreference
+    /** The bar's density (full-strength on the 64 px bar; the controls inside densify with it). Unset inherits the nearest `[data-density]`. */
+    density?: Density
   }>(),
-  { type: 'floating', color: 'standard', orientation: 'horizontal', position: 'static', scrollTarget: undefined, label: undefined, glass: undefined },
+  { type: 'floating', color: 'standard', orientation: 'horizontal', position: 'static', scrollTarget: undefined, label: undefined, density: undefined, glass: undefined },
 )
 defineSlots<{ default?: () => unknown; fab?: () => unknown }>()
 
@@ -60,6 +63,7 @@ defineExpose({ sync })
 
 <template>
   <div
+    v-bind="densityAttrs(density)"
     :class="[
       'wk-toolbar',
       `wk-toolbar--${type}`,

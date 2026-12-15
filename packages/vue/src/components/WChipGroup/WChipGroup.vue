@@ -17,6 +17,7 @@
  */
 import type { GlassPreference } from '@wavekit/core'
 import { computed, provide, ref, toRef } from 'vue'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import { provideGlassScope } from '../../composables/useGlass.ts'
 import { useRovingFocus } from '../../composables/useRovingFocus.ts'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
@@ -44,10 +45,12 @@ const props = withDefaults(
     roving?: boolean
     /** Size of the chips that don't set their own (`xs`–`xl`). */
     size?: ChipSize
+    /** The group's density, cascaded to every chip that doesn't set its own (half-strength on the chips' fine-grained ladder). */
+    density?: Density
     /** Liquid Glass for its chips (`true`, `'dark'`); `false` opts them out of the site-wide setting. */
     glass?: GlassPreference
   }>(),
-  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true, size: undefined, glass: undefined },
+  { layout: 'auto', label: undefined, name: undefined, error: undefined, roving: true, density: undefined, size: undefined, glass: undefined },
 )
 const model = defineModel<ChipValue | ChipValue[] | null>({ default: null })
 /** `blur` fires once focus leaves the whole group (moving between chips is not a blur). */
@@ -97,6 +100,7 @@ defineExpose({ focus: useExposedFocus() })
 <template>
   <div
     ref="root"
+    v-bind="densityAttrs(density)"
     role="group"
     :aria-label="label"
     :aria-invalid="error ? 'true' : undefined"

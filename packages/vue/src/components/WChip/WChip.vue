@@ -28,6 +28,7 @@ import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import { CHIP_GROUP_KEY, type ChipSize, type ChipValue } from '../WChipGroup/context.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 // class/style go on the root; everything else (aria-label, data-*, listeners) on the action element.
 defineOptions({ name: 'WChip', inheritAttrs: false })
@@ -50,12 +51,14 @@ const props = withDefaults(
     to?: RouteTarget
     /** 24 / 28 / 32 / 40 / 48 px. Default: the chip group's size, else `md`. */
     size?: ChipSize
+    /** How much bulk the chip keeps — half-strength on the fine-grained ladder (compact `md` = the `xs` chip's 24 px). Unset inherits the nearest `[data-density]` (a WChipGroup with a density cascades to its chips). */
+    density?: Density
     /** Tints the chip (tags, statuses); selected chips take the colour's container. */
     color?: 'primary' | 'secondary' | 'tertiary' | 'error' | 'success' | 'warning'
     /** Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the chip group / site-wide setting. */
     glass?: GlassPreference
   }>(),
-  { variant: 'assist', label: undefined, value: undefined, loadingLabel: 'Loading', removeLabel: undefined, href: undefined, to: undefined, size: undefined, color: undefined, glass: undefined },
+  { variant: 'assist', label: undefined, value: undefined, loadingLabel: 'Loading', removeLabel: undefined, href: undefined, to: undefined, size: undefined, density: undefined, color: undefined, glass: undefined },
 )
 const selected = defineModel<boolean>('selected', { default: false })
 const emit = defineEmits<{ click: [e: MouseEvent]; remove: [] }>()
@@ -142,6 +145,7 @@ function onKeydown(e: KeyboardEvent) {
 <template>
   <span
     ref="chip"
+    v-bind="densityAttrs(density)"
     :class="[
       'wk-chip',
       `wk-chip--${variant}`,

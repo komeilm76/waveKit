@@ -24,6 +24,7 @@ import { useRipple } from '../../composables/useRipple.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
 import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
 
 defineOptions({ name: 'WFab', inheritAttrs: false })
@@ -34,6 +35,8 @@ const props = withDefaults(
     /** SVG markup for the icon (trusted strings only); or use the `icon` slot. */
     icon?: string
     size?: 'sm' | 'md' | 'lg' | 'xl'
+    /** The FAB's density (full-strength on the coarse ladder: compact `md` = the `sm` FAB's 40 px). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     color?: 'primary-container' | 'secondary-container' | 'tertiary-container' | 'primary' | 'secondary' | 'tertiary' | 'surface'
     /** Extended FAB shows its label (default true when a label is given). */
     extended?: boolean
@@ -59,6 +62,7 @@ const props = withDefaults(
     label: undefined,
     icon: undefined,
     size: 'md',
+    density: undefined,
     color: 'primary-container',
     extended: true,
     scrollTarget: undefined,
@@ -115,7 +119,7 @@ function onClick(e: MouseEvent) {
       :is="tag"
       v-if="visible"
       ref="el"
-      v-bind="{ ...$attrs, ...linkAttrs }"
+      v-bind="{ ...densityAttrs(density), ...$attrs, ...linkAttrs }"
       :type="tag === 'button' ? 'button' : undefined"
       :class="[
         'wk-fab',

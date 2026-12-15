@@ -6,6 +6,12 @@
     --_h-stacked: 64px;
     --_pad: 16px;
     --_icon: 24px;
+    /* Density (fine-grained ladder: half-strength, so compact md = the sm tab; floors keep the
+       smallest size drawable). The glass tab bar keeps its pinned geometry — density composes
+       here only. */
+    --_h-final: max(calc(var(--_h) + var(--wk-density-height) / 2), 28px);
+    --_h-stacked-final: max(calc(var(--_h-stacked) + var(--wk-density-height) / 2), 44px);
+    --_pad-final: max(calc(var(--_pad) + var(--wk-density-padding) / 2), 0px);
     font-family: var(--wk-font-sans);
     color: var(--wk-color-on-surface);
     min-inline-size: 0;
@@ -30,8 +36,8 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-block-size: var(--_h);
-    padding: 0 var(--_pad);
+    min-block-size: var(--_h-final);
+    padding: 0 var(--_pad-final);
     border: 0;
     background: transparent;
     color: var(--wk-color-on-surface-variant);
@@ -65,7 +71,7 @@
   /* Icons: stacked above the label (primary, 64 px tabs) or inline before it. */
   .wk-tabs__icon { display: inline-flex; flex: none; inline-size: var(--_icon); block-size: var(--_icon); font-size: var(--_icon); }
   .wk-tabs__icon > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
-  .wk-tabs--icons-stacked .wk-tabs__tab { min-block-size: var(--_h-stacked); }
+  .wk-tabs--icons-stacked .wk-tabs__tab { min-block-size: var(--_h-stacked-final); }
   .wk-tabs__text { display: inline-flex; align-items: center; gap: 6px; }
   .wk-tabs--icons-stacked .wk-tabs__label { flex-direction: column; gap: 2px; }
   .wk-tabs--icons-inline .wk-tabs__label { gap: 8px; }

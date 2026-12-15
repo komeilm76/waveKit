@@ -3,17 +3,19 @@
   .wk-fab {
     --_size: 56px;
     --_icon: 24px;
+    /* Density (coarse ladder: full-strength, so compact md = the sm FAB's 40 px; 32 floor). */
+    --_size-final: max(calc(var(--_size) + var(--wk-density-height)), 32px);
     --_radius: var(--wk-radius-lg);
     --_radius-pressed: var(--wk-radius-md);
     --_bg: var(--wk-color-primary-container);
     --_fg: var(--wk-color-on-primary-container);
     position: relative;
     display: inline-grid;
-    grid-template-columns: var(--_size) 0fr;
+    grid-template-columns: var(--_size-final) 0fr;
     align-items: center;
     box-sizing: border-box;
-    block-size: var(--_size);
-    min-inline-size: var(--_size);
+    block-size: var(--_size-final);
+    min-inline-size: var(--_size-final);
     padding: 0;
     border: 0;
     border-radius: var(--_radius);
@@ -68,18 +70,18 @@
     color: color-mix(in oklab, var(--wk-color-on-surface) 38%, transparent);
   }
 
-  .wk-fab__icon { display: grid; place-items: center; inline-size: var(--_size); block-size: var(--_size); }
+  .wk-fab__icon { display: grid; place-items: center; inline-size: var(--_size-final); block-size: var(--_size-final); }
   .wk-fab__icon { --wk-icon-size: var(--_icon); }
   .wk-fab__svg { display: inline-flex; inline-size: var(--_icon); block-size: var(--_icon); }
   .wk-fab__label-track { min-inline-size: 0; overflow: hidden; }
   .wk-fab__label {
     display: block;
-    padding-inline-end: calc(var(--_size) * 0.36);
+    padding-inline-end: calc(var(--_size-final) * 0.36);
     white-space: nowrap;
     transition: opacity var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects);
   }
   /* Extended: icon column shrinks to the icon plus padding; label unrolls. */
-  .wk-fab--extended { grid-template-columns: calc(var(--_size) * 0.82) 1fr; padding-inline-start: calc(var(--_size) * 0.07); }
+  .wk-fab--extended { grid-template-columns: calc(var(--_size-final) * 0.82) 1fr; padding-inline-start: calc(var(--_size-final) * 0.07); }
   .wk-fab--extended .wk-fab__icon { inline-size: auto; }
   /* Loading (the WButton contract): the icon dims away, a spinner fills the circle in place —
      the FAB's size and shape never change, so the layout cannot shift. */
@@ -99,7 +101,7 @@
   }
   .wk-fab-spinner-enter-from,
   .wk-fab-spinner-leave-to { opacity: 0; transform: scale(0.6); }
-  .wk-fab--collapsed { grid-template-columns: var(--_size) 0fr; padding-inline-start: 0; }
+  .wk-fab--collapsed { grid-template-columns: var(--_size-final) 0fr; padding-inline-start: 0; }
   .wk-fab--collapsed .wk-fab__label { opacity: 0; }
 
   /* Sizes: small 40, FAB 56, medium 80, large 96 */
@@ -127,8 +129,8 @@
      is the uniform settle alone. Not clipped (the glass casts its shadow outside; the label track
      and the ripple clip themselves). */
   .wk-fab--glass {
-    --_radius: calc(var(--_size) / 2);
-    --_radius-pressed: calc(var(--_size) / 2);
+    --_radius: calc(var(--_size-final) / 2);
+    --_radius-pressed: calc(var(--_size-final) / 2);
     overflow: visible;
     background-color: transparent;
     box-shadow: none;

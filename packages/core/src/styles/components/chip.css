@@ -12,10 +12,16 @@
     --_icon: 18px;
     --_avatar: 24px;
     --_font-size: var(--wk-type-label-lg-size);
+    /* Density (fine-grained ladder: half-strength, so compact md = the xs chip's 24 px, never
+       below the smallest size; floors keep xs + compact drawable). */
+    --_h-final: max(calc(var(--_h) + var(--wk-density-height) / 2), 20px);
+    --_px-final: max(calc(var(--_px) + var(--wk-density-padding) / 2), 0px);
+    --_px-icon-final: max(calc(var(--_px-icon) + var(--wk-density-padding) / 2), 0px);
+    --_gap-final: max(calc(var(--_gap) + var(--wk-density-gap) / 2), 0px);
     position: relative;
     display: inline-flex;
     align-items: center;
-    block-size: var(--_h);
+    block-size: var(--_h-final);
     border-radius: var(--wk-radius-sm);
     background-color: var(--_bg);
     color: var(--_fg);
@@ -31,7 +37,7 @@
       color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
   /* 48 px touch target without changing the visual height (none needed from 48 px up). */
-  .wk-chip::after { content: ''; position: absolute; inset: min(0px, calc((var(--_h) - var(--wk-target-min)) / 2)) 0; }
+  .wk-chip::after { content: ''; position: absolute; inset: min(0px, calc((var(--_h-final) - var(--wk-target-min)) / 2)) 0; }
   /* Sizes: xs 24 · sm 28 · md 32 (M3) · lg 40 · xl 48. Icons, avatar, padding and type scale along. */
   .wk-chip--xs { --_h: 24px; --_px: 8px; --_px-icon: 4px; --_gap: 4px; --_icon: 14px; --_avatar: 18px; --_font-size: var(--wk-type-label-sm-size); }
   .wk-chip--sm { --_h: 28px; --_px: 12px; --_px-icon: 6px; --_gap: 6px; --_icon: 16px; --_avatar: 20px; --_font-size: var(--wk-type-label-md-size); }
@@ -45,9 +51,9 @@
     z-index: 1;
     display: inline-flex;
     align-items: center;
-    gap: var(--_gap);
+    gap: var(--_gap-final);
     block-size: 100%;
-    padding-inline: var(--_px);
+    padding-inline: var(--_px-final);
     border: 0;
     border-radius: inherit;
     background: none;
@@ -87,7 +93,7 @@
   .wk-chip__action:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: 2px; }
   .wk-chip--has-leading .wk-chip__action { padding-inline-start: var(--_px-icon); }
   /* An avatar sits as far from the edge as from the top and bottom (M3 input chip: 4 dp at 32). */
-  .wk-chip--has-leading:has(.wk-chip__leading > :is(img, .wk-avatar)) .wk-chip__action { padding-inline-start: calc((var(--_h) - var(--_avatar)) / 2); }
+  .wk-chip--has-leading:has(.wk-chip__leading > :is(img, .wk-avatar)) .wk-chip__action { padding-inline-start: calc((var(--_h-final) - var(--_avatar)) / 2); }
   .wk-chip--input .wk-chip__action { padding-inline-end: var(--_px-icon); }
   .wk-chip__leading, .wk-chip__trailing { --wk-icon-size: var(--_icon); display: inline-flex; flex: none; align-items: center; justify-content: center; }
   .wk-chip__leading > img, .wk-chip__trailing > img { inline-size: var(--_icon); block-size: var(--_icon); }
@@ -102,7 +108,7 @@
       inline-size var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       margin var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial);
   }
-  .wk-chip--filter:not(.wk-chip--has-leading) .wk-chip__leading { inline-size: 0; margin-inline-end: calc(-1 * var(--_gap)); }
+  .wk-chip--filter:not(.wk-chip--has-leading) .wk-chip__leading { inline-size: 0; margin-inline-end: calc(-1 * var(--_gap-final)); }
   .wk-chip__check { animation: wk-scale-in var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
   .wk-chip__remove {
     position: relative;

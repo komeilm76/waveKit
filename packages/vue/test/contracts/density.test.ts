@@ -20,6 +20,12 @@ import { describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import { densityAttrs } from '../../src/utils/density.ts'
 import WButton from '../../src/components/WButton/WButton.vue'
+import WChip from '../../src/components/WChip/WChip.vue'
+import WChipGroup from '../../src/components/WChipGroup/WChipGroup.vue'
+import WFab from '../../src/components/WFab/WFab.vue'
+import WSearch from '../../src/components/WSearch/WSearch.vue'
+import WTabs from '../../src/components/WTabs/WTabs.vue'
+import WToolbar from '../../src/components/WToolbar/WToolbar.vue'
 import WList from '../../src/components/WList/WList.vue'
 import WListItem from '../../src/components/WListItem/WListItem.vue'
 import WMaskInput from '../../src/components/WMaskInput/WMaskInput.vue'
@@ -93,6 +99,23 @@ describe('attribute wiring', () => {
     expect(explicit.find('.wk-data-table').exists()).toBe(true)
   })
 
+  it('WChip / WChipGroup / WTabs / WToolbar / WFab / WSearch take the attribute on their roots', () => {
+    expect(mount(WChip, { props: { label: 'x', density: 'compact' } }).find('.wk-chip').attributes('data-density')).toBe('compact')
+    const group = mount(WChipGroup, {
+      props: { density: 'compact' },
+      slots: { default: () => [h(WChip, { label: 'a' }), h(WChip, { label: 'b', density: 'comfortable' })] },
+    })
+    expect(group.find('.wk-chip-group').attributes('data-density')).toBe('compact')
+    const chips = group.findAll('.wk-chip')
+    expect(chips[0]?.attributes('data-density')).toBeUndefined()
+    expect(chips[1]?.attributes('data-density')).toBe('comfortable')
+    const tabs = mount(WTabs, { props: { items: [{ id: 'a', label: 'A' }], density: 'compact' } })
+    expect(tabs.find('.wk-tabs').attributes('data-density')).toBe('compact')
+    expect(mount(WToolbar, { props: { density: 'comfortable' } }).find('.wk-toolbar').attributes('data-density')).toBe('comfortable')
+    expect(mount(WFab, { props: { icon: '<svg/>', density: 'comfortable' } }).find('.wk-fab').attributes('data-density')).toBe('comfortable')
+    expect(mount(WSearch, { props: { density: 'comfortable' } }).find('.wk-search').attributes('data-density')).toBe('comfortable')
+  })
+
   it('inheritance: a button under a densified ancestor emits nothing and lets the context style it', () => {
     const Host = defineComponent({
       render: () => h('div', { 'data-density': 'compact' }, [h(WButton)]),
@@ -147,6 +170,42 @@ describe('CSS contract', () => {
     expect(field).not.toMatch(/padding-inline: var\(--_px\)[^-]/)
     expect(field).not.toMatch(/var\(--_h\) \/-2\)/)
     expect(field).not.toMatch(/var\(--_h\) \/ 2\)/)
+  })
+
+  it('fine-grained ladders compose at half strength (chips, tabs): compact md lands on the next rung down', () => {
+    const chip = css('components/chip.css')
+    expect(chip).toContain('--_h-final: max(calc(var(--_h) + var(--wk-density-height) / 2), 20px)')
+    expect(chip).toContain('--_px-final: max(calc(var(--_px) + var(--wk-density-padding) / 2), 0px)')
+    expect(chip).toContain('--_gap-final: max(calc(var(--_gap) + var(--wk-density-gap) / 2), 0px)')
+    expect(chip).toContain('block-size: var(--_h-final)')
+    expect(chip).toContain('inset: min(0px, calc((var(--_h-final) - var(--wk-target-min)) / 2)) 0')
+    expect(chip).toContain('gap: var(--_gap-final)')
+    expect(chip).toContain('padding-inline: var(--_px-final)')
+    expect(chip).not.toMatch(/block-size: var\(--_h\)/)
+    const tabs = css('components/tabs.css')
+    expect(tabs).toContain('--_h-final: max(calc(var(--_h) + var(--wk-density-height) / 2), 28px)')
+    expect(tabs).toContain('--_h-stacked-final: max(calc(var(--_h-stacked) + var(--wk-density-height) / 2), 44px)')
+    expect(tabs).toContain('min-block-size: var(--_h-final)')
+    expect(tabs).toContain('padding: 0 var(--_pad-final)')
+  })
+
+  it('coarse single heights compose at full strength (toolbar, FAB, search bar)', () => {
+    const toolbar = css('components/toolbar.css')
+    expect(toolbar).toContain('--_h-final: max(calc(var(--_h) + var(--wk-density-height)), 48px)')
+    expect(toolbar).toContain('min-block-size: var(--_h-final)')
+    expect(toolbar).toContain('border-radius: calc(var(--_h-final) / 2)')
+    const fab = css('components/fab.css')
+    expect(fab).toContain('--_size-final: max(calc(var(--_size) + var(--wk-density-height)), 32px)')
+    expect(fab).toContain('block-size: var(--_size-final)')
+    expect(fab).toContain('grid-template-columns: var(--_size-final) 0fr')
+    // The base size appears only once — as the input of the composed final (the glass pill radius
+    // follows the composed size); every consumption site reads the final.
+    expect(fab.match(/var\(--_size\)/g)).toHaveLength(1)
+    const search = css('components/search.css')
+    expect(search).toContain('min-block-size: max(calc(56px + var(--wk-density-height)), 40px)')
+    expect(search).toContain('border-radius: max(calc(28px + var(--wk-density-height) / 2), 14px)')
+    const chipGroup = css('components/chip-group.css')
+    expect(chipGroup).toContain('gap: max(calc(8px + var(--wk-density-gap)), 0px)')
   })
 
   it('the data table composes the shared ladder; its private compact rule is gone', () => {

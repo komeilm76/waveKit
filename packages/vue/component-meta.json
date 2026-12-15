@@ -1412,6 +1412,13 @@
           "description": "24 / 28 / 32 / 40 / 48 px. Default: the chip group's size, else `md`."
         },
         {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "How much bulk the chip keeps — half-strength on the fine-grained ladder (compact `md` = the `xs` chip's 24 px). Unset inherits the nearest `[data-density]` (a WChipGroup with a density cascades to its chips)."
+        },
+        {
           "name": "color",
           "type": "\"error\" | \"primary\" | \"secondary\" | \"tertiary\" | \"success\" | \"warning\"",
           "required": false,
@@ -1533,6 +1540,13 @@
           "required": false,
           "default": "undefined",
           "description": "Size of the chips that don't set their own (`xs`–`xl`)."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The group's density, cascaded to every chip that doesn't set its own (half-strength on the chips' fine-grained ladder)."
         },
         {
           "name": "glass",
@@ -2572,6 +2586,13 @@
           "required": false,
           "default": "\"md\"",
           "description": ""
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The FAB's density (full-strength on the coarse ladder: compact `md` = the `sm` FAB's 40 px). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "color",
@@ -3792,6 +3813,13 @@
           "required": false,
           "default": "undefined",
           "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The bar's density (full-strength on the 64 px bar; the controls inside densify with it). Unset inherits the nearest `[data-density]`."
         }
       ],
       "events": [],
@@ -5685,6 +5713,13 @@
           "type": "boolean",
           "required": false,
           "description": ""
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The bar's density (full-strength, like the field family's heights). Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "searchDebounce",
@@ -8894,6 +8929,13 @@
           "required": false,
           "default": "\"lg\"",
           "description": "Tab height: `sm` 32 px, `md` 40 px, `lg` 48 px (M3 default); +16 px with stacked icons."
+        },
+        {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The tabs' density — half-strength on the fine-grained ladder (compact `md` = the `sm` tab). The glass tab bar keeps its pinned geometry. Unset inherits the nearest `[data-density]`."
         },
         {
           "name": "glass",

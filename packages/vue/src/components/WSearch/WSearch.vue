@@ -29,6 +29,7 @@ import WPopover from '../WPopover/WPopover.vue'
 import type { SelectOption, SelectValue } from '../WSelect/types.ts'
 import WSpinner from '../WSpinner/WSpinner.vue'
 import WSearchList from './WSearchList.vue'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 // class/style go on the root; other attributes (data-*, autocapitalize, listeners) on the input.
 defineOptions({ name: 'WSearch', inheritAttrs: false })
@@ -45,6 +46,8 @@ const props = withDefaults(
     /** `auto` = full-screen on compact windows, docked otherwise. */
     view?: 'auto' | 'docked' | 'fullscreen'
     disabled?: boolean
+    /** The bar's density (full-strength, like the field family's heights). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     /** Debounce for the `search` event (ms). */
     searchDebounce?: number
     noResultsText?: string
@@ -64,6 +67,7 @@ const props = withDefaults(
   {
     placeholder: 'Search',
     label: undefined,
+    density: undefined,
     suggestions: () => [],
     filter: true,
     view: 'auto',
@@ -254,6 +258,7 @@ defineExpose({ focus: () => (input()?.isConnected ? input()!.focus() : focusRoot
 
 <template>
   <div
+    v-bind="densityAttrs(density)"
     :class="[
       'wk-search',
       { 'wk-search--open': popupOpen, 'wk-search--focused': focused, 'wk-search--disabled': disabled, 'wk-search--fullscreen': fullscreen },

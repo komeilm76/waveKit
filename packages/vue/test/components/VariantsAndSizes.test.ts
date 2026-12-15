@@ -115,7 +115,7 @@ describe('WChip sizes, colours and links', () => {
   it('every size defines its height, and the touch target never drops below 48 px', () => {
     const src = css('chip')
     for (const [size, h] of [['xs', 24], ['sm', 28], ['lg', 40], ['xl', 48]] as const) expect(src).toMatch(new RegExp(`\\.wk-chip--${size} \\{[^}]*--_h: ${h}px`))
-    expect(src).toMatch(/\.wk-chip::after \{[^}]*inset: min\(0px, calc\(\(var\(--_h\) - var\(--wk-target-min\)\) \/ 2\)\) 0/)
+    expect(src).toMatch(/\.wk-chip::after \{[^}]*inset: min\(0px, calc\(\(var\(--_h-final\) - var\(--wk-target-min\)\) \/ 2\)\) 0/)
     expect(src).not.toMatch(/block-size: 32px/) // the height comes from --_h only
   })
 
