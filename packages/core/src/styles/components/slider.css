@@ -246,7 +246,7 @@
   /* The value bubble: on glass it is a glass capsule (iOS 26's value popover) — frosted, rimmed
      with light, floating on its shadow; the inverse-surface tooltip stays for the plain slider. */
   .wk-slider--glass .wk-slider__bubble {
-    background-color: rgb(255 255 255 / 0.32);
+    background-color: rgb(255 255 255 / 0.44);
     backdrop-filter: blur(14px) saturate(1.25);
     -webkit-backdrop-filter: blur(14px) saturate(1.25);
     color: var(--wk-color-on-surface);
@@ -281,14 +281,21 @@
     inset-block: calc(var(--_knob-t) * -0.29);
     inset-inline: calc(var(--_knob-l) * -0.25);
     border-radius: var(--wk-radius-full);
-    background-color: #fff;
-    box-shadow: 0 1.5px 6px rgb(0 0 0 / 0.3); /* 0 1px 4px once scaled down */
+    /* At rest the knob is already liquid glass (iOS 26's slider): a clear lens with a soft white
+       wash and a bright rim, not the opaque pill — the wallpaper glows through it. Pressing still
+       swells it and washes the tint out (below). */
+    background-color: rgb(255 255 255 / 0.52);
+    box-shadow:
+      0 1.5px 6px rgb(0 0 0 / 0.3), /* 0 1px 4px once scaled down */
+      inset 0 0 0 1px rgb(255 255 255 / 0.62),
+      inset 0 1px 1.5px rgb(255 255 255 / 0.68);
     scale: calc(1 / 1.5) calc(1 / 1.58);
     pointer-events: none;
     transition:
       scale var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial),
       background-color var(--wk-spring-fast-effects-duration) var(--wk-spring-fast-effects);
   }
+  .wk-slider--glass-dark .wk-slider__lens.wk-glass { background-color: rgb(255 255 255 / 0.24); }
   .wk-slider--glass.wk-slider--error:not(.wk-slider--disabled) .wk-slider__lens.wk-glass { box-shadow: 0 1.5px 6px rgb(0 0 0 / 0.3), inset 0 0 0 3px var(--wk-color-error); }
   .wk-slider--glass.wk-slider--active .wk-slider__lens.wk-glass,
   .wk-slider--glass .wk-slider__thumb--active .wk-slider__lens.wk-glass {

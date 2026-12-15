@@ -1012,3 +1012,57 @@ standard and modal (open, select, lens travel 10 → 146 px eased through a mid 
 press settle. Tests: the stretch class (vue), tilt `pressScale` (core), the drawer's glass DOM and
 lens (vue), CSS pins for the channels, the glass value bubble and the `--standard` scoping
 (glass-unification). Suite 4424 green, vue-tsc/tsc clean.
+
+## 32. Gentleness: the navigation lens and glass that resizes while it morphs (2026-12)
+
+The user held the tabs up as the standard and found the navigation glass wanting: the travelling
+bubble was "not well-executed" and wrongly sized, the motion "overly jumpy and springy — it should
+be gentle and smooth", and the rail "does not open or close smoothly; it exhibits jerky, jumping
+behavior". Both complaints traced to the same architecture, and fixing the architecture fixed both.
+
+**The lens.** The navigation capsule was measured to the active item's indicator box and moved on
+CSS `linear()` spring transitions — retargeted on every measurement. Its size *was* the indicator:
+a full-bleed slab on the expanded rail and drawer, touching the panel's glass rim, flat (no rim,
+no refraction, no glass). It is now the tabs' lens properly:
+
+- **One axis springs, the rest is fluid.** `useNavLens` (rewritten) drives only the travel axis —
+  `x` on a bar, `y` on a rail/drawer — with a JavaScript `SpringSimulation` (`uikit(0.4, 0.85)`, the
+  tabs' MOVE spring), painted straight to `style.transform` per frame. No CSS transition on
+  `transform` (a retargeted `linear()` reads as jumps); `will-change: transform` keeps it cheap.
+  The cross axis and the **size are fluid CSS**: the rail lens is `inset-inline: 26px /
+  block-size: 32px` collapsed and `inset-inline: 14px / block-size: 56px` expanded, the drawer's
+  `inset-inline: 20px / 56px`, with `inline-size: auto` — the width follows the insets and rides
+  the panel's own width spring, perfectly in sync, zero JS per frame. Morphs target the panel's
+  spring (`uikit(0.322, 0.8)`); only selection travels on TRAVEL. A resize stream re-measures
+  constantly, but the travel axis does not move, so nothing retargets (the bug that jerked).
+- **The capsule is real glass now**: a WGlass layer inside the span (bezel `auto`, thickness 14,
+  blur 0, specular 0.55), tint as the layer's wash (`--_wash`: secondary-container 62 %, dark
+  `rgb(255 255 255 / 0.22)`), no drop of its own. The span's paint stays as the pre-glass fallback.
+- An expand/collapse streams ResizeObserver events through the WGlass layers *and* the lens's own
+  WGlass; a selection during the morph re-measures but the y target does not change, so the spring
+  is untouched.
+
+**Resize-stream quality.** Each mid-morph rebuild ran rim light (40–56 ms at 2×) + edge mask
+(16–17 ms) + displacement map (~15 ms) + canvas encodes — main-thread blocks of 50–112 ms at
+~90 ms cadence: the staircase. WGlass now builds *reduced* while a panel's box changes
+(`STREAM_AREA` 20000 px², Vue and React):
+
+- The **displacement map is built at half size** (¼ the pixels; the feImage stretches it,
+  `preserveAspectRatio="none"`, and `Maps.stretch` multiplies the consumed scale — the refraction
+  reads the same) with the geometry scaled to match (`scaleShapeRadius`).
+- The **rim light and the edge mask are kept** (not rebuilt) mid-stream — both paint with
+  `background-size`/`mask-size: 100% 100%`, so they stretch with the box and the rim stays right
+  where the geometry says it is. They only skip while the *box* changes: a prop change (a feather,
+  a corner) at an unchanged size always rebuilds.
+- The **cadence relaxes to 90 ms** mid-stream (STREAM_THROTTLE), and a size change on a panel
+  starts reduced immediately (its full build otherwise lands right in the frame the size changed).
+- **A settle build restores full quality** 400 ms after the box goes quiet (crisp rim, crisp mask,
+  full-size map), reusing the existing throttle.
+
+Live-verified on the ember wallpaper (dpr 2, headless): expand/collapse show **zero long tasks**
+(were 4–5 blocks of 50–95 ms per morph), and the lens rides the width exactly — mid-flight
+`inline-size 202.4 @ inset 13.8` against a rail of 242. The drawer and bar lenses travel on the
+same spring; the slider's knob is at rest **clear glass** (white 52 % wash + rim hairlines, dark
+24 %) — iOS 26's slider — while drag still swells it and shows the frosted value bubble (bumped
+to 44 % for legibility on dark backdrops). Tests: WGlass stream/rebuild pins (vue), lens material
++ motion pins (glass-nav-layers §32). Suite green, typechecks clean.

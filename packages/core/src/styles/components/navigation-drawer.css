@@ -63,6 +63,9 @@
      this rule is later in the file, so unscoped it would win and collapse the overlay). */
   .wk-nav-drawer--standard.wk-nav-drawer--glass { position: relative; background-color: transparent; overflow: visible; }
   .wk-nav-drawer--glass .wk-nav-drawer__content { position: relative; block-size: 100%; overflow-y: auto; overscroll-behavior: contain; }
+  /* The capsule's fluid size (§32): the row pill inset 8 px from the content edges (the content's
+     padding is 12 px, so a 20 px inset of the content's padding box); the width rides the panel. */
+  .wk-nav-drawer--glass .wk-nav-lens { inset-inline: 20px; inline-size: auto; block-size: 56px; }
   /* Modal: the panel paints nothing (the glass would refract it); it stops scrolling — the layer
      is a sibling of the content, not its child, and would scroll away. The drag transform and the
      touch handling stay on the panel. */

@@ -265,10 +265,16 @@ describe('WGlass refraction (Chromium)', () => {
     expect(before).toContain('214x114') // …the maps catch up after the debounce, at the padded size
     vi.advanceTimersByTime(80)
     await nextTick()
-    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('334x154')
+    // 80 ms after the mount build this is a resize stream (§32): a panel's map is built at half
+    // size — the feImage stretches it over the region and the consumed scale compensates
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('167x77')
     resize(320, 140) // same size: no rebuild scheduled
     resize(240, 90, false)
     vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('feImage')[0]!.attributes('href')).toContain('127x52')
+    // the box goes quiet: the settle build restores the full-size map
+    vi.advanceTimersByTime(400)
     await nextTick()
     expect(w.findAll('feImage')[0]!.attributes('href')).toContain('254x104')
   })
@@ -300,7 +306,7 @@ describe('WGlass refraction (Chromium)', () => {
     const w = mountGlass()
     await nextTick()
     expect(w.findAll('.wk-glass__rim')).toHaveLength(1)
-    resize(300, 120)
+    resize(180, 80) // small enough not to read as a panel: the rim rebuilds (and swaps) mid-stream
     vi.advanceTimersByTime(80)
     await nextTick()
     // two stacked rim spans while the old glow fades out under the new one
@@ -310,6 +316,23 @@ describe('WGlass refraction (Chromium)', () => {
     vi.advanceTimersByTime(60)
     await nextTick()
     expect(w.findAll('.wk-glass__rim')).toHaveLength(1)
+  })
+
+  it('mid-stream a panel keeps its rim light (it stretches with the box) until the settle build restores it', async () => {
+    const w = mountGlass()
+    await nextTick()
+    const rim = (w.findAll('.wk-glass__rim')[0]!.element as HTMLElement).style.backgroundImage
+    resize(400, 300) // a panel (> STREAM_AREA): builds mid-stream keep the previous rim
+    vi.advanceTimersByTime(80)
+    await nextTick()
+    expect(w.findAll('.wk-glass__rim')).toHaveLength(1)
+    expect((w.findAll('.wk-glass__rim')[0]!.element as HTMLElement).style.backgroundImage).toBe(rim)
+    // the box goes quiet: the settle build rebuilds the rim at the new size (one span, no fade pair —
+    // the stretch carried it through the morph)
+    vi.advanceTimersByTime(400)
+    await nextTick()
+    expect(w.findAll('.wk-glass__rim')).toHaveLength(1)
+    expect((w.findAll('.wk-glass__rim')[0]!.element as HTMLElement).style.backgroundImage).not.toBe(rim)
   })
 
   it('shape props rebuild the maps; `fallback` drops them (no stale data URLs kept)', async () => {

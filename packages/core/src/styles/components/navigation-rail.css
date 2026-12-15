@@ -48,11 +48,18 @@
     scrollbar-width: thin;
   }
   .wk-nav-rail--glass.wk-nav-rail--center .wk-nav-rail__items { margin-block: auto; }
+  /* The capsule's fluid size (§32): insets from the items box (which overhangs the rail's padding
+     by 6 px), auto inline-size — the width follows the insets, so it rides the width spring with
+     the panel, exactly, at no per-frame cost. Collapsed it centres a 56 × 32 pill on the active
+     indicator (the indicator's own box); expanded it is the row pill inset 8 px from the content
+     edges (a 14 px inset of the overhanging box), so it never touches the glass rim. */
+  .wk-nav-rail--glass .wk-nav-lens { inset-inline: 26px; inline-size: auto; block-size: 32px; }
+  .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-lens { inset-inline: 14px; block-size: 56px; }
   .wk-nav-rail--expanded .wk-nav-item__label { animation: wk-nav-rail-label var(--wk-spring-default-effects-duration) var(--wk-spring-default-effects); }
   /* On glass the labels simply ride the width spring (revealed as the panel grows), as the
      system's sidebar does — no separate fade over the refraction. */
   .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-item__label { animation: none; }
   @keyframes wk-nav-rail-label { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .wk-nav-rail { transition: none; } }
-  [data-wk-reduced-motion='true'] .wk-nav-rail { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .wk-nav-rail, .wk-nav-rail .wk-nav-lens--ready { transition: none; } }
+  [data-wk-reduced-motion='true'] .wk-nav-rail, [data-wk-reduced-motion='true'] .wk-nav-rail .wk-nav-lens--ready { transition: none; }
 }

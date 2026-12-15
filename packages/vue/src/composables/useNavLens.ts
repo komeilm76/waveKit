@@ -1,0 +1,149 @@
+import { nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
+import { SpringSimulation, type SpringConfig } from '@wavekit/core'
+import type { GlassPreference } from '../context.ts'
+import { useReducedMotion } from './useReducedMotion.ts'
+
+/**
+ * The travelling selection capsule — the glass tabs' lens, simplified for navigation (§32).
+ *
+ * On a glass `WNavigationBar` / `WNavigationRail` / `WNavigationDrawer` the active destination is
+ * not its own pill that fades in place: one absolutely positioned capsule *springs* between the
+ * destinations (as the glass tabs' lens travels between tabs), tinted see-through so the content
+ * glows through. The capsule is measured against the active item's indicator box, so it follows
+ * selection changes, collapse/expand, hidden labels and resizes (a ResizeObserver on the list).
+ *
+ * Motion (§32): the capsule moves on a JavaScript `SpringSimulation` — the glass tabs' lens, which
+ * the user held up as the standard, moves the same way — never on CSS transitions retargeted mid
+ * flight (a size transition restarted on every stream tick read as jumps). Only ONE axis springs:
+ * `x` on a bar, `y` on a rail or drawer. The other axis and the capsule's size are fluid CSS that
+ * rides the panel's own width spring (insets from the container's edges), so a rail that expands
+ * or collapses carries the capsule with it, perfectly in sync, at zero JavaScript cost per frame.
+ * A non-fluid capsule (the bar) gets its size measured (a bar never morphs).
+ *
+ * The styles start empty and the first measurement is painted before the capsule is ready, so the
+ * first paint never animates from 0/0.
+ */
+
+/** UIKit-style spring: `response` (s) and damping fraction (the tabs' helper). */
+function uikit(response: number, dampingFraction: number): SpringConfig {
+  const w = (2 * Math.PI) / response
+  return { stiffness: w * w, damping: 2 * dampingFraction * w, mass: 1 }
+}
+
+/** A selection's travel: the glass tabs' MOVE spring — quick, gently damped, essentially no bounce. */
+const TRAVEL = uikit(0.4, 0.85)
+/** The panel's own morph (the expressive default spatial spring: stiffness 380, ratio 0.8): an
+ * expand or collapse targets this so the capsule lands exactly with the panel. */
+const MORPH = uikit(0.322, 0.8)
+
+export interface NavLensOptions {
+  /** The axis selection travels along: `'x'` (a bar) or `'y'` (a rail, a drawer). */
+  axis?: 'x' | 'y'
+  /** The stylesheet owns the capsule's size and inset (fluid CSS on the panel's spring): only the
+   * travel axis springs. `false` measures the size (a bar: equal flex destinations). */
+  fluid?: boolean
+}
+
+export function useNavLens(listEl: Ref<HTMLElement | null>, glass: Ref<GlassPreference | null>, { axis = 'y', fluid = true }: NavLensOptions = {}) {
+  const reduced = useReducedMotion()
+  const lensEl = ref<HTMLElement | null>(null)
+  const lensStyle = ref<Record<string, string>>({})
+  const ready = ref(false)
+
+  const sim = new SpringSimulation(TRAVEL, 0, { restDelta: 0.05, restSpeed: 2 })
+  let raf = 0
+  let last = 0
+  let ro: ResizeObserver | null = null
+  let target = 0
+  let haveTarget = false
+
+  /* Painted straight to the element (no re-render per frame), as the tabs' lens paints. */
+  function paint(): void {
+    const el = lensEl.value
+    if (!el) return
+    const p = sim.position.toFixed(2)
+    el.style.transform = axis === 'x' ? `translate3d(${p}px, 0, 0)` : `translate3d(0, ${p}px, 0)`
+  }
+  function frame(now: number): boolean {
+    // performance.now(), not the rAF timestamp: that is the frame's start and can precede the time
+    // the loop was kicked, and a negative dt makes a spring diverge (the tabs' note).
+    const dt = Math.min(0.064, Math.max(0, (performance.now() - last) / 1000))
+    last = now
+    const moving = sim.step(dt)
+    paint()
+    return moving
+  }
+  function kick(): void {
+    paint() // jumps (reduced motion, first placement) show at once; springs continue in frames
+    if (typeof requestAnimationFrame === 'undefined') return
+    if (!raf) {
+      last = performance.now()
+      raf = requestAnimationFrame((now) => {
+        raf = 0
+        if (frame(now)) kick()
+      })
+    }
+  }
+  function stop(): void {
+    if (raf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf)
+    raf = 0
+  }
+
+  function setLensEl(el: unknown): void {
+    lensEl.value = el instanceof HTMLElement ? el : null
+    if (lensEl.value) paint()
+  }
+
+  function measure(opts: { morph?: boolean; jump?: boolean } = {}): void {
+    const list = listEl.value
+    if (!list || !glass.value || typeof window === 'undefined') return
+    const item = [...list.querySelectorAll<HTMLElement>('.wk-nav-item')].find((x) => x.getAttribute('aria-current') === 'page')
+    const ind = item?.querySelector<HTMLElement>('.wk-nav-item__indicator')
+    if (!item || !ind) {
+      ready.value = false
+      haveTarget = false
+      return
+    }
+    /* Offsets against the list's own box — physical px, RTL-safe, corrected for the list's scroll
+       (the capsule is absolutely positioned in the scrolled content, so it travels with it). */
+    const listBox = list.getBoundingClientRect()
+    const box = ind.getBoundingClientRect()
+    if (!fluid) {
+      const w = `${box.width.toFixed(1)}px`
+      const h = `${box.height.toFixed(1)}px`
+      const st = lensStyle.value
+      if (st.inlineSize !== w || st.blockSize !== h) lensStyle.value = { inlineSize: w, blockSize: h }
+    }
+    const main = (axis === 'x' ? box.left - listBox.left : box.top - listBox.top) + (axis === 'x' ? list.scrollLeft : list.scrollTop)
+    // A stream of resize events (an expanding rail) re-measures constantly; the travel axis does
+    // not move, so nothing retargets and the capsule rides the panel undisturbed.
+    if (haveTarget && Math.abs(main - target) <= 1) return
+    target = main
+    if (!ready.value || opts.jump || reduced.value) {
+      ready.value = true
+      sim.jumpTo(main)
+      paint()
+    } else {
+      ready.value = true
+      sim.config = opts.morph ? MORPH : TRAVEL
+      sim.setTarget(main)
+      kick()
+    }
+    haveTarget = true
+  }
+
+  onMounted(() => {
+    measure()
+    if (listEl.value && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => measure())
+      ro.observe(listEl.value)
+    }
+  })
+  onBeforeUnmount(() => {
+    ro?.disconnect()
+    stop()
+  })
+  watch([glass, () => listEl.value], () => nextTick(() => measure({ jump: true })))
+
+  return { setLensEl, lensStyle, lensReady: ready, measureLens: measure }
+}

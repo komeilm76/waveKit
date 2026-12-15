@@ -100,6 +100,12 @@ export interface WGlassProps extends Omit<HTMLAttributes<HTMLElement>, 'as' | 'b
   children?: ReactNode
 }
 
+/** A shape's corners scaled by `s` (a reduced-quality build draws the shape at a smaller canvas). */
+function scaleShapeRadius(radius: ShapeRadius, s: number): ShapeRadius {
+  if (typeof radius === 'number') return radius * s
+  return radius.map((v) => v * s) as unknown as ShapeRadius
+}
+
 function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null {
   const canvas = document.createElement('canvas')
   canvas.width = w
@@ -120,6 +126,9 @@ interface Maps {
   r?: string
   b?: string
   scale: number
+  /** The map was built at a reduced size for a resize stream: the feImage stretches it over the
+   * region by this factor, and the consumed displacement scale multiplies by it (§32). */
+  stretch: number
 }
 
 /* Dispersion: one displacement per channel, each kept to its own channel, then added back up. */
@@ -222,6 +231,22 @@ export function WGlass({
   const swappedAt = useRef(0)
   /** The fade's length (ms): the rebuild throttle's interval, so a fade is done at — or before — the next swap. */
   const FADE_MS = 50
+  /**
+   * Builds closer together than this are a resize stream (a width/height transition streaming
+   * ResizeObserver events). Mid-stream, the box changes again before anyone can read a rim, so the
+   * expensive maps drop to reduced quality — and a settle build restores the full ones (§32).
+   */
+  const STREAM_MS = 320
+  /** Boxes larger than this are panels: mid-stream they keep the previous rim light and edge mask
+   * (both stretch with the box: `background-size`/`mask-size` 100% 100%) and build their displacement
+   * map at half size. Small controls (a lens, a knob) stay at full quality — their maps cost ~1 ms. */
+  const STREAM_AREA = 20000
+  /** The rebuild cadence mid-stream: one reduced build every ~90 ms keeps the main thread out of the
+   * frames' way (measured: builds cost ≈ 20 ms on a 240 × 780 rail even reduced). */
+  const STREAM_THROTTLE = 90
+  /** How quiet the box must be (no ResizeObserver event) before the settle build restores full quality.
+   * Longer than STREAM_MS: the settle build must not itself read as a stream. */
+  const STREAM_SETTLE_MS = 400
   /** The previous rim-light map (a URL): faded out under the new one by the same clock. */
   const [prevRim, setPrevRim] = useState<string | null>(null)
   /** The rim light (white, alpha = light), painted over the wash in every engine. */
@@ -235,6 +260,12 @@ export function WGlass({
   /** Mirrors of the map and rim states, readable inside the build callback without stale closures. */
   const mapsRef = useRef<Maps | null>(null)
   const rimRef = useRef<string | null>(null)
+  const maskRef = useRef<string | null>(null)
+  /** The build before this one (the stream's clock) and whether the last build ran reduced (§32). */
+  const prevBuiltAt = useRef(-1e9)
+  const builtReduced = useRef(false)
+  const builtSizeRef = useRef({ w: 0, h: 0 })
+  const streamTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
   /* ---- Material: named settings resolved to optics, animated between changes. */
   const reduced = useReducedMotion()
@@ -318,6 +349,15 @@ export function WGlass({
 
   const build = useCallback(
     (w: number, h: number) => {
+      const now = performance.now()
+      const first = !hasBuilt.current
+      // A size change on a panel is itself a stream's first tick: its full build costs ≈ 95 ms
+      // (rim + mask + map + encodes on a 240 × 780 rail at 2×) right in the frame the size
+      // changed, so panels build reduced until the box has gone quiet (the settle build restores).
+      const sizeChanged = w !== builtSizeRef.current.w || h !== builtSizeRef.current.h
+      const streaming = !first && (now - prevBuiltAt.current < STREAM_MS || (w * h > STREAM_AREA && sizeChanged))
+      prevBuiltAt.current = now
+      const big = w * h > STREAM_AREA
       // The maps' canvas is the padded glass: the shape keeps its geometry via the offset, the
       // margin is what the displaced sampling reads. The maps draw at the filter region's origin
       // so every feImage covers it (a Chromium quirk drops a multi-image chain's displacement
@@ -333,16 +373,30 @@ export function WGlass({
       const mapOffset = [padPx, padPx] as const
       const r = clampShapeRadius(radiusPx(radius, el.current, w, h), w, h)
       builtRadius.current = radiusKey(r)
-      setMask(feather > 0 && w >= 4 && h >= 4 ? cachedMap(`mask|${w}x${h}|${radiusKey(r)}|${feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius: r, feather }), Math.round(w), Math.round(h))) : null)
+      // Mid-stream a panel keeps its existing mask: it stretches with the box (mask-size 100% 100%),
+      // and the settle build restores the crisp feather. Only while the box itself changes — a prop
+      // change (a feather, a corner) at the same size must always rebuild.
+      if (!(streaming && big && sizeChanged && maskRef.current)) {
+        const m = feather > 0 && w >= 4 && h >= 4 ? cachedMap(`mask|${w}x${h}|${radiusKey(r)}|${feather}`, () => toDataUrl(createEdgeMask({ width: w, height: h, radius: r, feather }), Math.round(w), Math.round(h))) : null
+        maskRef.current = m
+        setMask(m)
+      }
       // The shape's mask: a rounded rect, or a path when its corners differ (a split button's half).
       setShape(shapeMaskUrl(w, h, r))
       const b = Math.max(0, Math.min(bezel === 'auto' ? bevelBand(w, h) : bezel, w / 2, h / 2))
       // A feathered outline fades its outer ~1.5 feather px in: the light peaks there, not on the edge pixel.
       const hairlineAt = feather > 0 ? Math.max(1, feather * 2) : 0
       // The rim light at the screen's density (up to 2×): a 1× map smears the line on dense screens.
+      // Mid-stream a panel keeps its previous rim (it stretches with the box): rebuilding it every
+      // throttle tick cost 40–56 ms a build on a 240 × 780 panel at 2× — the expand morph starved.
       const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
       const prevRimUrl = rimRef.current
-      const nextRim = w >= 4 && h >= 4 ? cachedMap(`rim|${w}x${h}|${radiusKey(r)}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res))) : null
+      const rimKept = streaming && big && sizeChanged && !!prevRimUrl
+      const nextRim = rimKept
+        ? prevRimUrl
+        : w >= 4 && h >= 4
+          ? cachedMap(`rim|${w}x${h}|${radiusKey(r)}|${b}|${hairlineAt}|${res}`, () => toDataUrl(createRimLightMap({ width: w, height: h, radius: r, bezel: b, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)))
+          : null
       rimRef.current = nextRim
       setRim(nextRim)
       if (nextRim && prevRimUrl && nextRim !== prevRimUrl) {
@@ -388,24 +442,35 @@ export function WGlass({
           : null,
       )
       // Shared by every WGlass of the same geometry (identical buttons or fields build theirs once).
+      /* Mid-stream a panel's displacement map is built at half size (¼ the pixels, ≈ 4 ms instead of
+         ≈ 15 on a 240 × 780 rail): the feImage stretches it over the region (`preserveAspectRatio`,
+         none) and the consumed scale compensates (Maps.stretch), so the refraction reads the same
+         while the box keeps changing. The shape's geometry scales with the canvas. */
+      const half = streaming && big
+      const sc = half ? 0.5 : 1
+      const mwd = Math.max(4, Math.round(mw * sc))
+      const mhd = Math.max(4, Math.round(mh * sc))
+      const hr = half ? scaleShapeRadius(r, sc) : r
+      const hb = b * sc
+      const ho = half ? ([Math.round(padPx * sc), Math.round(padPx * sc)] as const) : mapOffset
+      const halfSig = half ? '|hs' : ''
       const rimSig = rim ? `|r${rim.map((v) => Math.round(v * 100)).join('.')}` : ''
-      const key = bevel ? `maps|bevel|${mw}x${mh}|${radiusKey(r)}|${b}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${rimSig}` : `maps|magnify|${mw}x${mh}|${radiusKey(r)}|${b}|${thickness}|${surface}|${minScale}|${disp}`
+      const key = bevel ? `maps|bevel|${mwd}x${mhd}|${radiusKey(hr)}|${hb}|${bnd}|${disp}${sad ? `|saddle-${sad}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${rimSig}${halfSig}` : `maps|magnify|${mwd}x${mhd}|${radiusKey(hr)}|${hb}|${thickness}|${surface}|${minScale}|${disp}${halfSig}`
       const built = cachedMap(key, (): Maps | null => {
-        const profile = bevel ? systemProfile({ bezel: b, bend: bnd }) : refractionProfile({ surface, bezel: b, thickness, minScale })
-        const opts = { width: mw, height: mh, radius: r, bezel: b, profile, offset: mapOffset, axes: rim ? undefined : axes, contract: rim ? rimContract : contract, cornerOutward: rim ? undefined : cornerOutward, rimBends: rim } as const
+        const profile = bevel ? systemProfile({ bezel: hb, bend: bnd }) : refractionProfile({ surface, bezel: hb, thickness, minScale })
+        const opts = { width: mwd, height: mhd, radius: hr, bezel: hb, profile, offset: ho, axes: rim ? undefined : axes, contract: rim ? rimContract : contract, cornerOutward: rim ? undefined : cornerOutward, rimBends: rim } as const
         if (disp > 0) {
           const d = createDispersionMaps({ ...opts, amount: disp })
           const red = toDataUrl(d.r, d.width, d.height)
           const green = toDataUrl(d.g, d.width, d.height)
           const blue = toDataUrl(d.b, d.width, d.height)
-          return red && green && blue ? { displacement: green, r: red, b: blue, scale: d.scale } : null
+          return red && green && blue ? { displacement: green, r: red, b: blue, scale: d.scale, stretch: 1 / sc } : null
         }
         const map = createDisplacementMap(opts)
         const displacement = toDataUrl(map.data, map.width, map.height)
-        return displacement ? { displacement, scale: map.scale } : null
+        return displacement ? { displacement, scale: map.scale, stretch: 1 / sc } : null
       })
       setBuildTick((t) => t + 1)
-      const first = !hasBuilt.current
       hasBuilt.current = true
       if (!first) {
         setSettle(true)
@@ -424,9 +489,11 @@ export function WGlass({
         prevMapRef.current = null
         setPrevMap(null) // the first build: nothing to fade from
       }
-      builtDims.current = { w: mw, h: mh }
+      builtDims.current = { w: mwd, h: mhd }
       mapsRef.current = built
       setMaps(built)
+      builtReduced.current = half || rimKept
+      builtSizeRef.current = { w, h }
     },
     [radius, bezel, bend, thickness, surface, fallback, minScale, dispersion, feather, edge, saddle, saddleCorner, rimBends, zoom, matDispersion, resolved?.optics.zoom],
   )
@@ -446,12 +513,21 @@ export function WGlass({
       const box = entry.borderBoxSize?.[0]
       const w = Math.round(box ? box.inlineSize : entry.contentRect.width)
       const h = Math.round(box ? box.blockSize : entry.contentRect.height)
-      setSize((s) => (s.w === w && s.h === h ? s : { w, h }))
+      if (w === sizeRef.current.w && h === sizeRef.current.h) return
+      // The settle build: once the box goes quiet after a reduced (mid-stream) build, restore
+      // the full-quality maps — rim light, crisp mask and full-size displacement (§32).
+      if (streamTimer.current) clearTimeout(streamTimer.current)
+      streamTimer.current = setTimeout(() => {
+        streamTimer.current = undefined
+        if (builtReduced.current) rebuildRef.current?.()
+      }, STREAM_SETTLE_MS)
+      setSize({ w, h })
     })
     ro.observe(node)
     return () => {
       ro.disconnect()
       clearTimeout(timer)
+      if (streamTimer.current) clearTimeout(streamTimer.current)
     }
   }, [])
 
@@ -497,13 +573,18 @@ export function WGlass({
    */
   const builtAt = useRef(0)
   const rebuildTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  /** The RO effect (mounted once) reaches the latest rebuild through this mirror. */
+  const rebuildRef = useRef<(() => void) | undefined>(undefined)
   const rebuild = useCallback(() => {
     if (rebuildTimer.current) {
       clearTimeout(rebuildTimer.current)
       rebuildTimer.current = undefined
     }
+    // Mid-stream the cadence relaxes (STREAM_THROTTLE): the reduced build is cheap, but the throttle
+    // tick's re-render, encode and canvas churn add up — the frames stay clear by building less.
+    const throttle = builtReduced.current ? STREAM_THROTTLE : 50
     const since = performance.now() - builtAt.current
-    if (since >= 50) {
+    if (since >= throttle) {
       builtAt.current = performance.now()
       build(sizeRef.current.w, sizeRef.current.h)
       return
@@ -512,9 +593,10 @@ export function WGlass({
       rebuildTimer.current = undefined
       builtAt.current = performance.now()
       build(sizeRef.current.w, sizeRef.current.h)
-    }, 50 - since)
+    }, throttle - since)
   }, [build])
   useEffect(() => {
+    rebuildRef.current = rebuild
     rebuild()
     return () => {
       if (rebuildTimer.current) clearTimeout(rebuildTimer.current)
@@ -529,7 +611,7 @@ export function WGlass({
    * maps that both describe the current box, the old geometry easing onto the new one. */
   const fadeImage = prevMap && maps && fadeT < 1 ? { url: prevMap.maps.displacement, x: layered ? undefined : -at, y: layered ? undefined : -at, w: size.w + 2 * at, h: size.h + 2 * at } : null
   /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
-  const bevelScale = maps ? maps.scale * (live ? live.bend : 1) * refraction + (settle ? 0.001 : 0) : 0
+  const bevelScale = maps ? maps.scale * maps.stretch * (live ? live.bend : 1) * refraction + (settle ? 0.001 : 0) : 0
   // The lab's zoom override, as a ratio on the material's own zoom (the lens map stays the unit ramp).
   const zoomRatio = resolved && zoom !== undefined ? Math.min(1.5, Math.max(0.5, zoom)) / resolved.optics.zoom : 1
   const outline = mask ?? shape

@@ -43,9 +43,10 @@ const scroll = useScrollBehavior(() => props.scrollTarget)
 const hidden = computed(() => props.hideOnScroll && scroll.value.hidden)
 const glassTint = useGlass(() => props.glass)
 /* The travelling selection capsule (the glass tabs' lens, simplified): it springs between the
-   destinations instead of fading in place. */
+   destinations instead of fading in place. A bar never morphs, so the capsule travels on x and
+   carries its measured size (equal-flex destinations, `fluid: false`). */
 const navEl = ref<HTMLElement | null>(null)
-const { lensStyle, lensReady, measureLens } = useNavLens(navEl, glassTint)
+const { setLensEl, lensStyle, lensReady, measureLens } = useNavLens(navEl, glassTint, { axis: 'x', fluid: false })
 watch([model, () => props.items.length, () => props.labels], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
 
@@ -79,7 +80,20 @@ function onSelect(item: NavItem) {
       :specular="0.6"
       :tint="glassTint"
     />
-    <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
+    <!-- The selection capsule: a clear glass lens, its tint as a wash on the layer, no drop. -->
+    <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true">
+      <WGlass
+        v-if="lensReady"
+        as="span"
+        class="wk-nav-lens__glass"
+        radius="auto"
+        bezel="auto"
+        :thickness="14"
+        :blur="0"
+        :specular="0.55"
+        :tint="glassTint === 'dark' ? 'dark' : 'light'"
+      />
+    </span>
     <WNavItem
       v-for="item in items"
       :key="item.value"

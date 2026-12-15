@@ -38,10 +38,13 @@ defineSlots<{ header?: () => unknown; footer?: () => unknown; icon?: (p: { item:
 
 const glassTint = useGlass(() => props.glass)
 /* The travelling selection capsule (the glass tabs' lens, simplified): it springs between the
-   destinations instead of fading in place. */
+   destinations instead of fading in place. Selection travels on the tabs' gentle spring; expand
+   and collapse ride the panel's own width spring as fluid CSS — `morph` targets the panel's
+   spring so the capsule lands exactly with the panel (§32). */
 const itemsEl = ref<HTMLElement | null>(null)
-const { lensStyle, lensReady, measureLens } = useNavLens(itemsEl, glassTint)
-watch([model, () => props.expanded, () => props.items.length], () => nextTick(measureLens))
+const { setLensEl, lensReady, measureLens } = useNavLens(itemsEl, glassTint)
+watch([model, () => props.items.length], () => nextTick(measureLens))
+watch(() => props.expanded, () => nextTick(() => measureLens({ morph: true })))
 provideGlassSurface(() => glassTint.value !== null)
 
 function onSelect(item: NavItem) {
@@ -78,7 +81,21 @@ function onSelect(item: NavItem) {
     />
     <div v-if="$slots.header" class="wk-nav-rail__header"><slot name="header" /></div>
     <div ref="itemsEl" class="wk-nav-rail__items">
-      <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
+      <!-- The selection capsule: a clear glass lens (bezel auto: it widens with the bigger expanded
+           pill), its tint as a wash on the layer, no drop (it sits inside the panel's glass). -->
+      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" aria-hidden="true">
+        <WGlass
+          v-if="lensReady"
+          as="span"
+          class="wk-nav-lens__glass"
+          radius="auto"
+          bezel="auto"
+          :thickness="14"
+          :blur="0"
+          :specular="0.55"
+          :tint="glassTint === 'dark' ? 'dark' : 'light'"
+        />
+      </span>
       <WNavItem
         v-for="item in items"
         :key="item.value"

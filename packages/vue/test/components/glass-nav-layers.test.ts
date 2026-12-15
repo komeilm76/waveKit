@@ -164,6 +164,30 @@ describe('WNavigationBar and WNavigationRail glass', () => {
     expect(item).toContain('Boolean(props.item.disabled) || !!props.glass')
   })
 
+  it('§32: the lens is a clear WGlass capsule (rim light, tint as a wash) and moves on a JS spring, not a CSS transition', () => {
+    const n = css('components/nav-item.css')
+    // the capsule hosts a real glass layer; the tint is the layer's wash; no drop of its own
+    expect(n).toContain('.wk-nav-lens .wk-glass {')
+    expect(n).toMatch(/\.wk-nav-lens \.wk-glass \{[^}]*--_wash: color-mix\(in oklab, var\(--wk-color-secondary-container\) 62%, transparent\);/)
+    expect(n).toMatch(/\.wk-nav-lens \.wk-glass \{[^}]*--_drop: none;/)
+    // motion: transform is painted per frame by useNavLens — never transitioned; the fluid CSS
+    // (insets, size) still eases on the panel's spatial spring
+    expect(n).toMatch(/\.wk-nav-lens \{[^}]*will-change: transform;/)
+    expect(n).not.toMatch(/\.wk-nav-lens--ready \{[^}]*transform:/)
+    // the composables drive the spring (the tabs' uikit MOVE spring) and keep the fluid axis CSS
+    const composable = readFileSync(join(src, '../composables/useNavLens.ts'), 'utf8')
+    expect(composable).toContain('SpringSimulation')
+    expect(composable).toContain('uikit(0.4, 0.85)')
+    expect(composable).toContain('axis')
+    // the rail and drawer size the capsule with fluid insets riding the panel's width spring
+    const rail = css('components/navigation-rail.css')
+    expect(rail).toContain('.wk-nav-rail--glass .wk-nav-lens { inset-inline: 26px; inline-size: auto; block-size: 32px; }')
+    expect(rail).toContain('.wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-lens { inset-inline: 14px; block-size: 56px; }')
+    expect(css('components/navigation-drawer.css')).toContain('.wk-nav-drawer--glass .wk-nav-lens { inset-inline: 20px; inline-size: auto; block-size: 56px; }')
+    // dark glass washes the layer white, as the span's paint
+    expect(n).toContain(':is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-lens .wk-glass { --_wash: rgb(255 255 255 / 0.22); }')
+  })
+
 describe('WTooltip glass', () => {
   const tip = () => document.querySelector<HTMLElement>('.wk-tooltip')!
 

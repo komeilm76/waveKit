@@ -130,16 +130,32 @@
     border-radius: var(--wk-radius-full);
     background-color: color-mix(in oklab, var(--wk-color-secondary-container) 62%, transparent);
     pointer-events: none;
+    will-change: transform;
   }
+  /* Motion (§32): the travel axis is painted per frame by useNavLens's spring — never a CSS
+     transition (one retargeted mid-flight read as jumps). The cross axis and the size ride the
+     panel's own width spring as fluid CSS, so a morphing panel carries the capsule in sync, for
+     free. The bar's measured size is set inline; the transition only softens a viewport resize. */
   .wk-nav-lens--ready {
     transition:
-      transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      inset-inline var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
       inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
       block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  /* The lens is real glass now: a clear WGlass capsule inside the span — rim light and refraction
+     on the layer, the tint as a wash on it, and no drop shadow (it sits inside the panel's own
+     glass). The span's paint above remains as the pre-glass fallback; they are the same colour. */
+  .wk-nav-lens .wk-glass {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    --_drop: none;
+    --_wash: color-mix(in oklab, var(--wk-color-secondary-container) 62%, transparent);
   }
   /* Dark glass: white (idle a little dimmer) on a frosted white capsule (after the tint above). */
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-item:not(.wk-nav-item--active) { color: rgb(255 255 255 / 0.82); }
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-item.wk-nav-item--active,
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-item--active .wk-nav-item__icon { color: #fff; }
   :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-lens { background-color: rgb(255 255 255 / 0.22); }
+  :is(.wk-nav-bar--glass-dark, .wk-nav-rail--glass-dark, .wk-nav-drawer--glass-dark) .wk-nav-lens .wk-glass { --_wash: rgb(255 255 255 / 0.22); }
 }

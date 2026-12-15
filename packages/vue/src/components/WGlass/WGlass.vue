@@ -161,6 +161,9 @@ interface Maps {
   r?: string
   b?: string
   scale: number
+  /** The map was built at a reduced size for a resize stream: the feImage stretches it over the
+   * region by this factor, and the consumed displacement scale multiplies by it (§32). */
+  stretch: number
 }
 const maps = ref<Maps | null>(null)
 /** The canvas the maps were built for (`mapDims` at build time): the fade stretches the previous
@@ -285,6 +288,14 @@ let ro: ResizeObserver | null = null
 let timer: ReturnType<typeof setTimeout> | null = null
 /** When the maps were last built (the throttle's clock, ms). */
 let builtAt = 0
+/** The build before this one (the stream's clock): builds within STREAM_MS are a stream. */
+let prevBuiltAt = -1e9
+/** The size the maps were last built for: a size change on a panel starts a reduced build even
+ * before the stream proves itself (its first tick otherwise costs a full build mid-frame). */
+let builtSize = { w: 0, h: 0 }
+/** The last build ran at reduced quality (mid-stream): a quiet box rebuilds at full quality. */
+let builtReduced = false
+let streamTimer: ReturnType<typeof setTimeout> | null = null
 /**
  * The rebuild cadence while changes stream in. A pure 60 ms debounce starves while a size
  * transition streams resize events (every one resets it), so the maps would stay stale for the
@@ -295,6 +306,30 @@ let builtAt = 0
  * cached by size, so repeated sizes cost nothing.
  */
 const REBUILD_THROTTLE = 50
+
+/**
+ * Builds closer together than this are a resize stream (a width/height transition streaming
+ * ResizeObserver events). Mid-stream, the box changes again before anyone can read a rim, so the
+ * expensive maps drop to reduced quality — and a settle build restores the full ones (§32).
+ */
+const STREAM_MS = 320
+/** Boxes larger than this are panels: mid-stream they keep the previous rim light and edge mask
+ * (both stretch with the box: `background-size`/`mask-size` 100% 100%) and build their displacement
+ * map at half size. Small controls (a lens, a knob) stay at full quality — their maps cost ~1 ms,
+ * and a prop change (a feather, a corner) at an unchanged size must always rebuild. */
+const STREAM_AREA = 20000
+/** The rebuild cadence mid-stream: one reduced build every ~90 ms keeps the main thread out of the
+ * frames' way (measured: builds cost ≈ 20 ms on a 240 × 780 rail even reduced). */
+const STREAM_THROTTLE = 90
+/** How quiet the box must be (no ResizeObserver event) before the settle build restores full quality.
+ * Longer than STREAM_MS: the settle build must not itself read as a stream. */
+const STREAM_SETTLE_MS = 400
+
+/** A shape's corners scaled by `s` (a reduced-quality build draws the shape at a smaller canvas). */
+function scaleShapeRadius(radius: ShapeRadius, s: number): ShapeRadius {
+  if (typeof radius === 'number') return radius * s
+  return radius.map((v) => v * s) as unknown as ShapeRadius
+}
 
 function toDataUrl(data: Uint8ClampedArray, w: number, h: number): string | null {
   const canvas = document.createElement('canvas')
@@ -358,6 +393,12 @@ function build() {
   const first = !hasBuilt.value
   hasBuilt.value = true
   const { w, h } = size.value
+  // A size change on a panel is itself a stream's first tick: its full build costs ≈ 95 ms
+  // (rim + mask + map + encodes on a 240 × 780 rail at 2×) right in the frame the size changed,
+  // so panels build reduced until the box has gone quiet (the settle build restores quality).
+  const sizeChanged = w !== builtSize.w || h !== builtSize.h
+  const streaming = !first && (builtAt - prevBuiltAt < STREAM_MS || (w * h > STREAM_AREA && sizeChanged))
+  prevBuiltAt = builtAt
   // The maps' canvas is the padded glass (see mapDims): the shape keeps its geometry via the
   // offset, the margin is what the displaced sampling reads.
   // The maps' pad, independent of `layered` (which reads `maps`): the same conditions as the map
@@ -377,8 +418,12 @@ function build() {
   const mw = w + 2 * mapPad
   const mh = h + 2 * mapPad
   const mapOffset = [mapPad, mapPad] as const
+  const big = w * h > STREAM_AREA
   const r = radiusPx(w, h)
-  buildMask(w, h, r)
+  // Mid-stream a panel keeps its existing mask: it stretches with the box (mask-size 100% 100%),
+  // and the settle build restores the crisp feather. Only while the box itself changes — a prop
+  // change (a feather, a corner) at the same size must always rebuild.
+  if (!(streaming && big && sizeChanged && mask.value)) buildMask(w, h, r)
   const radius = clampShapeRadius(r, w, h)
   builtRadius = radiusKey(radius)
   // The shape's mask: a rounded rect, or a path when its corners differ (a split button's half).
@@ -387,14 +432,18 @@ function build() {
   // A feathered outline fades its outer ~1.5 feather px in: the light peaks there, not on the edge pixel.
   const hairlineAt = props.feather > 0 ? Math.max(1, props.feather * 2) : 0
   // The rim light at the screen's density (up to 2×): a 1× map smears the line on dense screens.
+  // Mid-stream a panel keeps its previous rim (it stretches with the box): rebuilding it every
+  // throttle tick cost 40–56 ms a build on a 240 × 780 panel at 2× — the expand morph starved.
   const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
   const prevRimUrl = rim.value
-  const nextRim =
-    w >= 4 && h >= 4
-      ? cachedMap(`rim|${w}x${h}|${radiusKey(radius)}|${bezel}|${hairlineAt}|${res}`, () =>
-          toDataUrl(createRimLightMap({ width: w, height: h, radius, bezel, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)),
-        )
-      : null
+  const rimKept = streaming && big && sizeChanged && !!prevRimUrl
+  const nextRim = rimKept
+      ? prevRimUrl
+      : w >= 4 && h >= 4
+        ? cachedMap(`rim|${w}x${h}|${radiusKey(radius)}|${bezel}|${hairlineAt}|${res}`, () =>
+            toDataUrl(createRimLightMap({ width: w, height: h, radius, bezel, hairlineAt, resolution: res }), Math.round(w * res), Math.round(h * res)),
+          )
+        : null
   rim.value = nextRim
   if (nextRim && prevRimUrl && nextRim !== prevRimUrl) {
     prevRim.value = prevRimUrl
@@ -439,25 +488,37 @@ function build() {
       })
     : null
   const bendSig = bends ? `|r${bends.map((v) => Math.round(v * 100)).join('.')}` : ''
+  /* Mid-stream a panel's displacement map is built at half size (¼ the pixels, ≈ 4 ms instead of
+     ≈ 15 on a 240 × 780 rail): the feImage stretches it over the region (`preserveAspectRatio`,
+     none) and the consumed scale compensates (Maps.stretch), so the refraction reads the same
+     while the box keeps changing. The shape's geometry scales with the canvas. */
+  const half = streaming && big
+  const sc = half ? 0.5 : 1
+  const mwd = Math.max(4, Math.round(mw * sc))
+  const mhd = Math.max(4, Math.round(mh * sc))
+  const halfRadius = half ? scaleShapeRadius(radius, sc) : radius
+  const halfBezel = bezel * sc
+  const halfOffset = half ? ([Math.round(mapPad * sc), Math.round(mapPad * sc)] as const) : mapOffset
+  const halfSig = half ? '|hs' : ''
   const key = bevel
-    ? `maps|bevel|${mw}x${mh}|${radiusKey(radius)}|${bezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${bendSig}`
-    : `maps|magnify|${mw}x${mh}|${radiusKey(radius)}|${bezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}`
+    ? `maps|bevel|${mwd}x${mhd}|${radiusKey(halfRadius)}|${halfBezel}|${bend}|${dispersion}${saddle ? `|saddle-${saddle}` : ''}${contract ? `|c${contract[0].toFixed(3)},${contract[1].toFixed(3)}` : ''}${cornerOutward ? `|out${cornerOutward}` : ''}${bendSig}${halfSig}`
+    : `maps|magnify|${mwd}x${mhd}|${radiusKey(halfRadius)}|${halfBezel}|${props.thickness}|${props.surface}|${props.minScale}|${dispersion}${halfSig}`
   const prev = maps.value
   const prevDims = { ...builtDims.value }
-  const builtAtDims = { w: mw, h: mh }
+  const builtAtDims = { w: mwd, h: mhd }
   maps.value = cachedMap(key, (): Maps | null => {
-    const profile = bevel ? systemProfile({ bezel, bend }) : refractionProfile({ surface: props.surface, bezel, thickness: props.thickness, minScale: props.minScale })
-    const opts = { width: mw, height: mh, radius, bezel, profile, offset: mapOffset, axes: bends ? undefined : axes, contract: bends ? rimContract : contract, cornerOutward: bends ? undefined : cornerOutward, rimBends: bends } as const
+    const profile = bevel ? systemProfile({ bezel: halfBezel, bend }) : refractionProfile({ surface: props.surface, bezel: halfBezel, thickness: props.thickness, minScale: props.minScale })
+    const opts = { width: mwd, height: mhd, radius: halfRadius, bezel: halfBezel, profile, offset: halfOffset, axes: bends ? undefined : axes, contract: bends ? rimContract : contract, cornerOutward: bends ? undefined : cornerOutward, rimBends: bends } as const
     if (dispersion > 0) {
       const d = createDispersionMaps({ ...opts, amount: dispersion })
       const r = toDataUrl(d.r, d.width, d.height)
       const g = toDataUrl(d.g, d.width, d.height)
       const b = toDataUrl(d.b, d.width, d.height)
-      return r && g && b ? { displacement: g, r, b, scale: d.scale } : null
+      return r && g && b ? { displacement: g, r, b, scale: d.scale, stretch: 1 / sc } : null
     }
     const map = createDisplacementMap(opts)
     const displacement = toDataUrl(map.data, map.width, map.height)
-    return displacement ? { displacement, scale: map.scale } : null
+    return displacement ? { displacement, scale: map.scale, stretch: 1 / sc } : null
   })
   if (maps.value) {
     builtDims.value = builtAtDims
@@ -477,6 +538,8 @@ function build() {
       settleSoon()
     }
   }
+  builtReduced = half || rimKept
+  builtSize = { w, h }
 }
 
 function schedule() {
@@ -484,12 +547,15 @@ function schedule() {
     clearTimeout(timer)
     timer = null
   }
+  // Mid-stream the cadence relaxes (STREAM_THROTTLE): the reduced build is cheap, but the throttle
+  // tick's re-render, encode and canvas churn add up — the frames stay clear by building less.
+  const throttle = builtReduced ? STREAM_THROTTLE : REBUILD_THROTTLE
   const since = performance.now() - builtAt
-  if (since >= REBUILD_THROTTLE) {
+  if (since >= throttle) {
     build()
     return
   }
-  timer = setTimeout(schedule, REBUILD_THROTTLE - since)
+  timer = setTimeout(schedule, throttle - since)
 }
 
 onMounted(() => {
@@ -509,6 +575,13 @@ onMounted(() => {
     if (w !== size.value.w || h !== size.value.h) {
       size.value = { w, h }
       schedule()
+      // The settle build: once the box goes quiet after a reduced (mid-stream) build, restore the
+      // full-quality maps — rim light, crisp mask and full-size displacement.
+      if (streamTimer) clearTimeout(streamTimer)
+      streamTimer = setTimeout(() => {
+        streamTimer = null
+        if (builtReduced) schedule()
+      }, STREAM_SETTLE_MS)
     }
   })
   ro.observe(el.value)
@@ -549,6 +622,7 @@ onBeforeUnmount(() => {
   if (timer) clearTimeout(timer)
   if (settleTimer) clearTimeout(settleTimer)
   if (fadeTimer) clearTimeout(fadeTimer)
+  if (streamTimer) clearTimeout(streamTimer)
   stopTween()
 })
 watch(
@@ -617,7 +691,7 @@ const fadeStyle = computed(() => {
   return { url: prev.maps.displacement, x: layered.value ? undefined : -pad.value, y: layered.value ? undefined : -pad.value, w: mapDims.value.w, h: mapDims.value.h }
 })
 /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
-const bevelScale = computed(() => (maps.value ? maps.value.scale * (live.value ? live.value.bend : 1) * props.refraction + (settle.value ? 0.001 : 0) : 0))
+const bevelScale = computed(() => (maps.value ? maps.value.scale * maps.value.stretch * (live.value ? live.value.bend : 1) * props.refraction + (settle.value ? 0.001 : 0) : 0))
 // The lab's zoom override, as a plain ref (the props destructure hides the props object from the template's helper scope).
 const zoomOverride = computed(() => (props.zoom !== undefined ? Math.min(1.5, Math.max(0.5, props.zoom)) / (resolved.value?.optics.zoom ?? 1) : 1))
 /** The lens's filter scale this frame (materials): magnifies above zoom 1, minifies below. */

@@ -77,10 +77,11 @@ defineSlots<{
 
 const scope = useThemeScope()
 const uid = useId()
-/** Liquid Glass: a clear panel (as the rail), the travelling capsule between destinations. */
+/** Liquid Glass: a clear panel (as the rail), the travelling capsule between destinations. The
+   capsule travels on y; its width is fluid CSS riding the panel (as the expanded rail's). */
 const glassTint = useGlass(() => props.glass)
 const contentEl = ref<HTMLElement | null>(null)
-const { lensStyle, lensReady, measureLens } = useNavLens(contentEl, glassTint)
+const { setLensEl, lensReady, measureLens } = useNavLens(contentEl, glassTint)
 watch([model, () => props.items.length, () => props.sections.length, open], () => nextTick(measureLens))
 provideGlassSurface(() => glassTint.value !== null)
 const panel = ref<HTMLElement | null>(null)
@@ -210,7 +211,20 @@ function onAfterEnter() {
       :tint="glassTint"
     />
     <div ref="contentEl" class="wk-nav-drawer__content">
-      <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
+      <!-- The selection capsule: a clear glass lens, its tint as a wash on the layer, no drop. -->
+      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" aria-hidden="true">
+        <WGlass
+          v-if="lensReady"
+          as="span"
+          class="wk-nav-lens__glass"
+          radius="auto"
+          bezel="auto"
+          :thickness="14"
+          :blur="0"
+          :specular="0.55"
+          :tint="glassTint === 'dark' ? 'dark' : 'light'"
+        />
+      </span>
       <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>
       <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
         <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
@@ -267,7 +281,19 @@ function onAfterEnter() {
             :tint="glassTint"
           />
           <nav ref="contentEl" :aria-label="label" class="wk-nav-drawer__content">
-            <span v-if="glassTint" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" :style="lensStyle" aria-hidden="true" />
+            <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady }" aria-hidden="true">
+              <WGlass
+                v-if="lensReady"
+                as="span"
+                class="wk-nav-lens__glass"
+                radius="auto"
+                bezel="auto"
+                :thickness="14"
+                :blur="0"
+                :specular="0.55"
+                :tint="glassTint === 'dark' ? 'dark' : 'light'"
+              />
+            </span>
             <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>
             <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
               <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
