@@ -1287,3 +1287,48 @@ Live probes on ember (wallpaper): bar/rail/drawer glass stories render the two-g
 drawer Esc/backdrop/drag/select all close with their own reason. Suite **4399 green** (158 files;
 the old nav suites were rewritten as 24 glass-layer pins + 10 shared-semantics tests), typechecks
 clean, CSS 423.77 kB (60.99 kB gzip), byte-identical between the Vue and React bundles.
+
+## 38. The fixed panel is one shape, and the morph stops rebuilding per frame (2026-12, req 51)
+
+The user's verdict on the rewritten trio: the bar "somewhat satisfying", the drawer and the rail
+"bad", the fixed element at the bottom has "far too many sharp corners", and it "stutters and lags
+when the rail resizes" — with a screenshot of the expanded rail.
+
+- **The sharp corners were two shapes painted at once.** The engine asked WGlass for capsule maps
+  (`radius` 999, its default) while the rail's and the drawer's CSS clip the panel at
+  `--wk-radius-xl` (28 px) — the refraction rendered a capsule dome inside a rounded-rect panel and
+  both edges showed: the dome's arc AND the panel's straight rims with small tight corners (exactly
+  the screenshot's geometry, confirmed by an edge scan: the bright rim lines run straight past the
+  arc and turn in with ~12 px corners). The tabs always matched their radii (`barRadius` 31/24 with
+  the same `--wk-radius-xl` CSS); the nav engine forgot to. The bar paints its own capsule (no CSS
+  radius) and keeps the explicit 999; the rail and the drawer now pass `radius="auto"` so their
+  maps read the element's computed corners and the panel is ONE shape on every surface. (An
+  intermediate capsule-panel idea was probed and dropped: with a 999 DOM the expanded header's
+  controls poke outside the top dome, and the drawer would grow round corners in the middle of a
+  sidebar edge.)
+- **The stutter was the glass layers rebuilding per frame — twice over.** Long tasks of 54–108 ms
+  rode every expand/collapse. Ablations (no ResizeObserver / glass internals hidden / spring
+  killed) all eliminated them, so the work sat in the resize stream, and a per-element timing split
+  put it in the WGlass layers' RO callbacks (~30 ms each), not the engine's own remeasure (~12 ms
+  across the whole morph; the pill stayed exact, dx = 0). Two thieves:
+  1. **Small glasses got no reduced path.** `half = streaming && big` gated the half-size map and
+     the relaxed cadence to panels (> 20000 px²); the rail's extending FAB (a small glass) rebuilt
+     its three dispersion maps + encodes at full quality on every streamed tick (~13 ms each). Now
+     the reduced path is about *streaming*, not panels: any glass mid-stream builds its map at half
+     size and its rim at 1×, and the settle build restores quality.
+  2. **The SVG filter region tracked the live box.** `mapDims` (live size + pad) bound the region
+     and every feImage, so each streamed RO event re-rendered the SVG subtree with a *new region*
+     — forcing a full re-raster of the filtered backdrop every frame (167 SVG attribute mutations
+     during one expand, `feImage:width` 25×/`filter:width` 14×, all frame-aligned). The region now
+     binds to `builtRegion` — the dims the maps were actually built for, updated at the builds'
+     throttled cadence (the same lag the maps already have) — so the subtree is untouched between
+     builds and the refraction stretches with the box exactly as the maps do. After the fix the
+     mutations cluster at the build ticks only.
+  3. (Also probed and ruled out: Vue re-render cost per se — pinning the region is what removes
+     the re-raster; the earlier "panel rebuild" attribution in §32's audit row was the same
+     mechanism seen through the old region behavior.)
+- **Verified.** Rail expanded/collapsed, drawer standard and bar on ember: one shape per panel (the
+  bottom corner close-up shows a single continuous rim), header/footer content inside the panel,
+  pill exactly on its destination (dx 0), suite 4401 green (the region-cadence test re-aimed, plus
+  two new pins: the trio's map/DOM radius agreement; a small glass streaming reduced with the
+  settle restore), typechecks clean, CSS byte-identical at 423.77 kB (60.99 gzip).

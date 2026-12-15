@@ -279,6 +279,12 @@ const pad = computed(() => {
  * origin so every feImage covers it (a Chromium quirk drops a multi-image chain's displacement
  * when its feImages do not — see MapOptions.offset). */
 const mapDims = computed(() => ({ w: size.value.w + 2 * pad.value, h: size.value.h + 2 * pad.value }))
+/** The region the maps were BUILT for. The filter region binds to this, not to the live size: a
+ * resizing glass streams an RO event per frame, and a region that tracks the box re-rasterizes the
+ * whole filtered backdrop on every frame (the rail morph stuttered on exactly that). Bound to the
+ * build instead, the region moves at the builds' throttled cadence — the same lag the maps already
+ * have — and the SVG subtree stays untouched between builds. */
+const builtRegion = ref({ ...mapDims.value })
 /** Where every feImage starts: the filter region's origin. Layered, the region already starts at
  * the padded backdrop layer's origin (0); the element path's region starts at −pad (see `pad`), so
  * the maps — drawn with the pad as their offset — must be placed there to keep covering it. */
@@ -439,7 +445,9 @@ function build() {
   const res = Math.min(2, Math.max(1, Math.ceil(window.devicePixelRatio || 1)))
   const prevRimUrl = rim.value
   const rimKept = streaming && big && sizeChanged && !!prevRimUrl
-  const rimRes = streaming && big ? 1 : res
+  // Small glasses rebuild their rim mid-stream too (it is ~1 ms at their size), but at 1×: a 2×
+  // rim on every streamed tick is wasted work the frame never gets back before the settle build.
+  const rimRes = streaming && !rimKept ? 1 : res
   const nextRim = rimKept
       ? prevRimUrl
       : w >= 4 && h >= 4
@@ -491,11 +499,14 @@ function build() {
       })
     : null
   const bendSig = bends ? `|r${bends.map((v) => Math.round(v * 100)).join('.')}` : ''
-  /* Mid-stream a panel's displacement map is built at half size (¼ the pixels, ≈ 4 ms instead of
+  /* Mid-stream ANY glass's displacement map is built at half size (¼ the pixels, ≈ 4 ms instead of
      ≈ 15 on a 240 × 780 rail): the feImage stretches it over the region (`preserveAspectRatio`,
      none) and the consumed scale compensates (Maps.stretch), so the refraction reads the same
-     while the box keeps changing. The shape's geometry scales with the canvas. */
-  const half = streaming && big
+     while the box keeps changing. The shape's geometry scales with the canvas. A small glass
+     streams too (a FAB extending under a rail morph: an event per frame, its three dispersion
+     maps + encodes ≈ 13 ms a tick — the morph stuttered on them), and its maps dominate its
+     rebuild cost, so the reduced path is about streaming, not about panels. */
+  const half = streaming
   const sc = half ? 0.5 : 1
   const mwd = Math.max(4, Math.round(mw * sc))
   const mhd = Math.max(4, Math.round(mh * sc))
@@ -525,6 +536,7 @@ function build() {
   })
   if (maps.value) {
     builtDims.value = builtAtDims
+    builtRegion.value = { w: mw, h: mh }
     if (prev && prev.displacement !== maps.value.displacement) {
       prevMap.value = { maps: prev, w: prevDims.w, h: prevDims.h }
       swappedAt.value = performance.now()
@@ -691,7 +703,7 @@ const fadeT = computed(() => {
 const fadeStyle = computed(() => {
   const prev = prevMap.value
   if (!prev || !maps.value || fadeT.value >= 1) return null
-  return { url: prev.maps.displacement, x: layered.value ? undefined : -pad.value, y: layered.value ? undefined : -pad.value, w: mapDims.value.w, h: mapDims.value.h }
+  return { url: prev.maps.displacement, x: layered.value ? undefined : -pad.value, y: layered.value ? undefined : -pad.value, w: builtRegion.value.w, h: builtRegion.value.h }
 })
 /** The bevel's filter scale this frame: a material's signed bend (convex in, concave out). */
 const bevelScale = computed(() => (maps.value ? maps.value.scale * maps.value.stretch * (live.value ? live.value.bend : 1) * props.refraction + (settle.value ? 0.001 : 0) : 0))
@@ -729,11 +741,11 @@ const channels = [
       <!-- Layered, the region starts at the (already padded) backdrop layer's origin; the element
            path pads here: it must include the reach past the box (see `pad`), or the snapshot's
            transparent edge mixes into the rim while the glass resizes. -->
-      <filter :id="filterId" :x="layered ? 0 : -pad" :y="layered ? 0 : -pad" :width="mapDims.w" :height="mapDims.h" filterUnits="userSpaceOnUse">
+      <filter :id="filterId" :x="layered ? 0 : -pad" :y="layered ? 0 : -pad" :width="builtRegion.w" :height="builtRegion.h" filterUnits="userSpaceOnUse">
         <feGaussianBlur in="SourceGraphic" :stdDeviation="blurNow" result="blurred" />
         <!-- The whole-surface lens (materials): zooms the frosted backdrop about the centre. -->
         <template v-if="lens">
-          <feImage :href="lens.url" :x="feImageAt" :y="feImageAt" :width="mapDims.w" :height="mapDims.h" result="lens" preserveAspectRatio="none" />
+          <feImage :href="lens.url" :x="feImageAt" :y="feImageAt" :width="builtRegion.w" :height="builtRegion.h" result="lens" preserveAspectRatio="none" />
           <feDisplacementMap in="blurred" in2="lens" :scale="lensScaleNow" xChannelSelector="R" yChannelSelector="G" result="zoomed" />
         </template>
         <template v-if="maps.r && maps.b">
@@ -742,8 +754,8 @@ const channels = [
               :href="c.key === 'r' ? maps.r : c.key === 'b' ? maps.b : maps.displacement"
               :x="feImageAt"
               :y="feImageAt"
-              :width="mapDims.w"
-              :height="mapDims.h"
+              :width="builtRegion.w"
+              :height="builtRegion.h"
               :result="`map-${c.key}`"
               preserveAspectRatio="none"
             />
@@ -754,7 +766,7 @@ const channels = [
           <feComposite in="rg" in2="only-b" operator="arithmetic" k2="1" k3="1" result="refracted" />
         </template>
         <template v-else>
-          <feImage :href="maps.displacement" :x="feImageAt" :y="feImageAt" :width="mapDims.w" :height="mapDims.h" result="map" preserveAspectRatio="none" />
+          <feImage :href="maps.displacement" :x="feImageAt" :y="feImageAt" :width="builtRegion.w" :height="builtRegion.h" result="map" preserveAspectRatio="none" />
           <!-- The fade: the previous map (stretched onto this region) rules at the swap and yields
                to the new one over FADE_MS, so a rebuild during a resize enters where the old one was
                — the rim eases onto the new geometry instead of jumping (§29). -->

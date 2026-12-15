@@ -96,6 +96,17 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     expect(coreSrc).toContain("size === 'inset' ? INSET_GROW : size === 'onset' ? crossStart : crossStart + OUTSET_OVERHANG")
   })
 
+  it('the panel glass\u2019s maps agree with the DOM clip: the rail and the drawer read their CSS corners, the bar keeps its capsule', () => {
+    const coreSrc = readFileSync(join(src, 'WNavigation/WNavCore.vue'), 'utf8')
+    // The rail/drawer clip at --wk-radius-xl in CSS; maps built at another radius paint a second
+    // shape inside the panel (a capsule dome under a rounded-rect edge — the "sharp corners").
+    expect(coreSrc).toContain("const panelMapRadius = computed(() => (props.variant === 'bar' ? panelRadius.value : 'auto' as const))")
+    expect(coreSrc).toContain(':radius="panelMapRadius"')
+    const navCss = css('components/glass-nav.css')
+    expect(navCss).toMatch(/\.wk-nav-rail \.wk-glass-nav__bar \{[^}]*border-radius: var\(--wk-radius-xl\)/)
+    expect(navCss).toMatch(/\.wk-nav-drawer \.wk-glass-nav__bar \{[^}]*border-radius: var\(--wk-radius-xl\)/)
+  })
+
   it('the motions are the glass tabs\u2019, in the same places: the same springs, lift-on-travel, drag, press flex', () => {
     const coreSrc = readFileSync(join(src, 'WNavigation/WNavCore.vue'), 'utf8')
     expect(coreSrc).toContain('const MOVE = uikit(0.4, 0.85)')

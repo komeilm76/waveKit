@@ -151,6 +151,11 @@ const layout = computed<NavIconLayout>(() => props.iconLayout ?? (props.variant 
  * on the first and last destination — the rail and the drawer pass their panel radius instead.
  */
 const panelRadius = computed(() => props.radius)
+/** The panel glass's map radius: the bar paints its own capsule (no CSS radius), while the rail
+ * and the drawer clip at `--wk-radius-xl` in CSS — their maps must follow the element's computed
+ * corners (`auto`), or the refraction paints a capsule dome inside a rounded-rect panel and the
+ * two shapes show at once (the "sharp corners" along the fixed panel's edges). */
+const panelMapRadius = computed(() => (props.variant === 'bar' ? panelRadius.value : 'auto' as const))
 
 const enabled = computed(() => flatItems.value.filter((i) => !i.disabled))
 /**
@@ -623,7 +628,7 @@ defineExpose({ measure: () => remeasure(true) })
          backdrop-filter makes it a backdrop root, so a lens inside it could not see past the panel's
          edges when it lifts over them. -->
     <div class="wk-glass-nav__frame">
-      <WGlass class="wk-glass-nav__bar" :radius="panelRadius" :bezel="16" :thickness="24" :tint="tint">
+      <WGlass class="wk-glass-nav__bar" :radius="panelMapRadius" :bezel="16" :thickness="24" :tint="tint">
         <slot name="before-list" />
         <div
           ref="list"

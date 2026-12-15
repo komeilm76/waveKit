@@ -260,14 +260,15 @@ describe('WGlass refraction (Chromium)', () => {
     resize(300, 120)
     resize(320, 140) // coalesced into one rebuild
     await nextTick()
-    expect(w.find('filter').attributes('width')).toBe('334') // size applies immediately (plus the blur's reach)…
+    expect(w.find('filter').attributes('width')).toBe('214') // the region moves at the builds' cadence…
     const before = w.findAll('feImage')[0]!.attributes('href')
-    expect(before).toContain('214x114') // …the maps catch up after the debounce, at the padded size
+    expect(before).toContain('214x114') // …still the mount build's map before the debounce
     vi.advanceTimersByTime(80)
     await nextTick()
     // 80 ms after the mount build this is a resize stream (§32): a panel's map is built at half
     // size — the feImage stretches it over the region and the consumed scale compensates
     expect(w.findAll('feImage')[0]!.attributes('href')).toContain('167x77')
+    expect(w.find('filter').attributes('width')).toBe('334') // the region catches up with the build
     resize(320, 140) // same size: no rebuild scheduled
     resize(240, 90, false)
     vi.advanceTimersByTime(80)
@@ -300,6 +301,25 @@ describe('WGlass refraction (Chromium)', () => {
     vi.advanceTimersByTime(60)
     await nextTick()
     expect(w.find('feComposite').exists()).toBe(false)
+  })
+
+  it('a small glass streams reduced too: its map builds at half size mid-stream and the settle restores it', async () => {
+    // A FAB extending under a rail morph streams an RO event per frame; its three dispersion maps
+    // + encodes at full size stole ~13 ms a tick. Small glasses take the panels' reduced path.
+    const w = mountGlass({ edge: 'magnify', dispersion: 0.3 })
+    await nextTick()
+    resize(180, 80) // 14400 px² — not a panel: before §38 this built full maps on every tick
+    vi.advanceTimersByTime(50)
+    await nextTick()
+    const mid = w.findAll('feImage')[0]!.attributes('href') as string
+    const dims = mid.match(/(\d+)x(\d+)/)!.slice(1).map(Number) as [number, number]
+    // the settle build restores the full-size map
+    vi.advanceTimersByTime(500)
+    await nextTick()
+    const full = w.findAll('feImage')[0]!.attributes('href') as string
+    const fdims = full.match(/(\d+)x(\d+)/)!.slice(1).map(Number) as [number, number]
+    expect(fdims[0]).toBeGreaterThan(Number(dims[0]))
+    expect(Number(dims[0])).toBe(Math.round(fdims[0] / 2)) // exactly the half build
   })
 
   it('a rim swap fades the previous rim-light map out under the new one', async () => {
