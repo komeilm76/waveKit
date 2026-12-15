@@ -67,7 +67,7 @@
   .wk-glass-nav--concave.wk-glass-nav--pressed .wk-glass-nav__frame { transform: scale(0.98); }
   /* The destinations share the width equally when there is room; a narrow panel shrinks them
      (labels ellipsize, the panel never overflows). */
-  .wk-glass-nav__list, .wk-glass-nav__copy-track {
+  .wk-glass-nav__scroll, .wk-glass-nav__copy-track {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
     grid-auto-flow: column;
@@ -75,6 +75,10 @@
   .wk-glass-nav__list {
     position: relative;
     padding: 4px;
+    /* The decorations' stretch and magnification overflow this box while the bubble moves: clip it
+       (never a scroll container) so their motion can't summon scrollbars — the scroll box is the
+       __scroll inside, which holds only the real destinations. */
+    overflow: clip;
     touch-action: pan-y pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
@@ -166,13 +170,14 @@
     height: var(--_lh);
     border-radius: 999px;
     pointer-events: none;
-    transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy));
     will-change: transform;
   }
+  /* The pill lives in the list (behind the destinations): content coordinates minus the scroll
+     offset (it is not inside the scroll box, so it must re-align itself). */
   .wk-glass-nav__pill {
     background-color: color-mix(in srgb, currentColor 12%, transparent);
     opacity: calc(1 - var(--_lift));
-    transform: translate(var(--_lx), var(--_lt)) scale(var(--_px), var(--_py));
+    transform: translate(calc(var(--_lx) - var(--_ox, 0px)), calc(var(--_lt) - var(--_oy, 0px))) scale(var(--_px), var(--_py));
   }
   /* The tinted copy of every destination, clipped to the lens and magnified about its centre. The
      tint lives on the faces, so the copied headlines (drawer sections) keep their colour. */
@@ -182,6 +187,8 @@
     z-index: 2;
     clip-path: var(--_clip);
     pointer-events: none;
+    /* The clip and the track use content coordinates; the copy itself follows the scroll. */
+    translate: calc(-1 * var(--_ox, 0px)) calc(-1 * var(--_oy, 0px));
   }
   .wk-glass-nav__copy .wk-glass-nav__face { color: var(--wk-color-primary); }
   /* Dark glass always carries white text: a light primary keeps the selection readable on it. */
@@ -228,11 +235,19 @@
      reduced motion too, where the lens shows at its lifted size), under the magnified label. */
   @media (prefers-reduced-transparency: reduce) {
     .wk-glass-nav .wk-glass-nav__lens.wk-glass { display: none; }
-    .wk-glass-nav .wk-glass-nav__pill { opacity: 1; transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy)); }
+    .wk-glass-nav .wk-glass-nav__pill { opacity: 1; transform: translate(calc(var(--_lx) - var(--_ox, 0px)), calc(var(--_lt) - var(--_oy, 0px))) scale(var(--_sx), var(--_sy)); }
   }
   /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the panel) — in
      FRAME coordinates: the lens is the panel's sibling. */
-  .wk-glass-nav__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
+  /* The shadow is drawn where the lens is drawn — FRAME coordinates (`--_fx/--_fy`): it is the
+     panel's sibling, so list coordinates (`--_lx/--_lt`) displaced it by everything the panel
+     renders above the list (the rail's header, the drawer's title) — the "bubble shadow in the
+     completely wrong place". */
+  .wk-glass-nav__shadow {
+    z-index: 3;
+    transform: translate(var(--_fx), var(--_fy)) scale(var(--_sx), var(--_sy));
+    box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4));
+  }
   /* Concave: the dish is sunk, so it casts nothing: shade under its upper rim, a light lip below,
      fading in with the lift (only the lifted dish is sunk; the resting pill is the plain capsule). */
   .wk-glass-nav--concave .wk-glass-nav__shadow {
@@ -252,11 +267,12 @@
   /* Vertical (rail, drawer): the panel stands on the leading side, one column of destinations. */
   .wk-glass-nav--vertical { flex-direction: row; align-items: flex-start; }
   .wk-glass-nav--vertical .wk-glass-nav__frame { flex: none; }
-  .wk-glass-nav--vertical .wk-glass-nav__list, .wk-glass-nav--vertical .wk-glass-nav__copy-track {
+  .wk-glass-nav--vertical .wk-glass-nav__scroll, .wk-glass-nav--vertical .wk-glass-nav__copy-track {
     grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
   }
-  .wk-glass-nav--vertical .wk-glass-nav__list { touch-action: pan-x pinch-zoom; }
+  .wk-glass-nav--vertical .wk-glass-nav__list,
+  .wk-glass-nav--vertical .wk-glass-nav__scroll { touch-action: pan-x pinch-zoom; }
   /* Inline rows read as a list: content at the start, a fixed inset instead of the centring struts. */
   .wk-glass-nav--vertical:not(.wk-glass-nav--stacked) .wk-glass-nav__item { min-inline-size: 96px; }
   .wk-glass-nav--vertical:not(.wk-glass-nav--stacked) .wk-glass-nav__face { justify-content: flex-start; gap: 10px; padding-inline: 14px 16px; }
@@ -288,7 +304,7 @@
   .wk-nav-bar--fixed { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: var(--wk-z-sticky); }
   .wk-nav-bar--static { position: relative; }
   .wk-nav-bar .wk-glass-nav { max-inline-size: 560px; margin-inline: auto; }
-  .wk-nav-bar .wk-glass-nav__list { min-block-size: 62px; align-items: center; }
+  .wk-nav-bar .wk-glass-nav__scroll { min-block-size: 62px; align-items: center; }
   /* Hidden while scrolled down: the whole capsule slides away (the transform transition is the
      frame's own spatial spring). */
   .wk-nav-bar { transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
@@ -304,28 +320,77 @@
     padding-inline-start: max(8px, env(safe-area-inset-left, 0px));
     block-size: 100%;
     box-sizing: border-box;
+    /* The lifted lens and its shadow reach past the panel by design (the outset bubble): they stay
+       inside the root's own 8 px padding — clip here so nothing the bubble does can grow the page. */
+    overflow: clip;
     font-family: var(--wk-font-sans);
   }
   .wk-nav-rail .wk-glass-nav { align-items: stretch; block-size: 100%; }
   .wk-nav-rail .wk-glass-nav__frame { inline-size: 88px; transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial), transform 360ms var(--wk-ease-standard); }
   .wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }
   .wk-nav-rail .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
-  .wk-nav-rail .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
-  .wk-nav-rail--center .wk-glass-nav__list { align-content: center; }
+  /* The panel's content is a flex column, so the destinations' box gets a definite height and the
+     scroll box inside it can actually scroll (a long rail scrolls instead of clipping). */
+  .wk-nav-rail .wk-glass-nav__bar > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+  .wk-nav-rail .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; overflow: clip; }
+  .wk-nav-rail .wk-glass-nav__scroll { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; }
+  .wk-nav-rail--center .wk-glass-nav__scroll { align-content: center; }
   /* The rail's header and footer (menu button, FAB, settings) sit inside the fixed panel, above and
-     below the destinations. */
-  .wk-nav-rail .wk-glass-nav__header { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-end: 8px; }
-  .wk-nav-rail--expanded .wk-glass-nav__header { align-items: flex-start; padding-inline-start: 8px; }
-  .wk-nav-rail .wk-glass-nav__footer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-start: 8px; }
-  .wk-nav-rail--expanded .wk-glass-nav__footer { align-items: flex-start; padding-inline-start: 8px; }
+     below the destinations. The children are start-aligned at EVERY width and the header glides
+     them there with its inline padding — from a calc that centres a 48 px control at the collapsed
+     width down to the expanded inset — so the align swap can't teleport them mid-morph (the
+     "menu button jumping"). */
+  .wk-nav-rail .wk-glass-nav__header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-block-start: 12px;
+    padding-block-end: 8px;
+    padding-inline-start: calc((100% - 48px) / 2);
+    transition: padding-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-nav-rail--expanded .wk-glass-nav__header { padding-inline-start: 8px; }
+  .wk-nav-rail .wk-glass-nav__footer {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-block-start: 8px;
+    padding-block-end: 12px;
+    padding-inline-start: calc((100% - 48px) / 2);
+    transition: padding-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
+  }
+  .wk-nav-rail--expanded .wk-glass-nav__footer { padding-inline-start: 8px; }
+  /* The fold (stacked rows 54 px ↔ inline rows 48 px) is a layout class flip: the row height eases
+     so the rows below the fold slide instead of jumping, and the re-arranged face content fades in
+     over it (two names, so each flip restarts its fade). */
+  .wk-nav-rail .wk-glass-nav__item { transition: block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
+  @keyframes wk-nav-fold-a { from { opacity: 0.3; } to { opacity: 1; } }
+  @keyframes wk-nav-fold-b { from { opacity: 0.3; } to { opacity: 1; } }
+  .wk-nav-rail .wk-glass-nav--stacked .wk-glass-nav__face { animation: wk-nav-fold-a 240ms var(--wk-ease-standard); }
+  .wk-nav-rail .wk-glass-nav--inline .wk-glass-nav__face { animation: wk-nav-fold-b 240ms var(--wk-ease-standard); }
+  /* Reduced motion: the morph applies both phases at once — no glides, no fold easing, no fades. */
+  @media (prefers-reduced-motion: reduce) {
+    .wk-nav-rail .wk-glass-nav__header,
+    .wk-nav-rail .wk-glass-nav__footer,
+    .wk-nav-rail .wk-glass-nav__item { transition: none; }
+    .wk-nav-rail .wk-glass-nav__face { animation: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__header,
+  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__footer,
+  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__item { transition: none; }
+  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__face { animation: none; }
 
   /* ── WNavigationDrawer: a wide vertical panel (in flow, or a modal sheet over a scrim) ── */
   .wk-nav-drawer { display: block; font-family: var(--wk-font-sans); }
-  .wk-nav-drawer--standard { block-size: 100%; padding: 8px; box-sizing: border-box; }
+  .wk-nav-drawer--standard { block-size: 100%; padding: 8px; box-sizing: border-box; overflow: clip; }
   .wk-nav-drawer .wk-glass-nav { block-size: 100%; }
   .wk-nav-drawer .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }
   .wk-nav-drawer .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
-  .wk-nav-drawer .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .wk-nav-drawer .wk-glass-nav__bar > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+  .wk-nav-drawer .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; overflow: clip; }
+  .wk-nav-drawer .wk-glass-nav__scroll { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; }
   .wk-nav-drawer__title {
     margin: 0;
     padding: 16px 16px 8px;
@@ -337,11 +402,15 @@
   .wk-nav-drawer__footer { padding-block-start: 8px; }
   /* The modal sheet: the panel slides from the leading edge over a scrim; a drag follows the finger
      (`--_drag`) and dismisses past the threshold. */
-  .wk-nav-drawer--modal { position: fixed; inset: 0; z-index: var(--wk-z-modal); display: flex; }
+  .wk-nav-drawer--modal { position: fixed; inset: 0; z-index: var(--wk-z-modal); display: flex; overflow: clip; }
   .wk-nav-drawer__scrim { position: absolute; inset: 0; background-color: rgb(0 0 0 / 0.22); }
   .wk-nav-drawer__panel {
     position: relative;
-    block-size: 100%;
+    /* The sheet floats inside the viewport (a 14 px breath at the top and bottom, safe-area aware)
+       instead of spanning it edge to edge — it reads as one glass object, like the rail's capsule. */
+    align-self: stretch;
+    block-size: auto;
+    margin-block: calc(14px + env(safe-area-inset-top, 0px)) calc(14px + env(safe-area-inset-bottom, 0px));
     inline-size: min(336px + 16px, 86vw);
     padding: 8px;
     padding-inline-start: max(8px, env(safe-area-inset-left, 0px));

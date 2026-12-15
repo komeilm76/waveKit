@@ -115,6 +115,10 @@ const uid = useId()
 const reduced = useReducedMotion()
 const root = ref<HTMLElement | null>(null)
 const list = ref<HTMLElement | null>(null)
+/** The destinations' scroll box: the pill, the copy, the lens and the shadow live OUTSIDE it (their
+ * stretch and magnification must never add scrollable overflow — the "scrollbars in the sections"),
+ * so the paint compensates the scroll offset for them (`--_ox/--_oy`). */
+const scroller = ref<HTMLElement | null>(null)
 // Indexed function refs: a `ref` array inside v-for is not guaranteed to follow item order.
 const itemEls = { value: [] as HTMLElement[] }
 const faceEls = { value: [] as HTMLElement[] }
@@ -284,11 +288,19 @@ function paint() {
   const h = v ? lensW : lensH
   const sx = v ? sCross : sMain
   const sy = v ? sMain : sCross
+  const sc = scroller.value
+  const ox = sc?.scrollLeft ?? 0
+  const oy = sc?.scrollTop ?? 0
   const s = el.style
   s.setProperty('--_lx', `${x}px`)
   s.setProperty('--_lt', `${y}px`)
-  s.setProperty('--_fx', `${x + frameDX}px`)
-  s.setProperty('--_fy', `${y + frameDY}px`)
+  // The frame-side lens and shadow and the in-list decorations all track the content: the lens and
+  // the shadow are positioned here (content px minus the scroll), the pill and the copy subtract
+  // the offset in CSS (`--_ox/--_oy`) so their box math keeps using content coordinates.
+  s.setProperty('--_ox', `${ox}px`)
+  s.setProperty('--_oy', `${oy}px`)
+  s.setProperty('--_fx', `${x + frameDX - ox}px`)
+  s.setProperty('--_fy', `${y + frameDY - oy}px`)
   s.setProperty('--_lw', `${w}px`)
   s.setProperty('--_lh', `${h}px`)
   s.setProperty('--_sx', String(sx))
@@ -449,10 +461,11 @@ let dragTarget = 0
 /** The pointer along the main axis in list coordinates (corrects for a scaled panel). */
 function localX(e: PointerEvent): number {
   const host = list.value!
+  const sc = scroller.value
   const r = host.getBoundingClientRect()
   return vertical.value
-    ? ((e.clientY - r.top) * host.offsetHeight) / (r.height || 1)
-    : ((e.clientX - r.left) * host.offsetWidth) / (r.width || 1)
+    ? ((e.clientY - r.top) * host.offsetHeight) / (r.height || 1) + (sc?.scrollTop ?? 0)
+    : ((e.clientX - r.left) * host.offsetWidth) / (r.width || 1) + (sc?.scrollLeft ?? 0)
 }
 function lensTargetFor(px: number, grab: number): number {
   const raw = px - grab - lensW / 2
@@ -551,6 +564,11 @@ function onPointerUp(e: PointerEvent) {
   }
 }
 
+/** The list scrolled (wheel, or focus moved an item in): the decorations re-align to the content. */
+function onScroll() {
+  paint()
+}
+
 /** pointercancel / lostpointercapture / a swipe across the list: snap back, never commit. */
 function cancelPress(e?: PointerEvent) {
   if (e) drag.cancel(e)
@@ -640,6 +658,9 @@ defineExpose({ measure: () => remeasure(true) })
           @lostpointercapture.self="cancelPress"
         >
           <span class="wk-glass-nav__pill" aria-hidden="true" />
+          <!-- The scroll box holds the real destinations only: the pill and the copy stay outside it
+               so their motion never adds scrollable overflow (they re-align via --_ox/--_oy). -->
+          <div ref="scroller" class="wk-glass-nav__scroll" @scroll="onScroll">
           <component
             :is="tagOf(item)"
             v-for="(item, i) in items"
@@ -713,6 +734,7 @@ defineExpose({ measure: () => remeasure(true) })
           <slot />
           <!-- The selected look, clipped to the lens (decorative: the real destinations carry the
                semantics). The tint lives on the faces, so the copied headlines keep their colour. -->
+          </div>
           <div class="wk-glass-nav__copy" aria-hidden="true">
             <div class="wk-glass-nav__copy-track">
               <component :is="tagOf(item)" v-for="(item, i) in items" :key="item.value" class="wk-glass-nav__item" :class="{ 'wk-glass-nav__item--active': i === selectedIndex }" tabindex="-1" aria-hidden="true">

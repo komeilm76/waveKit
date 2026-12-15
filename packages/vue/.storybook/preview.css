@@ -26,7 +26,7 @@ body:has(> #storybook-root > .sb-wk-root[data-wk-theme='dark']) { background: #0
    A readout that is a start-aligned grid or flex item (blockified) would size to that contained
    width, 0, and break at every space: it stretches to its container instead. */
 .sb-wk-root code { contain: inline-size; justify-self: stretch; align-self: stretch; }
-.sb-wk-root--full { min-block-size: 100vh; max-inline-size: none; border-radius: 0; padding: 0; }
+.sb-wk-root--full { min-block-size: 100vh; max-inline-size: none; border-radius: 0; padding: 0; /* a flow root: a fullscreen story's own margins stay inside the wallpaper instead of collapsing out and growing the canvas by their height (the constant 16 px scrollbar) */ display: flow-root; }
 .sb-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .sb-col { display: flex; flex-direction: column; gap: 16px; }
 .sb-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }

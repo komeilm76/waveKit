@@ -1332,3 +1332,57 @@ when the rail resizes" — with a screenshot of the expanded rail.
   pill exactly on its destination (dx 0), suite 4401 green (the region-cadence test re-aimed, plus
   two new pins: the trio's map/DOM radius agreement; a small glass streaming reduced with the
   settle restore), typechecks clean, CSS byte-identical at 423.77 kB (60.99 gzip).
+
+## 39. One bubble, one shadow, a drawer that floats, a rail that doesn't jump (2026-12, req 52)
+
+The user's report: dragging the liquid-glass bubble in the rail and the drawer shows "a bubble-like
+shadow in the completely wrong place"; removing the bubble summons "scrollbars in certain sections";
+the drawer's height is wrong; the rail's menu button "is stuck to the top edge"; and the rail still
+"jumps and jitters" while it opens and closes.
+
+- **The shadow was the lens's twin in the wrong coordinate space.** The `.wk-glass-nav__shadow` is
+  the panel's *sibling* (the lens's feathered mask would clip its own shadow), but it was positioned
+  with the LIST coordinates (`--_lx/--_lt`) — displaced by everything the panel renders above the
+  list (the rail's header, the drawer's title; measured: 116 px off). It now paints with the FRAME
+  coordinates (`--_fx/--_fy`), exactly where the lens is drawn (live: dx 0, dy 0 mid-drag).
+- **The scrollbars were the decorations living inside the scroll box.** The pill and the magnifying
+  copy are children of `.wk-glass-nav__list`, which is the scroller — when the bubble lifted, their
+  stretch (1.04) and magnify scale (1.16) overflowed it (measured: x +18, y +6..33; a rail with a
+  badge also overflowed while a lift's growth pushed the copy past the box). The list now only
+  positions and clips (`overflow: clip`); a new `.wk-glass-nav__scroll` inside it holds the real
+  destinations and is the only scroll container. The paint writes the scroll offset (`--_ox/--_oy`):
+  the pill and the copy subtract it (content coordinates), the lens and the shadow subtract it in
+  the paint itself, `localX` adds it (drag coordinates are content coordinates), and an `@scroll`
+  handler repaints. The rail's and drawer's content chains are flex columns now
+  (`__bar > .wk-glass__content` flex 1, `__list` flex 1, `__scroll` block-size 100 %), so a long
+  rail/drawer actually scrolls (before, the list could never scroll — the chain was broken — and
+  the decorations' overflow was the only scrollable content). Storybook-only: `.sb-wk-root--full`
+  became a flow root — a fullscreen story's margins collapsed out of it and grew the canvas by a
+  constant 16 px (the "document scrollbar" on every probe).
+- **The drawer floats.** The modal sheet spanned the viewport edge to edge (panel y 0, height =
+  viewport): it now takes a 14 px breath top and bottom (safe-area aware, `margin-block` with
+  `align-self: stretch`, `block-size: auto`) and reads as one glass object, like the rail's capsule.
+  The drag still works (the wrapper clips: `overflow: clip` on `--modal`, `--standard` and the rail).
+- **The menu button got its breath and lost its teleport.** The rail's header had no top padding,
+  so the menu button touched the panel's top rim; it now carries 12 px of block padding (the footer
+  12 px at the bottom). And the align swap (`center` ↔ `flex-start` at the phase flip) teleported it
+  ~50 px in one frame: children are start-aligned at EVERY width and the header glides them there
+  with its own `padding-inline-start` — a calc that centres a 48 px control at the collapsed width
+  (88 − 48)/2 — easing to the expanded 8 px inset on the panel spring.
+- **The remaining jitter was the fold.** The pill, lens and face clips track their destinations
+  exactly (per-frame probe: zero pill lag), but the content fold was discrete: stacked rows (54 px)
+  flipped to inline rows (48 px) in one frame at the 260/220 ms phase boundary — everything below
+  the selection jumped 15.5 px at once. The row height now eases on the spatial spring and the
+  re-arranged face content fades in over it (two animation names, so each flip restarts the fade;
+  reduced motion pins both off). Probe after: the fold glides 148 → 166.2 px across ~200 ms with no
+  step larger than the eased slope.
+- **Tests.** Suite 4404 green: the bar's 62 px pin re-aimed at the scroller, the rail's CSS pins
+  re-aimed (clipped list + scroll box, header glide calc, fold easing + reduced-motion pins), plus
+  three new pins — the shadow's frame coordinates (and the pill's/copy's scroll subtraction), the
+  decorations-outside-the-scroll-box DOM structure, and the floating drawer + clip rules. The drag
+  stub list reads `--_fy` for the lens and 0 for the shadow: both live in frame coordinates now.
+
+Live-verified on ember: shadow glued to the lens mid-drag; no scrollable overflow on the collapsed,
+expanded or lifted rail or on the drawer (the only overflow is the clipped decorations box, which
+cannot scroll); drawer panel 14 px/14 px floating with swipe-dismiss intact; the rail's menu button
+12 px below the rim and gliding (no 50 px teleport); the fold easing with no discrete jump.

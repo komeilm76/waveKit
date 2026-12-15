@@ -96,6 +96,36 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     expect(coreSrc).toContain("size === 'inset' ? INSET_GROW : size === 'onset' ? crossStart : crossStart + OUTSET_OVERHANG")
   })
 
+  it('the bubble’s shadow is drawn in FRAME coordinates, where the lens is drawn', () => {
+    const n = css('components/glass-nav.css')
+    // It is the panel's sibling: list coordinates (`--_lx/--_lt`) displaced it by everything the
+    // panel renders above the list (the rail's header, the drawer's title) — the "shadow in the
+    // completely wrong place".
+    expect(n).toMatch(/\.wk-glass-nav__shadow \{\s*z-index: 3;\s*transform: translate\(var\(--_fx\), var\(--_fy\)\) scale\(var\(--_sx\), var\(--_sy\)\);/)
+    // the pill and the copy re-align to the scrolled content (they live outside the scroll box)
+    expect(n).toMatch(/\.wk-glass-nav__pill \{[^}]*translate\(calc\(var\(--_lx\) - var\(--_ox, 0px\)\)/)
+    expect(n).toMatch(/\.wk-glass-nav__copy \{[^}]*translate: calc\(-1 \* var\(--_ox, 0px\)\) calc\(-1 \* var\(--_oy, 0px\)\);/)
+  })
+
+  it('the decorations live outside the destinations’ scroll box; the box holds only real content', async () => {
+    const w = track(mount(WNavigationDrawer, { props: { modal: false, items: navItems, modelValue: 'home' } }))
+    await nextTick()
+    const listEl = w.get('.wk-glass-nav__list').element
+    const scrollEl = w.get('.wk-glass-nav__scroll').element
+    // pill + copy are the list's own children; the destinations are the scroller's
+    expect(listEl.querySelector(':scope > .wk-glass-nav__pill')).not.toBeNull()
+    expect(listEl.querySelector(':scope > .wk-glass-nav__copy')).not.toBeNull()
+    expect(scrollEl.querySelectorAll(':scope > .wk-glass-nav__item').length).toBeGreaterThan(0)
+    expect(scrollEl.querySelector('.wk-glass-nav__pill')).toBeNull()
+  })
+
+  it('the modal drawer floats inside the viewport (14 px breath, safe-area aware) and the wrapper clips the drag', () => {
+    const n = css('components/glass-nav.css')
+    expect(n).toMatch(/\.wk-nav-drawer--modal \{ position: fixed; inset: 0; z-index: var\(--wk-z-modal\); display: flex; overflow: clip; \}/)
+    expect(n).toMatch(/\.wk-nav-drawer__panel \{[^}]*margin-block: calc\(14px \+ env\(safe-area-inset-top, 0px\)\) calc\(14px \+ env\(safe-area-inset-bottom, 0px\)\);/)
+    expect(n).toMatch(/\.wk-nav-drawer--standard \{ block-size: 100%; padding: 8px; box-sizing: border-box; overflow: clip; \}/)
+  })
+
   it('the panel glass\u2019s maps agree with the DOM clip: the rail and the drawer read their CSS corners, the bar keeps its capsule', () => {
     const coreSrc = readFileSync(join(src, 'WNavigation/WNavCore.vue'), 'utf8')
     // The rail/drawer clip at --wk-radius-xl in CSS; maps built at another radius paint a second
@@ -175,8 +205,17 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     // the rail: the panel widens with the two-phase morph; the destinations scroll inside
     expect(n).toContain('.wk-nav-rail .wk-glass-nav__frame { inline-size: 88px;')
     expect(n).toContain('.wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }')
-    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__list \{ flex: 1 1 auto; min-block-size: 0; align-content: start; overflow: hidden auto;/)
-    expect(n).toContain('.wk-nav-rail--expanded .wk-glass-nav__header { align-items: flex-start; padding-inline-start: 8px; }')
+    // the destinations scroll in their own box; the decorations stay outside it (clipped)
+    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__list \{ flex: 1 1 auto; min-block-size: 0; overflow: clip; \}/)
+    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__scroll \{ overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; \}/)
+    // the header glides its children (from centre at the collapsed width to the expanded inset) instead of swapping alignment
+    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__header \{[^}]*padding-inline-start: calc\(\(100% - 48px\) \/ 2\);[^}]*transition: padding-inline-start var\(--wk-spring-default-spatial-duration\)/)
+    expect(n).toContain('.wk-nav-rail--expanded .wk-glass-nav__header { padding-inline-start: 8px; }')
+    // the fold eases: row height transition + a face fade per layout (two names so each flip restarts)
+    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__item \{ transition: block-size var\(--wk-spring-default-spatial-duration\)/)
+    expect(n).toContain('.wk-nav-rail .wk-glass-nav--stacked .wk-glass-nav__face { animation: wk-nav-fold-a 240ms var(--wk-ease-standard); }')
+    expect(n).toContain('.wk-nav-rail .wk-glass-nav--inline .wk-glass-nav__face { animation: wk-nav-fold-b 240ms var(--wk-ease-standard); }')
+    expect(n).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-rail \.wk-glass-nav__face \{ animation: none; \}/)
     // the drawer: a wide panel, in flow or a modal sheet with a scrim and a swipe-to-close translate
     expect(n).toContain('.wk-nav-drawer .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }')
     expect(n).toContain(".wk-nav-drawer__scrim { position: absolute; inset: 0; background-color: rgb(0 0 0 / 0.22); }")
@@ -277,7 +316,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     const n = css('components/glass-nav.css')
     // the horizontal list keeps the page's vertical scroll (the tabs' touch-action)
     expect(n).toMatch(/\.wk-glass-nav__list \{[^}]*touch-action: pan-y pinch-zoom;/s)
-    expect(n).toContain('.wk-glass-nav--vertical .wk-glass-nav__list { touch-action: pan-x pinch-zoom; }')
+    expect(n).toContain('.wk-glass-nav--vertical .wk-glass-nav__list,\n  .wk-glass-nav--vertical .wk-glass-nav__scroll { touch-action: pan-x pinch-zoom; }')
   })
 
   it('the drawer\u2019s sections render headlines and dividers; one selection across all groups; a disabled destination is skipped by the keyboard', async () => {
