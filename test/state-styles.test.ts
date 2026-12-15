@@ -227,7 +227,7 @@ describe('icon slots', () => {
     'wk-menu__icon',
     'wk-list-item__leading',
     'wk-list-item__trailing',
-    'wk-nav-item__icon',
+    'wk-glass-nav__icon',
     'wk-search__leading',
   ])('.%s sizes any nested SVG (wrapped icons included)', (cls) => {
     const sized = slot.match(/:where\(([^{]*?)\)\s*:where\(svg\)\s*\{[^}]*inline-size: var\(--wk-icon-size/)

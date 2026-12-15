@@ -1,9 +1,10 @@
+/** Types shared by the liquid-glass navigation trio (WNavigationBar / WNavigationRail / WNavigationDrawer). */
 export interface NavItem {
   value: string | number
   label: string
   /** Inline SVG markup (rendered with v-html — only pass trusted strings) or use the `icon` slot. */
   icon?: string
-  /** Filled variant shown while selected (M3: outlined → filled). */
+  /** Variant shown while the destination is selected (outlined → filled). */
   activeIcon?: string
   /** Renders a link instead of a button. */
   href?: string
@@ -19,10 +20,15 @@ export interface NavItem {
   badgeLabel?: string
   disabled?: boolean
 }
-export type NavItemLayout = 'bar' | 'rail' | 'rail-expanded' | 'drawer'
 /** A labelled group of destinations (WNavigationDrawer `sections`). */
 export interface NavSection {
   /** Section headline; without one the section is only set apart by a divider. */
   label?: string
   items: NavItem[]
 }
+/** The lifted lens's shape — the glass tabs' `curvature`. */
+export type GlassCurvature = 'convex' | 'concave' | 'lip' | 'saddle' | 'saddle-inverse'
+/** The lifted lens's size against the list — the glass tabs' `bubble`. */
+export type GlassBubble = 'inset' | 'onset' | 'outset'
+/** Icon above the label (stacked) or beside it (inline) — the glass tabs' `iconLayout`. */
+export type NavIconLayout = 'stacked' | 'inline'

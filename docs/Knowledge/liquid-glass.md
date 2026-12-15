@@ -1219,3 +1219,71 @@ props used in the Tab component to these three components — examine the Tab co
 Live-verified on ember (dpr 2): tap-to-select mid-flex settles the capsule exactly on its indicator
 (x370/w70 for ind x373/w64), a gap tap changes nothing, drag-on selects, drag-off (draggable=false)
 keeps the tap and drops the gesture; suite 4433 green, typechecks clean.
+
+## 37. The navigation trio, deleted and rewritten as one glass engine (2026-12, req 50)
+
+The user's directive: "Delete these three components completely and rewrite" the Navigation Bar,
+Drawer and Rail; "do not use Material Design effects at all"; "the main pattern in the component is
+liquid glass"; use GlassBubble, GlassCurvature, IconLayout, Orientation and Items; "use all the
+Focus, Active, Hover modes used in the tab component correctly and accurately"; "use all the motions
+in the tab component exactly in the right place"; "there are two liquid glasses in the tab
+component, one fixed and one floating — use exactly the same layers to connect these 3 components";
+and "carefully check the curvature of the corners, colors, slots, other props".
+
+- **Deleted.** `nav-item.css`, `navigation-bar.css`, `navigation-drawer.css`,
+  `navigation-rail.css`, the `WNavItem` component and `useNavLens` are gone. Nothing of the
+  Material trio survives: no indicator slabs, no state layers, no ripple surfaces, no elevation.
+- **One engine, three shapes.** `WNavCore.vue` renders `variant: 'bar' | 'rail' | 'drawer'` — the
+  same list, the same two glasses, the same states. The wrappers own only what is genuinely
+  per-shape: the bar's hide-on-scroll and fixed positioning, the rail's two-phase morph
+  (`--wide` then `--expanded`, 260/220 ms, §34's ordering kept), the drawer's teleport, modal-stack,
+  scroll lock, focus trap and swipe-to-dismiss. `WNavigationScaffold` composes them.
+- **The two liquid glasses, exactly as the tabs (§14).** The FIXED glass is a `WGlass` panel
+  (bezel 16, thickness 24, `tint`) holding the destinations. The FLOATING glass is the lens — a
+  curvature-shaped `WGlass` capsule as the panel's *sibling* in the frame (not inside the list), so
+  destinations stay beneath it and refract at the rim like §34's under-glass content. At rest the
+  lens is a soft pill; selecting lifts it into clear glass, springs it across (uikit(0.4, 0.85)),
+  and drops it (uikit(0.36, 0.6)) — the tabs' spring set verbatim: MOVE .4/.85, CHASE .15/1,
+  SETTLE .5/1, LIFT .25/1, DROP .36/.6.
+- **Curvature and bubble are the tabs' vocabulary.** `curvature: 'convex' | 'concave' | 'lip' |
+  'saddle' | 'saddle-inverse'` maps to the tabs' exact lens materials: convex is the magnifying dome
+  (`edge="magnify"`, `surface="convex-circle"`, dispersion 0.3), concave is the layered dish
+  (`preset clear/concave/regular/frost none`), lip is the switch profile with the zoom-out centre
+  (LIP_ZOOM 0.95), the saddles pass `saddle-corner="outward" | "direct"`. `bubble: 'inset' | 'onset'
+  | 'outset'` sizes the lens (inset grows at rest, outset overhangs 6 px) — the tabs' own prop
+  defaults.
+- **The tabs' states, in the tabs' places.** Hover and press dim the destination's content (0.72 /
+  0.56 on a 100 ms standard fade, the selected destination excluded), focus is an inset ring on the
+  destination's own capsule (one roving tab stop, arrows, Home/End, disabled skipped), disabled
+  reads as dimmed with the tabs' cursor. The press flex is the tabs': the frame swells to 1.04 under
+  a touch press (concave presses in at 0.98), measurements divide out the list's transform matrix
+  (§36's stale-measure fix, kept in the engine).
+- **The tabs' motions, in the tabs' places.** Lens travel springs on `transform` per frame (no CSS
+  transform transitions); the pill fades out as the lens lifts (`--_lift`); drag follows the pointer
+  1:1, clamped to the list, releases onto the nearest destination, suppresses the click;
+  `draggable` (default on) frees the active destination's `touch-action` when off; the bar's
+  hide-on-scroll rides the spatial spring; the drawer slides on the spatial spring in and the fast
+  spring out with the scrim on a short4 fade; everything has a reduced-motion pin.
+- **Props and slots.** `items: NavItem[]` (value, label, icon, activeIcon, badge, badgeLabel, href,
+  to, disabled) and `sections: NavSection[]` (a divider + headline before each group, one model
+  across all); `tint: 'light' | 'dark' | 'none'`; `iconLayout: 'stacked' | 'inline'` (bar/rail
+  default stacked, drawer inline); `align`, `radius`. Slots: `before-list` (header), `after-list`
+  (footer), `item` (per destination, `{ item, active }`), `section-*`, default. WBadge dots/counts
+  render on every destination (icon-less ones included — the badge wrapper is unconditional, the
+  icon span inside it is not).
+- **Model hygiene (found by the kit-wide echo test).** The engine's first version auto-selected the
+  first enabled destination by *assigning the model* — which echoed `update:modelValue` out of an
+  unbound drawer whenever the parent flipped `open` programmatically. The selection now lives in an
+  internal `selected` ref (synced from the model, silent at-rest default) and only a user selection
+  writes the model. A bound `null` still shows the at-rest default without emitting.
+- **CSS.** One file, `glass-nav.css` (glass-only — req 48's isolation is total by construction):
+  `[data-ready]` gate, the pill/`color-mix` states, the fixed bar's safe-area inset
+  (`z-index: var(--wk-z-sticky)`), the rail's 88→224 px morph, the drawer's scrim (0.22), drag
+  offset and RTL ±100 % flip (the lens anchor stays physical, allowlisted with the tabs' own entry),
+  canonical z tokens throughout.
+
+Live probes on ember (wallpaper): bar/rail/drawer glass stories render the two-glass frame, hover
+0.72 / press 0.56 / inset focus ring, CDP touch flex 1.04, drag selects and drag-off keeps taps,
+drawer Esc/backdrop/drag/select all close with their own reason. Suite **4399 green** (158 files;
+the old nav suites were rewritten as 24 glass-layer pins + 10 shared-semantics tests), typechecks
+clean, CSS 423.77 kB (60.99 kB gzip), byte-identical between the Vue and React bundles.

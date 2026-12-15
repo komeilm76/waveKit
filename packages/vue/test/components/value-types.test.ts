@@ -105,7 +105,7 @@ describe('numeric values round-trip as numbers', () => {
 
   it.each(['WNavigationBar', 'WNavigationRail'] as const)('%s', async (name) => {
     const m = host<number | string | null>(1, (m, set) => hh(W[name], { items: numItems, modelValue: m.value, 'onUpdate:modelValue': set }))
-    document.querySelectorAll<HTMLElement>('.wk-nav-item')[1]!.click()
+    document.querySelectorAll<HTMLElement>('.wk-glass-nav__item:not([aria-hidden])')[1]!.click()
     await flush()
     expect(m.value).toBe(2)
   })

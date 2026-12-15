@@ -1,6 +1,7 @@
 <script setup lang="ts">
 /**
- * WNavigationDrawer — navigation in a side sheet.
+ * WNavigationDrawer — navigation in a side sheet, **liquid glass**: a wide vertical panel of
+ * regular glass (the glass tabs' system, §37 of liquid-glass.md).
  *
  *  - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,
  *    focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)
@@ -8,9 +9,16 @@
  *    1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled
  *    inward. Choosing a destination closes it (`closeOnSelect`).
  *  - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.
- *
- * Content: `items`, then labelled `sections` (M3: a divider and a headline before each group;
- * one `v-model` across all of them), then the default slot. Items with `to` render router links.
+ *  - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)
+ *    holding the title, the destinations and the footer; the floating lens — at rest a soft pill
+ *    marks the selection and the glass is invisible; selecting lifts the lens into clear glass,
+ *    springs it across and drops it; the destination under the lens magnifies and tints.
+ *  - Content: `items`, then labelled `sections` (a divider and a headline before each group; one
+ *    `v-model` across all of them), then the default slot. Items with `to` render router links.
+ *  - `curvature` shapes the lifted lens; `bubble` sizes it; inline rows (icon beside the label).
+ *  - The lens is draggable between destinations (`draggable`, default on — taps always work).
+ *  - Hover/press dim the destination's content (0.72/0.56, selected excluded); focus is an inset
+ *    ring on the destination's own capsule; one roving tab stop, ↑/↓, Home/End.
  */
 import {
   createDragSession,
@@ -22,16 +30,12 @@ import {
   suppressNextClick,
   type FocusTrap,
 } from '@wavekit/core'
-import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
-import { provideGlassSurface, useGlass } from '../../composables/useGlass.ts'
-import { useNavLens } from '../../composables/useNavLens.ts'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
-import WGlass from '../WGlass/WGlass.vue'
-import WNavItem from '../WNavItem/WNavItem.vue'
-import type { GlassPreference } from '../../context.ts'
-import type { NavItem, NavSection } from '../WNavItem/types.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
 import { isTopModal, pushModal, removeModal } from '../../utils/modal-stack.ts'
+import WNavCore from '../WNavigation/WNavCore.vue'
+import type { GlassBubble, GlassCurvature, NavItem, NavSection } from '../WNavigation/types.ts'
 
 /** Same vocabulary as WDialog / WSideSheet: `'backdrop'` is a scrim click, `'drag'` a swipe-to-dismiss. */
 export type NavigationDrawerCloseReason = 'esc' | 'backdrop' | 'drag' | 'select'
@@ -52,12 +56,16 @@ const props = withDefaults(
     /** Heading shown above the destinations. */
     title?: string
     teleport?: string | false
-    /** Liquid Glass drawer (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting. */
-    glass?: GlassPreference
-    /** Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work. */
+    /** The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear). */
+    tint?: 'light' | 'dark' | 'none'
+    /** The lifted lens's shape (the glass tabs' `curvature`). */
+    curvature?: GlassCurvature
+    /** The lifted lens's size (the glass tabs' `bubble`). Default: `outset`. */
+    bubble?: GlassBubble
+    /** Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work. */
     draggable?: boolean
   }>(),
-  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', glass: undefined, draggable: true },
+  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', tint: 'light', curvature: 'convex', bubble: undefined, draggable: true },
 )
 const open = defineModel<boolean>('open', { default: false })
 const model = defineModel<string | number | null>({ default: null })
@@ -65,49 +73,23 @@ const emit = defineEmits<{
   select: [item: NavItem]
   reselect: [item: NavItem]
   close: [reason: NavigationDrawerCloseReason]
-  /** Modal only: the enter transition finished (like WDialog). */
   opened: []
-  /** Modal only: the leave transition finished and the drawer is gone from the DOM. */
   closed: []
 }>()
 defineSlots<{
+  /** Replaces the title block. */
   header?: () => unknown
-  default?: () => unknown
   footer?: () => unknown
   icon?: (p: { item: NavItem; active: boolean }) => unknown
+  /** Extra content below the destinations, inside the fixed panel. */
+  default?: () => unknown
 }>()
 
-const scope = useThemeScope()
-const uid = useId()
-/** Liquid Glass: a clear panel (as the rail), the travelling capsule between destinations. The
-   capsule travels on y; its width is fluid CSS riding the panel (as the expanded rail's). */
-const glassTint = useGlass(() => props.glass)
-const contentEl = ref<HTMLElement | null>(null)
-const { setLensEl, lensReady, measureLens } = useNavLens(contentEl, glassTint, {
-  draggable: () => props.draggable,
-  // drag the bubble: the destination nearest the capsule at release wins (sections' items included)
-  onSelectIndex: (i) => {
-    const flat = [...props.items, ...props.sections.flatMap((s) => s.items ?? [])]
-    const it = flat[i]
-    if (it && !it.disabled) onSelect(it)
-  },
-})
-watch([model, () => props.items.length, () => props.sections.length, open], () => nextTick(measureLens))
-provideGlassSurface(() => glassTint.value !== null)
-const panel = ref<HTMLElement | null>(null)
-const dir = ref<'ltr' | 'rtl'>('ltr')
-const dragX = ref(0) // signed px toward the closing edge is negative in LTR
-const dragging = ref(false)
+const core = ref<InstanceType<typeof WNavCore> | null>(null)
 let trap: FocusTrap | null = null
 let unlock: (() => void) | null = null
-
-function close(reason: NavigationDrawerCloseReason) {
-  if (!open.value) return
-  open.value = false
-  emit('close', reason)
-}
-
-function onSelect(item: NavItem) {
+const scope = useThemeScope()
+const onSelect = (item: NavItem) => {
   if (model.value === item.value) emit('reselect', item)
   else {
     model.value = item.value
@@ -116,8 +98,23 @@ function onSelect(item: NavItem) {
   if (props.modal && props.closeOnSelect) close('select')
 }
 
-// On the shared modal stack (see WSideSheet). Stopping propagation also keeps a dialog the drawer
-// was opened from (its listener is on `document`) from closing on the same Esc.
+function close(reason: NavigationDrawerCloseReason) {
+  if (!open.value) return
+  open.value = false
+  emit('close', reason)
+}
+
+/* ── swipe to close ── */
+const panel = ref<HTMLElement | null>(null)
+const dir = ref<'ltr' | 'rtl'>('ltr')
+const dragX = ref(0) // signed px toward the closing edge is negative in LTR
+const dragging = ref(false)
+const closingSign = computed(() => (dir.value === 'rtl' ? 1 : -1)) // direction that closes
+// Vertical intent = scrolling the list; let it be (the session rejects it).
+const drag = createDragSession({ axis: 'x' })
+/* ── the modal stack ──
+ * On the shared modal stack (see WSideSheet). Stopping propagation also keeps a dialog the drawer
+ * was opened from (its listener is on `document`) from closing on the same Esc. */
 const token = Symbol('WNavigationDrawer')
 function onKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && !e.defaultPrevented && !e.isComposing && isTopModal(token)) {
@@ -128,7 +125,8 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 // Source = "open AND rendered" — see WDialog: a hydrated, initially-open modal drawer renders its
-// teleported panel after mount, and the focus trap must wait for it.
+// teleported panel after mount, and the focus trap must wait for it. The swipe state above must
+// exist first: closing resets the drag offset.
 watch(
   () => open.value && teleportReady.value,
   async (isOpen) => {
@@ -160,11 +158,6 @@ onBeforeUnmount(() => {
   trap?.deactivate()
   unlock?.()
 })
-
-/* ── swipe to close ── */
-const closingSign = computed(() => (dir.value === 'rtl' ? 1 : -1)) // direction that closes
-// Vertical intent = scrolling the list; let it be (the session rejects it).
-const drag = createDragSession({ axis: 'x' })
 function onPointerDown(e: PointerEvent) {
   if (!props.modal || e.button > 0) return
   drag.start(e)
@@ -199,62 +192,30 @@ function onPointerUp(e: PointerEvent) {
 
 function onAfterEnter() {
   emit('opened')
-  measureLens()
+  core.value?.measure()
 }
 </script>
 
 <template>
-  <nav
-    v-if="!modal"
-    :aria-label="label"
-    :class="['wk-nav-drawer', 'wk-nav-drawer--standard', { 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark', 'wk-nav-drawer--no-drag': glassTint && !props.draggable }]"
-  >
-    <WGlass
-      v-if="glassTint"
-      as="span"
-      class="wk-glass-layer wk-glass-layer--clear"
-      radius="auto"
-      :bezel="16"
-      :thickness="24"
-      :blur="3"
-      :specular="0.6"
-      :tint="glassTint"
-    />
-    <div ref="contentEl" class="wk-nav-drawer__content">
-      <!-- The selection capsule: a clear glass lens, its tint as a wash on the layer, no drop. -->
-      <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady, 'wk-nav-lens--glassed': lensReady }" aria-hidden="true">
-        <WGlass
-          v-if="lensReady"
-          as="span"
-          class="wk-nav-lens__glass"
-          radius="auto"
-          :bezel="5"
-          :thickness="12"
-          :blur="0"
-          :specular="0.35"
-          :tint="glassTint === 'dark' ? 'dark' : 'light'"
-        />
-      </span>
-      <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>
-      <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
-        <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
-      </WNavItem>
-      <div
-        v-for="(section, i) in sections"
-        :key="i"
-        class="wk-nav-drawer__section"
-        :role="section.label ? 'group' : undefined"
-        :aria-labelledby="section.label ? `${uid}-section-${i}` : undefined"
-      >
-        <hr v-if="i > 0 || items.length" class="wk-nav-drawer__divider" aria-hidden="true" />
-        <h3 v-if="section.label" :id="`${uid}-section-${i}`" class="wk-nav-drawer__section-label">{{ section.label }}</h3>
-        <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
-          <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
-        </WNavItem>
-      </div>
+  <nav v-if="!modal" :aria-label="label" :class="['wk-nav-drawer', 'wk-nav-drawer--standard']">
+    <WNavCore
+      v-model="model"
+      ref="core"
+      variant="drawer"
+      :items="items"
+      :sections="sections"
+      :tint="tint"
+      :curvature="curvature"
+      :bubble="bubble"
+      :draggable="draggable"
+      @select="onSelect"
+      @reselect="(item) => emit('reselect', item)"
+    >
+      <template #before-list><slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot></template>
+      <template v-if="$slots.footer" #after-list><div class="wk-nav-drawer__footer"><slot name="footer" /></div></template>
+      <template v-if="$slots.icon" #item="p"><slot name="icon" v-bind="p" /></template>
       <slot />
-      <div v-if="$slots.footer" class="wk-nav-drawer__footer"><slot name="footer" /></div>
-    </div>
+    </WNavCore>
   </nav>
   <Teleport v-else-if="teleportReady" :to="teleport || 'body'" :disabled="teleport === false">
     <Transition name="wk-nav-drawer" @after-enter="onAfterEnter" @after-leave="emit('closed')">
@@ -262,7 +223,7 @@ function onAfterEnter() {
         v-if="open"
         v-bind="scope.attrs"
         :dir="dir"
-        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging, 'wk-nav-drawer--glass': glassTint, 'wk-nav-drawer--glass-dark': glassTint === 'dark', 'wk-nav-drawer--no-drag': glassTint && !props.draggable }]"
+        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging }]"
         :style="[scope.style, { '--_drag': `${dragX}px` }]"
       >
         <div class="wk-nav-drawer__scrim" aria-hidden="true" @click="close('backdrop')" />
@@ -279,51 +240,25 @@ function onAfterEnter() {
           @pointercancel="onPointerCancel"
           @lostpointercapture.self="onPointerCancel"
         >
-          <WGlass
-            v-if="glassTint"
-            as="span"
-            class="wk-glass-layer wk-glass-layer--clear"
-            radius="auto"
-            :bezel="16"
-            :thickness="24"
-            :blur="3"
-            :specular="0.6"
-            :tint="glassTint"
-          />
-          <nav ref="contentEl" :aria-label="label" class="wk-nav-drawer__content">
-            <span v-if="glassTint" :ref="setLensEl" class="wk-nav-lens" :class="{ 'wk-nav-lens--ready': lensReady, 'wk-nav-lens--glassed': lensReady }" aria-hidden="true">
-              <WGlass
-                v-if="lensReady"
-                as="span"
-                class="wk-nav-lens__glass"
-                radius="auto"
-                :bezel="5"
-                :thickness="12"
-                :blur="0"
-                :specular="0.35"
-                :tint="glassTint === 'dark' ? 'dark' : 'light'"
-              />
-            </span>
-            <slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot>
-            <WNavItem v-for="item in items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
-              <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
-            </WNavItem>
-            <div
-              v-for="(section, i) in sections"
-              :key="i"
-              class="wk-nav-drawer__section"
-              :role="section.label ? 'group' : undefined"
-              :aria-labelledby="section.label ? `${uid}-section-${i}` : undefined"
-            >
-              <hr v-if="i > 0 || items.length" class="wk-nav-drawer__divider" aria-hidden="true" />
-              <h3 v-if="section.label" :id="`${uid}-section-${i}`" class="wk-nav-drawer__section-label">{{ section.label }}</h3>
-              <WNavItem v-for="item in section.items" :key="item.value" :item="item" layout="drawer" :active="model === item.value" :glass="!!glassTint" @select="onSelect">
-                <template v-if="$slots.icon" #icon="p"><slot name="icon" v-bind="p" /></template>
-              </WNavItem>
-            </div>
+          <WNavCore
+            v-model="model"
+            ref="core"
+            variant="drawer"
+            class="wk-nav-drawer__core"
+            :items="items"
+            :sections="sections"
+            :tint="tint"
+            :curvature="curvature"
+            :bubble="bubble"
+            :draggable="draggable"
+            @select="onSelect"
+            @reselect="(item) => emit('reselect', item)"
+          >
+            <template #before-list><slot name="header"><h2 v-if="title" class="wk-nav-drawer__title">{{ title }}</h2></slot></template>
+            <template v-if="$slots.footer" #after-list><div class="wk-nav-drawer__footer"><slot name="footer" /></div></template>
+            <template v-if="$slots.icon" #item="p"><slot name="icon" v-bind="p" /></template>
             <slot />
-            <div v-if="$slots.footer" class="wk-nav-drawer__footer"><slot name="footer" /></div>
-          </nav>
+          </WNavCore>
         </div>
       </div>
     </Transition>

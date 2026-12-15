@@ -45,8 +45,8 @@ describe('state changes ease instead of snapping', () => {
     transitions(rule(file, selector), ...props)
   })
 
-  it('nav item colour, number-input stepper fade, tree checkbox fill', () => {
-    expect(css('nav-item')).toMatch(/\.wk-nav-item \{[^}]*transition: color var\(--wk-spring-fast-effects-duration\)/)
+  it('nav face fade, number-input stepper fade, tree checkbox fill', () => {
+    expect(css('glass-nav')).toMatch(/\.wk-glass-nav__face \{ transition: opacity var\(--wk-duration-short2\) var\(--wk-ease-standard\); \}/)
     expect(css('number-input')).toMatch(/\.wk-number-input__button \{[^}]*transition: opacity/)
     expect(css('tree-view')).toMatch(/\.wk-tree__check \{[^}]*transition: background-color [^;]*border-color/)
   })
@@ -70,9 +70,14 @@ describe('inserted content enters with motion', () => {
     expect(css('tree-view')).toMatch(/\.wk-tree__check svg \{[^}]*scale: 0\.6; transition: opacity [^;]*scale/)
   })
 
-  it('a nav label that appears on selection fades up', () => {
-    expect(css('nav-item')).toMatch(/\.wk-nav-label-enter-from \{ opacity: 0; translate: 0 -4px; \}/)
-    expect(css('nav-item')).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-label-enter-from \{ translate: none; \}/)
+  it('the modal drawer slides on the spatial spring while the scrim fades; reduced motion pins both', () => {
+    const g = css('glass-nav')
+    expect(g).toMatch(/\.wk-nav-drawer-enter-active \.wk-nav-drawer__panel \{ transition: translate var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\); \}/)
+    // leaving is faster than entering (the glass tabs' asymmetry)
+    expect(g).toMatch(/\.wk-nav-drawer-leave-active \.wk-nav-drawer__panel \{ transition: translate var\(--wk-spring-fast-spatial-duration\) var\(--wk-spring-fast-spatial\); \}/)
+    expect(g).toMatch(/\.wk-nav-drawer-enter-active \.wk-nav-drawer__scrim,\s*\.wk-nav-drawer-leave-active \.wk-nav-drawer__scrim \{ transition: opacity var\(--wk-duration-short4\)/)
+    expect(g).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.wk-nav-drawer-enter-active \.wk-nav-drawer__panel,\s*\.wk-nav-drawer-leave-active \.wk-nav-drawer__panel,/)
+    expect(g).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-drawer-enter-active \.wk-nav-drawer__panel,/)
   })
 })
 

@@ -39,11 +39,8 @@
 @import './list.css';
 @import './list-item.css';
 @import './menu.css';
-@import './nav-item.css';
-@import './navigation-bar.css';
-@import './navigation-drawer.css';
+@import './glass-nav.css';
 @import './side-sheet.css';
-@import './navigation-rail.css';
 @import './navigation-scaffold.css';
 @import './number-flow.css';
 @import './radio.css';

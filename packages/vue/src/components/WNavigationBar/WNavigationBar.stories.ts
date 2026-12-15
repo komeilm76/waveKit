@@ -6,14 +6,21 @@ import WNavigationBar from './WNavigationBar.vue'
 const meta = {
   title: 'Navigation/Navigation bar',
   component: WNavigationBar,
-  args: { items: demoNavItems, labels: 'always', hideOnScroll: false, position: 'static', label: 'Main' },
-  argTypes: { labels: { control: 'inline-radio', options: ['always', 'selected'] }, position: { control: 'inline-radio', options: ['static', 'fixed'] } },
+  args: { items: demoNavItems, label: 'Main', tint: 'light', position: 'static' },
+  argTypes: {
+    tint: { control: 'inline-radio', options: ['light', 'dark', 'none'] },
+    curvature: { control: 'select', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] },
+    bubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] },
+    iconLayout: { control: 'inline-radio', options: ['stacked', 'inline'] },
+    align: { control: 'inline-radio', options: ['center', 'start', 'stretch'] },
+    position: { control: 'inline-radio', options: ['static', 'fixed'] },
+  },
   parameters: {
     layout: 'fullscreen',
     docs: {
       description: {
         component:
-          'Bottom navigation for phones (3–5 destinations). The active pill **grows from the centre** on a fast spatial spring and the icon switches outlined → filled. Respects the home-indicator safe area. Tapping the active destination again emits `reselect` (convention: scroll to top). With `hideOnScroll` it slides away while reading and returns on the first deliberate scroll up.',
+          'Bottom navigation for phones (3–5 destinations), **liquid glass**: a floating capsule of regular glass above the bottom edge, built on the glass tabs\' system. At rest a soft pill marks the selection; selecting lifts the lens into clear glass, springs it across (stretching with its speed) and drops it; the destination under the lens magnifies and tints inside the glass. The lens is draggable between destinations. Respects the home-indicator safe area. Tapping the active destination again emits `reselect` (convention: scroll to top). With `hideOnScroll` it slides away while reading and returns on the first deliberate scroll up.',
       },
     },
   },
@@ -25,14 +32,19 @@ export const Playground: Story = {
   render: (args) => ({
     components: { WNavigationBar },
     setup: () => ({ args, v: ref<string | number | null>('home'), log: ref('') }),
-    template: `<div style="display:flex;flex-direction:column;min-block-size:320px;justify-content:flex-end">
-      <p style="padding:16px">Selected: <strong>{{ v }}</strong> <span>{{ log }}</span></p>
+    template: `<section
+      aria-label="Glass navigation bar"
+      :class="['sb-backdrop', args.tint === 'dark' ? '' : 'sb-backdrop--themed']"
+      :style="{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box', inlineSize: 'min(640px, var(--sb-avail, 100vw))', minBlockSize: '420px', margin: '16px', padding: '0', color: args.tint === 'dark' ? '#fff' : undefined }"
+    >
+      <p style="margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong> <span>{{ log }}</span></p>
       <WNavigationBar v-bind="args" v-model="v" @reselect="(i) => (log = 'reselected ' + i.label + ' → scroll to top')" />
-    </div>`,
+    </section>`,
   }),
 }
 
-export const SelectedLabelsOnly: Story = { ...Playground, args: { labels: 'selected' } }
+/** Dark glass: white destinations (idle a little dimmer) on the frosted selection, for photos and video. */
+export const GlassDark: Story = { ...Playground, name: 'Glass (dark)', args: { tint: 'dark' } }
 
 export const HideOnScroll: Story = {
   args: { hideOnScroll: true },
@@ -48,26 +60,20 @@ export const HideOnScroll: Story = {
   }),
 }
 
-/**
- * Liquid Glass: the bar floats as a capsule of regular glass 12 px above the bottom edge, as a tab bar
- * does; idle destinations take the full content colour, the active one keeps the M3 pill.
- */
-export const Glass: Story = {
-  args: { glass: true },
-  argTypes: { glass: { control: 'inline-radio', options: [true, 'dark'] } },
+/** The lifted lens's profiles, exactly as the glass tabs' `curvature`: convex dome (default), concave
+    dish, the switch's lip, and the two saddles. */
+export const Curvature: Story = {
+  args: { curvature: 'saddle' },
   render: (args) => ({
     components: { WNavigationBar },
-    setup: () => ({ args, v: ref<string | number | null>('home') }),
+    setup: () => ({ args, v: ref<string | number | null>('explore') }),
     template: `<section
-      aria-label="Glass navigation bar"
-      :class="['sb-backdrop', args.glass === 'dark' ? '' : 'sb-backdrop--themed']"
-      :style="{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box', inlineSize: 'min(640px, var(--sb-avail, 100vw))', minBlockSize: '420px', margin: '16px', padding: '0', color: args.glass === 'dark' ? '#fff' : undefined }"
+      aria-label="Curvature of the glass navigation bar"
+      :class="['sb-backdrop', 'sb-backdrop--themed']"
+      :style="{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box', inlineSize: 'min(640px, var(--sb-avail, 100vw))', minBlockSize: '420px', margin: '16px', padding: '0' }"
     >
-      <p style="margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong></p>
-      <WNavigationBar v-bind="args" v-model="v" position="static" />
+      <p style="margin: 0; padding: 24px">Curvature: <strong>{{ args.curvature }}</strong> — tap a destination or drag the bubble.</p>
+      <WNavigationBar v-bind="args" v-model="v" />
     </section>`,
   }),
 }
-
-/** Dark glass: white destinations (idle a little dimmer) on a frosted white pill, for photos and video. */
-export const GlassDark: Story = { ...Glass, name: 'Glass (dark)', args: { glass: 'dark' } }

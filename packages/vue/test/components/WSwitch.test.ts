@@ -274,12 +274,12 @@ describe('WSwitch', () => {
       expect(w.classes()).not.toContain('wk-switch--moving')
     })
 
-    it('does not stretch without glass; the ripple is disabled on glass items only', async () => {
+    it('does not stretch without glass; the navigation core carries no ripple at all (the press is the glass, not Material)', async () => {
       const w = mount(WSwitch, { props: { modelValue: false, 'onUpdate:modelValue': (v: unknown) => w.setProps({ modelValue: v }), label: 'Wi-Fi' } })
       await w.get('[role="switch"]').trigger('click')
       expect(w.classes()).not.toContain('wk-switch--moving')
-      const item = readFileSync(join(__dirname, '../../src/components/WNavItem/WNavItem.vue'), 'utf8')
-      expect(item).toContain('Boolean(props.item.disabled) || !!props.glass')
+      const core = readFileSync(join(__dirname, '../../src/components/WNavigation/WNavCore.vue'), 'utf8')
+      expect(core).not.toContain('useRipple')
     })
   })
 })

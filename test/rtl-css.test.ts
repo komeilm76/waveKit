@@ -28,6 +28,9 @@ const ALLOWED: Record<string, RegExp[]> = {
   'tabs.css': [/^left: var\(--_l\)/, /^right: var\(--_r\)/],
   // the lens is translated by a physical x measured from offsetLeft (correct in both directions)
   'glass-tabs.css': [/^left: 0;/],
+  // the nav pill/lens/shadow are translated by physical px measured from the frame (correct in
+  // both directions); the anchor stays physical so the transform math is direction-independent
+  'glass-nav.css': [/^left: 0;/],
 }
 /** Split a CSS value on top-level whitespace (spaces inside `calc(…)` etc. don't count). */
 function tokens(value: string): string[] {

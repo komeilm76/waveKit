@@ -73,7 +73,7 @@
         .wk-progress__bar,
         .wk-progress__indicator,
         .wk-tabs__indicator,
-        .wk-nav-item__indicator,
+        .wk-glass-nav__pill,
         .wk-badge__badge,
         .wk-glass-switch__track,
         .wk-glass-switch__fill,
@@ -112,13 +112,10 @@
       border: 2px solid Canvas;
       outline: 1px solid Highlight;
     }
-    .wk-nav-item__indicator {
-      background-color: transparent;
-    }
-    .wk-nav-item--active .wk-nav-item__indicator {
+    .wk-glass-nav__pill {
       background-color: Highlight;
     }
-    .wk-nav-item--active :is(.wk-nav-item__svg, .wk-nav-item__indicator svg) {
+    .wk-glass-nav:not([data-ready]) .wk-glass-nav__item--active {
       color: HighlightText;
     }
     .wk-checkbox__box {

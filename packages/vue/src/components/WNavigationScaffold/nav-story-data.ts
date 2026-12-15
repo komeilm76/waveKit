@@ -1,5 +1,5 @@
 import { iconSvg, icons } from '../../stories/icons.ts'
-import type { NavItem } from '../WNavItem/types.ts'
+import type { NavItem } from '../WNavigation/types.ts'
 
 /** Shared demo destinations for the navigation stories. */
 export const demoNavItems: NavItem[] = [

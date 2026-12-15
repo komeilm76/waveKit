@@ -19,19 +19,19 @@
 @layer wavekit.components {
   :where(
       .wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon,
-      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-nav-item__icon,
+      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-glass-nav__icon,
       .wk-search__leading
     ) {
     line-height: 1;
   }
   /* Sized slots (list-item slots also host avatars, checkboxes and thumbnails, so only their
      SVGs are sized). */
-  :where(.wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-menu__icon, .wk-nav-item__icon, .wk-search__leading) {
+  :where(.wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-menu__icon, .wk-glass-nav__icon, .wk-search__leading) {
     font-size: var(--wk-icon-size, 24px);
   }
   :where(
       .wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon,
-      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-nav-item__icon,
+      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-glass-nav__icon,
       .wk-search__leading
     )
     :where(svg) {
@@ -44,7 +44,7 @@
      Lucide/Feather ship fill="none", and a layered CSS rule would beat that attribute). */
   :where(
       .wk-button__icon, .wk-button--icon .wk-button__label, .wk-chip__leading, .wk-chip__trailing, .wk-field__icon, .wk-fab__icon,
-      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-nav-item__icon,
+      .wk-menu__icon, .wk-list-item__leading, .wk-list-item__trailing, .wk-glass-nav__icon,
       .wk-search__leading
     )
     :where(svg:not([fill])) {

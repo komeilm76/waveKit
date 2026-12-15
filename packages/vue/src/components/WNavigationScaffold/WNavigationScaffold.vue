@@ -20,7 +20,7 @@ import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
 import WAppBar from '../WAppBar/WAppBar.vue'
 import WNavigationBar from '../WNavigationBar/WNavigationBar.vue'
 import WNavigationRail from '../WNavigationRail/WNavigationRail.vue'
-import type { NavItem } from '../WNavItem/types.ts'
+import type { NavItem } from '../WNavigation/types.ts'
 
 defineOptions({ name: 'WNavigationScaffold' })
 

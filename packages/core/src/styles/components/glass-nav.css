@@ -1,0 +1,372 @@
+/* WNavCore — the shared liquid-glass navigation engine (BEM `.wk-glass-nav`), used by
+   WNavigationBar / WNavigationRail / WNavigationDrawer. It is the glass tabs' system applied to
+   navigation: the same two liquid glasses (the fixed panel and the floating lens, siblings in the
+   frame), the same springs, lift, drag, stretch and magnification, the same hover/press/focus
+   treatments — no Material effects anywhere.
+
+   Lens geometry is painted from JS as custom properties on the root (per frame, no re-render):
+   --_lx / --_lt  lens left and top in LIST coordinates (px, physical; the resting pill and the
+                  face clips live here)
+   --_fx / --_fy  the same in FRAME coordinates — what the panel renders above/below the list
+                  (the rail's header, the drawer's title) offsets the list inside the frame, and
+                  the floating lens and its shadow are frame children
+   --_lw / --_lh  lens width and height
+   --_sx / --_sy  lens scale (lift growth × speed stretch)
+   --_px / --_py  the resting pill's scale: the same, except under reduced motion, where the lens
+          fades in at its lifted size and the pill stays the destination's size
+   --_grow  how far the lifted glass lens outgrows a destination (`bubble`: inset settles inside the
+          destination, onset reaches the panel's edge, outset rises past it); --_gx / --_gy its scale
+            down from that lifted layout size (1 when fully lifted)
+   --_lift  0 at rest → 1 lifted (clear glass);  --_mag / --_mag-across  magnification of the
+          destination under the lens, along the list and across it (they differ for a saddle)
+   --_clip  the lens as drawn, as an inset() clip in list coordinates */
+@layer wavekit.components {
+  .wk-glass-nav {
+    --_lx: 0px;
+    --_lt: 0px;
+    --_fx: 0px;
+    --_fy: 0px;
+    --_lw: 0px;
+    --_lh: 0px;
+    --_sx: 1;
+    --_sy: 1;
+    --_px: 1;
+    --_py: 1;
+    --_grow: 0px;
+    --_gx: 1;
+    --_gy: 1;
+    --_lift: 0;
+    --_mag: 1;
+    --_mag-across: 1;
+    --_clip: inset(50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-inline-size: 100%;
+    font-family: var(--wk-font-sans);
+    color: var(--wk-color-on-surface);
+  }
+  /* The fixed panel and its floating lens. The lens is the panel's sibling: the panel's
+     backdrop-filter makes it a backdrop root, so glass inside it only sees the panel, and a lifted
+     lens (which grows past the panel's edges) would show a torn rim there. Out here it refracts the
+     page, the panel and the destinations. The panel fills the frame. */
+  .wk-glass-nav__frame {
+    position: relative;
+    max-inline-size: 100%;
+    transition: transform 360ms var(--wk-ease-standard);
+  }
+  .wk-glass-nav__bar { max-inline-size: 100%; }
+  /* `align` (the horizontal bar): the panel sits at the start, or fills the width with equal
+     destinations. */
+  .wk-glass-nav--align-start { align-items: flex-start; }
+  .wk-glass-nav--align-stretch { align-items: stretch; }
+  .wk-glass-nav--align-stretch .wk-glass-nav__bar { inline-size: 100%; }
+  /* The panel flexes while held (UIKit: 1.0488), lens and all. */
+  .wk-glass-nav--pressed .wk-glass-nav__frame { transform: scale(1.04); transition-duration: 314ms; }
+  /* Concave: a press gives way (the panel sinks a little under the finger) where convex glass swells. */
+  .wk-glass-nav--concave.wk-glass-nav--pressed .wk-glass-nav__frame { transform: scale(0.98); }
+  /* The destinations share the width equally when there is room; a narrow panel shrinks them
+     (labels ellipsize, the panel never overflows). */
+  .wk-glass-nav__list, .wk-glass-nav__copy-track {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+  }
+  .wk-glass-nav__list {
+    position: relative;
+    padding: 4px;
+    touch-action: pan-y pinch-zoom;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wk-glass-nav__item {
+    position: relative;
+    display: flex;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+  .wk-glass-nav--stacked .wk-glass-nav__item { block-size: 54px; }
+  .wk-glass-nav--inline .wk-glass-nav__item { block-size: 48px; }
+  .wk-glass-nav__item { z-index: 1; cursor: pointer; }
+  .wk-glass-nav__item:focus-visible { outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color); outline-offset: calc(var(--wk-focus-ring-width) * -1); }
+  .wk-glass-nav__item[aria-disabled='true'] { cursor: default; opacity: 0.38; }
+  @media (hover: hover) {
+    .wk-glass-nav__item:not([aria-disabled='true'], .wk-glass-nav__item--active):hover .wk-glass-nav__face { opacity: 0.72; }
+  }
+  /* Pressing an idle destination dims it a step further (the lens lifting is the touch press
+     feedback). Not once the press has become a drag: :active stays on the destination it started
+     on, which the lens has long left. */
+  .wk-glass-nav:not(.wk-glass-nav--dragging) .wk-glass-nav__item:not([aria-disabled='true'], .wk-glass-nav__item--active):active .wk-glass-nav__face { opacity: 0.56; }
+  .wk-glass-nav__face { transition: opacity var(--wk-duration-short2) var(--wk-ease-standard); }
+  .wk-glass-nav--dragging .wk-glass-nav__item { cursor: grabbing; }
+  .wk-glass-nav__face {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-inline-size: 0;
+    padding-inline: 4px;
+    font-size: var(--wk-type-label-lg-size);
+    font-weight: 600;
+    line-height: 1.25rem;
+    white-space: nowrap;
+  }
+  /* 14 px of side padding (4 px + 10 px strut + the 6 px gap it cancels) that gives way before the
+     label does: the struts shrink away first (a huge shrink factor) down to 4 px, so a narrow panel
+     keeps whole words instead of ellipsizing early. */
+  .wk-glass-nav:not(.wk-glass-nav--stacked) .wk-glass-nav__face::before,
+  .wk-glass-nav:not(.wk-glass-nav--stacked) .wk-glass-nav__face::after {
+    content: '';
+    flex: 0 10000 auto;
+    inline-size: 10px;
+    min-inline-size: 0;
+  }
+  .wk-glass-nav:not(.wk-glass-nav--stacked) .wk-glass-nav__face::before { margin-inline-end: -6px; }
+  .wk-glass-nav:not(.wk-glass-nav--stacked) .wk-glass-nav__face::after { margin-inline-start: -6px; }
+  .wk-glass-nav--stacked .wk-glass-nav__face {
+    flex-direction: column;
+    gap: 2px;
+    padding-inline: 4px;
+    font-size: var(--wk-type-label-md-size);
+    line-height: var(--wk-type-label-md-line-height);
+  }
+  .wk-glass-nav__icon { display: inline-flex; }
+  .wk-glass-nav__svg { display: inline-flex; inline-size: 24px; block-size: 24px; }
+  .wk-glass-nav__svg > svg { inline-size: 100%; block-size: 100%; fill: currentColor; }
+  .wk-glass-nav__label { position: relative; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; }
+  /* The iOS item width (76 px with the 4 px face padding) as a preference, not a minimum: the
+     zero-height strut sets the column's max-content width and gives way when the panel must
+     shrink. */
+  .wk-glass-nav--stacked .wk-glass-nav__face::before { content: ''; flex: none; inline-size: 68px; max-inline-size: 100%; block-size: 0; margin-block-end: -2px; }
+  /* Until mounted (SSR, no JS) the selected destination is simply tinted. */
+  .wk-glass-nav:not([data-ready]) .wk-glass-nav__item--active { color: var(--wk-color-primary); }
+  .wk-glass-nav:not([data-ready]) .wk-glass-nav__pill,
+  .wk-glass-nav:not([data-ready]) .wk-glass-nav__copy,
+  .wk-glass-nav:not([data-ready]) .wk-glass-nav__shadow,
+  .wk-glass-nav:not([data-ready]) .wk-glass-nav__lens { display: none; }
+
+  /* The resting selection: a soft capsule under the selected destination; it gives way to clear
+     glass when lifted. Positioned by transform only (both axes), so a moving lens never triggers
+     layout. Physical left/top on purpose: the painted offsets are physical in both directions. */
+  .wk-glass-nav__pill, .wk-glass-nav__shadow, .wk-glass-nav__lens {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--_lw);
+    height: var(--_lh);
+    border-radius: 999px;
+    pointer-events: none;
+    transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy));
+    will-change: transform;
+  }
+  .wk-glass-nav__pill {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+    opacity: calc(1 - var(--_lift));
+    transform: translate(var(--_lx), var(--_lt)) scale(var(--_px), var(--_py));
+  }
+  /* The tinted copy of every destination, clipped to the lens and magnified about its centre. The
+     tint lives on the faces, so the copied headlines (drawer sections) keep their colour. */
+  .wk-glass-nav__copy {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    clip-path: var(--_clip);
+    pointer-events: none;
+  }
+  .wk-glass-nav__copy .wk-glass-nav__face { color: var(--wk-color-primary); }
+  /* Dark glass always carries white text: a light primary keeps the selection readable on it. */
+  .wk-glass--dark .wk-glass-nav__copy .wk-glass-nav__face { color: color-mix(in srgb, var(--wk-color-primary) 45%, #fff); }
+  .wk-glass-nav__copy-track {
+    block-size: 100%;
+    box-sizing: border-box;
+    padding: 4px;
+    transform-origin: calc(var(--_lx) + var(--_lw) / 2) calc(var(--_lt) + var(--_lh) / 2);
+    transform: scale(var(--_mag), var(--_mag-across));
+  }
+  /* Along the list is y in a vertical one. */
+  .wk-glass-nav--vertical .wk-glass-nav__copy-track { transform: scale(var(--_mag-across), var(--_mag)); }
+  /* Without SVG refraction (Safari, Firefox) the lens must stay clear: the generic frosted fallback
+     would blur away the magnified destination under it. */
+  .wk-glass-nav__lens.wk-glass:not(.wk-glass--refraction) {
+    backdrop-filter: saturate(140%) brightness(1.06);
+    -webkit-backdrop-filter: saturate(140%) brightness(1.06);
+  }
+  /* No shadow on the lens itself: its feathered mask clips everything it paints, shadows included. */
+  .wk-glass-nav__lens.wk-glass { z-index: 3; display: block; opacity: var(--_lift); box-shadow: none; }
+  /* Concave: the dish is layered glass (a material), which refracts on an inner layer. An opacity on
+     the lens would make it a backdrop root, and that layer would refract nothing until the lift had
+     fully settled at 1: the dish showed the destinations unbent while it rose, then snapped into
+     glass. So the lens stays opaque and its painted parts fade with the lift: the refraction layer
+     (with its wash) and the ::after shadow; the rim, sheen and grain by a filter, as WGlass owns
+     their opacity. */
+  .wk-glass-nav__lens.wk-glass.wk-glass--layered { opacity: 1; }
+  .wk-glass-nav__lens.wk-glass--layered > .wk-glass__lens > .wk-glass__backdrop,
+  .wk-glass-nav__lens.wk-glass--layered::after { opacity: var(--_lift); }
+  .wk-glass-nav__lens.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: opacity(var(--_lift)); }
+  /* Opaque glass and forced colours draw no refraction layer, and paint on the lens itself (its
+     opaque background, its forced edge), which would then stay at rest: there the whole lens fades
+     again. */
+  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .wk-glass-nav__lens.wk-glass.wk-glass--layered { opacity: var(--_lift); }
+    .wk-glass-nav__lens.wk-glass--layered::after { opacity: 1; }
+    .wk-glass-nav__lens.wk-glass--layered > :is(.wk-glass__rim, .wk-glass__sheen, .wk-glass__grain) { filter: none; }
+  }
+  /* Opaque glass: the lens would be an opaque slab over the selected destination, hiding the tinted
+     copy that clear glass shows through (the copy sits inside the panel's glass, a stacking context
+     below the lens), so the lifted label vanished. There is no glass to lift: the resting pill (a
+     tint, not a translucent surface) stays and stands in for the lens, its size included (under
+     reduced motion too, where the lens shows at its lifted size), under the magnified label. */
+  @media (prefers-reduced-transparency: reduce) {
+    .wk-glass-nav .wk-glass-nav__lens.wk-glass { display: none; }
+    .wk-glass-nav .wk-glass-nav__pill { opacity: 1; transform: translate(var(--_lx), var(--_lt)) scale(var(--_sx), var(--_sy)); }
+  }
+  /* The lifted bubble's shadow, drawn where the lens is drawn (under it, over the panel) — in
+     FRAME coordinates: the lens is the panel's sibling. */
+  .wk-glass-nav__shadow { z-index: 3; box-shadow: 0 6px 16px -6px rgb(0 0 0 / calc(var(--_lift) * 0.4)); }
+  /* Concave: the dish is sunk, so it casts nothing: shade under its upper rim, a light lip below,
+     fading in with the lift (only the lifted dish is sunk; the resting pill is the plain capsule). */
+  .wk-glass-nav--concave .wk-glass-nav__shadow {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.2)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.7));
+  }
+  .wk-glass-nav--concave .wk-glass--dark ~ .wk-glass-nav__shadow {
+    box-shadow: inset 0 2px 4px rgb(0 0 0 / calc(var(--_lift) * 0.4)), inset 0 -1px 0 rgb(255 255 255 / calc(var(--_lift) * 0.22));
+  }
+  /* Laid out at its lifted size (--_grow on each side) and scaled down from it: drawn 1:1 when
+     lifted. Scaling backdrop-filtered glass up blurs its rim and stretches its refraction map. */
+  .wk-glass-nav__lens {
+    width: calc(var(--_lw) + 2 * var(--_grow));
+    height: calc(var(--_lh) + 2 * var(--_grow));
+    transform: translate(calc(var(--_fx) - var(--_grow)), calc(var(--_fy) - var(--_grow))) scale(var(--_gx), var(--_gy));
+  }
+
+  /* Vertical (rail, drawer): the panel stands on the leading side, one column of destinations. */
+  .wk-glass-nav--vertical { flex-direction: row; align-items: flex-start; }
+  .wk-glass-nav--vertical .wk-glass-nav__frame { flex: none; }
+  .wk-glass-nav--vertical .wk-glass-nav__list, .wk-glass-nav--vertical .wk-glass-nav__copy-track {
+    grid-auto-flow: row;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wk-glass-nav--vertical .wk-glass-nav__list { touch-action: pan-x pinch-zoom; }
+  /* Inline rows read as a list: content at the start, a fixed inset instead of the centring struts. */
+  .wk-glass-nav--vertical:not(.wk-glass-nav--stacked) .wk-glass-nav__item { min-inline-size: 96px; }
+  .wk-glass-nav--vertical:not(.wk-glass-nav--stacked) .wk-glass-nav__face { justify-content: flex-start; gap: 10px; padding-inline: 14px 16px; }
+  .wk-glass-nav--vertical:not(.wk-glass-nav--stacked) .wk-glass-nav__face::before,
+  .wk-glass-nav--vertical:not(.wk-glass-nav--stacked) .wk-glass-nav__face::after { content: none; }
+  /* Drawer sections: a headline and a hairline between groups (copied into the tinted copy for
+     layout parity; the copy keeps their colour). */
+  .wk-glass-nav__section { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .wk-glass-nav__divider { inline-size: 100%; border: 0; border-block-start: 1px solid color-mix(in srgb, currentColor 12%, transparent); margin: 8px 0; }
+  .wk-glass-nav__section-label {
+    margin: 0;
+    padding-block: 8px 4px;
+    padding-inline: 14px;
+    font-size: var(--wk-type-label-md-size);
+    font-weight: 600;
+    line-height: var(--wk-type-label-md-line-height);
+    color: var(--wk-color-on-surface-variant);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-glass-nav.wk-glass-nav--pressed .wk-glass-nav__frame { transform: none; } /* outranks the concave press */
+  }
+  [data-wk-reduced-motion='true'] .wk-glass-nav--pressed .wk-glass-nav__frame { transform: none; }
+
+  /* ── WNavigationBar: a floating capsule at the bottom edge (or in flow) ── */
+  .wk-nav-bar {
+    display: block;
+    font-family: var(--wk-font-sans);
+  }
+  .wk-nav-bar--fixed { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: var(--wk-z-sticky); }
+  .wk-nav-bar--static { position: relative; }
+  .wk-nav-bar .wk-glass-nav { max-inline-size: 560px; margin-inline: auto; }
+  .wk-nav-bar .wk-glass-nav__list { min-block-size: 62px; align-items: center; }
+  /* Hidden while scrolled down: the whole capsule slides away (the transform transition is the
+     frame's own spatial spring). */
+  .wk-nav-bar { transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
+  .wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 12px + env(safe-area-inset-bottom, 0px)), 0); }
+  @media (prefers-reduced-motion: reduce) { .wk-nav-bar { transition: none; } }
+  [data-wk-reduced-motion='true'] .wk-nav-bar { transition: none; }
+
+  /* ── WNavigationRail: a vertical capsule on the leading edge; `expanded` widens it and turns the
+     destinations into inline rows (the two-phase morph the rail drives) ── */
+  .wk-nav-rail {
+    display: block;
+    padding: 8px;
+    padding-inline-start: max(8px, env(safe-area-inset-left, 0px));
+    block-size: 100%;
+    box-sizing: border-box;
+    font-family: var(--wk-font-sans);
+  }
+  .wk-nav-rail .wk-glass-nav { align-items: stretch; block-size: 100%; }
+  .wk-nav-rail .wk-glass-nav__frame { inline-size: 88px; transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial), transform 360ms var(--wk-ease-standard); }
+  .wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }
+  .wk-nav-rail .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
+  .wk-nav-rail .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .wk-nav-rail--center .wk-glass-nav__list { align-content: center; }
+  /* The rail's header and footer (menu button, FAB, settings) sit inside the fixed panel, above and
+     below the destinations. */
+  .wk-nav-rail .wk-glass-nav__header { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-end: 8px; }
+  .wk-nav-rail--expanded .wk-glass-nav__header { align-items: flex-start; padding-inline-start: 8px; }
+  .wk-nav-rail .wk-glass-nav__footer { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-block-start: 8px; }
+  .wk-nav-rail--expanded .wk-glass-nav__footer { align-items: flex-start; padding-inline-start: 8px; }
+
+  /* ── WNavigationDrawer: a wide vertical panel (in flow, or a modal sheet over a scrim) ── */
+  .wk-nav-drawer { display: block; font-family: var(--wk-font-sans); }
+  .wk-nav-drawer--standard { block-size: 100%; padding: 8px; box-sizing: border-box; }
+  .wk-nav-drawer .wk-glass-nav { block-size: 100%; }
+  .wk-nav-drawer .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }
+  .wk-nav-drawer .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
+  .wk-nav-drawer .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; align-content: start; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .wk-nav-drawer__title {
+    margin: 0;
+    padding: 16px 16px 8px;
+    font-size: var(--wk-type-title-md-size);
+    line-height: var(--wk-type-title-md-line-height);
+    font-weight: 600;
+    color: var(--wk-color-on-surface);
+  }
+  .wk-nav-drawer__footer { padding-block-start: 8px; }
+  /* The modal sheet: the panel slides from the leading edge over a scrim; a drag follows the finger
+     (`--_drag`) and dismisses past the threshold. */
+  .wk-nav-drawer--modal { position: fixed; inset: 0; z-index: var(--wk-z-modal); display: flex; }
+  .wk-nav-drawer__scrim { position: absolute; inset: 0; background-color: rgb(0 0 0 / 0.22); }
+  .wk-nav-drawer__panel {
+    position: relative;
+    block-size: 100%;
+    inline-size: min(336px + 16px, 86vw);
+    padding: 8px;
+    padding-inline-start: max(8px, env(safe-area-inset-left, 0px));
+    box-sizing: border-box;
+    translate: var(--_drag, 0px) 0px;
+  }
+  .wk-nav-drawer--dragging .wk-nav-drawer__panel { transition: none; }
+  .wk-nav-drawer-enter-active .wk-nav-drawer__panel { transition: translate var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
+  .wk-nav-drawer-leave-active .wk-nav-drawer__panel { transition: translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-nav-drawer-enter-from .wk-nav-drawer__panel,
+  .wk-nav-drawer-leave-to .wk-nav-drawer__panel { translate: -100% 0px; }
+  [dir='rtl'] .wk-nav-drawer-enter-from .wk-nav-drawer__panel,
+  [dir='rtl'] .wk-nav-drawer-leave-to .wk-nav-drawer__panel { translate: 100% 0px; }
+  .wk-nav-drawer-enter-active .wk-nav-drawer__scrim,
+  .wk-nav-drawer-leave-active .wk-nav-drawer__scrim { transition: opacity var(--wk-duration-short4) var(--wk-ease-standard); }
+  .wk-nav-drawer-enter-from .wk-nav-drawer__scrim,
+  .wk-nav-drawer-leave-to .wk-nav-drawer__scrim { opacity: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .wk-nav-drawer-enter-active .wk-nav-drawer__panel,
+    .wk-nav-drawer-leave-active .wk-nav-drawer__panel,
+    .wk-nav-drawer-enter-active .wk-nav-drawer__scrim,
+    .wk-nav-drawer-leave-active .wk-nav-drawer__scrim { transition: none; }
+  }
+  [data-wk-reduced-motion='true'] .wk-nav-drawer-enter-active .wk-nav-drawer__panel,
+  [data-wk-reduced-motion='true'] .wk-nav-drawer-leave-active .wk-nav-drawer__panel,
+  [data-wk-reduced-motion='true'] .wk-nav-drawer-enter-active .wk-nav-drawer__scrim,
+  [data-wk-reduced-motion='true'] .wk-nav-drawer-leave-active .wk-nav-drawer__scrim { transition: none; }
+}

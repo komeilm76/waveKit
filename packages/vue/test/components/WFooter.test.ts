@@ -128,9 +128,8 @@ describe('WNavigationScaffold footer slot', () => {
     expect(css).toMatch(/\.wk-scaffold--bar \.wk-scaffold__body \{ padding-block-end: calc\(80px/)
     expect(css).not.toMatch(/\.wk-scaffold--bar \.wk-scaffold__main \{ padding-block-end/)
   })
-  it('CSS: nav items use the 16 px label line height, so the bar is 80 px and the clearance matches', () => {
-    // `font: inherit` would bring the body's 24 px line height: 12 + 32 + 4 + 24 + 16 = 88 px > 80.
-    expect(coreCss('nav-item')).toMatch(/\.wk-nav-item \{[^}]*font: inherit;[^}]*line-height: var\(--wk-type-label-md-line-height\)/)
-    expect(coreCss('nav-item')).toMatch(/\.wk-nav-item--bar \{[^}]*padding-block: 12px 16px/)
+  it('CSS: the glass bar list pins the bar height (62 px) and the frame inherits the fonts', () => {
+    expect(coreCss('glass-nav')).toMatch(/\.wk-glass-nav \{[^}]*font-family: var\(--wk-font-sans\);/s)
+    expect(coreCss('glass-nav')).toContain('.wk-nav-bar .wk-glass-nav__list { min-block-size: 62px; align-items: center; }')
   })
 })

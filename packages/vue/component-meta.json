@@ -4177,7 +4177,7 @@
     {
       "name": "WNavigationBar",
       "file": "src/components/WNavigationBar/WNavigationBar.vue",
-      "description": "WNavigationBar — bottom navigation for compact windows (3–5 destinations).\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links.\n - Active pill grows from the centre; icons switch outlined → filled; badges per item.\n - Sits above the home indicator (`safe-area-inset-bottom`).\n - `hideOnScroll`: slides down while reading, returns on scroll up — never flickers.\n - Re-selecting the active destination emits `reselect` (convention: scroll to top).\n - **Liquid Glass** (`glass`, or the site-wide setting): the bar becomes a capsule of regular glass\n   floating above the bottom edge, as a tab bar does; destinations keep the M3 pill.",
+      "description": "WNavigationBar — bottom navigation for compact windows (3–5 destinations), **liquid glass**:\na floating capsule of regular glass above the bottom edge (as a tab bar), built on the glass\ntabs' system (§37 of liquid-glass.md).\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links.\n - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)\n   and the floating lens — at rest a soft pill marks the selection and the glass is invisible;\n   selecting lifts the lens into clear glass, springs it across (stretching with its speed) and\n   drops it; the destination under the lens magnifies and tints inside the glass.\n - `curvature` shapes the lifted lens (`convex` dome, `concave` dish, `lip`, `saddle`,\n   `saddle-inverse`); `bubble` sizes it (`inset`/`onset`/`outset`, default `outset`).\n - Hover dims a destination's content (0.72), press a step further (0.56, the selected one\n   excluded); focus is an inset ring on the destination's own capsule; disabled is dimmed.\n - Pressing the bar flexes it (1.04), lens and all; the lens is draggable between destinations\n   (`draggable`, default on — taps always work).\n - One roving tab stop; ←/→ (mirrored in RTL), Home/End move and select.\n - Sits above the home indicator (`safe-area-inset-bottom`). `hideOnScroll`: slides down while\n   reading, returns on scroll up — never flickers.\n - Re-selecting the active destination emits `reselect` (convention: scroll to top).\n - Until mounted (SSR, no JS) the selected destination is simply tinted — no layout shift.",
       "props": [
         {
           "name": "items",
@@ -4193,16 +4193,10 @@
           "description": ""
         },
         {
-          "name": "labels",
-          "type": "\"selected\" | \"always\"",
-          "required": false,
-          "default": "\"always\"",
-          "description": "`always` (M3 default) or `selected` (labels only on the active item)."
-        },
-        {
           "name": "hideOnScroll",
           "type": "boolean",
           "required": false,
+          "default": "false",
           "description": ""
         },
         {
@@ -4220,18 +4214,46 @@
           "description": ""
         },
         {
-          "name": "glass",
-          "type": "\"light\" | \"dark\" | boolean",
+          "name": "tint",
+          "type": "\"none\" | \"light\" | \"dark\"",
+          "required": false,
+          "default": "\"light\"",
+          "description": "The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear)."
+        },
+        {
+          "name": "curvature",
+          "type": "\"saddle\" | \"concave\" | \"lip\" | \"convex\" | \"saddle-inverse\"",
+          "required": false,
+          "default": "\"convex\"",
+          "description": "The lifted lens's shape (the glass tabs' `curvature`)."
+        },
+        {
+          "name": "bubble",
+          "type": "\"inset\" | \"onset\" | \"outset\"",
           "required": false,
           "default": "undefined",
-          "description": "Liquid Glass bar (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`."
+        },
+        {
+          "name": "iconLayout",
+          "type": "\"inline\" | \"stacked\"",
+          "required": false,
+          "default": "undefined",
+          "description": "`stacked`: icon above the label (a tab bar). `inline`: one row. Default: `stacked`."
+        },
+        {
+          "name": "align",
+          "type": "\"center\" | \"start\" | \"stretch\"",
+          "required": false,
+          "default": "\"center\"",
+          "description": "Where the bar sits: `center` (default, as a tab bar), `start`, or `stretch` (full width, equal destinations)."
         },
         {
           "name": "draggable",
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work."
         },
         {
           "name": "modelValue",
@@ -4270,7 +4292,7 @@
     {
       "name": "WNavigationDrawer",
       "file": "src/components/WNavigationDrawer/WNavigationDrawer.vue",
-      "description": "WNavigationDrawer — navigation in a side sheet.\n\n - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,\n   focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)\n   with a default spatial spring; **swipe toward the edge to close** — follows the finger\n   1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled\n   inward. Choosing a destination closes it (`closeOnSelect`).\n - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.\n\nContent: `items`, then labelled `sections` (M3: a divider and a headline before each group;\none `v-model` across all of them), then the default slot. Items with `to` render router links.",
+      "description": "WNavigationDrawer — navigation in a side sheet, **liquid glass**: a wide vertical panel of\nregular glass (the glass tabs' system, §37 of liquid-glass.md).\n\n - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,\n   focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)\n   with a default spatial spring; **swipe toward the edge to close** — follows the finger\n   1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled\n   inward. Choosing a destination closes it (`closeOnSelect`).\n - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.\n - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)\n   holding the title, the destinations and the footer; the floating lens — at rest a soft pill\n   marks the selection and the glass is invisible; selecting lifts the lens into clear glass,\n   springs it across and drops it; the destination under the lens magnifies and tints.\n - Content: `items`, then labelled `sections` (a divider and a headline before each group; one\n   `v-model` across all of them), then the default slot. Items with `to` render router links.\n - `curvature` shapes the lifted lens; `bubble` sizes it; inline rows (icon beside the label).\n - The lens is draggable between destinations (`draggable`, default on — taps always work).\n - Hover/press dim the destination's content (0.72/0.56, selected excluded); focus is an inset\n   ring on the destination's own capsule; one roving tab stop, ↑/↓, Home/End.",
       "props": [
         {
           "name": "items",
@@ -4322,18 +4344,32 @@
           "description": ""
         },
         {
-          "name": "glass",
-          "type": "\"light\" | \"dark\" | boolean",
+          "name": "tint",
+          "type": "\"none\" | \"light\" | \"dark\"",
+          "required": false,
+          "default": "\"light\"",
+          "description": "The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear)."
+        },
+        {
+          "name": "curvature",
+          "type": "\"saddle\" | \"concave\" | \"lip\" | \"convex\" | \"saddle-inverse\"",
+          "required": false,
+          "default": "\"convex\"",
+          "description": "The lifted lens's shape (the glass tabs' `curvature`)."
+        },
+        {
+          "name": "bubble",
+          "type": "\"inset\" | \"onset\" | \"outset\"",
           "required": false,
           "default": "undefined",
-          "description": "Liquid Glass drawer (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`."
         },
         {
           "name": "draggable",
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work."
         },
         {
           "name": "open",
@@ -4391,12 +4427,7 @@
         {
           "name": "header",
           "type": "any",
-          "description": ""
-        },
-        {
-          "name": "default",
-          "type": "any",
-          "description": ""
+          "description": "Replaces the title block."
         },
         {
           "name": "footer",
@@ -4407,6 +4438,11 @@
           "name": "icon",
           "type": "{ item: NavItem; active: boolean; }",
           "description": ""
+        },
+        {
+          "name": "default",
+          "type": "any",
+          "description": "Extra content below the destinations, inside the fixed panel."
         }
       ],
       "exposed": []
@@ -4550,7 +4586,7 @@
     {
       "name": "WNavigationRail",
       "file": "src/components/WNavigationRail/WNavigationRail.vue",
-      "description": "WNavigationRail — vertical navigation for medium+ windows. M3 Expressive rail:\n\n - collapsed (80 px, icon + label below) or `expanded` (labels inline in full-width pills,\n   the modern replacement for the standard drawer). Width morphs with a default spatial\n   spring; labels cross-fade, so the toggle feels like one object changing shape.\n - `header` slot for a menu toggle and a FAB; `footer` for settings / account.\n - `nav` landmark, `aria-current=\"page\"`.\n - **Liquid Glass** (`glass`, or the site-wide setting): the rail becomes a panel of regular glass\n   inset from the edges, as an iPadOS sidebar; destinations scroll inside it when they overflow.",
+      "description": "WNavigationRail — a vertical liquid-glass capsule on the leading edge (iOS 26 sidebar), built on\nthe glass tabs' system (§37 of liquid-glass.md).\n\n - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)\n   holding the header (menu button, FAB), the destinations and the footer; the floating lens —\n   at rest a soft pill marks the selection and the glass is invisible; selecting lifts the lens\n   into clear glass, springs it across (stretching with its speed) and drops it.\n - `expanded`: the panel widens (88 → 224 px) and the destinations become inline rows. The panel\n   widens first and the content follows after a slight delay; collapsing narrows the content\n   first and closes the panel after a short delay (reduced motion applies both at once).\n - `curvature` shapes the lifted lens; `bubble` sizes it; `iconLayout` forces stacked/inline\n   (default: stacked collapsed, inline expanded).\n - The lens is draggable between destinations (`draggable`, default on — taps always work).\n - Hover/press dim the destination's content (0.72/0.56, selected excluded); focus is an inset\n   ring on the destination's own capsule; one roving tab stop, ↑/↓ (←/→ on a bar), Home/End.\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links; badges per item.",
       "props": [
         {
           "name": "items",
@@ -4569,6 +4605,7 @@
           "name": "expanded",
           "type": "boolean",
           "required": false,
+          "default": "undefined",
           "description": ""
         },
         {
@@ -4579,18 +4616,39 @@
           "description": "Vertical alignment of destinations."
         },
         {
-          "name": "glass",
-          "type": "\"light\" | \"dark\" | boolean",
+          "name": "tint",
+          "type": "\"none\" | \"light\" | \"dark\"",
+          "required": false,
+          "default": "\"light\"",
+          "description": "The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear)."
+        },
+        {
+          "name": "curvature",
+          "type": "\"saddle\" | \"concave\" | \"lip\" | \"convex\" | \"saddle-inverse\"",
+          "required": false,
+          "default": "\"convex\"",
+          "description": "The lifted lens's shape (the glass tabs' `curvature`)."
+        },
+        {
+          "name": "bubble",
+          "type": "\"inset\" | \"onset\" | \"outset\"",
           "required": false,
           "default": "undefined",
-          "description": "Liquid Glass rail (`true` adaptive, `'dark'`); `false` opts out of the site-wide setting."
+          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`."
+        },
+        {
+          "name": "iconLayout",
+          "type": "\"inline\" | \"stacked\"",
+          "required": false,
+          "default": "undefined",
+          "description": "Force the destination layout; default stacked collapsed and inline expanded."
         },
         {
           "name": "draggable",
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Let the selection bubble be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work."
         },
         {
           "name": "modelValue",
