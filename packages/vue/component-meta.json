@@ -2593,6 +2593,13 @@
           "description": ""
         },
         {
+          "name": "to",
+          "type": "string | Record<string, unknown>",
+          "required": false,
+          "default": "undefined",
+          "description": "Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>` for a string."
+        },
+        {
           "name": "glass",
           "type": "\"light\" | \"dark\" | boolean",
           "required": false,

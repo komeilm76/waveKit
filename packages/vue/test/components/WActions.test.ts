@@ -153,6 +153,19 @@ describe('WFab', () => {
     expect(d.attributes('aria-disabled')).toBe('true')
   })
 
+  it('the shared routing contract: `to` renders a router link (or an <a> for a string without a router), disabled navigates nowhere', async () => {
+    // No router is registered here: a string `to` falls back to an `<a href>`.
+    const a = mount(WFab, { props: { icon: svg, to: '/new' }, attrs: { 'aria-label': 'New' } }).find('.wk-fab')
+    expect(a.element.tagName).toBe('A')
+    expect(a.attributes('href')).toBe('/new')
+    // Disabled: the link keeps its semantics but loses its target and is focusable again.
+    const d = mount(WFab, { props: { icon: svg, to: '/new', disabled: true }, attrs: { 'aria-label': 'x' } }).find('.wk-fab')
+    expect(d.element.tagName).toBe('A')
+    expect(d.attributes('href')).toBeUndefined()
+    expect(d.attributes('role')).toBe('link')
+    expect(d.attributes('tabindex')).toBe('0')
+  })
+
   it('collapses while scrolling down when collapseOnScroll', async () => {
     const scroller = document.createElement('div')
     document.body.appendChild(scroller)

@@ -23,6 +23,7 @@ import { useGlass } from '../../composables/useGlass.ts'
 import { useRipple } from '../../composables/useRipple.ts'
 import WGlass from '../WGlass/WGlass.vue'
 import { useScrollBehavior, type ScrollTarget } from '../../composables/useScrollBehavior.ts'
+import { resolveRouterLink, type RouteTarget } from '../../utils/router-link.ts'
 
 defineOptions({ name: 'WFab', inheritAttrs: false })
 
@@ -44,6 +45,8 @@ const props = withDefaults(
     lowered?: boolean
     disabled?: boolean
     href?: string
+    /** Router location: rendered with NuxtLink / RouterLink when the app has one, else `<a href>` for a string. */
+    to?: RouteTarget
     /** Liquid Glass: `true` (adaptive), `'light'`, `'dark'` or `false`; unset follows the site-wide setting. */
     glass?: GlassPreference
   }>(),
@@ -56,6 +59,7 @@ const props = withDefaults(
     scrollTarget: undefined,
     visible: true,
     href: undefined,
+    to: undefined,
     glass: undefined,
   },
 )
@@ -73,6 +77,21 @@ const glassTint = useGlass(() => props.glass)
 /** Thin glass, its bend kept in the rim (a quarter of the size) and clear of the icon. */
 const glassBezel = computed(() => ({ sm: 10, md: 14, lg: 18, xl: 20 })[props.size])
 const ariaLabel = computed(() => (props.label && !showLabel.value ? props.label : (attrs['aria-label'] as string | undefined)))
+/** The WButton routing contract: a router link while it can navigate, an `<a>` for `href` or a
+ * string `to`, otherwise a button. Disabled, nothing navigates. */
+const routerLink = resolveRouterLink()
+const tag = computed(() => {
+  if (props.to !== undefined && routerLink && !props.disabled) return routerLink
+  return props.href || typeof props.to === 'string' ? 'a' : 'button'
+})
+const linkAttrs = computed(() => {
+  if (typeof tag.value !== 'string') return { to: props.to }
+  if (tag.value !== 'a') return {} // a plain button needs nothing
+  const target = props.href ?? (typeof props.to === 'string' ? props.to : undefined)
+  const href = props.disabled ? undefined : target
+  // A disabled link has no href: restore focusability and keep the link semantics (WButton's contract).
+  return href ? { href } : { role: 'link', tabindex: 0 }
+})
 
 function onClick(e: MouseEvent) {
   if (props.disabled) {
@@ -86,12 +105,11 @@ function onClick(e: MouseEvent) {
 <template>
   <Transition name="wk-fab">
     <component
-      :is="href && !disabled ? 'a' : 'button'"
+      :is="tag"
       v-if="visible"
       ref="el"
-      v-bind="$attrs"
-      :href="href && !disabled ? href : undefined"
-      :type="href ? undefined : 'button'"
+      v-bind="{ ...$attrs, ...linkAttrs }"
+      :type="tag === 'button' ? 'button' : undefined"
       :class="[
         'wk-fab',
         `wk-fab--${size}`,

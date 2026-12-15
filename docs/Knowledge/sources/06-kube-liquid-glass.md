@@ -23,6 +23,13 @@ The article models a glass object as a **height field** near its edge (the "beze
 | Resize | The map depends on size, so it must be regenerated on resize |
 | Demos | Magnifier, search box, switch, slider, music player |
 
+## Re-read confirmation (2026-12)
+The four surface functions and their guidance hold: concave pushes rays **outside** the glass
+(sampling beyond the object — avoid; Apple favours convex except the Switch's lip), displacement is
+symmetric around the bezel (compute once per distance, rotate around the shape), and the squircle's
+flat→curve transition keeps refraction gradients smooth when stretched — exactly the kit's
+convex-circle default and lip-on-switch split.
+
 ## WaveKit decisions
 1. Implemented in `@wavekit/core/glass` as pure functions (`surfaceFunctions`, `refractionProfile`, `createDisplacementMap`, `createSpecularMap`), with unit tests.
 2. **SVG spec detail:** displacement = `scale × (C − 0.5)`. A full channel value therefore moves `scale / 2` px, so WaveKit uses **`scale = 2 × maxDisplacement`**.

@@ -55,6 +55,8 @@ _Last updated: 2026-12-06_
 | 08 | [Motion (motion.dev)](./sources/08-motion.md) | Animation library (React/Vue/JS) | Hybrid WAAPI engine, layout animations, accessible gestures |
 | 09 | [GSAP](./sources/09-gsap.md) | Animation platform | Timelines, ScrollTrigger, Flip, Draggable + inertia |
 | 10 | [Anime.js](./sources/10-animejs.md) | Modular animation library | Small modules, stagger grids, layout API, scope/media queries |
+| 11 | [Apple — Liquid Glass](./sources/11-apple-liquid-glass.md) | Platform design language (iOS 26 → 27) | The primary spec: lensing, bubbles, the container compositing model; iOS 27's diffusion tuning, darkened edge + brighter specular, the graduated transparency slider, no opt-out |
+| 12 | [Glisse](./sources/12-glisse.md) | React Liquid Glass primitives | The field's glass vocabulary confirmed: Size/Depth/Bend/Dispersion/Zoom/Frost ≈ the WGlass contract; claims Safari support (study its technique) |
 
 ## Glossary
 

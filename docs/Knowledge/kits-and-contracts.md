@@ -1,0 +1,78 @@
+# Kits & contracts — the architecture north star
+
+> The decision (2026-12): WaveKit ships **design kits**, not one look. The **Material kit**
+> (Material Design 1, 2 and 3, complete) and the **Liquid Glass kit** are separate kits with their
+> own architecture and design principles; further kits can be added. No kit's implementation may
+> interfere with another's principles — the enforced precedent is the Liquid Glass isolation rule
+> (req 48: every glass rule scoped, fallbacks per axis, zero effect on non-glass states).
+
+## 1. The kits
+
+| Kit | Identity in the tree | Components |
+|---|---|---|
+| **Material** (M1/M2/M3) | The standard components: tokens (`--wk-*`), elevation, state layers, ripple | ~80 components; the M3 gap review ([vue-component-gap-review](./vue-component-gap-review.md)) tracks coverage |
+| **Liquid Glass** | The shared `WGlass` engine (SVG displacement maps, rim light, resize stream) + dedicated glass components: `WGlassTabs`, `WGlassField`, `WGlassSwitch`, `WGlassSlider`, `WGlassToolbar`, `WGlassAlert`, `WGlassMagnifier`, the navigation trio (`WNavCore` engine) | The physics: [liquid-glass.md](./liquid-glass.md) §§1–40; the platform spec: [sources/11](./sources/11-apple-liquid-glass.md) |
+| **Future kits** | Same shared core (tokens, motion engine, overlay/focus/gesture infrastructure); own component classes and principles | — |
+
+**The bridge, today.** Material components carry an optional `glass` layer (40 of 86 interactive
+components) and a site-wide switch (`createWaveKit({ glass })`). This is the Liquid Glass kit
+applied to Material *hosts* — the isolation rule keeps the kits' CSS/motion from mixing. The
+dedicated glass components own no Material look at all. A kit boundary drawn as a package split
+(`@wavekit/material`, `@wavekit/glass`) stays possible because every glass behaviour is already
+scoped; it is a restructuring decision, not a rewrite.
+
+**Adapter order.** Vue is the reference adapter: complete, green, probed. React parity follows the
+Vue contract; Angular comes after. No React/Angular work starts before the Vue kit is fully green
+and its contracts frozen.
+
+## 2. The shared contract (what every kit reuses)
+
+Values implemented once, consumed by many components. Vocabulary grounded in the field: Vuetify's
+universal axes ([sources/03](./sources/03-vuetify.md)), Glisse's glass primitives
+([sources/12](./sources/12-glisse.md)), the platform slider ([sources/11](./sources/11-apple-liquid-glass.md)).
+
+| Contract | Values | Rule | Where it lives |
+|---|---|---|---|
+| **v-model** | `string \| number \| boolean \| Array \| null` per component | `defineModel`; a programmatic change is **never echoed** (the kit-wide echo test) | all form/selection components |
+| **Routing** (`to` / `href`) | `to: string \| { name, params }` (RouteTarget), `href: string` | `resolveRouterLink()` → NuxtLink → RouterLink → `<a href>` for a string; a disabled link keeps semantics, loses the target, stays focusable | WButton, WChip, WCard, WListItem, **WFab** (added 2026-12) |
+| **Disabled** | boolean | No interaction, no navigation, dimmed (kit-specific dim); focusability per ARIA | 39/86 interactive components (action/input/toggle/select classes) |
+| **Readonly** | boolean | Value fixed, still focusable + in forms (native `readonly` semantics on fields) | field class |
+| **Loading** | boolean (+ `loadingLabel` where announced) | Progress announced without stealing focus; interaction suspended | action + select classes |
+| **Size** | `xs sm md lg xl` | Fields size via seven geometry variables ([variants-and-sizes](./variants-and-sizes.md)) | controls |
+| **Variant** | M3: `elevated flat tonal outlined text plain` + kit-specific (`glass`, `underlined`, …) | The look axis, never the state axis | 23/86 |
+| **Density** | `compact comfortable default` (Vuetify's axis) | Vertical rhythm without changing size | **1/86 — the largest shared-contract gap** |
+| **Glass layer** | `glass: boolean \| 'light' \| 'dark'` + `glassCurvature` (convex/concave/lip/saddle/saddle-inverse) + `glassBubble` (inset/onset/outset) | One engine; bubbles and curvatures are shared across kits' glass surfaces (nav trio, switch, FAB) | 40/86 |
+| **Close reasons** | `'esc' \| 'backdrop' \| 'select' \| 'drag' \| …` per family | One vocabulary per overlay family | dialogs, menus, sheets, drawer |
+| **Exposed focus** | `focus()` on every focusable composite | `useExposedFocus`; `focusInto` for fields | the 23-field matrix ([component-review-menus-and-fields](./component-review-menus-and-fields.md)) |
+
+## 3. The states checklist (every component, every kit)
+
+Each component documents and tests: **hover · focus-visible · active/press · disabled · readonly ·
+loading · error · selected/checked · reduced-motion · reduced-transparency · forced-colors · RTL**.
+Semantics are per class, not per component:
+
+| Class | hover/press | disabled | readonly | loading |
+|---|---|---|---|---|
+| Action (button, fab, chip, split button, list item) | content dim (glass: 0.72/0.56), press response | dim + inert; links keep semantics | n/a | progress in place, inert |
+| Input (text/number/mask/otp/search, pickers) | field states | inert, value kept | `readonly` attr, caret hidden, still focusable | announced, inert |
+| Toggle (switch, checkbox, radio, rating) | thumb/face response | inert | fixed value, focusable, no change | announced, inert |
+| Select (select, combobox, file) | trigger states | inert | open denied, value shown | options' own states |
+| Container (card, dialog, sheet, toolbar) | interactive affordances only | content policy | n/a | skeleton/progress |
+| Navigation (bar/rail/drawer, tabs, breadcrumbs) | destination dim, lens/flex | per-destination, keyboard skips | n/a | n/a |
+
+## 4. Coverage matrix (the 2026-12 review, 86 interactive components)
+
+| Contract | Have | Gap class (the roadmap) |
+|---|---|---|
+| v-model | 50/86 | correct: displays/layout carry no model |
+| to/href | 6/86 | action class complete except WAvatar (a link target for linked avatars) |
+| disabled | 39/86 | complete for action/input/toggle/select; containers intentionally excluded |
+| readonly | 14/86 | add to the toggle class (switch/checkbox/radio: fixed value, focusable) |
+| loading | 11/86 | add to the action class: WFab, WChip, WSplitButton |
+| size | 28/86 | controls: extend to fab sizes vocabulary where missing |
+| variant | 23/86 | per-component by design |
+| density | 1/86 | **build the axis** (fields + buttons + lists first), token-driven |
+| glass layer | 40/86 | by design: components whose look has no glass expression are excluded |
+
+Each addition follows the same bar: the prop joins the shared contract, its states join the class's
+checklist, the change is tested in the component's suite and pinned in `component-meta.json`.
