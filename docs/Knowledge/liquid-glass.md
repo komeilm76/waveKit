@@ -1386,3 +1386,33 @@ Live-verified on ember: shadow glued to the lens mid-drag; no scrollable overflo
 expanded or lifted rail or on the drawer (the only overflow is the clipped decorations box, which
 cannot scroll); drawer panel 14 px/14 px floating with swipe-dismiss intact; the rail's menu button
 12 px below the rim and gliding (no 50 px teleport); the fold easing with no discrete jump.
+
+## 40. The morph's stale geometry: the engine now rides the animating rows (2026-12, req 53)
+
+The user's instruction: take pictures at the key moments — rail opening and closing, selecting a
+destination, dragging the glass — find the problems and fix them carefully.
+
+Frame captures at 14 moments (collapsed rest, open +100/+240/+400/+900 ms, select +120/+380 ms and
+settled, drag mid and released, close +100/+280/+430 ms and settled) with simultaneous DOM
+measurements of pill vs destination, lens vs destination and shadow vs lens found one root cause
+behind every remaining artefact, plus one mismatch:
+
+- **The engine's geometry went permanently stale after the fold.** §39 eased the row heights
+  (54 → 48 px) — but the ResizeObserver watched only the LIST, whose own box never changes during a
+  fold, so nothing re-measured while (and after) the rows animated. Every artefact in the captures
+  followed: after expanding, the pill and lens stayed **5 px taller than the rows forever**
+  (`dh: 5` at rest); after selecting a lower destination, the bubble settled **15 px below the
+  selected row** and stayed there; the even-odd face holes cut **ghost capsules over empty space**
+  (and dimmed real rows they wrongly covered); the clip hole desynced at the phase flip. The engine
+  now observes **every destination** as well (an `observed` set, re-armed whenever the items
+  re-render), its callbacks `remeasure(false)` — retargeting the spring instead of jumping — so the
+  pill, the bubble, the clip and the holes ride the animating rows and settle on them exactly.
+  Post-fix captures: **0/0/0/0 at every settled moment**, select and drag land exactly, the fold
+  flip shows no desync at +240 ms.
+- **The pill and the lens disagreed mid-lift** (`dw: 3 px` at select +120 ms): the pill scaled by
+  its own `--_px/--_py` (growth over the full size) while the lens scaled by `--_sx/--_sy` (the
+  `lensDragScale` budget, which also shares the stretch). One mechanism now: the pill scales by
+  `--_sx/--_sy` too; the pill vars are gone. Mid-flight pill vs lens: identical boxes.
+- The travelling glass over an inter-row region reads empty at one instant (the magnifying copy
+  samples what is under the lens; the passing row's copy enters as the lens reaches it) — the glass
+  tabs' own travel behaviour, kept.

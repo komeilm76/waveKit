@@ -96,6 +96,21 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     expect(coreSrc).toContain("size === 'inset' ? INSET_GROW : size === 'onset' ? crossStart : crossStart + OUTSET_OVERHANG")
   })
 
+  it('the engine re-measures while the rows animate: the destinations are observed, not just the list', () => {
+    const coreSrc = readFileSync(join(src, 'WNavigation/WNavCore.vue'), 'utf8')
+    // The fold eases the row heights and a width morph changes the boxes — the list's own box
+    // never changes then, so without item observation the pill, the bubble and the face holes ran
+    // on stale geometry (the bubble settled below the selected row; holes cut the wrong faces).
+    expect(coreSrc).toContain('const observed = new Set<HTMLElement>()')
+    expect(coreSrc).toContain('function observeItems() {')
+    expect(coreSrc).toContain('resizeObserver = new ResizeObserver(() => remeasure(false))')
+    expect(coreSrc).toMatch(/remeasure\(true\)\n    observeItems\(\)/)
+    // the pill shares the lens's scale: identical drawn size at every lift (no separate pill vars)
+    const navCss = css('components/glass-nav.css')
+    expect(navCss).not.toContain('--_px')
+    expect(navCss).toMatch(/\.wk-glass-nav__pill \{[^}]*scale\(var\(--_sx\), var\(--_sy\)\);/)
+  })
+
   it('the bubble’s shadow is drawn in FRAME coordinates, where the lens is drawn', () => {
     const n = css('components/glass-nav.css')
     // It is the panel's sibling: list coordinates (`--_lx/--_lt`) displaced it by everything the

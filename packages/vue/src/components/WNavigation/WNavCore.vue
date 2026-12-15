@@ -276,8 +276,6 @@ function paint() {
   // its rim into a halo and smeared its map while the bubble moved fast.
   const sMain = lensDragScale(lensW, growBy, gs, stretch)
   const sCross = (1 + (gs * growBy * 2) / lensH) * (1 - stretch * 0.5)
-  const pMain = (1 + (g * growBy * 2) / lensW) * (1 + stretch)
-  const pCross = (1 + (g * growBy * 2) / lensH) * (1 - stretch * 0.5)
   // The lens at rest, physical: left/top, width/height and scale — in LIST coordinates (the pill
   // and the face clips live here) and in FRAME coordinates (the floating lens and its shadow,
   // which sit beside the fixed panel, offset by whatever the panel renders above the list).
@@ -305,8 +303,6 @@ function paint() {
   s.setProperty('--_lh', `${h}px`)
   s.setProperty('--_sx', String(sx))
   s.setProperty('--_sy', String(sy))
-  s.setProperty('--_px', String(v ? pCross : pMain))
-  s.setProperty('--_py', String(v ? pMain : pCross))
   // The glass lens is laid out at its lifted size and scaled down from it, so when lifted (the only
   // time it shows) it is drawn 1:1. Upscaling a backdrop-filtered element blurs its rim into a halo
   // over the neighbouring destinations and stretches its refraction map out of shape. An inset lens
@@ -588,13 +584,28 @@ function remeasure(jump: boolean) {
   if (!dragging.value) moveLensTo(selectedIndex.value, MOVE, jump)
   else paint()
 }
+/** The boxes must track EVERY layout change — the fold eases the row heights, a width morph
+ * changes them — but the list's own box doesn't change during a fold, so the destinations
+ * themselves are observed too. Their callbacks re-measure and retarget the lens's spring, so the
+ * pill, the bubble and the face holes follow the animating rows and settle on them exactly. */
+const observed = new Set<HTMLElement>()
+function observeItems() {
+  if (!resizeObserver) return
+  for (const el of itemEls.value) {
+    if (el && !observed.has(el)) {
+      resizeObserver.observe(el)
+      observed.add(el)
+    }
+  }
+}
 onMounted(() => {
   focusIndex.value = selectedIndex.value
   remeasure(true)
   ready.value = true
   if (list.value && typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(() => remeasure(true))
+    resizeObserver = new ResizeObserver(() => remeasure(false))
     resizeObserver.observe(list.value)
+    observeItems()
   }
 })
 /**
@@ -605,7 +616,11 @@ onMounted(() => {
 /** Flat index of section `si`'s `j`th destination (the template's loops index the flat list). */
 const flatOf = (si: number, j: number): number => (sectionHeads.value[si] ?? 0) + j
 const itemsKey = computed(() => JSON.stringify(flatItems.value.map((i) => [i.value, i.label, i.icon ?? null, i.badge ?? null, !!i.disabled])))
-watch([itemsKey, layout, () => props.variant], () => nextTick(() => remeasure(true)))
+watch([itemsKey, layout, () => props.variant], () =>
+  nextTick(() => {
+    remeasure(true)
+    observeItems() // the fold's re-render can build fresh elements: observe the new ones
+  }))
 // The lens's size and shape are painted (--_grow, --_mag…): repaint when they change at rest.
 watch([() => props.curvature, bubbleSize], () => nextTick(paint))
 watch(vertical, (v) => {

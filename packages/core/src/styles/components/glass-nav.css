@@ -11,9 +11,8 @@
                   (the rail's header, the drawer's title) offsets the list inside the frame, and
                   the floating lens and its shadow are frame children
    --_lw / --_lh  lens width and height
-   --_sx / --_sy  lens scale (lift growth × speed stretch)
-   --_px / --_py  the resting pill's scale: the same, except under reduced motion, where the lens
-          fades in at its lifted size and the pill stays the destination's size
+   --_sx / --_sy  lens scale (lift growth × speed stretch); the resting pill scales by the same
+          values, so pill and lens are the same drawn size at every lift
    --_grow  how far the lifted glass lens outgrows a destination (`bubble`: inset settles inside the
           destination, onset reaches the panel's edge, outset rises past it); --_gx / --_gy its scale
             down from that lifted layout size (1 when fully lifted)
@@ -30,8 +29,6 @@
     --_lh: 0px;
     --_sx: 1;
     --_sy: 1;
-    --_px: 1;
-    --_py: 1;
     --_grow: 0px;
     --_gx: 1;
     --_gy: 1;
@@ -177,7 +174,7 @@
   .wk-glass-nav__pill {
     background-color: color-mix(in srgb, currentColor 12%, transparent);
     opacity: calc(1 - var(--_lift));
-    transform: translate(calc(var(--_lx) - var(--_ox, 0px)), calc(var(--_lt) - var(--_oy, 0px))) scale(var(--_px), var(--_py));
+    transform: translate(calc(var(--_lx) - var(--_ox, 0px)), calc(var(--_lt) - var(--_oy, 0px))) scale(var(--_sx), var(--_sy));
   }
   /* The tinted copy of every destination, clipped to the lens and magnified about its centre. The
      tint lives on the faces, so the copied headlines (drawer sections) keep their colour. */
