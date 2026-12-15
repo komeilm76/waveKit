@@ -1458,3 +1458,29 @@ Both changes are CSS-first: no component touched, no glass DOM changed (the `::b
 nodes), 40/86 glass components inherit them. Pinned in `test/contracts/glass-clarity.test.ts`
 (provider wiring, cascade + blocking, the six dial rules and their guard, the edge token, the
 reduced-transparency end state).
+
+## 42. Who takes the dial — the per-component survey (2026-12, req 54)
+
+Walking every glass host against §41's mechanism (explicit `--_wash` setters vs surfaces that fall
+through to the ambient vars):
+
+**Dial-responsive (ambient)** — a bare `WGlass` panel, glass text/outlined/tonal buttons, plain
+assist/filter chips, glass alerts, glass cards *without* a material, `WGlassToolbar` (chrome):
+these resolve `--wk-glass-ambient-wash-*`, so a provider's `glassClarity` retints them.
+
+**Dial-proof (a wash decision)** — anything whose CSS sets `--_wash` directly: the field family
+(tuned legibility composition, glass-field §19), filled/toggle-selected glass buttons, coloured and
+selected chips, the coloured FAB, error snackbars, the search bar's hover wash, file-upload zones,
+menus and popovers (legibility surfaces); plus every **material** user — `WCard`, `WGlassTabs`, the
+navigation trio (`WNavCore`), `WSwitch`, any `WGlass` with a `material` — because a material is a
+decision, exactly like iOS treats an app-chosen material.
+
+**Scope decisions** (deliberate, revisit on demand): fields stay dial-proof — their wash is a
+tuned composition, not a default; if an app needs dial-driven fields, the composition can take the
+ambient var as an input. The navigation trio likewise keeps its pinned look under a dial (req 50's
+reference values), consistent with "a material is a decision".
+
+**The darkened edge** covers every `.wk-glass` with one rule — including `.wk-glass-toolbar` (the
+class sits on the WGlass root) and both engines. Glass inside glass (a pill inside a bar) paints
+two rings only where edges coincide; nested glass is inset by its host's padding, so each sheet
+keeps its own edge — physically right, visually invisible at 0.14.
