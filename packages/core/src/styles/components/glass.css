@@ -44,7 +44,7 @@
     box-shadow: inset 0 0 1px rgb(0 0 0 / var(--wk-glass-edge-shade, 0.14));
     pointer-events: none;
   }
-  .wk-glass--refraction { -webkit-backdrop-filter: none; }
+  .wk-glass--refraction { -webkit-backdrop-filter: none; backdrop-filter: none; }
   /* The rim light, painted over the wash in every engine (as the system paints it): a fine line on the
      edge and a soft glow inside it, from the upper left, echoed on the opposite rim (WGlass builds
      the map; its opacity is the `specular` strength). It replaces the fallback's inset hairlines. */

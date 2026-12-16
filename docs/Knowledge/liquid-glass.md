@@ -1547,3 +1547,39 @@ headless rAF throttling makes continuous-frame probes meaningless, so motion is 
 geometry). The whole gallery then re-ran clean: 458 stories with zero console errors and the
 axe triage recorded in kits-and-contracts.md §6 (landmarks fixed; the remaining contrast
 findings are the disabled state's muted ink, accepted under WCAG 1.4.3).
+
+## 44. The frost that left the build — the minifier collapsed the two backdrop-filters (2026-12)
+
+**Found by the live-computed-style isolation sweep** (see kits-and-contracts.md §6): the harness
+mounted all 42 glass-capable components in real Chromium and read computed styles. The OTP slot
+under a glass provider showed the translucent wash (`color-mix(… 52%, transparent)`) but computed
+`backdrop-filter: none` — the frost was gone, though the same rule block set it.
+
+**Mechanism.** vite's default CSS minifier is lightningcss, and lightningcss treats
+`-webkit-backdrop-filter` and `backdrop-filter` as one logical property, keeping **only the last
+declaration in source order** (verified on a two-rule fixture: standard-then-vendor ships
+vendor-only; vendor-then-standard ships standard-only). Every frosted family that declares the
+standard property first — `.wk-glass` itself, both lens systems, the field/radio/checkbox rings,
+the OTP slots, the select/search popovers, the sliders, the dialog scrim — therefore shipped
+**`-webkit-`-only**: 24 vendor-only rules in the shipped stylesheet. Chrome and Safari alias the
+vendor form, so nothing visibly broke there; engines without the alias lose the fallback frost
+(Firefox; the headless Chromium used for the live probes also resolves computed
+`backdrop-filter: none` for vendor-only declarations). The storybook dev server (unminified)
+never showed the problem — it only existed in `dist/`.
+
+**Fix.** Both adapters pin `build.cssMinify: 'esbuild'` (esbuild keeps both declarations — the
+collapse was reproduced on lightningcss alone, and plain esbuild minify leaves the pair intact).
+`glass.css`'s refraction reset (`.wk-glass--refraction`) had the same flaw **in source** — it
+cleared only the vendor form, so alias-less engines would double-frost (fallback blur under the
+SVG engine); it now resets both. The shipped-CSS contract is pinned by
+`packages/vue/test/contracts/dist-css.test.ts`: no rule may declare `-webkit-backdrop-filter`
+without the standard property beside it, `.wk-glass` must carry the standard blur, and the
+refraction reset must clear both. Vue and React CSS remain byte-identical (444.4 kB).
+
+**Verified live.** The OTP slot now computes `blur(8px) saturate(1.7)` from the standard property;
+the refraction lens computes `none` (the reset working); the isolation sweep is unchanged. The
+same session also closed reduced motion for the JS springs with a behavioural probe: emulating
+`prefers-reduced-motion`, the glass tab bar's lens travels in normal mode (6 distinct positions
+over ~360 ms) and **jumps in one step** under reduced motion — `useReducedMotion` gates every
+spring start (`moveLensTo` jumps), zeroes the stretch and lift, and WNavCore's header documents
+the contract ("reduced motion: taps jump, nothing scales").

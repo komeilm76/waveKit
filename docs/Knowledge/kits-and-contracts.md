@@ -246,3 +246,19 @@ Aggregate: `landmark-unique` ×2 and `color-contrast` ×6 — every finding tria
 - Separately, the sweep surfaced that **WTabs named its tablist nothing by default** — WPagination,
   WBreadcrumbs, and the navigation family all name their landmarks (`'Pagination'`, `'Breadcrumb'`),
   so WTabs now defaults `label: 'Tabs'` too (pinned in WTabs.test.ts).
+
+**The live-computed-style isolation sweep** (the matrix's third leg — jsdom cannot resolve
+computed custom properties or filters): a static harness mounted all 42 glass-capable components
+in real Chromium against the built dist CSS, three ways each — bare (the default resolution),
+`glass: false` under a `glass: 'light'` provider (the prop must win), and `glass: undefined`
+under the same provider (inheritance must OPEN the gate — the mode the matrix never checked).
+Verdict per component: bare and opt-out mounts contain **zero glass DOM, zero `wk-glass*`
+classes, and zero elements with a computed `backdrop-filter`** (standard or `-webkit-`);
+inheritance opens the glass in 31/42 — the 11 that don't are closed overlays (dialog, menu,
+popover, snackbars), empty groups (chip/radio groups mounted without children), a nested
+provider (writes no glass DOM of its own) and the confirm-edit bar — none of which render glass
+chrome while closed. The sweep found the shipped-CSS flaw of §44 (the minifier had stripped the
+standard `backdrop-filter` from 24 rules) and the reduced-motion behavioural probe (glass lens
+jumps under `prefers-reduced-motion`, travels otherwise). The harness recipe: an import-map page
+(`vue` → `vue.esm-browser.prod.js`, `@wavekit/core` → `dist/index.js`, `@wavekit/vue` → dist
+bundle) served by any static server from the repo root.

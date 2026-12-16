@@ -28,5 +28,6 @@ export default defineConfig({
       external: ['react', 'react-dom', 'react/jsx-runtime', /^@wavekit\/core$/],
     },
     sourcemap: true,
+    cssMinify: 'esbuild', // lightningcss (vite's default) collapses `-webkit-backdrop-filter` + `backdrop-filter` into one declaration — the frosted families must ship BOTH
   },
 })

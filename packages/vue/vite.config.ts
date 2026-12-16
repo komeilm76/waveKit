@@ -27,6 +27,7 @@ export default defineConfig({
       // core JS is a dependency (deduped by the app's bundler); its CSS is still inlined.
       external: ['vue', /^@wavekit\/core$/],
     },
+    cssMinify: 'esbuild', // lightningcss (vite's default) collapses `-webkit-backdrop-filter` + `backdrop-filter` into one declaration (keeps the last in source order) — the frosted families must ship BOTH
     sourcemap: true,
   },
 })
