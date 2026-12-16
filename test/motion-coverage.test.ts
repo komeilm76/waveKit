@@ -71,13 +71,18 @@ describe('inserted content enters with motion', () => {
   })
 
   it('the modal drawer slides on the spatial spring while the scrim fades; reduced motion pins both', () => {
+    // the glass sheet: `translate` (the Material base drags with `transform`; they must not compose)
     const g = css('glass-nav')
-    expect(g).toMatch(/\.wk-nav-drawer-enter-active \.wk-nav-drawer__panel \{ transition: translate var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\); \}/)
+    expect(g).toMatch(/\.wk-nav-drawer--glass\.wk-nav-drawer-enter-active \.wk-nav-drawer__panel \{ transition: translate var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\); \}/)
     // leaving is faster than entering (the glass tabs' asymmetry)
-    expect(g).toMatch(/\.wk-nav-drawer-leave-active \.wk-nav-drawer__panel \{ transition: translate var\(--wk-spring-fast-spatial-duration\) var\(--wk-spring-fast-spatial\); \}/)
-    expect(g).toMatch(/\.wk-nav-drawer-enter-active \.wk-nav-drawer__scrim,\s*\.wk-nav-drawer-leave-active \.wk-nav-drawer__scrim \{ transition: opacity var\(--wk-duration-short4\)/)
-    expect(g).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.wk-nav-drawer-enter-active \.wk-nav-drawer__panel,\s*\.wk-nav-drawer-leave-active \.wk-nav-drawer__panel,/)
-    expect(g).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-drawer-enter-active \.wk-nav-drawer__panel,/)
+    expect(g).toMatch(/\.wk-nav-drawer--glass\.wk-nav-drawer-leave-active \.wk-nav-drawer__panel \{ transition: translate var\(--wk-spring-fast-spatial-duration\) var\(--wk-spring-fast-spatial\); \}/)
+    expect(g).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-drawer--glass \.wk-nav-drawer__panel \{ transition: none; \}/)
+    // the Material sheet (the machinery base, shared values): `transform`, and the scrim fading
+    const n = css('navigation')
+    expect(n).toMatch(/\.wk-nav-drawer-enter-active \.wk-nav-drawer__panel \{ transition: transform var\(--wk-spring-default-spatial-duration\) var\(--wk-spring-default-spatial\); \}/)
+    expect(n).toMatch(/\.wk-nav-drawer-enter-active, \.wk-nav-drawer-leave-active \{ transition: opacity/)
+    expect(n).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.wk-nav-drawer-enter-from \.wk-nav-drawer__panel,/)
+    expect(n).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-drawer-enter-active \.wk-nav-drawer__panel,/)
   })
 })
 

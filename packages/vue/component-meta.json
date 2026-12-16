@@ -4285,7 +4285,7 @@
     {
       "name": "WNavigationBar",
       "file": "src/components/WNavigationBar/WNavigationBar.vue",
-      "description": "WNavigationBar — bottom navigation for compact windows (3–5 destinations), **liquid glass**:\na floating capsule of regular glass above the bottom edge (as a tab bar), built on the glass\ntabs' system (§37 of liquid-glass.md).\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links.\n - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)\n   and the floating lens — at rest a soft pill marks the selection and the glass is invisible;\n   selecting lifts the lens into clear glass, springs it across (stretching with its speed) and\n   drops it; the destination under the lens magnifies and tints inside the glass.\n - `curvature` shapes the lifted lens (`convex` dome, `concave` dish, `lip`, `saddle`,\n   `saddle-inverse`); `bubble` sizes it (`inset`/`onset`/`outset`, default `outset`).\n - Hover dims a destination's content (0.72), press a step further (0.56, the selected one\n   excluded); focus is an inset ring on the destination's own capsule; disabled is dimmed.\n - Pressing the bar flexes it (1.04), lens and all; the lens is draggable between destinations\n   (`draggable`, default on — taps always work).\n - One roving tab stop; ←/→ (mirrored in RTL), Home/End move and select.\n - Sits above the home indicator (`safe-area-inset-bottom`). `hideOnScroll`: slides down while\n   reading, returns on scroll up — never flickers.\n - Re-selecting the active destination emits `reselect` (convention: scroll to top).\n - Until mounted (SSR, no JS) the selected destination is simply tinted — no layout shift.",
+      "description": "WNavigationBar — bottom navigation for compact windows (3–5 destinations), DUAL-MODE on the\nshared `glass` contract (prop → provider):\n\n - **Material** (the default): the M3 bottom bar — a surface-container strip of equal\n   destinations (icon over label, the pill, the state layer, the kit's ripple). `hideOnScroll`\n   slides the strip away with the page; SSR renders the tinted pill with no JS.\n - **Liquid Glass** (`glass` truthy): a floating capsule of regular glass above the bottom edge\n   (as a tab bar), built on the glass tabs' system (§37 of liquid-glass.md). Two liquid glasses,\n   exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`) and the floating lens\n   — at rest a soft pill marks the selection and the glass is invisible; selecting lifts the\n   lens into clear glass, springs it across (stretching with its speed) and drops it; the\n   destination under the lens magnifies and tints inside the glass. `curvature` shapes the\n   lifted lens; `bubble` sizes it; hover/press dim the content (0.72/0.56); pressing the bar\n   flexes it (1.04); the lens is draggable (`draggable`, default on). Glass-only knobs (`tint`,\n   `curvature`, `bubble`, `draggable`) do nothing on the Material bar.\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links; one roving tab\n   stop; ←/→ (mirrored in RTL), Home/End move and select; re-selecting emits `reselect`\n   (convention: scroll to top); badges per item.\n - Sits above the home indicator (`safe-area-inset-bottom`).",
       "props": [
         {
           "name": "items",
@@ -4322,25 +4322,31 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass or the Material default — an explicit value wins, otherwise the nearest provider's."
+        },
+        {
           "name": "tint",
           "type": "\"none\" | \"light\" | \"dark\"",
           "required": false,
-          "default": "\"light\"",
-          "description": "The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear)."
+          "description": "The glass panel's tint: `'light'`, `'dark'`, or `'none'` (clear). Default: the `glass` decision's. Glass-only."
         },
         {
           "name": "curvature",
           "type": "\"saddle\" | \"concave\" | \"lip\" | \"convex\" | \"saddle-inverse\"",
           "required": false,
           "default": "\"convex\"",
-          "description": "The lifted lens's shape (the glass tabs' `curvature`)."
+          "description": "The lifted lens's shape (the glass tabs' `curvature`). Glass-only."
         },
         {
           "name": "bubble",
           "type": "\"inset\" | \"onset\" | \"outset\"",
           "required": false,
           "default": "undefined",
-          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`."
+          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`. Glass-only."
         },
         {
           "name": "iconLayout",
@@ -4361,7 +4367,7 @@
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work. Glass-only."
         },
         {
           "name": "modelValue",
@@ -4400,7 +4406,7 @@
     {
       "name": "WNavigationDrawer",
       "file": "src/components/WNavigationDrawer/WNavigationDrawer.vue",
-      "description": "WNavigationDrawer — navigation in a side sheet, **liquid glass**: a wide vertical panel of\nregular glass (the glass tabs' system, §37 of liquid-glass.md).\n\n - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,\n   focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)\n   with a default spatial spring; **swipe toward the edge to close** — follows the finger\n   1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled\n   inward. Choosing a destination closes it (`closeOnSelect`).\n - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.\n - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)\n   holding the title, the destinations and the footer; the floating lens — at rest a soft pill\n   marks the selection and the glass is invisible; selecting lifts the lens into clear glass,\n   springs it across and drops it; the destination under the lens magnifies and tints.\n - Content: `items`, then labelled `sections` (a divider and a headline before each group; one\n   `v-model` across all of them), then the default slot. Items with `to` render router links.\n - `curvature` shapes the lifted lens; `bubble` sizes it; inline rows (icon beside the label).\n - The lens is draggable between destinations (`draggable`, default on — taps always work).\n - Hover/press dim the destination's content (0.72/0.56, selected excluded); focus is an inset\n   ring on the destination's own capsule; one roving tab stop, ↑/↓, Home/End.",
+      "description": "WNavigationDrawer — navigation in a side sheet, DUAL-MODE on the shared `glass` contract\n(prop → provider):\n\n - **Material** (the default): the M3 drawer — a surface panel (`modal=false`: an in-flow\n   standard drawer that is simply a `nav`; `modal`: a sheet over a scrim with the dialog\n   semantics below), items with the pill/state layer/ripple, labelled sections with dividers.\n - **Liquid Glass** (`glass` truthy): a wide vertical panel of regular glass (the glass tabs'\n   system, §37 of liquid-glass.md). Two liquid glasses, exactly as WGlassTabs: the fixed panel\n   (bezel 16, thickness 24, `tint`) holding the title, the destinations and the footer; the\n   floating lens — at rest a soft pill marks the selection and the glass is invisible;\n   selecting lifts the lens into clear glass, springs it across and drops it; the destination\n   under the lens magnifies and tints. `curvature` shapes the lifted lens; `bubble` sizes it;\n   inline rows (icon beside the label); the lens is draggable (`draggable`, default on).\n   Glass-only knobs do nothing on the Material drawer.\n\n - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,\n   focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)\n   with a default spatial spring; **swipe toward the edge to close** — follows the finger\n   1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled\n   inward. Choosing a destination closes it (`closeOnSelect`).\n - Content: `items`, then labelled `sections` (a divider and a headline before each group; one\n   `v-model` across all of them), then the default slot. Items with `to` render router links.\n - Hover/press dim the destination's content on glass (0.72/0.56, the selected one excluded);\n   focus is the destination's own ring; one roving tab stop, ↑/↓, Home/End.",
       "props": [
         {
           "name": "items",
@@ -4452,32 +4458,38 @@
           "description": ""
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass or the Material default — an explicit value wins, otherwise the nearest provider's."
+        },
+        {
           "name": "tint",
           "type": "\"none\" | \"light\" | \"dark\"",
           "required": false,
-          "default": "\"light\"",
-          "description": "The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear)."
+          "description": "The panel glass's tint: `'light'`, `'dark'`, or `'none'` (clear). Default: the `glass` decision's. Glass-only."
         },
         {
           "name": "curvature",
           "type": "\"saddle\" | \"concave\" | \"lip\" | \"convex\" | \"saddle-inverse\"",
           "required": false,
           "default": "\"convex\"",
-          "description": "The lifted lens's shape (the glass tabs' `curvature`)."
+          "description": "The lifted lens's shape (the glass tabs' `curvature`). Glass-only."
         },
         {
           "name": "bubble",
           "type": "\"inset\" | \"onset\" | \"outset\"",
           "required": false,
           "default": "undefined",
-          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`."
+          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`. Glass-only."
         },
         {
           "name": "draggable",
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work. Glass-only."
         },
         {
           "name": "open",
@@ -4694,7 +4706,7 @@
     {
       "name": "WNavigationRail",
       "file": "src/components/WNavigationRail/WNavigationRail.vue",
-      "description": "WNavigationRail — a vertical liquid-glass capsule on the leading edge (iOS 26 sidebar), built on\nthe glass tabs' system (§37 of liquid-glass.md).\n\n - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)\n   holding the header (menu button, FAB), the destinations and the footer; the floating lens —\n   at rest a soft pill marks the selection and the glass is invisible; selecting lifts the lens\n   into clear glass, springs it across (stretching with its speed) and drops it.\n - `expanded`: the panel widens (88 → 224 px) and the destinations become inline rows. The panel\n   widens first and the content follows after a slight delay; collapsing narrows the content\n   first and closes the panel after a short delay (reduced motion applies both at once).\n - `curvature` shapes the lifted lens; `bubble` sizes it; `iconLayout` forces stacked/inline\n   (default: stacked collapsed, inline expanded).\n - The lens is draggable between destinations (`draggable`, default on — taps always work).\n - Hover/press dim the destination's content (0.72/0.56, selected excluded); focus is an inset\n   ring on the destination's own capsule; one roving tab stop, ↑/↓ (←/→ on a bar), Home/End.\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links; badges per item.",
+      "description": "WNavigationRail — a vertical navigation rail on the leading edge, DUAL-MODE on the shared\n`glass` contract (prop → provider):\n\n - **Material** (the default): the M3 rail — a 96px surface column of centred destinations\n   (icon over label, the pill, the state layer, the kit's ripple); `expanded` widens it to\n   240px and turns the destinations into inline rows, both phases at once.\n - **Liquid Glass** (`glass` truthy): a vertical liquid-glass capsule (iOS 26 sidebar), built\n   on the glass tabs' system (§37 of liquid-glass.md). Two liquid glasses, exactly as\n   WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`) holding the header (menu\n   button, FAB), the destinations and the footer; the floating lens — at rest a soft pill\n   marks the selection and the glass is invisible; selecting lifts the lens into clear glass,\n   springs it across (stretching with its speed) and drops it. `expanded`: the panel widens\n   (88 → 224 px) and the destinations become inline rows — the panel widens first and the\n   content follows after a slight delay; collapsing narrows the content first and closes the\n   panel after a short delay (reduced motion applies both at once). The lens is draggable\n   (`draggable`, default on). Glass-only knobs (`tint`, `curvature`, `bubble`, `draggable`)\n   do nothing on the Material rail.\n\n - `nav` landmark + `aria-current=\"page\"`; destinations are buttons or links; badges per item;\n   one roving tab stop, ↑/↓ (←/→ on a bar), Home/End; hover/press/focus/disabled per kit.",
       "props": [
         {
           "name": "items",
@@ -4724,25 +4736,31 @@
           "description": "Vertical alignment of destinations."
         },
         {
+          "name": "glass",
+          "type": "\"light\" | \"dark\" | boolean",
+          "required": false,
+          "default": "undefined",
+          "description": "Liquid Glass or the Material default — an explicit value wins, otherwise the nearest provider's."
+        },
+        {
           "name": "tint",
           "type": "\"none\" | \"light\" | \"dark\"",
           "required": false,
-          "default": "\"light\"",
-          "description": "The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear)."
+          "description": "The panel glass's tint: `'light'`, `'dark'`, or `'none'` (clear). Default: the `glass` decision's. Glass-only."
         },
         {
           "name": "curvature",
           "type": "\"saddle\" | \"concave\" | \"lip\" | \"convex\" | \"saddle-inverse\"",
           "required": false,
           "default": "\"convex\"",
-          "description": "The lifted lens's shape (the glass tabs' `curvature`)."
+          "description": "The lifted lens's shape (the glass tabs' `curvature`). Glass-only."
         },
         {
           "name": "bubble",
           "type": "\"inset\" | \"onset\" | \"outset\"",
           "required": false,
           "default": "undefined",
-          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`."
+          "description": "The lifted lens's size (the glass tabs' `bubble`). Default: `outset`. Glass-only."
         },
         {
           "name": "iconLayout",
@@ -4756,7 +4774,7 @@
           "type": "boolean",
           "required": false,
           "default": "true",
-          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work."
+          "description": "Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work. Glass-only."
         },
         {
           "name": "modelValue",

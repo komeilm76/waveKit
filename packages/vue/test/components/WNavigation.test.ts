@@ -29,7 +29,7 @@ describe('the navigation trio: selection and semantics', () => {
     const w = mount(C, { props: { items, modelValue: 'home', modal: false, 'onUpdate:modelValue': (v: unknown) => w.setProps({ modelValue: v as number | string | null }) } })
     await nextTick()
     expect(w.get('[aria-current="page"]').text()).toContain('Home')
-    const real = w.findAll('.wk-glass-nav__item:not([aria-hidden])')
+    const real = w.findAll('.wk-nav-item')
     await real[1]!.trigger('click')
     expect(w.emitted('select')?.length).toBe(1)
     expect(w.get('[aria-current="page"]').text()).toContain('Inbox')
@@ -53,7 +53,7 @@ describe('the navigation trio: selection and semantics', () => {
       props: { items: [{ value: 'docs', label: 'Docs', href: '/docs' }, { value: 'api', label: 'API', to: '/api' }, { value: 'off', label: 'Off', disabled: true }], modelValue: 'docs' },
     })
     await nextTick()
-    const links = w.findAll('.wk-glass-nav__item:not([aria-hidden])')
+    const links = w.findAll('.wk-nav-item')
     expect(links[0]!.element.tagName).toBe('A')
     expect(links[0]!.attributes('href')).toBe('/docs')
     expect(links[0]!.attributes('aria-current')).toBe('page')
@@ -76,18 +76,18 @@ describe('the navigation trio: selection and semantics', () => {
   it('badges: the count and its label reach the badge; a boolean badge is a dot', async () => {
     const w = mount(WNavigationRail, { props: { items, modelValue: 'home' } })
     await nextTick()
-    const badge = w.get('.wk-glass-nav__item:not([aria-hidden]) .wk-badge__badge')
+    const badge = w.get('.wk-nav-item .wk-badge__badge')
     expect(badge.text()).toBe('3')
-    expect(w.get('.wk-glass-nav__item:not([aria-hidden]) .wk-visually-hidden').text()).toBe('3 unread messages')
+    expect(w.get('.wk-nav-item .wk-visually-hidden').text()).toBe('3 unread messages')
   })
 
   it('the active icon swaps in (outlined → filled) and the icon slot overrides everything', async () => {
     const w = mount(WNavigationRail, { props: { items, modelValue: 'home' } })
     await nextTick()
-    expect(w.get('.wk-glass-nav__item:not([aria-hidden]) .wk-glass-nav__svg').html()).toContain('M2')
+    expect(w.get('.wk-nav-item .wk-nav-item__svg').html()).toContain('M2')
     const w2 = mount(WNavigationRail, { props: { items, modelValue: 'home' }, slots: { icon: '<em class="slot-icon">x</em>' } })
     await nextTick()
-    expect(w2.find('.wk-glass-nav__item:not([aria-hidden]) .slot-icon').exists()).toBe(true)
+    expect(w2.find('.wk-nav-item .slot-icon').exists()).toBe(true)
   })
 
   it('the roving keyboard model: one tab stop; arrows move and select; Home/End; disabled destinations are skipped', async () => {
@@ -95,7 +95,7 @@ describe('the navigation trio: selection and semantics', () => {
       props: { items: [items[0]!, { ...items[1]!, disabled: true }, items[2]!], modelValue: 'home', 'onUpdate:modelValue': (v: unknown) => w.setProps({ modelValue: v as number | string | null }) },
     })
     await nextTick()
-    const real = w.findAll('.wk-glass-nav__item:not([aria-hidden])')
+    const real = w.findAll('.wk-nav-item')
     expect(real[0]!.attributes('tabindex')).toBe('0')
     expect(real[1]!.attributes('tabindex')).toBe('-1')
     // ArrowDown skips the disabled Inbox and selects Profile
@@ -111,7 +111,7 @@ describe('the navigation trio: selection and semantics', () => {
     // a horizontal bar moves with ←/→
     const b = mount(WNavigationBar, { props: { items, modelValue: 'home', 'onUpdate:modelValue': (v: unknown) => b.setProps({ modelValue: v as number | string | null }) } })
     await nextTick()
-    b.findAll('.wk-glass-nav__item:not([aria-hidden])')[0]!.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+    b.findAll('.wk-nav-item')[0]!.element.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     await nextTick()
     expect(b.get('[aria-current="page"]').text()).toContain('Inbox')
   })
@@ -123,9 +123,9 @@ describe('the navigation trio: selection and semantics', () => {
     })
     await nextTick()
     expect(w.get('.wk-nav-drawer__title').text()).toBe('Mail')
-    expect(w.get('.wk-glass-nav__section-label').text()).toBe('More')
+    expect(w.get('.wk-nav-items__section-label').text()).toBe('More')
     expect(w.find('.drawer-footer').exists()).toBe(true)
-    await w.findAll('.wk-glass-nav__item:not([aria-hidden])')[1]!.trigger('click')
+    await w.findAll('.wk-nav-item')[1]!.trigger('click')
     expect(w.get('[aria-current="page"]').text()).toBe('B')
   })
 
@@ -152,7 +152,7 @@ describe('the navigation trio: selection and semantics', () => {
       // selecting a *different* destination closes when closeOnSelect (the default; reselecting the
       // active one is a reselect and keeps the drawer open)
       await w.setProps({ open: true })
-      ;(document.querySelectorAll('.wk-nav-drawer__panel .wk-glass-nav__item:not([aria-hidden])')[1] as HTMLElement).click()
+      ;(document.querySelectorAll('.wk-nav-drawer__panel .wk-nav-item')[1] as HTMLElement).click()
       await nextTick()
       expect(w.emitted('close')?.at(-1)).toEqual(['select'])
       w.unmount()

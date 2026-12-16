@@ -1,7 +1,12 @@
 <script setup lang="ts">
 /**
- * WNavCore — the shared engine of the liquid-glass navigation trio (WNavigationBar,
- * WNavigationRail, WNavigationDrawer): the glass tabs' system, applied to navigation.
+ * WNavCore — the shared engine of the navigation trio (WNavigationBar, WNavigationRail,
+ * WNavigationDrawer), DUAL-MODE on the shared `glass` contract:
+ *
+ *  - **Material** (`glass` resolves to null — the default): plain DOM — the M3 destination pill,
+ *    state layers, focus ring and the kit's ripple; the containers' chrome in navigation.css.
+ *    Selection, keyboard, links and badges are THIS component's, shared by both modes.
+ *  - **Liquid Glass**: the glass tabs' system, applied to navigation.
  *
  * Two liquid glasses, exactly as WGlassTabs lays them out (§37):
  *  - the FIXED panel: a `WGlass` bar (bezel 16, thickness 24, `tint`) holding the destinations;
@@ -29,9 +34,11 @@
  * `aria-selected`), and may hide their label visually (kept in the accessible name). Sections
  * (drawer) render between destinations; the engine indexes the flat list of destinations.
  */
-import { SpringSimulation, createDragSession, getDirection, lensDragScale, rubberBand, suppressNextClick, type SpringConfig } from '@wavekit/core'
+import { SpringSimulation, attachRipple, createDragSession, getDirection, lensDragScale, rubberBand, suppressNextClick, type GlassPreference, type SpringConfig } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type Ref } from 'vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
+import { useGlass } from '../../composables/useGlass.ts'
+import { useWaveKit } from '../../context.ts'
 import WBadge from '../WBadge/WBadge.vue'
 import WGlass from '../WGlass/WGlass.vue'
 import { resolveRouterLink } from '../../utils/router-link.ts'
@@ -47,8 +54,6 @@ const props = withDefaults(
     label?: string
     /** `bar` centres a horizontal capsule; `rail`/`drawer` stand vertical (leading side). */
     variant: 'bar' | 'rail' | 'drawer'
-    /** The panel glass's tint: `'light'`, `'dark'` or `'none'` (clear). */
-    tint?: 'light' | 'dark' | 'none'
     curvature?: GlassCurvature
     bubble?: GlassBubble
     /** `stacked`: icon above the label. `inline`: one row. Default: stacked on the bar/rail, inline on the drawer. */
@@ -59,9 +64,23 @@ const props = withDefaults(
     draggable?: boolean
     /** The panel glass's corner radius (px): a horizontal bar is a capsule (999); the rail and the drawer pass their own. */
     radius?: number
+    /** The panel glass's tint: `'light'`, `'dark'` or `'none'` (clear). Default: the `glass` decision's. Glass-only. */
+    tint?: 'light' | 'dark' | 'none'
+    /** Liquid Glass or the Material default — the shared `glass` contract: an explicit value wins, otherwise the nearest provider's. */
+    glass?: GlassPreference
   }>(),
-  { tint: 'light', curvature: 'convex', bubble: undefined, sections: () => [], label: undefined, iconLayout: undefined, align: 'center', draggable: true, radius: 999 },
+  { curvature: 'convex', bubble: undefined, glass: undefined, sections: () => [], label: undefined, iconLayout: undefined, align: 'center', draggable: true, radius: 999 },
 )
+
+/** The resolved glass tint (the shared `glass` contract: prop → provider), or `null` = the
+ * MATERIAL navigation. The glass engine renders ONLY on a resolved tint — a plain trio renders
+ * plain DOM with the M3 pill and the kit's ripple, no glass engine, no `WGlass`, no glass class
+ * (the wrappers resolve the same way for their chrome, so a mode can never leak into the other). */
+const glassTint = useGlass(() => props.glass)
+const isGlass = computed(() => glassTint.value !== null)
+/** The fixed panel's tint: an explicit `tint` prop wins; otherwise the glass decision's. */
+const panelTint = computed(() => props.tint ?? glassTint.value ?? 'light')
+const config = useWaveKit()
 
 const emit = defineEmits<{ select: [item: NavItem]; reselect: [item: NavItem] }>()
 defineSlots<{
@@ -174,6 +193,8 @@ watch(model, (v) => (selected.value = v))
 const selectedIndex = computed(() => Math.max(0, flatItems.value.findIndex((i) => i.value === selected.value)))
 const selectedItem = computed(() => flatItems.value[selectedIndex.value])
 if (selected.value === null && enabled.value[0]) selected.value = enabled.value[0].value
+// The roving tab stop starts on the effective selection (plain mode never runs the glass mount's init).
+focusIndex.value = selectedIndex.value
 
 const routerLink = resolveRouterLink()
 const tagOf = (item: NavItem) => {
@@ -579,6 +600,22 @@ function cancelPress(e?: PointerEvent) {
 
 /* ── lifecycle ── */
 let resizeObserver: ResizeObserver | undefined
+
+/* ── the Material half ──
+ * Plain mode shares every semantic above but none of the glass machinery: no springs run, the
+ * destinations carry the M3 pill and the kit's ripple (confined to the indicator, as M3 does),
+ * attached to the rendered indicators and re-attached when the destinations change. */
+const rippleDetachers: Array<() => void> = []
+function attachPlainRipples() {
+  while (rippleDetachers.length) rippleDetachers.pop()!()
+  if (isGlass.value || !list.value) return
+  itemEls.value.forEach((el, i) => {
+    const indicator = el?.querySelector<HTMLElement>('.wk-nav-item__indicator')
+    if (!indicator) return
+    rippleDetachers.push(attachRipple(indicator, { disabled: () => !config.ripple || !!flatItems.value[i]?.disabled }))
+  })
+}
+
 function remeasure(jump: boolean) {
   measure()
   if (!dragging.value) moveLensTo(selectedIndex.value, MOVE, jump)
@@ -599,6 +636,11 @@ function observeItems() {
   }
 }
 onMounted(() => {
+  // Plain mode: no engine to start — the Material ripple only (no observer, no springs, no lens).
+  if (!isGlass.value) {
+    attachPlainRipples()
+    return
+  }
   focusIndex.value = selectedIndex.value
   remeasure(true)
   ready.value = true
@@ -608,6 +650,23 @@ onMounted(() => {
     observeItems()
   }
 })
+/** Flipping the mode at runtime: plain → glass measures and starts the engine; glass → plain
+ * stands the engine down (the lens DOM unmounts with the branch) and attaches the ripple. */
+watch(isGlass, (on) =>
+  nextTick(() => {
+    if (on) {
+      remeasure(true)
+      ready.value = true
+      if (list.value && typeof ResizeObserver !== 'undefined' && !resizeObserver) {
+        resizeObserver = new ResizeObserver(() => remeasure(false))
+        resizeObserver.observe(list.value)
+      }
+      observeItems()
+    } else {
+      ready.value = false
+      attachPlainRipples()
+    }
+  }))
 /**
  * What the items put on screen, as a value: an inline `:items="[…]"` is a new array on every render
  * of the parent (a selection re-renders it), and remeasuring then jumped the lens to the new
@@ -618,8 +677,12 @@ const flatOf = (si: number, j: number): number => (sectionHeads.value[si] ?? 0) 
 const itemsKey = computed(() => JSON.stringify(flatItems.value.map((i) => [i.value, i.label, i.icon ?? null, i.badge ?? null, !!i.disabled])))
 watch([itemsKey, layout, () => props.variant], () =>
   nextTick(() => {
-    remeasure(true)
-    observeItems() // the fold's re-render can build fresh elements: observe the new ones
+    if (isGlass.value) {
+      remeasure(true)
+      observeItems() // the fold's re-render can build fresh elements: observe the new ones
+    } else {
+      attachPlainRipples()
+    }
   }))
 // The lens's size and shape are painted (--_grow, --_mag…): repaint when they change at rest.
 watch([() => props.curvature, bubbleSize], () => nextTick(paint))
@@ -631,13 +694,105 @@ onBeforeUnmount(() => {
   resizeObserver?.disconnect()
   clearTimeout(dropTimer)
   if (raf) cancelAnimationFrame(raf)
+  while (rippleDetachers.length) rippleDetachers.pop()!()
 })
 
 defineExpose({ measure: () => remeasure(true) })
 </script>
 
 <template>
+  <!-- The MATERIAL mode (`glass` resolves to null): plain DOM — the M3 pill, the kit's ripple, no
+       glass engine, no `WGlass`, no glass class. Selection, keyboard and link semantics are shared
+       with the glass branch below (this component owns them once). -->
   <div
+    v-if="!isGlass"
+    ref="list"
+    :class="[
+      'wk-nav-items',
+      `wk-nav-items--${variant}`,
+      `wk-nav-items--${layout}`,
+      { [`wk-nav-items--align-${align}`]: !vertical && align !== 'center' },
+    ]"
+  >
+    <slot name="before-list" />
+    <component
+      :is="tagOf(item)"
+      v-for="(item, i) in items"
+      :id="`wk-nav-item-${uid}-${i}`"
+      :key="item.value"
+      :ref="(el: unknown) => setItemEl(i, el)"
+      v-bind="linkAttrsOf(item)"
+      class="wk-nav-item"
+      :class="[`wk-nav-item--${variant}`, { 'wk-nav-item--inline': layout === 'inline', 'wk-nav-item--active': i === selectedIndex }]"
+      :aria-current="i === selectedIndex ? 'page' : undefined"
+      :aria-disabled="item.disabled ? 'true' : undefined"
+      :tabindex="!item.disabled && i === focusIndex ? 0 : -1"
+      @click="onItemClick($event, i)"
+      @keydown="onKeydown($event, i)"
+    >
+      <slot name="item" :item="item" :active="i === selectedIndex">
+        <span class="wk-nav-item__indicator">
+          <WBadge
+            class="wk-nav-item__icon"
+            :dot="item.badge === true"
+            :content="typeof item.badge === 'boolean' ? undefined : item.badge"
+            :hidden="item.badge === undefined || item.badge === false"
+            :label="item.badgeLabel"
+          >
+            <span v-if="item.icon" class="wk-nav-item__svg" aria-hidden="true" v-html="i === selectedIndex && item.activeIcon ? item.activeIcon : item.icon" />
+          </WBadge>
+          <span v-if="layout === 'inline'" class="wk-nav-item__label">{{ item.label }}</span>
+        </span>
+        <span v-if="layout !== 'inline'" class="wk-nav-item__label">{{ item.label }}</span>
+      </slot>
+    </component>
+    <div
+      v-for="(section, si) in sections"
+      :key="`section-${si}`"
+      class="wk-nav-items__section"
+      :role="section.label ? 'group' : undefined"
+      :aria-labelledby="section.label ? `wk-nav-section-${uid}-${si}` : undefined"
+    >
+      <hr v-if="si > 0 || items.length" class="wk-nav-items__divider" aria-hidden="true" />
+      <h3 v-if="section.label" :id="`wk-nav-section-${uid}-${si}`" class="wk-nav-items__section-label">{{ section.label }}</h3>
+      <component
+        :is="tagOf(item)"
+        v-for="(item, j) in section.items"
+        :id="`wk-nav-item-${uid}-${flatOf(si, j)}`"
+        :key="item.value"
+        :ref="(el: unknown) => setItemEl(flatOf(si, j), el)"
+        v-bind="linkAttrsOf(item)"
+        class="wk-nav-item"
+        :class="[`wk-nav-item--${variant}`, { 'wk-nav-item--inline': layout === 'inline', 'wk-nav-item--active': flatOf(si, j) === selectedIndex }]"
+        :aria-current="flatOf(si, j) === selectedIndex ? 'page' : undefined"
+        :aria-disabled="item.disabled ? 'true' : undefined"
+        :tabindex="!item.disabled && flatOf(si, j) === focusIndex ? 0 : -1"
+        @click="onItemClick($event, flatOf(si, j))"
+        @keydown="onKeydown($event, flatOf(si, j))"
+      >
+        <slot name="item" :item="item" :active="flatOf(si, j) === selectedIndex">
+          <span class="wk-nav-item__indicator">
+            <WBadge
+              class="wk-nav-item__icon"
+              :dot="item.badge === true"
+              :content="typeof item.badge === 'boolean' ? undefined : item.badge"
+              :hidden="item.badge === undefined || item.badge === false"
+              :label="item.badgeLabel"
+            >
+              <span v-if="item.icon" class="wk-nav-item__svg" aria-hidden="true" v-html="flatOf(si, j) === selectedIndex && item.activeIcon ? item.activeIcon : item.icon" />
+            </WBadge>
+            <span v-if="layout === 'inline'" class="wk-nav-item__label">{{ item.label }}</span>
+          </span>
+          <span v-if="layout !== 'inline'" class="wk-nav-item__label">{{ item.label }}</span>
+        </slot>
+      </component>
+    </div>
+    <slot name="after-list" />
+    <slot />
+  </div>
+  <!-- The GLASS mode: the engine renders only on a resolved tint. -->
+  <div
+    v-else
     ref="root"
     :class="[
       'wk-glass-nav',
@@ -661,7 +816,7 @@ defineExpose({ measure: () => remeasure(true) })
          backdrop-filter makes it a backdrop root, so a lens inside it could not see past the panel's
          edges when it lifts over them. -->
     <div class="wk-glass-nav__frame">
-      <WGlass class="wk-glass-nav__bar" :radius="panelMapRadius" :bezel="16" :thickness="24" :tint="tint">
+      <WGlass class="wk-glass-nav__bar" :radius="panelMapRadius" :bezel="16" :thickness="24" :tint="panelTint">
         <slot name="before-list" />
         <div
           ref="list"

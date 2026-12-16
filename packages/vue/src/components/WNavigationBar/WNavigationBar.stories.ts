@@ -6,8 +6,9 @@ import WNavigationBar from './WNavigationBar.vue'
 const meta = {
   title: 'Navigation/Navigation bar',
   component: WNavigationBar,
-  args: { items: demoNavItems, label: 'Main', tint: 'light', position: 'static' },
+  args: { items: demoNavItems, label: 'Main', glass: true, tint: 'light', position: 'static' },
   argTypes: {
+    glass: { control: 'boolean' },
     tint: { control: 'inline-radio', options: ['light', 'dark', 'none'] },
     curvature: { control: 'select', options: ['convex', 'concave', 'lip', 'saddle', 'saddle-inverse'] },
     bubble: { control: 'inline-radio', options: ['inset', 'onset', 'outset'] },
@@ -20,7 +21,7 @@ const meta = {
     docs: {
       description: {
         component:
-          'Bottom navigation for phones (3–5 destinations), **liquid glass**: a floating capsule of regular glass above the bottom edge, built on the glass tabs\' system. At rest a soft pill marks the selection; selecting lifts the lens into clear glass, springs it across (stretching with its speed) and drops it; the destination under the lens magnifies and tints inside the glass. The lens is draggable between destinations. Respects the home-indicator safe area. Tapping the active destination again emits `reselect` (convention: scroll to top). With `hideOnScroll` it slides away while reading and returns on the first deliberate scroll up.',
+          'Bottom navigation for phones (3–5 destinations), DUAL-MODE on the shared `glass` contract. Material (the default): the M3 bottom bar — a surface-container strip of equal destinations, the pill, the state layer and the kit\'s ripple. Liquid Glass (`glass`): a floating capsule of regular glass above the bottom edge, built on the glass tabs\' system — at rest a soft pill marks the selection; selecting lifts the lens into clear glass, springs it across (stretching with its speed) and drops it; the destination under the lens magnifies and tints inside the glass; the lens is draggable. Both modes: one roving tab stop, ←/→, Home/End; tapping the active destination again emits `reselect` (convention: scroll to top); with `hideOnScroll` the bar slides away while reading and returns on the first deliberate scroll up; safe-area aware.',
       },
     },
   },
@@ -40,6 +41,22 @@ export const Playground: Story = {
       <p style="margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong> <span>{{ log }}</span></p>
       <WNavigationBar v-bind="args" v-model="v" @reselect="(i) => (log = 'reselected ' + i.label + ' → scroll to top')" />
     </section>`,
+  }),
+}
+
+/** The Material default: the M3 bottom bar — a surface strip of equal destinations, the pill, the
+    state layer and the kit's ripple; no glass knobs apply. */
+export const Material: Story = {
+  args: { glass: false },
+  render: (args) => ({
+    components: { WNavigationBar },
+    setup: () => ({ args, v: ref<string | number | null>('home'), log: ref('') }),
+    template: `<div
+      :style="{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box', blockSize: '420px', background: 'var(--wk-color-surface-container-low)' }"
+    >
+      <p style="margin: 0; padding: 24px">Selected: <strong>{{ v }}</strong> <span>{{ log }}</span></p>
+      <WNavigationBar v-bind="args" v-model="v" @reselect="(i) => (log = 'reselected ' + i.label + ' → scroll to top')" />
+    </div>`,
   }),
 }
 

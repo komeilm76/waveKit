@@ -1,24 +1,29 @@
 <script setup lang="ts">
 /**
- * WNavigationDrawer — navigation in a side sheet, **liquid glass**: a wide vertical panel of
- * regular glass (the glass tabs' system, §37 of liquid-glass.md).
+ * WNavigationDrawer — navigation in a side sheet, DUAL-MODE on the shared `glass` contract
+ * (prop → provider):
+ *
+ *  - **Material** (the default): the M3 drawer — a surface panel (`modal=false`: an in-flow
+ *    standard drawer that is simply a `nav`; `modal`: a sheet over a scrim with the dialog
+ *    semantics below), items with the pill/state layer/ripple, labelled sections with dividers.
+ *  - **Liquid Glass** (`glass` truthy): a wide vertical panel of regular glass (the glass tabs'
+ *    system, §37 of liquid-glass.md). Two liquid glasses, exactly as WGlassTabs: the fixed panel
+ *    (bezel 16, thickness 24, `tint`) holding the title, the destinations and the footer; the
+ *    floating lens — at rest a soft pill marks the selection and the glass is invisible;
+ *    selecting lifts the lens into clear glass, springs it across and drops it; the destination
+ *    under the lens magnifies and tints. `curvature` shapes the lifted lens; `bubble` sizes it;
+ *    inline rows (icon beside the label); the lens is draggable (`draggable`, default on).
+ *    Glass-only knobs do nothing on the Material drawer.
  *
  *  - `modal` (default): teleported over a scrim; WAI-ARIA modal dialog semantics (focus trap,
  *    focus restore, scroll lock, Esc). Slides in from the inline-start edge (right in RTL)
  *    with a default spatial spring; **swipe toward the edge to close** — follows the finger
  *    1:1, closes on distance (> 30 %) or a flick (> 0.6 px/ms), rubber-bands when pulled
  *    inward. Choosing a destination closes it (`closeOnSelect`).
- *  - `modal=false`: a standard, in-flow drawer (expanded/large windows) that is simply a `nav`.
- *  - Two liquid glasses, exactly as WGlassTabs: the fixed panel (bezel 16, thickness 24, `tint`)
- *    holding the title, the destinations and the footer; the floating lens — at rest a soft pill
- *    marks the selection and the glass is invisible; selecting lifts the lens into clear glass,
- *    springs it across and drops it; the destination under the lens magnifies and tints.
  *  - Content: `items`, then labelled `sections` (a divider and a headline before each group; one
  *    `v-model` across all of them), then the default slot. Items with `to` render router links.
- *  - `curvature` shapes the lifted lens; `bubble` sizes it; inline rows (icon beside the label).
- *  - The lens is draggable between destinations (`draggable`, default on — taps always work).
- *  - Hover/press dim the destination's content (0.72/0.56, selected excluded); focus is an inset
- *    ring on the destination's own capsule; one roving tab stop, ↑/↓, Home/End.
+ *  - Hover/press dim the destination's content on glass (0.72/0.56, the selected one excluded);
+ *    focus is the destination's own ring; one roving tab stop, ↑/↓, Home/End.
  */
 import {
   createDragSession,
@@ -29,10 +34,12 @@ import {
   shouldDismiss,
   suppressNextClick,
   type FocusTrap,
+  type GlassPreference,
 } from '@wavekit/core'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useThemeScope } from '../../composables/useThemeScope.ts'
 import { useClientTeleport } from '../../composables/useClientTeleport.ts'
+import { useGlass } from '../../composables/useGlass.ts'
 import { isTopModal, pushModal, removeModal } from '../../utils/modal-stack.ts'
 import WNavCore from '../WNavigation/WNavCore.vue'
 import type { GlassBubble, GlassCurvature, NavItem, NavSection } from '../WNavigation/types.ts'
@@ -56,16 +63,18 @@ const props = withDefaults(
     /** Heading shown above the destinations. */
     title?: string
     teleport?: string | false
-    /** The panel glass's tint: `'light'` (default), `'dark'`, or `'none'` (clear). */
+    /** Liquid Glass or the Material default — an explicit value wins, otherwise the nearest provider's. */
+    glass?: GlassPreference
+    /** The panel glass's tint: `'light'`, `'dark'`, or `'none'` (clear). Default: the `glass` decision's. Glass-only. */
     tint?: 'light' | 'dark' | 'none'
-    /** The lifted lens's shape (the glass tabs' `curvature`). */
+    /** The lifted lens's shape (the glass tabs' `curvature`). Glass-only. */
     curvature?: GlassCurvature
-    /** The lifted lens's size (the glass tabs' `bubble`). Default: `outset`. */
+    /** The lifted lens's size (the glass tabs' `bubble`). Default: `outset`. Glass-only. */
     bubble?: GlassBubble
-    /** Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work. */
+    /** Let the selection lens be dragged between destinations (the glass tabs' prop, default on). Taps always work. Glass-only. */
     draggable?: boolean
   }>(),
-  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', tint: 'light', curvature: 'convex', bubble: undefined, draggable: true },
+  { items: () => [], sections: () => [], label: 'Main', modal: true, closeOnSelect: true, title: undefined, teleport: 'body', glass: undefined, curvature: 'convex', bubble: undefined, draggable: true },
 )
 const open = defineModel<boolean>('open', { default: false })
 const model = defineModel<string | number | null>({ default: null })
@@ -85,16 +94,18 @@ defineSlots<{
   default?: () => unknown
 }>()
 
+/** The resolved mode, shared with the core so the wrapper's chrome and the engine never disagree. */
+const glassTint = useGlass(() => props.glass)
+const glassOn = computed(() => glassTint.value !== null)
 const core = ref<InstanceType<typeof WNavCore> | null>(null)
 let trap: FocusTrap | null = null
 let unlock: (() => void) | null = null
 const scope = useThemeScope()
+/* The core owns selection: it updates the model (v-model) and classifies select vs reselect BEFORE
+ * these handlers run — so the wrapper mirrors the events (an `onSelect` that re-derived the kind
+ * from the model read the already-synced value and turned every select into a reselect). */
 const onSelect = (item: NavItem) => {
-  if (model.value === item.value) emit('reselect', item)
-  else {
-    model.value = item.value
-    emit('select', item)
-  }
+  emit('select', item)
   if (props.modal && props.closeOnSelect) close('select')
 }
 
@@ -197,13 +208,15 @@ function onAfterEnter() {
 </script>
 
 <template>
-  <nav v-if="!modal" :aria-label="label" :class="['wk-nav-drawer', 'wk-nav-drawer--standard']">
+  <nav v-if="!modal" :aria-label="label" :class="['wk-nav-drawer', 'wk-nav-drawer--standard', { 'wk-nav-drawer--glass': glassOn }]">
     <WNavCore
       v-model="model"
       ref="core"
       variant="drawer"
+      :class="glassOn ? undefined : 'wk-nav-drawer__content'"
       :items="items"
       :sections="sections"
+      :glass="glass"
       :tint="tint"
       :curvature="curvature"
       :bubble="bubble"
@@ -223,7 +236,7 @@ function onAfterEnter() {
         v-if="open"
         v-bind="scope.attrs"
         :dir="dir"
-        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging }]"
+        :class="['wk-nav-drawer', 'wk-nav-drawer--modal', { 'wk-nav-drawer--dragging': dragging, 'wk-nav-drawer--glass': glassOn }]"
         :style="[scope.style, { '--_drag': `${dragX}px` }]"
       >
         <div class="wk-nav-drawer__scrim" aria-hidden="true" @click="close('backdrop')" />
@@ -244,9 +257,10 @@ function onAfterEnter() {
             v-model="model"
             ref="core"
             variant="drawer"
-            class="wk-nav-drawer__core"
+            :class="glassOn ? undefined : 'wk-nav-drawer__content'"
             :items="items"
             :sections="sections"
+            :glass="glass"
             :tint="tint"
             :curvature="curvature"
             :bubble="bubble"

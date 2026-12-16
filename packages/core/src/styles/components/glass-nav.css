@@ -293,51 +293,53 @@
   }
   [data-wk-reduced-motion='true'] .wk-glass-nav--pressed .wk-glass-nav__frame { transform: none; }
 
-  /* ── WNavigationBar: a floating capsule at the bottom edge (or in flow) ── */
-  .wk-nav-bar {
-    display: block;
-    font-family: var(--wk-font-sans);
-  }
-  .wk-nav-bar--fixed { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: var(--wk-z-sticky); }
-  .wk-nav-bar--static { position: relative; }
-  .wk-nav-bar .wk-glass-nav { max-inline-size: 560px; margin-inline: auto; }
-  .wk-nav-bar .wk-glass-nav__scroll { min-block-size: 62px; align-items: center; }
+  /* ── WNavigationBar: a floating capsule at the bottom edge (or in flow). Material base values
+     live in navigation.css; every rule here is scoped behind the wrapper's `--glass` class, so a
+     glass:false bar renders none of this. ── */
+  .wk-nav-bar--glass { display: block; min-block-size: 0; padding-inline: 0; padding-block-end: 0; background-color: transparent; }
+  .wk-nav-bar--glass.wk-nav-bar--fixed { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .wk-nav-bar--glass.wk-nav-bar--static { position: relative; }
+  .wk-nav-bar--glass .wk-glass-nav { max-inline-size: 560px; margin-inline: auto; }
+  .wk-nav-bar--glass .wk-glass-nav__scroll { min-block-size: 62px; align-items: center; }
   /* Hidden while scrolled down: the whole capsule slides away (the transform transition is the
-     frame's own spatial spring). */
-  .wk-nav-bar { transition: transform var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
-  .wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 12px + env(safe-area-inset-bottom, 0px)), 0); }
-  @media (prefers-reduced-motion: reduce) { .wk-nav-bar { transition: none; } }
-  [data-wk-reduced-motion='true'] .wk-nav-bar { transition: none; }
+     frame's own spatial spring) — all the way out, past the gap, the home indicator and the
+     glass's shadow. */
+  .wk-nav-bar--glass.wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 12px + env(safe-area-inset-bottom, 0px)), 0); }
 
   /* ── WNavigationRail: a vertical capsule on the leading edge; `expanded` widens it and turns the
-     destinations into inline rows (the two-phase morph the rail drives) ── */
-  .wk-nav-rail {
-    display: block;
+     destinations into inline rows (the two-phase morph the rail drives). Glass only (`--glass`):
+     the Material rail's chrome is entirely in navigation.css. ── */
+  .wk-nav-rail--glass {
+    /* The Material rail's width, padding and background are replaced: the wrapper is the 8px frame
+       around the capsule, transparent, and clips so the lifted lens and its shadow (the outset
+       bubble reaches past the panel by design) can't grow the page. */
+    inline-size: auto;
     padding: 8px;
     padding-inline-start: max(8px, env(safe-area-inset-left, 0px));
-    block-size: 100%;
-    box-sizing: border-box;
-    /* The lifted lens and its shadow reach past the panel by design (the outset bubble): they stay
-       inside the root's own 8 px padding — clip here so nothing the bubble does can grow the page. */
+    background-color: transparent;
     overflow: clip;
-    font-family: var(--wk-font-sans);
+    /* Glass only (§34): the width AND the inline padding ride the same spring — the default rail
+       keeps the Material width-only transition untouched. */
+    transition:
+      inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial),
+      padding-inline var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-rail .wk-glass-nav { align-items: stretch; block-size: 100%; }
-  .wk-nav-rail .wk-glass-nav__frame { inline-size: 88px; transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial), transform 360ms var(--wk-ease-standard); }
-  .wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }
-  .wk-nav-rail .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
+  .wk-nav-rail--glass .wk-glass-nav { align-items: stretch; block-size: 100%; }
+  .wk-nav-rail--glass .wk-glass-nav__frame { inline-size: 88px; transition: inline-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial), transform 360ms var(--wk-ease-standard); }
+  .wk-nav-rail--glass.wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }
+  .wk-nav-rail--glass .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
   /* The panel's content is a flex column, so the destinations' box gets a definite height and the
      scroll box inside it can actually scroll (a long rail scrolls instead of clipping). */
-  .wk-nav-rail .wk-glass-nav__bar > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
-  .wk-nav-rail .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; overflow: clip; }
-  .wk-nav-rail .wk-glass-nav__scroll { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; }
-  .wk-nav-rail--center .wk-glass-nav__scroll { align-content: center; }
+  .wk-nav-rail--glass .wk-glass-nav__bar > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+  .wk-nav-rail--glass .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; overflow: clip; }
+  .wk-nav-rail--glass .wk-glass-nav__scroll { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; }
+  .wk-nav-rail--glass.wk-nav-rail--center .wk-glass-nav__scroll { align-content: center; }
   /* The rail's header and footer (menu button, FAB, settings) sit inside the fixed panel, above and
      below the destinations. The children are start-aligned at EVERY width and the header glides
      them there with its inline padding — from a calc that centres a 48 px control at the collapsed
      width down to the expanded inset — so the align swap can't teleport them mid-morph (the
      "menu button jumping"). */
-  .wk-nav-rail .wk-glass-nav__header {
+  .wk-nav-rail--glass .wk-nav-rail__header {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -347,8 +349,8 @@
     padding-inline-start: calc((100% - 48px) / 2);
     transition: padding-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-rail--expanded .wk-glass-nav__header { padding-inline-start: 8px; }
-  .wk-nav-rail .wk-glass-nav__footer {
+  .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-rail__header { padding-inline-start: 8px; }
+  .wk-nav-rail--glass .wk-nav-rail__footer {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -358,37 +360,40 @@
     padding-inline-start: calc((100% - 48px) / 2);
     transition: padding-inline-start var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-rail--expanded .wk-glass-nav__footer { padding-inline-start: 8px; }
+  .wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-rail__footer { padding-inline-start: 8px; }
   /* The fold (stacked rows 54 px ↔ inline rows 48 px) is a layout class flip: the row height eases
      so the rows below the fold slide instead of jumping, and the re-arranged face content fades in
      over it (two names, so each flip restarts its fade). */
-  .wk-nav-rail .wk-glass-nav__item { transition: block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
+  .wk-nav-rail--glass .wk-glass-nav__item { transition: block-size var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
   @keyframes wk-nav-fold-a { from { opacity: 0.3; } to { opacity: 1; } }
   @keyframes wk-nav-fold-b { from { opacity: 0.3; } to { opacity: 1; } }
-  .wk-nav-rail .wk-glass-nav--stacked .wk-glass-nav__face { animation: wk-nav-fold-a 240ms var(--wk-ease-standard); }
-  .wk-nav-rail .wk-glass-nav--inline .wk-glass-nav__face { animation: wk-nav-fold-b 240ms var(--wk-ease-standard); }
+  .wk-nav-rail--glass .wk-glass-nav--stacked .wk-glass-nav__face { animation: wk-nav-fold-a 240ms var(--wk-ease-standard); }
+  .wk-nav-rail--glass .wk-glass-nav--inline .wk-glass-nav__face { animation: wk-nav-fold-b 240ms var(--wk-ease-standard); }
   /* Reduced motion: the morph applies both phases at once — no glides, no fold easing, no fades. */
   @media (prefers-reduced-motion: reduce) {
-    .wk-nav-rail .wk-glass-nav__header,
-    .wk-nav-rail .wk-glass-nav__footer,
-    .wk-nav-rail .wk-glass-nav__item { transition: none; }
-    .wk-nav-rail .wk-glass-nav__face { animation: none; }
+    .wk-nav-rail--glass .wk-nav-rail__header,
+    .wk-nav-rail--glass .wk-nav-rail__footer,
+    .wk-nav-rail--glass .wk-glass-nav__item { transition: none; }
+    .wk-nav-rail--glass .wk-glass-nav__face { animation: none; }
   }
-  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__header,
-  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__footer,
-  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__item { transition: none; }
-  [data-wk-reduced-motion='true'] .wk-nav-rail .wk-glass-nav__face { animation: none; }
+  [data-wk-reduced-motion='true'] .wk-nav-rail--glass .wk-nav-rail__header,
+  [data-wk-reduced-motion='true'] .wk-nav-rail--glass .wk-nav-rail__footer,
+  [data-wk-reduced-motion='true'] .wk-nav-rail--glass .wk-glass-nav__item { transition: none; }
+  [data-wk-reduced-motion='true'] .wk-nav-rail--glass .wk-glass-nav__face { animation: none; }
 
-  /* ── WNavigationDrawer: a wide vertical panel (in flow, or a modal sheet over a scrim) ── */
-  .wk-nav-drawer { display: block; font-family: var(--wk-font-sans); }
-  .wk-nav-drawer--standard { block-size: 100%; padding: 8px; box-sizing: border-box; overflow: clip; }
-  .wk-nav-drawer .wk-glass-nav { block-size: 100%; }
-  .wk-nav-drawer .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }
-  .wk-nav-drawer .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
-  .wk-nav-drawer .wk-glass-nav__bar > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
-  .wk-nav-drawer .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; overflow: clip; }
-  .wk-nav-drawer .wk-glass-nav__scroll { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; }
-  .wk-nav-drawer__title {
+  /* ── WNavigationDrawer: a wide vertical panel (in flow, or a modal sheet over a scrim). Glass
+     only (`--glass`) — the Material drawer's chrome, its modal machinery values and its enter /
+     leave transforms live in navigation.css; the glass rules below override them panel by panel
+     (the panel floats inside the viewport, paints nothing, and `translate` (never `transform`)
+     drives its drag and slide, so the two modes can't compose a double offset). ── */
+  .wk-nav-drawer--glass.wk-nav-drawer--standard { inline-size: auto; background-color: transparent; overflow: clip; padding: 8px; }
+  .wk-nav-drawer--glass .wk-glass-nav { block-size: 100%; }
+  .wk-nav-drawer--glass .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }
+  .wk-nav-drawer--glass .wk-glass-nav__bar { block-size: 100%; box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--wk-radius-xl); overflow: clip; }
+  .wk-nav-drawer--glass .wk-glass-nav__bar > .wk-glass__content { flex: 1 1 auto; min-block-size: 0; display: flex; flex-direction: column; }
+  .wk-nav-drawer--glass .wk-glass-nav__list { flex: 1 1 auto; min-block-size: 0; overflow: clip; }
+  .wk-nav-drawer--glass .wk-glass-nav__scroll { overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; }
+  .wk-nav-drawer--glass .wk-nav-drawer__title {
     margin: 0;
     padding: 16px 16px 8px;
     font-size: var(--wk-type-title-md-size);
@@ -396,12 +401,14 @@
     font-weight: 600;
     color: var(--wk-color-on-surface);
   }
-  .wk-nav-drawer__footer { padding-block-start: 8px; }
+  .wk-nav-drawer--glass .wk-nav-drawer__footer { margin-block-start: 0; padding-block-start: 8px; }
   /* The modal sheet: the panel slides from the leading edge over a scrim; a drag follows the finger
      (`--_drag`) and dismisses past the threshold. */
-  .wk-nav-drawer--modal { position: fixed; inset: 0; z-index: var(--wk-z-modal); display: flex; overflow: clip; }
-  .wk-nav-drawer__scrim { position: absolute; inset: 0; background-color: rgb(0 0 0 / 0.22); }
-  .wk-nav-drawer__panel {
+  .wk-nav-drawer--glass.wk-nav-drawer--modal { display: flex; overflow: clip; }
+  /* The scrim steps back (the panel's own blur separates): a dimmer wash at FULL opacity (the
+     Material base's 0.32 opacity belongs to the Material token, not to the glass wash). */
+  .wk-nav-drawer--glass .wk-nav-drawer__scrim { background-color: rgb(0 0 0 / 0.22); opacity: 1; }
+  .wk-nav-drawer--glass .wk-nav-drawer__panel {
     position: relative;
     /* The sheet floats inside the viewport (a 14 px breath at the top and bottom, safe-area aware)
        instead of spanning it edge to edge — it reads as one glass object, like the rail's capsule. */
@@ -411,28 +418,28 @@
     inline-size: min(336px + 16px, 86vw);
     padding: 8px;
     padding-inline-start: max(8px, env(safe-area-inset-left, 0px));
-    box-sizing: border-box;
+    background-color: transparent;
+    box-shadow: none;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    overflow: visible;
+    overscroll-behavior: auto;
+    touch-action: auto;
+    /* The Material panel drags with `transform`; the glass panel with `translate` — both read the
+       same `--_drag` var, so `transform: none` here keeps the two from composing a double offset. */
+    transform: none;
     translate: var(--_drag, 0px) 0px;
+    transition: translate var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial);
   }
-  .wk-nav-drawer--dragging .wk-nav-drawer__panel { transition: none; }
-  .wk-nav-drawer-enter-active .wk-nav-drawer__panel { transition: translate var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
-  .wk-nav-drawer-leave-active .wk-nav-drawer__panel { transition: translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
-  .wk-nav-drawer-enter-from .wk-nav-drawer__panel,
-  .wk-nav-drawer-leave-to .wk-nav-drawer__panel { translate: -100% 0px; }
-  [dir='rtl'] .wk-nav-drawer-enter-from .wk-nav-drawer__panel,
-  [dir='rtl'] .wk-nav-drawer-leave-to .wk-nav-drawer__panel { translate: 100% 0px; }
-  .wk-nav-drawer-enter-active .wk-nav-drawer__scrim,
-  .wk-nav-drawer-leave-active .wk-nav-drawer__scrim { transition: opacity var(--wk-duration-short4) var(--wk-ease-standard); }
-  .wk-nav-drawer-enter-from .wk-nav-drawer__scrim,
-  .wk-nav-drawer-leave-to .wk-nav-drawer__scrim { opacity: 0; }
+  .wk-nav-drawer--glass.wk-nav-drawer-enter-active .wk-nav-drawer__panel { transition: translate var(--wk-spring-default-spatial-duration) var(--wk-spring-default-spatial); }
+  .wk-nav-drawer--glass.wk-nav-drawer-leave-active .wk-nav-drawer__panel { transition: translate var(--wk-spring-fast-spatial-duration) var(--wk-spring-fast-spatial); }
+  .wk-nav-drawer--glass.wk-nav-drawer-enter-from .wk-nav-drawer__panel,
+  .wk-nav-drawer--glass.wk-nav-drawer-leave-to .wk-nav-drawer__panel { translate: -100% 0px; }
+  [dir='rtl'].wk-nav-drawer--glass.wk-nav-drawer-enter-from .wk-nav-drawer__panel,
+  [dir='rtl'].wk-nav-drawer--glass.wk-nav-drawer-leave-to .wk-nav-drawer__panel { translate: 100% 0px; }
+  /* Reduced motion: the sheet snaps in (the base's RM opacity fade belongs to the Material panel). */
   @media (prefers-reduced-motion: reduce) {
-    .wk-nav-drawer-enter-active .wk-nav-drawer__panel,
-    .wk-nav-drawer-leave-active .wk-nav-drawer__panel,
-    .wk-nav-drawer-enter-active .wk-nav-drawer__scrim,
-    .wk-nav-drawer-leave-active .wk-nav-drawer__scrim { transition: none; }
+    .wk-nav-drawer--glass .wk-nav-drawer__panel { transition: none; }
   }
-  [data-wk-reduced-motion='true'] .wk-nav-drawer-enter-active .wk-nav-drawer__panel,
-  [data-wk-reduced-motion='true'] .wk-nav-drawer-leave-active .wk-nav-drawer__panel,
-  [data-wk-reduced-motion='true'] .wk-nav-drawer-enter-active .wk-nav-drawer__scrim,
-  [data-wk-reduced-motion='true'] .wk-nav-drawer-leave-active .wk-nav-drawer__scrim { transition: none; }
+  [data-wk-reduced-motion='true'] .wk-nav-drawer--glass .wk-nav-drawer__panel { transition: none; }
 }

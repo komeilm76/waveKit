@@ -55,7 +55,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
   ]
 
   it('two liquid glasses, exactly as the glass tabs: the fixed panel holds the destinations and the floating lens is its SIBLING in the frame', async () => {
-    const w = track(mount(WNavigationBar, { props: { items: navItems, modelValue: 'home' }, attachTo: document.body }))
+    const w = track(mount(WNavigationBar, { props: { items: navItems, modelValue: 'home', glass: true }, attachTo: document.body }))
     await nextTick(); await nextTick()
     const frame = w.get('.wk-glass-nav__frame').element
     const bar = frame.querySelector(':scope > .wk-glass-nav__bar')
@@ -76,7 +76,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     // the tinted copy is inside the list (clip coordinates are list coordinates)
     expect(bar!.querySelector('.wk-glass-nav__copy .wk-glass-nav__item')).not.toBeNull()
     // dark tint: the panel carries wk-glass--dark (the copy's faces flip to white-primed)
-    const d = track(mount(WNavigationBar, { props: { items: navItems, tint: 'dark' }, attachTo: document.body }))
+    const d = track(mount(WNavigationBar, { props: { items: navItems, tint: 'dark', glass: true }, attachTo: document.body }))
     await nextTick()
     expect(d.get('.wk-glass-nav__bar').classes()).toContain('wk-glass--dark')
   })
@@ -104,7 +104,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     expect(coreSrc).toContain('const observed = new Set<HTMLElement>()')
     expect(coreSrc).toContain('function observeItems() {')
     expect(coreSrc).toContain('resizeObserver = new ResizeObserver(() => remeasure(false))')
-    expect(coreSrc).toMatch(/remeasure\(true\)\n    observeItems\(\)/)
+    expect(coreSrc).toMatch(/if \(isGlass\.value\) \{\n      remeasure\(true\)\n      observeItems\(\)/)
     // the pill shares the lens's scale: identical drawn size at every lift (no separate pill vars)
     const navCss = css('components/glass-nav.css')
     expect(navCss).not.toContain('--_px')
@@ -123,7 +123,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
   })
 
   it('the decorations live outside the destinations’ scroll box; the box holds only real content', async () => {
-    const w = track(mount(WNavigationDrawer, { props: { modal: false, items: navItems, modelValue: 'home' } }))
+    const w = track(mount(WNavigationDrawer, { props: { modal: false, items: navItems, modelValue: 'home', glass: true } }))
     await nextTick()
     const listEl = w.get('.wk-glass-nav__list').element
     const scrollEl = w.get('.wk-glass-nav__scroll').element
@@ -135,10 +135,13 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
   })
 
   it('the modal drawer floats inside the viewport (14 px breath, safe-area aware) and the wrapper clips the drag', () => {
-    const n = css('components/glass-nav.css')
-    expect(n).toMatch(/\.wk-nav-drawer--modal \{ position: fixed; inset: 0; z-index: var\(--wk-z-modal\); display: flex; overflow: clip; \}/)
-    expect(n).toMatch(/\.wk-nav-drawer__panel \{[^}]*margin-block: calc\(14px \+ env\(safe-area-inset-top, 0px\)\) calc\(14px \+ env\(safe-area-inset-bottom, 0px\)\);/)
-    expect(n).toMatch(/\.wk-nav-drawer--standard \{ block-size: 100%; padding: 8px; box-sizing: border-box; overflow: clip; \}/)
+    const n = css('components/navigation.css')
+    // the modal machinery is the shared base (the Material drawer's sheet): fixed overlay, z-modal
+    expect(n).toMatch(/\.wk-nav-drawer--modal \{ position: fixed; inset: 0; z-index: var\(--wk-z-modal\); \}/)
+    const g = css('components/glass-nav.css')
+    expect(g).toMatch(/\.wk-nav-drawer--glass\.wk-nav-drawer--modal \{ display: flex; overflow: clip; \}/)
+    expect(g).toMatch(/\.wk-nav-drawer--glass \.wk-nav-drawer__panel \{[^}]*margin-block: calc\(14px \+ env\(safe-area-inset-top, 0px\)\) calc\(14px \+ env\(safe-area-inset-bottom, 0px\)\);/)
+    expect(g).toMatch(/\.wk-nav-drawer--glass\.wk-nav-drawer--standard \{ inline-size: auto; background-color: transparent; overflow: clip; padding: 8px; \}/)
   })
 
   it('the panel glass\u2019s maps agree with the DOM clip: the rail and the drawer read their CSS corners, the bar keeps its capsule', () => {
@@ -148,8 +151,8 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     expect(coreSrc).toContain("const panelMapRadius = computed(() => (props.variant === 'bar' ? panelRadius.value : 'auto' as const))")
     expect(coreSrc).toContain(':radius="panelMapRadius"')
     const navCss = css('components/glass-nav.css')
-    expect(navCss).toMatch(/\.wk-nav-rail \.wk-glass-nav__bar \{[^}]*border-radius: var\(--wk-radius-xl\)/)
-    expect(navCss).toMatch(/\.wk-nav-drawer \.wk-glass-nav__bar \{[^}]*border-radius: var\(--wk-radius-xl\)/)
+    expect(navCss).toMatch(/\.wk-nav-rail--glass \.wk-glass-nav__bar \{[^}]*border-radius: var\(--wk-radius-xl\)/)
+    expect(navCss).toMatch(/\.wk-nav-drawer--glass \.wk-glass-nav__bar \{[^}]*border-radius: var\(--wk-radius-xl\)/)
   })
 
   it('the motions are the glass tabs\u2019, in the same places: the same springs, lift-on-travel, drag, press flex', () => {
@@ -214,26 +217,28 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
 
   it('CSS: the bar is a floating capsule above the safe area; the rail widens on --wide; the drawer is a sheet over a scrim', () => {
     const n = css('components/glass-nav.css')
-    expect(n).toContain('.wk-nav-bar--fixed { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px));')
-    expect(n).toContain('.wk-nav-bar .wk-glass-nav { max-inline-size: 560px; margin-inline: auto; }')
-    expect(n).toContain('.wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 12px + env(safe-area-inset-bottom, 0px)), 0); }')
+    // the wrapper chrome is glass-scoped (`--glass`): a glass:false bar/rail/drawer renders none of it
+    expect(n).toContain('.wk-nav-bar--glass.wk-nav-bar--fixed { position: fixed; inset-inline: 12px; inset-block-end: calc(12px + env(safe-area-inset-bottom, 0px)); }')
+    expect(n).toContain('.wk-nav-bar--glass .wk-glass-nav { max-inline-size: 560px; margin-inline: auto; }')
+    expect(n).toContain('.wk-nav-bar--glass.wk-nav-bar--hidden { transform: translate3d(0, calc(100% + 12px + env(safe-area-inset-bottom, 0px)), 0); }')
     // the rail: the panel widens with the two-phase morph; the destinations scroll inside
-    expect(n).toContain('.wk-nav-rail .wk-glass-nav__frame { inline-size: 88px;')
-    expect(n).toContain('.wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }')
+    expect(n).toContain('.wk-nav-rail--glass .wk-glass-nav__frame { inline-size: 88px;')
+    expect(n).toContain('.wk-nav-rail--glass.wk-nav-rail--wide .wk-glass-nav__frame { inline-size: 224px; }')
     // the destinations scroll in their own box; the decorations stay outside it (clipped)
-    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__list \{ flex: 1 1 auto; min-block-size: 0; overflow: clip; \}/)
-    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__scroll \{ overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; \}/)
+    expect(n).toMatch(/\.wk-nav-rail--glass \.wk-glass-nav__list \{ flex: 1 1 auto; min-block-size: 0; overflow: clip; \}/)
+    expect(n).toMatch(/\.wk-nav-rail--glass \.wk-glass-nav__scroll \{ overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; align-content: start; block-size: 100%; \}/)
     // the header glides its children (from centre at the collapsed width to the expanded inset) instead of swapping alignment
-    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__header \{[^}]*padding-inline-start: calc\(\(100% - 48px\) \/ 2\);[^}]*transition: padding-inline-start var\(--wk-spring-default-spatial-duration\)/)
-    expect(n).toContain('.wk-nav-rail--expanded .wk-glass-nav__header { padding-inline-start: 8px; }')
+    expect(n).toMatch(/\.wk-nav-rail--glass \.wk-nav-rail__header \{[^}]*padding-inline-start: calc\(\(100% - 48px\) \/ 2\);[^}]*transition: padding-inline-start var\(--wk-spring-default-spatial-duration\)/)
+    expect(n).toContain('.wk-nav-rail--glass.wk-nav-rail--expanded .wk-nav-rail__header { padding-inline-start: 8px; }')
     // the fold eases: row height transition + a face fade per layout (two names so each flip restarts)
-    expect(n).toMatch(/\.wk-nav-rail \.wk-glass-nav__item \{ transition: block-size var\(--wk-spring-default-spatial-duration\)/)
-    expect(n).toContain('.wk-nav-rail .wk-glass-nav--stacked .wk-glass-nav__face { animation: wk-nav-fold-a 240ms var(--wk-ease-standard); }')
-    expect(n).toContain('.wk-nav-rail .wk-glass-nav--inline .wk-glass-nav__face { animation: wk-nav-fold-b 240ms var(--wk-ease-standard); }')
-    expect(n).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-rail \.wk-glass-nav__face \{ animation: none; \}/)
+    expect(n).toMatch(/\.wk-nav-rail--glass \.wk-glass-nav__item \{ transition: block-size var\(--wk-spring-default-spatial-duration\)/)
+    expect(n).toContain('.wk-nav-rail--glass .wk-glass-nav--stacked .wk-glass-nav__face { animation: wk-nav-fold-a 240ms var(--wk-ease-standard); }')
+    expect(n).toContain('.wk-nav-rail--glass .wk-glass-nav--inline .wk-glass-nav__face { animation: wk-nav-fold-b 240ms var(--wk-ease-standard); }')
+    expect(n).toMatch(/\[data-wk-reduced-motion='true'\] \.wk-nav-rail--glass \.wk-glass-nav__face \{ animation: none; \}/)
     // the drawer: a wide panel, in flow or a modal sheet with a scrim and a swipe-to-close translate
-    expect(n).toContain('.wk-nav-drawer .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }')
-    expect(n).toContain(".wk-nav-drawer__scrim { position: absolute; inset: 0; background-color: rgb(0 0 0 / 0.22); }")
+    expect(n).toContain('.wk-nav-drawer--glass .wk-glass-nav__frame { inline-size: 336px; max-inline-size: 100%; }')
+    // the wash is dimmer at FULL opacity (the Material base's 0.32 opacity is not the glass wash's)
+    expect(n).toContain('.wk-nav-drawer--glass .wk-nav-drawer__scrim { background-color: rgb(0 0 0 / 0.22); opacity: 1; }')
     expect(n).toContain('translate: var(--_drag, 0px) 0px;')
     expect(n).toContain('.wk-nav-drawer-enter-from .wk-nav-drawer__panel,')
     // sections: a headline and a hairline between groups
@@ -243,7 +248,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
   it('the rail morphs in two phases — the panel widens first and the content follows; collapsing reverses; reduced motion applies both at once', async () => {
     vi.useFakeTimers()
     try {
-      const w = track(mount(WNavigationRail, { props: { items: navItems, modelValue: 'home', expanded: true } }))
+      const w = track(mount(WNavigationRail, { props: { items: navItems, modelValue: 'home', expanded: true, glass: true } }))
       expect(w.get('nav').classes()).toEqual(expect.arrayContaining(['wk-nav-rail', 'wk-nav-rail--wide', 'wk-nav-rail--expanded']))
       await w.setProps({ expanded: false })
       // the content narrows first; the panel closes after the delay
@@ -302,7 +307,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
         const i = [...(this.parentElement?.querySelectorAll(':scope > .wk-glass-nav__item') ?? [])].indexOf(this)
         return i * 64
       })
-      const w = track(mount(WNavigationRail, { props: { items: navItems, modelValue: 'home', draggable }, attachTo: document.body }))
+      const w = track(mount(WNavigationRail, { props: { items: navItems, modelValue: 'home', draggable, glass: true }, attachTo: document.body }))
       await nextTick(); await nextTick()
       const active = w.get('[aria-current="page"]').element as HTMLElement
       const list = w.get('.wk-glass-nav__list').element as HTMLElement
@@ -338,6 +343,7 @@ describe('the liquid-glass navigation trio (the glass tabs\u2019 system, \u00a73
     const w = track(mount(WNavigationDrawer, {
       props: {
         modal: false,
+        glass: true,
         items: [{ value: 'a', label: 'A' }, { value: 'b', label: 'B', disabled: true }],
         sections: [{ label: 'More', items: [{ value: 'c', label: 'C' }] }],
         modelValue: 'a',

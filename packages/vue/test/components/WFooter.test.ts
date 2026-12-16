@@ -130,6 +130,6 @@ describe('WNavigationScaffold footer slot', () => {
   })
   it('CSS: the glass bar list pins the bar height (62 px) and the frame inherits the fonts', () => {
     expect(coreCss('glass-nav')).toMatch(/\.wk-glass-nav \{[^}]*font-family: var\(--wk-font-sans\);/s)
-    expect(coreCss('glass-nav')).toContain('.wk-nav-bar .wk-glass-nav__scroll { min-block-size: 62px; align-items: center; }')
+    expect(coreCss('glass-nav')).toContain('.wk-nav-bar--glass .wk-glass-nav__scroll { min-block-size: 62px; align-items: center; }')
   })
 })

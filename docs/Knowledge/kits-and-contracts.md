@@ -151,3 +151,37 @@ Known deferred items (recorded, none blocking): the glass slider thumb's hover n
 pointer channel (pointer-events: none); Glisse-style mark-and-WebGL refraction for Safari is a
 roadmap decision, not a gap (the fallback equals the field's shipped baseline); glass-in-glass
 edge rings coincide only where edges meet (physically right at 0.14).
+
+## 6. The navigation trio's dual mode (2026-12) — the correction to the glass-only rewrite
+
+The req-50 rewrite made WNavigationBar / WNavigationRail / WNavigationDrawer glass-only: WNavCore
+rendered the glass engine unconditionally, so a plain trio rendered `wk-glass-nav` + `WGlass` and
+the wrappers' Material chrome was gone (the user's report: "glass effects leak even with
+glass:false — they have even damaged the default modes"). The correction restores the trio to the
+kit's DUAL-MODE contract (the same shape WTooltip/WPopover already had):
+
+- **The shared `glass` contract decides the mode** — prop → provider via `useGlass`, resolved
+  independently but identically in the wrapper (its chrome) and WNavCore (its engine), so the two
+  can never disagree. `tint` became a pure glass-only knob (default from the decision, `undefined`
+  in withDefaults to defeat Vue's Boolean casting).
+- **WNavCore is dual-root**: `glass` resolves → the engine (frame, fixed WGlass panel, floating
+  lens, springs, drag); `null` → a plain `.wk-nav-items` root — the M3 destination
+  (`.wk-nav-item`: the pill, the state layer, the focus ring, the kit's ripple attached per
+  indicator), sections with dividers, the shared selection/keyboard/link machinery verbatim. No
+  glass DOM, no glass class, no glass chrome can reach the plain branch (the JS/TS/CSS separation:
+  glass-nav.css owns every `--glass`-scoped rule; navigation.css is the Material base, imported
+  before it).
+- **The Material chrome came home**: bar (80px surface strip), rail (96 ↔ 240, expansion applies
+  BOTH phases at once — the two-phase morph is glass-only), drawer (surface sheet, its modal
+  machinery values shared by both modes; the glass panel paints nothing and drives drag/slide with
+  `translate`, the Material one with `transform`, so they cannot compose a double offset).
+- **Enforcement**: `nav-modes.test.ts` (default is Material even under a glass provider; explicit
+  `glass:false` wins; `glass:true`/provider mounts the engine; plain expansion is instant; plain
+  keyboard/sections) + the glass suite's chrome pins re-aimed at the `--glass` scopes.
+- **Found on the way**: the drawer wrapper re-derived select-vs-reselect from the model the core
+  had already synced — every select arrived as a reselect (fixed: the wrapper mirrors the core's
+  events); the glass scrim read the Material base's `opacity: 0.32` and doubled it down (fixed:
+  full opacity, the wash itself is dimmer).
+- **Verified live** (Storybook + headless Chromium): Material bar/rail/drawer render zero glass
+  elements with the M3 pill, badges, elevation and 0.32 scrim; glass bar/rail/drawer mount the
+  engine (panel + lens glass, capsule chrome, two-phase morph gated on glass, stepped-back scrim).
