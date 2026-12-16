@@ -1,0 +1,90 @@
+# Labs — the experimental wing
+
+Labs is where new behaviours are trialed **before** they may enter the stable components. A lab
+is a real, runnable component + stories + smoke tests + this notebook — not a sketch. Nothing in
+`src/labs` is exported from the barrel, appears in component-meta.json/llms.txt, or is covered by
+the stable CSS contracts (`wk-labs-*` prefixes are reserved for it). The repo's hygiene tests
+(story-arg contracts, jsdom smoke renders, typecheck) **do** apply to labs — labs code is
+expected to be clean, just not committed to an API.
+
+**Rules.** 1) A lab starts from named sources with provenance recorded here. 2) Every behaviour
+is verified live (headless Chromium probes) and the results table lands in this file. 3) Issues
+found in the lab session are triaged here — fixed in the lab, or recorded as promotion work.
+4) Promotion into a stable component requires: the live results table + triaged issues + an a11y
+parity checklist against the stable component + a naming review (the stable vocabulary, e.g.
+`glassCurvature`/`glassBubble`, not the source's names) + the state-styles audit (hover/pressed
+correspondence) passing on the renamed classes.
+
+---
+
+## Lab 1 — the liquid-glass switch studies (`src/labs/labs-switch`)
+
+**Sources.**
+- **Glisse** `Switch` (github.com/0kzh/glisse, `src/switch.tsx`, MIT) — the reference for the
+  *draggable lens thumb*. Read from source: thumb idles at scale 0.65 with a white face; press
+  lifts it (→ 0.9, the face fades to 0.15) so the thumb becomes a clear lens over the track; the
+  thumb follows the finger with a rubber band past the ends (overshoot ÷ 22); the fill colour
+  flips at the drag's MIDPOINT (before release); release commits by majority (value > 0.5); a tap
+  toggles only within ±24 px of the track; a quick vertical swipe is a scroll intent (the gesture
+  cancels, the click is suppressed); springs position ≈ 1000/80, lift ≈ 2000/80; a first-press
+  pre-warm ("rehearsal") lifts a hidden copy so the first real press is not janky.
+- **ui-layouts** `GlassSwitch` (ui-layouts.com/r/liquid-glass-controls.json) — the reference for
+  the *compact thumb that expands into glass* and the *green enabled track*: 128 × 68 control,
+  52 px thumb at 0.7 that expands (scale 1, spring 490/30) while pressed or during the 0.28 s
+  travel window after the value flips; track fill `#30ba72` when enabled; reduced motion does
+  neither.
+
+**The lab component.** `WLabsSwitch` (`mode: 'lens' | 'expand'`) implements both studies on the
+KIT's engine: the thumb-lens is the stable switch's pressed-bubble WGlass material
+(`surface="convex-circle" edge="magnify"`), the springs are the kit's `SpringSimulation` painted
+straight to styles, the gesture is Glisse's verbatim (scaled-pointer math, slop, majority rule,
+±24 px tap zone, vertical-swipe cancel, click suppression). ui-layouts' WebGL Snell-law shader
+and Glisse's SVG-filter optic lens are deliberately NOT ported — the lab question is whether the
+kit engine carries the *behaviours* without that machinery.
+
+**Live results (headless Chromium, 2026-12-06).**
+
+| Probe | lens mode | expand mode |
+| --- | --- | --- |
+| rest | scale 0.65, face 1, lens 0, fill 0 | grow 0.7, fill 0 |
+| pressed | scale 0.9, face 0.15, lens 1 | grow 1 (`data-expanded`), fill 0 |
+| drag 40 % | tx 40 (follows the finger) | — |
+| drag 70 % | tx 70, **fill 1 — flipped before release** | — |
+| drag +200 px past the end | tx 104.5 = exactly 1 + 1/22 (the rubber band) | — |
+| release (majority) | tx 100, scale 0.65, face 1, `aria-checked=true` | — |
+| release mid-flight | — | grow 1, fill 0.87 fading in, tx 51.7, `data-traveling` |
+| settled ON | — | grow 0.7, fill 1 (`rgb(48,186,114)` — the green), tx 60 |
+| tap | toggles | toggles |
+| reduced motion | (springs jump) | grow pinned 0.7 under emulation; `traveling` stays false under `reducedMotion:'always'` |
+
+jsdom suite: 7 tests (a11y wiring, majority rule, under-halfway release, vertical-swipe cancel,
+disabled, expand press/expand+green, reduced-motion contract) — all green; the stories smoke-render
+in jsdom through the repo's story auditor, which also correctly demanded the model prop name
+(`modelValue`, not `checked`) in the lab's own stories.
+
+**Issues found in the lab session (triage).**
+1. `data-expanded` stays SET under reduced motion while the CSS pins the compact scale — state
+   truth vs. paint mismatch. Harmless (the pin holds), but a promotion must gate the attribute on
+   `!reduced`.
+2. The lens over dark backdrops is subtler than the sources (kit convex-circle at bezel 8 vs.
+   Glisse's optic lens: dispersion 1, depth 2, dome 6). Acceptable; a promotion should expose a
+   lens-strength knob rather than hard-code the bezel.
+3. Two different fill semantics collided on purpose: Glisse colours the fill by VALUE (flips at
+   the midpoint), ui-layouts by ENABLED state (green when on). A promotion must pick one (or make
+   it a prop); the stable switch's ON track is value-coloured — value semantics likely wins, the
+   green becomes a demo/seed choice.
+4. Keyboard: Space/Enter toggles (native click), but lens mode has no pressed-lift on keyboard
+   and no rehearsal pre-warm. Glisse's rehearsal exists to hide first-press filter-build jank;
+   the kit's WGlass build throttle (50 ms) may already cover it — verify before porting.
+5. The labs drag is LTR-only; the stable switch mirrors via `getComputedStyle(el).direction`.
+   Promotion work, not a lab concern (the sources have no RTL).
+
+**Promotion checklist (into `WSwitch`, only after sign-off).** Prop naming in the stable
+vocabulary (candidate: `glassThumb: 'dome' | 'lens' | 'compact'`, reusing the existing
+`glassCurvature` machinery for the pressed bubble); reconcile with the stable switch's existing
+drag logic (it commits at release-by-position — add the midpoint flip, rubber band, majority rule
+and swipe-cancel as gesture deltas, not a fork); a11y parity (aria-disabled, readonly, loading,
+indeterminate, icons slot, haptics, RTL mirroring, vertical orientation — none of which the labs
+component has); reduced-motion unification with the stable paths; rename `wk-labs-switch__*` →
+`wk-switch__*` under the state-styles audit; the meta/llms regeneration; and a fresh dark +
+forced-colors + axe pass on the promoted classes.

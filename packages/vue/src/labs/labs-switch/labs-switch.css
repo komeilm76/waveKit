@@ -1,0 +1,116 @@
+/* LABS — styles for the liquid-glass switch studies (wk-labs-switch prefix; nothing here may
+   collide with, or be promoted from, the stable `wk-switch` classes without a rename review).
+   Geometry follows the sources: Glisse's switch reads as a 132 × 32 track with a 40 px thumb
+   that travels ~100 px; ui-layouts' is 128 × 68 with a 52 px thumb and a 60 px travel. */
+
+.wk-labs-switch {
+  --_track-w: 132px;
+  --_track-h: 32px;
+  --_thumb: 40px;
+  --_fill: var(--wk-color-primary);
+  position: relative;
+  display: inline-block;
+  inline-size: var(--_track-w);
+  block-size: var(--_track-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.wk-labs-switch:focus-visible {
+  outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
+  outline-offset: 2px;
+}
+.wk-labs-switch--disabled {
+  cursor: default;
+  opacity: 0.38;
+}
+.wk-labs-switch--expand {
+  --_track-w: 128px;
+  --_track-h: 68px;
+  --_thumb: 52px;
+  --_fill: #30ba72; /* ui-layouts' enabled green — a lab literal, deliberately not a token */
+}
+
+.wk-labs-switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: rgb(120 120 128 / 0.32); /* the neutral rail both sources show */
+  overflow: hidden;
+}
+[data-wk-theme='dark'] .wk-labs-switch__track {
+  background-color: rgb(120 120 128 / 0.4);
+}
+.wk-labs-switch__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--_fill);
+  opacity: 0;
+}
+.wk-labs-switch--expand .wk-labs-switch__fill {
+  transition: opacity 0.2s ease;
+}
+.wk-labs-switch--expand.wk-labs-switch--on .wk-labs-switch__fill {
+  opacity: 1;
+}
+
+.wk-labs-switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  inline-size: var(--_thumb);
+  block-size: var(--_thumb);
+  /* the transform (x, -50%, scale) is painted by the springs in WLabsSwitch.vue */
+  will-change: transform;
+}
+/* Glisse's thumb is drawn 40 px but SHOWN at 0.65 (26 px): it starts 3 px in, and the scaled
+   box's centre keeps the visible sliver aligned — hence the -4 px offset below. */
+.wk-labs-switch--lens .wk-labs-switch__thumb {
+  left: -4px;
+}
+.wk-labs-switch__grow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+}
+/* ui-layouts: the COMPACT thumb expands into glass while pressed or traveling — a scale-up of
+   the whole thumb (0.7 → 1). Scoped to expand mode: the lens thumb's scale is painted by the
+   springs and must not double up. */
+.wk-labs-switch--expand .wk-labs-switch__grow {
+  transform: scale(0.7);
+  transition: transform 0.28s var(--wk-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+.wk-labs-switch--expand .wk-labs-switch__grow[data-expanded] {
+  transform: scale(1);
+}
+
+/* Glisse: at rest the thumb is the white face; pressed, the face fades and the lens takes over. */
+.wk-labs-switch__face {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.wk-labs-switch__lens {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+}
+
+/* Reduced motion: no expansion, no travel window, everything lands at once. */
+@media (prefers-reduced-motion: reduce) {
+  .wk-labs-switch--expand .wk-labs-switch__grow {
+    transition: none;
+    /* reduced motion never expands: the thumb STAYS compact (ui-layouts keeps traveling=false) */
+    transform: scale(0.7) !important;
+  }
+  .wk-labs-switch--expand .wk-labs-switch__fill {
+    transition: none;
+  }
+}
