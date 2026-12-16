@@ -31,18 +31,29 @@
   outline-offset: 2px;
 }
 
-/* ── lens mode: Glisse's switch, verbatim ── */
+/* ── lens mode: the native iOS 26/27 UISwitch, measured from the iOS 27 Simulator
+   (converging sources: liquid_glass_widgets CHANGELOG, Blotch #140, appetiteui's Figma system
+   file): track 63×28, thumb 37×24 white capsule, pressed lens 58×38 — the thumb grows 1.6×
+   INTO a clear Liquid Glass lens taller than the track. Rev 2 used Glisse's 62×26 shell with a
+   38×14 track — the user was right: the native track IS the 63×28 glass capsule (that is the
+   width that was missing). Greens are iOS systemGreen: #34c759 light, #30d158 dark (rev 2 had
+   them swapped). The mechanism is iOS's too: the lens is always there UNDER the solid thumb
+   (growing from the thumb's size to 58×38), and pressing fades the thumb INTO it — no white
+   face fading over a separate glass. Critically the thumb carries NO backdrop-filter of its
+   own: an ancestor filter is a backdrop root and blinds any lens inside it (the exact cause of
+   rev 2's "flat glass" — the kit lens could see nothing behind the thumb). The kit's WGlass
+   lens (switchBubbleOptics('outset', 38, 28) → bezel 17, the strong iOS-27 rim) now refracts
+   the track and the green fill directly, bending their edges through the rim. */
 .wk-labs-switch--lens {
-  --_s: calc(26 / 67);
-  --_track: rgb(235 235 245 / 0.3);
-  --_on: #30d158;
-  inline-size: calc(160px * var(--_s));
-  block-size: round(calc(67px * var(--_s)), 2px);
+  --_track: rgb(120 120 128 / 0.32);
+  --_on: #34c759;
+  inline-size: 63px;
+  block-size: 28px;
   touch-action: pan-y;
 }
 [data-wk-theme='dark'] .wk-labs-switch--lens {
-  --_track: rgb(59 59 66 / 0.3);
-  --_on: #34c759;
+  --_track: rgb(120 120 128 / 0.36);
+  --_on: #30d158;
 }
 .wk-labs-switch--lens.wk-labs-switch--disabled {
   opacity: 0.35;
@@ -51,11 +62,11 @@
 .wk-labs-switch--lens::before {
   content: '';
   position: absolute;
-  inset: min(0px, calc((67px * var(--_s) - 44px) / 2)) -8px;
+  inset: min(0px, calc((28px - 44px) / 2)) -8px;
 }
 .wk-labs-switch--lens .wk-labs-switch__track {
   position: absolute;
-  inset: 6px 12px;
+  inset: 0;
   border-radius: 999px;
   background-color: var(--_track);
 }
@@ -66,30 +77,45 @@
   background-color: var(--_on);
   opacity: 0;
 }
-/* the no-JS fallback (Glisse's aria-checked rule): the fill follows the state */
+/* the no-JS fallback (the aria rule): the fill follows the state */
 .wk-labs-switch--lens[aria-checked='true'] .wk-labs-switch__fill {
   opacity: 1;
 }
 .wk-labs-switch--lens .wk-labs-switch__thumb {
   position: absolute;
   top: 50%;
-  left: calc(-21.95px * var(--_s));
-  inline-size: calc(146px * var(--_s));
-  block-size: calc(92px * var(--_s));
+  left: 2px;
+  inline-size: 37px;
+  block-size: 24px;
   border-radius: 999px;
   pointer-events: none;
   will-change: transform;
-  /* the lift drives the frosting (the JS writes --_lift 0…1 with the lift spring) */
-  --_settled: calc(1 - var(--_lift, 0));
-  --_thumb-blur: calc(2px * var(--_settled) + 0.5px * var(--_lift, 0));
-  -webkit-backdrop-filter: blur(var(--_thumb-blur)) brightness(calc(1 + 0.15 * var(--_settled))) saturate(1.5);
-  backdrop-filter: blur(var(--_thumb-blur)) brightness(calc(1 + 0.15 * var(--_settled))) saturate(1.5);
+  /* NO backdrop-filter here (see the block comment) — the lens must see the track */
   box-shadow:
     0 6px 24px rgb(0 0 0 / 0.2),
     inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
     inset 0 2px 1px rgb(255 255 255 / 0.45),
     inset 2px 7px 24px rgb(0 0 0 / 0.09),
     inset -2px -7px 24px rgb(255 255 255 / 0.16);
+}
+/* the lens: 58×38 centred on the 37×24 thumb, growing from the thumb's size (scale 37/58) to
+   full as the lift rises — laid out at its LARGEST and only ever scaled DOWN (the kit's rule:
+   never upscale a backdrop-filtered box). */
+.wk-labs-switch--lens .wk-labs-switch__lens {
+  position: absolute;
+  inset: -7px -10.5px;
+  border-radius: 999px;
+  opacity: 0;
+  will-change: transform;
+}
+/* the WGlass must FILL the lens layer (the stable switch's bubble does the same): a static
+   inline span has no box, the engine's ResizeObserver reads 0×0, and the refraction maps are
+   never built — the lens stays the flat fallback frost (rev 3's flatness, root cause #2). */
+.wk-labs-switch--lens .wk-labs-switch__lens .wk-glass {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: inherit;
 }
 
 .wk-labs-switch__grow {
@@ -102,12 +128,6 @@
   inset: 0;
   border-radius: inherit;
   background: #fff;
-}
-.wk-labs-switch__lens {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  opacity: 0;
 }
 
 /* ── expand mode: ui-layouts' switch ── */

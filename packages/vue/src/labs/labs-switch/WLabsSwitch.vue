@@ -17,18 +17,28 @@
  *    (spring 490/30), and a track fill that turns GREEN when enabled (#30ba72). Reduced motion:
  *    no expansion, no travel window.
  *
- * The LOOK is Glisse's verbatim displayed spec (the first build was behaviour-faithful but
- * visually wrong — a huge thumb on a flat opaque track): 62×26 shown (drawn 160×67 at 26/67),
- * a 38×14 translucent track pill, the thumb drawn 146×92 shown at 0.65 (overhanging the track)
- * lifting to 0.9 — taller than the switch; the thumb frosts by the lift (blur 2px → 0.5px,
- * brightness 1.15 → 1, saturate 1.5, via the --_lift custom property the lift spring writes)
- * and carries Glisse's inset-shadow stack; iOS system greens (#30d158/#34c759). The lens is the
- * KIT's WGlass engine (the stable switch's pressed-bubble material, sized by the same
- * switchBubbleOptics helper) standing in for Glisse's optic lens — the lab question is whether
- * the kit engine carries these behaviours without the WebGL/SVG-filter machinery.
+ * The LOOK is the native iOS 26/27 UISwitch, measured from the iOS 27 Simulator (three
+ * converging sources — liquid_glass_widgets, Blotch #140, appetiteui's Figma system file):
+ * track 63×28, thumb 37×24 white capsule, pressed lens 58×38 (taller than the track); iOS
+ * systemGreen #34c759 light / #30d158 dark; the drag's colour flips at the midpoint. Rev 2's
+ * lesson: Glisse's 62×26 shell draws its track smaller than the native capsule (the missing
+ * width), and Glisse's backdrop-filter ON THE THUMB made it a backdrop root — the kit lens
+ * inside saw nothing and read flat. iOS's mechanism avoids both: the lens is always under the
+ * solid thumb, growing 37→58 as the lift rises, while the thumb fades INTO it and carries no
+ * filter of its own. The lens is the KIT's WGlass engine (switchBubbleOptics('outset', 38, 28)
+ * → bezel 17 — the strong iOS 27 rim) refracting the track and fill directly; the lab question
+ * remains whether the kit engine carries these behaviours without the WebGL/SVG-filter
+ * machinery the sources use.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { SpringSimulation, switchBubbleOptics, type SpringConfig } from '@wavekit/core'
+
+/** The lens material: iOS 26/27 Clear — 'the backdrop shows through, lensed and faintly split
+ *  at the rim' (the kit's own description of the preset). A material (not surface/edge numbers)
+ *  is what makes WGlass build its layered SVG displacement maps — without one the engine only
+ *  ever applies the flat fallback frost (rev 3's lesson: the convex bubble's surface/edge
+ *  numbers never triggered the real refraction). */
+const LENS_MATERIAL = { preset: 'clear', curvature: 'convex', thickness: 'thin', frost: 'none' } as const
 import WGlass from '../../components/WGlass/WGlass.vue'
 import { useReducedMotion } from '../../composables/useReducedMotion.ts'
 
@@ -73,33 +83,30 @@ const POP = uikit(0.3, 0.68)
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 /* ── geometry ── */
-/** Glisse's rest/lifted thumb scales. */
-const REST_SCALE = 0.65
-const LIFT_SCALE = 0.25 // added: 0.65 → 0.90
+/** The iOS lens grows from the thumb's size (37) to its full 58: the rest scale of the lens layer. */
+const LENS_REST = 37 / 58
 /** Travel fallbacks for environments without layout (jsdom, first paint). */
-const NOMINAL_TRAVEL = { lens: 22.47, expand: 60 } as const // lens: 57.9 × 26/67 (Glisse's constant)
+const NOMINAL_TRAVEL = { lens: 22, expand: 60 } as const // lens: 63 − 37 − 2 × 2 px (the native UISwitch travel)
 
-// The kit-tuned lens for these proportions (the lifted thumb ≈ 32 px tall over a 14 px track) —
-// the same helper the stable switch uses for its pressed bubble.
-const lensOptics = switchBubbleOptics('outset', 32, 14) // outset: the lens rides past the thumb edge (the stable switch's default)
+// The kit-tuned lens for the native proportions (lens 58×38 over the 28 px track): bezel 17 —
+// the strong iOS 27 rim — from the same helper the stable switch uses for its pressed bubble.
+const lensOptics = switchBubbleOptics('outset', 38, 28)
 
 let travel: number = NOMINAL_TRAVEL[props.mode]
 let ro: ResizeObserver | undefined
 const measure = () => {
+  const track = trackEl.value
+  const thumb = thumbEl.value
+  if (!track || !thumb) return
+  const box = track.getBoundingClientRect()
   if (props.mode === 'expand') {
-    const track = trackEl.value
-    const thumb = thumbEl.value
-    if (!track || !thumb) return
-    const box = track.getBoundingClientRect()
     const measured = box.width - thumb.offsetWidth - 16 // 2 × 8 px inset
     travel = measured > 0 ? measured : NOMINAL_TRAVEL.expand
     return
   }
-  // Glisse's geometry is fixed: the displayed height gives the scale (height = round(67 s, 2)),
-  // and the travel is the constant 57.9 × s ≈ 22.47 px.
-  const box = trackEl.value?.getBoundingClientRect()
-  const s = box && box.height > 0 ? (box.height + 12) / 67 : 26 / 67
-  travel = 57.9 * s
+  // The native UISwitch travel: track − thumb − the 2 px insets each side (63 − 37 − 4 = 22).
+  const measured = box.width - thumb.offsetWidth - 4
+  travel = measured > 0 ? measured : NOMINAL_TRAVEL.lens
 }
 
 /* ── the springs, painted straight to styles (no re-render per frame) ── */
@@ -114,10 +121,16 @@ function paint() {
   if (!thumb) return
   if (rootEl.value) rootEl.value.style.setProperty('--_lift', String(clamp01(lift.position)))
   if (props.mode === 'lens') {
-    const s = REST_SCALE + LIFT_SCALE * clamp01(lift.position)
-    thumb.style.transform = `translate3d(${position.position * travel}px, -50%, 0) scale(${s})`
-    if (faceEl.value) faceEl.value.style.opacity = String(1 - 0.85 * clamp01(lift.position))
-    if (lensEl.value) lensEl.value.style.opacity = String(clamp01(lift.position))
+    // iOS's morph: the solid thumb fades INTO the lens that was always beneath it — the thumb
+    // keeps its 37×24 capsule (no scale), the lens grows 37→58 (scale LENS_REST → 1) and the
+    // face leaves. The thumb carries no backdrop-filter, so the lens sees the track and fill.
+    const l = clamp01(lift.position)
+    thumb.style.transform = `translate3d(${position.position * travel}px, -50%, 0)`
+    if (faceEl.value) faceEl.value.style.opacity = String(1 - l)
+    if (lensEl.value) {
+      lensEl.value.style.opacity = String(l)
+      lensEl.value.style.transform = `scale(${LENS_REST + (1 - LENS_REST) * l})`
+    }
     if (fillEl.value) fillEl.value.style.opacity = String(clamp01(color.position))
   } else {
     thumb.style.transform = `translate3d(${position.position * travel}px, -50%, 0)`
@@ -300,7 +313,7 @@ onBeforeUnmount(() => {
     <span ref="thumbEl" class="wk-labs-switch__thumb" aria-hidden="true">
       <span class="wk-labs-switch__grow" :data-expanded="pressed || traveling ? '' : undefined">
         <span ref="lensEl" class="wk-labs-switch__lens">
-          <WGlass as="span" surface="convex-circle" edge="magnify" radius="auto" :bezel="lensOptics.bezel" tint="none" />
+          <WGlass as="span" :material="LENS_MATERIAL" radius="auto" :bezel="lensOptics.bezel" tint="none" />
         </span>
         <span ref="faceEl" class="wk-labs-switch__face" />
       </span>

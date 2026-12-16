@@ -78,13 +78,39 @@ the lifted lens shows the green fill THROUGH the glass, bent at the rim). Found 
 the revision: the face/lens radius inherited nothing outside expand mode (the knob rendered
 square in the first v2 screenshot — a bug the DOM probes missed and only the pixel check caught).
 
+**Revision 3 — native iOS 27 geometry + real refraction (user review: "not enough width, and
+the drag glass has no iOS 27 reflex — just flat glass").** Two root causes were found and fixed,
+plus the geometry re-based on the NATIVE UISwitch (three converging sources: the
+liquid_glass_widgets CHANGELOG's calibrated 63×28 default, the Blotch #140 iOS 27 Simulator
+measurements 63×28 / 37×24 / pressed lens 58×38 growing 1.6×, appetiteui's Figma system file's
+64×28 variables — Glisse's 62×26 shell draws its TRACK far smaller than the native glass
+capsule, which was the missing width):
+1. **Flat glass, cause #1 — the backdrop-root blunder.** Rev 2 copied Glisse's
+   `backdrop-filter` onto the thumb itself. A filtered ancestor is a BACKDROP ROOT: the WGlass
+   lens inside it could only see the thumb's own empty content, never the track or the fill.
+   The native mechanism avoids this and is now the lab's too: the lens is always there UNDER
+   the solid thumb (laid out at its full 58×38, inset −7px/−10.5px, scaled from 37/58 up to 1
+   as the lift rises), and pressing fades the thumb INTO the lens (face 1 → 0; the thumb keeps
+   its 37×24 capsule and carries NO filter of its own). The lens layer's WGlass now fills its
+   box (`position: absolute; inset: 0` — without it the engine's RO reads 0×0 and never builds
+   the maps; flat glass, cause #2, the same reason the convex bubble's surface/edge numbers
+   never triggered real refraction in rev 2/3: **layered displacement maps only build when a
+   `material` is set** — the lens now carries `{ preset: 'clear', curvature: 'convex',
+   thickness: 'thin', frost: 'none' }`, the kit's own "backdrop shows through, lensed and
+   faintly split at the rim" material, at the `switchBubbleOptics('outset', 38, 28)` bezel 17).
+2. **Verified live**: `wk-glass--refraction wk-glass--layered` mount on press; the edge frame
+   screenshot shows the fill's edge bent through the rim and the red/blue dispersion split
+   where the glass crosses the track boundary — the iOS 27 reflex. Travel = 22 px
+   (63 − 37 − 2×2), the colour flips at the drag midpoint, the rubber band keeps Glisse's
+   stiffness, reduced motion/transparency contracts unchanged.
+
 **Issues found in the lab session (triage).**
 1. `data-expanded` stays SET under reduced motion while the CSS pins the compact scale — state
    truth vs. paint mismatch. Harmless (the pin holds), but a promotion must gate the attribute on
    `!reduced`.
-2. RESOLVED in revision 2: the lens rides at the kit's `switchBubbleOptics('outset', 32, 14)`
-   bezel, and the thumb's own lift-driven frosting (blur/brightness/saturate) carries the look —
-   the remaining gap to Glisse's dispersion/dome lens is a promotion knob, not a lab defect.
+2. RESOLVED in revision 3: the lens is the kit's layered 'clear' material (bezel 17) and the
+   refraction is visible — the bent fill edge and the dispersion split at the rim. A promotion
+   should still expose a strength knob (bend/dispersion) for tuning against the native lens.
 3. Two different fill semantics collided on purpose: Glisse colours the fill by VALUE (flips at
    the midpoint), ui-layouts by ENABLED state (green when on). A promotion must pick one (or make
    it a prop); the stable switch's ON track is value-coloured — value semantics likely wins, the
