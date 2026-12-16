@@ -130,3 +130,24 @@ provider's setting (12 glass layers per glass cell), density composes identicall
 
 Each addition follows the same bar: the prop joins the shared contract, its states join the class's
 checklist, the change is tested in the component's suite and pinned in `component-meta.json`.
+
+## 5. The Vue gate (2026-12) — the freeze line for the React adapter
+
+The user's criterion: React only when every Vue component is complete, all modes created/checked/
+tested, and everything correct. The evidence, each with its enforcing test or story:
+
+| Evidence | Where it lives |
+|---|---|
+| Shared contracts: v-model (echo-tested), routing `to`/`href` (7), disabled, readonly (toggle class, dashed-ring idiom), loading (action class, spinner-in-place), size, variant | contracts.test.ts (every template usage vs runtime props/emits/slots, union literals checked), per-component suites |
+| Density — the last big gap, closed | 17 components take the ladder (full strength on coarse heights, half on fine-grained); the WDataTable virtualiser derives its row height from the same numbers; Foundations/Density story verified live (40/32/24 buttons, 32/28/24 chips, 56/48/40 fields, pager clamped at its floor) |
+| Glass kit as its own kit | the six-knob surface + materials + per-corner bends; the transparency dial (`[data-glass-clarity]`, custom-property indirection, live-verified) and the darkened edge (`--wk-glass-edge-shade`); §41–42 of liquid-glass.md |
+| States (hover/focus/active/disabled/readonly/loading/error) | the 2026-12 audit (composition + global-layer lenses): one gap found and fixed (slider hover); `state-styles.test.ts` enforces hover ⇔ focus + pressed with a documented allowlist |
+| RTL / forced colours | the sweep found no bugs: logical properties throughout, documented exceptions (Bidi-mirrored separator, unmoved clock hand, the carousel's `--rtl` modifier); the preferences layer paints state-as-background with system colours |
+| All modes | Foundations/Modes: light/dark × plain/glass × density verified live (themes resolve per cell, glass reaches every family, density composes in both modes) |
+| Reduced motion / transparency / contrast | preferences.css, global; per-component behaviour pinned in the glass suites |
+| Mechanics | 160 files / 4445 tests green · vue-tsc clean · builds 430.65 kB / 64.38 kB gzip CSS, vue and react adapters byte-identical · component-meta.json in sync |
+
+Known deferred items (recorded, none blocking): the glass slider thumb's hover needs the engine's
+pointer channel (pointer-events: none); Glisse-style mark-and-WebGL refraction for Safari is a
+roadmap decision, not a gap (the fallback equals the field's shipped baseline); glass-in-glass
+edge rings coincide only where edges meet (physically right at 0.14).
