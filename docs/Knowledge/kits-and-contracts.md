@@ -278,6 +278,17 @@ re-declaring the token inside both dark scopes (base.css — tokens.css is gener
 reference re-evaluates there: the ring now paints the dark primary #b8c2ff (11.20:1 on the same
 probe). Pinned in state-styles.test.ts.
 
+**The composed-token audit** (the bug class generalised): every root-level custom property whose
+value references another token was checked against what the dark scopes re-declare. Exactly one
+had the flaw — the focus-ring token, fixed above. The motion aliases (`--wk-animate-duration`,
+`--wk-animate-easing`) reference duration/easing tokens that dark never re-declares (they bake
+the same value everywhere — safe); the dark scopes themselves declare only literals. The
+cross-scope composition then went through a live island probe: a `theme:'dark'` glass island on
+a light page resolves the dark primary `#b8c2ff` and the element-level dark-glass ring mix
+`color-mix(#b8c2ff 55%, #fff)`, and a `theme:'light'` island on a dark page resolves the light
+primary `#493cdb` — both directions compose correctly. `prefers-contrast: more` is implemented
+(preferences.css layer 3: low-contrast outlines promoted, glass more opaque).
+
 **Mount/unmount hygiene** (live, headless Chromium with `--js-flags=--expose-gc`): the glass
 engine's four surfaces (glass tabs, glass navigation bar, a glass dialog mounted open, bare
 WGlass) each cycled mount → settle (60 ms, so ROs fire, maps build, the rAF loop starts) →
