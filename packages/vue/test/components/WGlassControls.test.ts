@@ -188,6 +188,10 @@ describe('glass thumbs are drawn 1:1 when they turn into glass', () => {
     expect(thumb).toMatch(/inset-inline-start:\s*calc\(var\(--_ratio\) \* \(100% - var\(--_thumb-w\)\) - \(54px - var\(--_thumb-w\)\) \/ 2\)/)
     expect(rule(css, '.wk-glass-slider--pressed .wk-glass-slider__thumb.wk-glass')).toMatch(/scale:\s*1;/)
     expect(css).not.toMatch(/scale:\s*1\.5/)
+    // hover lifts the thumb a step toward the pressed size (the input owns the pointer; :has carries it)
+    const hover = css.match(/@media \(hover: hover\) \{\s*\.wk-glass-slider:has\(\.wk-glass-slider__input:hover:not\(:disabled\)\) \.wk-glass-slider__thumb\.wk-glass \{[^}]*\}/)
+    expect(hover).toBeTruthy()
+    expect(hover![0]).toMatch(/scale:\s*calc\(var\(--_rx\) \* 1\.14\) calc\(var\(--_ry\) \* 1\.14\)/)
   })
   it('both thumbs are convex bubbles (no lip: once it could not fold it bent outward, a hollow ring)', () => {
     const sw = mount(WGlassSwitch, { props: { modelValue: false }, slots: { default: 'Wi-Fi' } })

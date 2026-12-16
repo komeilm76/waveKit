@@ -85,10 +85,11 @@ Findings of the 2026-12 pass:
   every interactive element carries hover, focus-visible and pressed layers, disabled included.
 - **One gap found and fixed**: the slider thumb had no hover state — it now grows (4 → 6 px, M3's
   handle growth) and shows the value bubble on hover, RTL mirrored, hover-capable pointers only.
-- **Recorded follow-up**: the glass slider's thumb cannot be hovered (`pointer-events: none`; the
-  input overlays the whole track), so a hover response there needs the JS engine's pointer position
-  (the same `--_ratio` channel that drives `inset-inline-start`) — deferred until the glass slider
-  engine is next touched.
+- **Recorded follow-up — CLOSED**: the glass slider's thumb cannot be hovered (`pointer-events:
+  none`; the input overlays the whole track). Closed without an engine change: `:has()` carries
+  the input's hover to the thumb, which lifts a step toward its pressed size (× 1.14 of the rest
+  scale, shadow deepening — the same fast-spatial transition), hover-capable pointers only.
+  Live-verified: rest 0.667 → hover 0.76 → press 1.0.
 - **Naming note**: WPagination's `compact` variant is a display form (bigger mobile-touch buttons),
   not density; the shared density axis composes on top of either base size.
 
@@ -147,10 +148,10 @@ tested, and everything correct. The evidence, each with its enforcing test or st
 | Reduced motion / transparency / contrast | preferences.css, global; per-component behaviour pinned in the glass suites |
 | Mechanics | 160 files / 4445 tests green · vue-tsc clean · builds 430.65 kB / 64.38 kB gzip CSS, vue and react adapters byte-identical · component-meta.json in sync |
 
-Known deferred items (recorded, none blocking): the glass slider thumb's hover needs the engine's
-pointer channel (pointer-events: none); Glisse-style mark-and-WebGL refraction for Safari is a
-roadmap decision, not a gap (the fallback equals the field's shipped baseline); glass-in-glass
-edge rings coincide only where edges meet (physically right at 0.14).
+Known deferred items (recorded, none blocking): Glisse-style mark-and-WebGL refraction for Safari
+is a roadmap decision, not a gap (the fallback equals the field's shipped baseline);
+glass-in-glass edge rings coincide only where edges meet (physically right at 0.14). The glass
+slider's hover was the last states deferral and is closed (the isolation-matrix survey, above).
 
 ## 6. The navigation trio's dual mode (2026-12) — the correction to the glass-only rewrite
 
