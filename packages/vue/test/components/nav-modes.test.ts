@@ -101,6 +101,31 @@ describe('the navigation trio: mode isolation (Material default vs Liquid Glass)
     expect(w.get('[aria-current="page"]').text()).toContain('Inbox')
   })
 
+
+  it('flipping the mode at runtime: the engine starts and stops cleanly, semantics never drop', async () => {
+    const host = defineComponent({
+      props: { glass: { type: Boolean as any, default: undefined } },
+      setup: (hprops) => () => h(WThemeProvider, { glass: 'light' }, () => h(WNavigationRail, { items, modelValue: 'home', glass: hprops.glass as any })),
+    })
+    const w = mount(host, { attachTo: document.body, props: { glass: false } })
+    await nextTick()
+    expect(w.find('.wk-glass-nav').exists()).toBe(false)
+    // plain → glass: the engine mounts and measures
+    await w.setProps({ glass: true })
+    await nextTick(); await nextTick()
+    expect(w.find('.wk-glass-nav').exists()).toBe(true)
+    expect(w.findAll('.wk-glass').length).toBeGreaterThanOrEqual(2)
+    expect(w.get('[aria-current="page"]').text()).toContain('Home')
+    // glass → plain: the engine unmounts, the M3 items take over and stay selectable
+    await w.setProps({ glass: false })
+    await nextTick(); await nextTick()
+    expect(w.find('.wk-glass-nav').exists()).toBe(false)
+    const real = w.findAll('.wk-nav-item')
+    await real[1]!.trigger('click')
+    expect(w.get('[aria-current="page"]').text()).toContain('Inbox')
+    w.unmount()
+  })
+
   it('the plain drawer: labelled sections, dividers, one selection across groups; the modal sheet is the shared machinery', async () => {
     const w = mount(WNavigationDrawer, {
       props: {

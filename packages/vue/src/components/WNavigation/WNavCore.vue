@@ -448,7 +448,9 @@ function onKeydown(e: KeyboardEvent, index: number) {
  * lift, let the lens spring across, drop when the tap's travel would settle. */
 let dropTimer: ReturnType<typeof setTimeout> | undefined
 function liftForTravel() {
-  if (reduced.value) return
+  // Glass vocabulary: the lens lifts into clear glass on its way across. Plain mode has no lens
+  // (no springs run — a lift here would start a rAF loop painting against no glass root).
+  if (!isGlass.value || reduced.value) return
   setLift(true)
   clearTimeout(dropTimer)
   dropTimer = setTimeout(() => !press && !dragging.value && setLift(false), 200)
@@ -655,6 +657,8 @@ onMounted(() => {
 watch(isGlass, (on) =>
   nextTick(() => {
     if (on) {
+      // the plain indicators (and their ripples) are gone with the branch
+      while (rippleDetachers.length) rippleDetachers.pop()!()
       remeasure(true)
       ready.value = true
       if (list.value && typeof ResizeObserver !== 'undefined' && !resizeObserver) {
@@ -664,6 +668,7 @@ watch(isGlass, (on) =>
       observeItems()
     } else {
       ready.value = false
+      cancelPress()
       attachPlainRipples()
     }
   }))

@@ -18,7 +18,7 @@ const nav = [
   { value: 'b', label: 'B' },
 ]
 const opts = [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
-const activator = (p: { props: Record<string, unknown> }) => h('button', p.props, 'Open')
+const activator = (p?: { props: Record<string, unknown> }) => h('button', p?.props ?? {}, 'Open')
 const svg = '<svg viewBox="0 0 24 24"><path d="M1"/></svg>'
 
 /** [component, minimal viable props (proven mounts from the model-echo / api-review fixtures)] */
