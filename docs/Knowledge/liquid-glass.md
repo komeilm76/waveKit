@@ -1537,3 +1537,13 @@ CI fails; the CSS survey found the dialog scrim's unconditional blur (glass voca
 leaked into the plain dialog) and moved it under the glass gate; the JS gate audit and the
 Boolean-casting sweep closed the remaining avenues. The glass slider's hover lift closed the last
 states deferral.
+
+**Re-validated after the restore** (live Chromium, headless): the §40 engine still rides the
+animating rows — the expanded rail's lens and pill settle exactly on their destinations (dx 0,
+dy 0), the pill's resting height equals the row's 48 px, and selecting right after a morph lands
+at dx 0/dy 0; the §38 fix holds — one expand emits 44 SVG attribute mutations (clustered at the
+map-build ticks, against 167 before the region pin; the numbers are frame-cadence-independent —
+headless rAF throttling makes continuous-frame probes meaningless, so motion is judged by
+geometry). The whole gallery then re-ran clean: 458 stories with zero console errors and the
+axe triage recorded in kits-and-contracts.md §6 (landmarks fixed; the remaining contrast
+findings are the disabled state's muted ink, accepted under WCAG 1.4.3).
