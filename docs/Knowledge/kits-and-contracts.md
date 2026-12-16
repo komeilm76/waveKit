@@ -267,7 +267,16 @@ bundle) served by any static server from the repo root.
 (458 stories + the docs pages) re-loaded with `globals=theme:dark` — zero console findings, zero
 page errors, and axe flags exactly the four already-accepted stories of the light sweep (the
 disabled items' muted ink, accepted under WCAG 1.4.3, and the mid-animation reveal). No dark-only
-violation exists; the landmark fixes hold in dark.
+violation exists; the landmark fixes hold in dark. **The dark sweep found one real defect.** The
+shared focus-ring token is declared at `:root` as `var(--wk-color-primary)` — and custom
+properties substitute their `var()` references at the DECLARING element's computed-value time, so
+the light primary (#493cdb) was baked into the token and inherited by every scope: in the dark
+theme the keyboard ring painted at 2.71:1 against the dark surface (WCAG 1.4.11 wants 3:1 for a
+focus indicator). Measured live on a glass button under `theme:dark`; the dark-glass
+`color-mix(primary 55%, #fff)` overrides had masked it on dark-TINTED glass only. Fixed by
+re-declaring the token inside both dark scopes (base.css — tokens.css is generated) so the
+reference re-evaluates there: the ring now paints the dark primary #b8c2ff (11.20:1 on the same
+probe). Pinned in state-styles.test.ts.
 
 **Mount/unmount hygiene** (live, headless Chromium with `--js-flags=--expose-gc`): the glass
 engine's four surfaces (glass tabs, glass navigation bar, a glass dialog mounted open, bare

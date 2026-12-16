@@ -79,10 +79,22 @@ describe('state styles — focus ring', () => {
       ':is(.wk-nav-bar--glass, .wk-nav-rail--glass, .wk-nav-drawer--glass) .wk-nav-item:focus-visible .wk-nav-item__indicator',
     ])
     const offenders = all
-      .filter((r) => /:focus-visible/.test(r.selector) && !/:not\(:focus-visible\)/.test(r.selector) && /(^|;)\s*outline\s*:/.test(r.body))
-      .filter((r) => !allowed.has(r.selector) && !/var\(--wk-focus-ring-color\)/.test(r.body))
+      .filter((r) => /:focus-visible/.test(r.selector) && !/:not\(:focus-visible\)/.test(r.selector) && /(^|;)\\s*outline\\s*:/.test(r.body))
+      .filter((r) => !allowed.has(r.selector) && !/var\\(--wk-focus-ring-color\\)/.test(r.body))
       .map((r) => `${r.file}: ${r.selector}`)
     expect(offenders).toEqual([])
+  })
+
+  it('the ring token re-evaluates inside the dark scopes (declaration-time var() substitution would bake in the light primary)', () => {
+    // `--wk-focus-ring-color: var(--wk-color-primary)` at :root computes to the LIGHT primary and
+    // that value inherits everywhere: dark scopes only re-declare --wk-color-primary, which never
+    // re-enters the already-substituted token (measured 2.71:1 against the dark surface — WCAG
+    // 1.4.11 wants 3:1 for the focus indicator). base.css re-declares the token in both dark
+    // scopes so the reference re-evaluates there (→ #b8c2ff, ≈9.7:1). Found live on a glass
+    // button under theme:dark; verified live (11.20:1 after the fix).
+    const base = readFileSync(join(stylesDir, '..', 'base.css'), 'utf8')
+    expect(base).toMatch(/\[data-wk-theme='dark'\]\s*\{[^}]*--wk-focus-ring-color:\s*var\(--wk-color-primary\)/)
+    expect(base).toMatch(/@media \(prefers-color-scheme: dark\)\s*\{\s*:root:not\(\[data-wk-theme='light'\]\)\s*\{[^}]*--wk-focus-ring-color:\s*var\(--wk-color-primary\)/)
   })
 })
 

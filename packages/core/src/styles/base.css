@@ -43,6 +43,22 @@
     --wk-slider-length: 200px;
   }
 
+  /* The ring token composes var(--wk-color-primary) at :root, and custom properties substitute
+     their var() references at the DECLARING element's computed-value time — so dark scopes
+     would inherit the LIGHT primary (#493cdb) baked into the token (measured 2.71:1 against
+     the dark surface; WCAG 1.4.11 wants 3:1 for the focus indicator). Re-declared here, the
+     reference re-evaluates inside the dark scopes and the ring turns the dark primary
+     (#b8c2ff, ≈9.7:1). The dark-glass `color-mix` overrides (preferences.css) sit ON the
+     elements and keep their own, lighter mix on top of this. */
+  [data-wk-theme='dark'] {
+    --wk-focus-ring-color: var(--wk-color-primary);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-wk-theme='light']) {
+      --wk-focus-ring-color: var(--wk-color-primary);
+    }
+  }
+
   .wk-visually-hidden {
     position: absolute !important;
     width: 1px !important;
