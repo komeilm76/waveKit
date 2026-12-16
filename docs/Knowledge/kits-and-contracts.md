@@ -206,6 +206,12 @@ miss anywhere in the kit:
   live-verified (plain: `none` + the 40% M3 wash; glass: `blur(2px)` + 28%).
 - **The JS gate audit**: every `--glass` class binding in every adapter component is gated on a
   resolved tint expression — no ungated glass class exists.
+- **Forced colors, the restored Material nav** (found re-sweeping the trio's default mode): the
+  preferences layer painted the GLASS nav's pill but the restored MATERIAL indicator pill had no
+  opt-out — under forced colours the active destination's pill vanished. Fixed (the `::before`
+  opts out alone and paints Highlight when active; the section divider keeps a CanvasText
+  hairline), pinned in state-styles.test.ts, live-verified with emulated forced colours; the
+  plain drawer's RTL rest edge re-verified (logical inset-inline-start → the right edge).
 - The Vue Boolean-casting trap (`glass: undefined` must appear in `withDefaults`, or an absent
   `glass` prop arrives as `false` and pins the component to plain) was audited across all 44
   glass-bearing components: the trio was the only offender.

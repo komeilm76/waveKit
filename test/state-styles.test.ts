@@ -395,3 +395,19 @@ describe('narrow screens', () => {
     expect(css('data-table')).toContain('.wk-data-table__card-dir:not(:disabled):active { box-shadow')
   })
 })
+
+describe('forced colors — state-as-background parts keep their state perceivable', () => {
+  const prefs = (): string => {
+    // preferences.css lives one directory up from the components (the shared layer)
+    return readFileSync(join(stylesDir, '../preferences.css'), 'utf8')
+  }
+
+  it('the MATERIAL nav\u2019s selection pill opts out and paints Highlight (as the glass nav\u2019s pill does)', () => {
+    const p = prefs()
+    expect(p).toMatch(/\.wk-nav-item__indicator::before \{\s*forced-color-adjust: none;\s*background-color: transparent;\s*\}/)
+    expect(p).toMatch(/\.wk-nav-item--active \.wk-nav-item__indicator::before \{\s*background-color: Highlight;\s*\}/)
+    expect(p).toMatch(/\.wk-nav-items__divider \{\s*background-color: CanvasText;\s*\}/)
+    // the glass engine's pill keeps its own pin (the pair must not drift apart)
+    expect(p).toMatch(/\.wk-glass-nav__pill \{\s*background-color: Highlight;\s*\}/)
+  })
+})

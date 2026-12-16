@@ -118,6 +118,20 @@
     .wk-glass-nav:not([data-ready]) .wk-glass-nav__item--active {
       color: HighlightText;
     }
+    /* The MATERIAL nav's selection pill (restored with the trio's dual mode): the indicator's pill
+       layer opts out of forcing (alone — never the indicator, which carries the text) and paints
+       the system highlight when active, as the tabs' indicator does; the section divider keeps a
+       visible hairline (its background would be dropped). */
+    .wk-nav-item__indicator::before {
+      forced-color-adjust: none;
+      background-color: transparent;
+    }
+    .wk-nav-item--active .wk-nav-item__indicator::before {
+      background-color: Highlight;
+    }
+    .wk-nav-items__divider {
+      background-color: CanvasText;
+    }
     .wk-checkbox__box {
       background-color: Canvas;
       border-color: CanvasText;
