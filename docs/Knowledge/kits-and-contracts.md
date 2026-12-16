@@ -289,6 +289,14 @@ a light page resolves the dark primary `#b8c2ff` and the element-level dark-glas
 primary `#493cdb` — both directions compose correctly. `prefers-contrast: more` is implemented
 (preferences.css layer 3: low-contrast outlines promoted, glass more opaque).
 
+**The preset chain, end-to-end live** (unit tests covered the merge; the browser path was
+unexercised): all seven theme presets mounted through WThemeProvider — each derives its own
+primary from its seed (Wave, Ocean, Forest, Sunset, Grape, Graphite, Mono; buttons paint it),
+radius scales monotonically with `roundness` (Mono lands at 0 px, sharp; Sunset(1.5) at 24 px),
+`motion: 'standard'` switches the provider attribute, and a preset under `theme:'dark'` derives
+a distinct dark tone. One noted coincidence, not a flaw: Wave's seed `#4f46e5` quantizes to the
+same tone-40 as the default palette (#493cdb), so Wave renders identically to the default.
+
 **Mount/unmount hygiene** (live, headless Chromium with `--js-flags=--expose-gc`): the glass
 engine's four surfaces (glass tabs, glass navigation bar, a glass dialog mounted open, bare
 WGlass) each cycled mount → settle (60 ms, so ROs fire, maps build, the rAF loop starts) →
