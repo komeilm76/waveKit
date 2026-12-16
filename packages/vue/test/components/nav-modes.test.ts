@@ -7,7 +7,7 @@
  */
 import { mount } from '@vue/test-utils'
 import { defineComponent, h, nextTick } from 'vue'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import WThemeProvider from '../../src/components/WThemeProvider/WThemeProvider.vue'
 import WNavigationDrawer from '../../src/components/WNavigationDrawer/WNavigationDrawer.vue'
 import WNavigationBar from '../../src/components/WNavigationBar/WNavigationBar.vue'
@@ -124,6 +124,18 @@ describe('the navigation trio: mode isolation (Material default vs Liquid Glass)
     await real[1]!.trigger('click')
     expect(w.get('[aria-current="page"]').text()).toContain('Inbox')
     w.unmount()
+  })
+
+
+  it('plain mode starts no springs: selecting never schedules a frame (the glass engine stays off)', async () => {
+    const raf = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(1)
+    const w = mount(WNavigationRail, { props: { items, modelValue: 'home' } })
+    await nextTick()
+    await w.findAll('.wk-nav-item')[2]!.trigger('click')
+    await nextTick()
+    expect(raf).not.toHaveBeenCalled()
+    w.unmount()
+    raf.mockRestore()
   })
 
   it('the plain drawer: labelled sections, dividers, one selection across groups; the modal sheet is the shared machinery', async () => {

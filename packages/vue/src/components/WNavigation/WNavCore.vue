@@ -382,6 +382,10 @@ function kick() {
   }
 }
 function moveLensTo(i: number, spring: SpringConfig, jump = false) {
+  // The single choke point for every spring start: plain mode has no lens, so a selection, a
+  // cancel or the drawer's exposed measure() must not start the spring and a rAF loop that
+  // no-op-paints against the missing glass root until the spring rests.
+  if (!isGlass.value) return
   const b = boxes[i]
   if (!b) return
   if (b.w !== lensW) lensW = b.w // destinations normally share one size; a different one resizes the lens

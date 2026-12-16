@@ -41,6 +41,7 @@ const props = withDefaults(
     align?: 'start' | 'center' | 'stretch'
     activation?: 'auto' | 'manual'
     swipeable?: boolean
+    /** The nav landmark's accessible name (the pagination's convention: the landmark is named, so a second `nav` on the page stays distinguishable). */
     label?: string
     /** Where item icons go: `stacked` above the label (primary default, 64 px tabs) or `inline` before it (secondary default). */
     iconLayout?: 'stacked' | 'inline'
@@ -57,7 +58,7 @@ const props = withDefaults(
     /** The lifted glass lens's size (with `glass`): `inset` (inside the tab), `onset` (its edge on the bar's edge) or `outset` (past the bar's edge). Default: `outset` for every curvature. */
     glassBubble?: 'inset' | 'onset' | 'outset'
   }>(),
-  { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: undefined, iconLayout: undefined, orientation: 'horizontal', size: 'lg', density: undefined, glass: undefined },
+  { glassCurvature: 'convex', glassBubble: undefined, variant: 'primary', align: 'start', activation: 'auto', swipeable: true, label: 'Tabs', iconLayout: undefined, orientation: 'horizontal', size: 'lg', density: undefined, glass: undefined },
 )
 // Unbound = the first enabled tab. The cast keeps `update:modelValue` typed as `string | number`.
 const model = defineModel<string | number>({ default: undefined as unknown as string | number })

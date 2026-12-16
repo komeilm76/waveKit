@@ -56,7 +56,7 @@ export const Ladder: StoryObj = {
           <WListItem headline="Archive" />
         </WList>
         <WTextField label="Email" helper="The field family composes at full strength" />
-        <WPagination :page-count="5" aria-label="Example pager" />
+        <WPagination :page-count="5" :aria-label="'Example pager (' + l.key + ')'" />
       </section>
     </div>`,
   }),

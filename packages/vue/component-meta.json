@@ -8931,8 +8931,8 @@
           "name": "label",
           "type": "string",
           "required": false,
-          "default": "undefined",
-          "description": ""
+          "default": "\"Tabs\"",
+          "description": "The nav landmark's accessible name (the pagination's convention: the landmark is named, so a second `nav` on the page stays distinguishable)."
         },
         {
           "name": "iconLayout",

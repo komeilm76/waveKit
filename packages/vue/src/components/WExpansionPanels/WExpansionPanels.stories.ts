@@ -88,9 +88,9 @@ export const Variants: Story = {
     <section v-for="v in variants" :key="v + l">
       <p style="margin: 0 0 8px; font: var(--wk-type-label-lg-size) var(--wk-font-sans); color: var(--wk-color-on-surface-variant)">{{ v }} · {{ l }}</p>
       <WExpansionPanels :variant="v" :layout="l" model-value="b">
-        <WExpansionPanel value="a" title="First">Content of the first panel.</WExpansionPanel>
-        <WExpansionPanel value="b" title="Second" subtitle="Open">Content of the second panel.</WExpansionPanel>
-        <WExpansionPanel value="c" title="Third" disabled>Disabled.</WExpansionPanel>
+        <WExpansionPanel value="a" :title="'First (' + v + ' · ' + l + ')'">Content of the first panel.</WExpansionPanel>
+        <WExpansionPanel value="b" :title="'Second (' + v + ' · ' + l + ')'" subtitle="Open">Content of the second panel.</WExpansionPanel>
+        <WExpansionPanel value="c" :title="'Third (' + v + ' · ' + l + ')'" disabled>Disabled.</WExpansionPanel>
       </WExpansionPanels>
     </section>
   </template>

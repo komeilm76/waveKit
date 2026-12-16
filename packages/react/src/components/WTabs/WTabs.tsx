@@ -45,7 +45,8 @@ export function WTabs({
   align = 'start',
   activation = 'auto',
   swipeable = true,
-  label,
+  /** The tablist's accessible name (the pagination's convention: the landmark is named). Kept identical to the Vue default for DOM parity. */
+  label = 'Tabs',
   renderTab,
   panels,
   children,

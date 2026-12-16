@@ -225,3 +225,24 @@ accessibility violations** (the hand-written plain branch was the risk surface).
 separation hunt also closed its last survey: every consumer of a `--wk-glass-*` wash token in the
 ten non-glass component stylesheets sits inside a `--glass`-gated rule (or on an element that only
 exists in glass mode) — the glass kit's variables cannot tint a plain surface.
+
+A follow-up axe sweep then ran over **all 458 stories** (one axe per iframe, violations only).
+Aggregate: `landmark-unique` ×2 and `color-contrast` ×6 — every finding triaged:
+
+- **`landmark-unique` (fixed)** — both hits were gallery artifacts of repeated demo instances, not
+  component flaws. `foundations-density--ladder` rendered four `WPagination`s all named "Example
+  pager"; `components-expansion-panels--variants` rendered six expansion groups whose regions share
+  the titles "First/Second/Third". Both stories now generate unique names per instance
+  (`'Example pager (' + l.key + ')'`, `'First (' + v + ' · ' + l + ')'`); the stories re-ran axe
+  clean. (Lesson: story demo templates must not contain raw backticks — the outer `template:` is
+  itself a template literal, so interpolations belong in single-quoted string concatenation.)
+- **`color-contrast` (record-accepted, WCAG 1.4.3 exempt)** — list--settings: all three nodes sit
+  inside the `disabled` three-line item (`--wk-color-on-surface-variant`-family muted ink, the M3
+  disabled treatment); rangeslider--disabled flags the muted label of a disabled field;
+  textfield--disabled flags the muted support text of a disabled field; motion-scroll--reveal-on-scroll
+  was captured mid fade-in (`opacity: 0.49`). Proof the muted ink is disabled-specific, not a token
+  flaw: **every enabled sibling story of all three components passes axe clean**. Two transient
+  navigation stories that flagged in the bulk sweep re-ran manually → zero.
+- Separately, the sweep surfaced that **WTabs named its tablist nothing by default** — WPagination,
+  WBreadcrumbs, and the navigation family all name their landmarks (`'Pagination'`, `'Breadcrumb'`),
+  so WTabs now defaults `label: 'Tabs'` too (pinned in WTabs.test.ts).

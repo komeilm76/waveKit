@@ -30,6 +30,13 @@ describe('WTabs', () => {
     expect(tabs[0]!.attributes('aria-controls')).toBe(panel.attributes('id'))
   })
 
+  it('the tablist is NAMED by default (the pagination\u2019s convention — a landmark without a name gives no context)', () => {
+    const w = mountTabs()
+    expect(w.get('[role="tablist"]').attributes('aria-label')).toBe('Tabs')
+    const custom = mountTabs({ label: 'Sections' })
+    expect(custom.get('[role="tablist"]').attributes('aria-label')).toBe('Sections')
+  })
+
   it('omits aria-controls when no panel is rendered (no dangling id reference)', () => {
     const w = mount(WTabs, { props: { items, modelValue: 'a' } })
     expect(w.find('[role="tabpanel"]').exists()).toBe(false)
