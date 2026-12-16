@@ -62,13 +62,29 @@ disabled, expand press/expand+green, reduced-motion contract) — all green; the
 in jsdom through the repo's story auditor, which also correctly demanded the model prop name
 (`modelValue`, not `checked`) in the lab's own stories.
 
+**Revision 2 — the look corrected (user review: "not similar with Glisse — Glisse is exactly
+iOS 26/27").** The first build was behaviour-faithful but visually wrong: a 40px thumb on a flat
+opaque 132×32 track. Glisse's `src/styles.css` was then read as the spec and reimplemented
+verbatim: 62×26 displayed (drawn 160×67 at 26/67), 38×14 translucent track pill
+(rgb(235 235 245/0.3) light / rgb(59 59 66/0.3) dark), thumb drawn 146×92 shown at 0.65
+(≈ 37×23, overhanging the track) lifting to 0.9 (≈ 51×32 — taller than the switch), the lift
+drives the thumb's own frosting (`--_lift`: blur 2px → 0.5px, brightness 1.15 → 1, saturate 1.5)
+plus Glisse's inset-shadow stack and the `0 6px 24px` drop, iOS greens #30d158/#34c759,
+`touch-action: pan-y`, hit area extended (−9px/−8px), disabled 0.35. The kit's WGlass lens rides
+in the thumb at the `switchBubbleOptics('outset', 32, 14)` bezel. Live re-verified: rest/lifted
+materials computed exactly (blur 2→0.5, face 1→0.15, --_lift 0→1), travel 22.47px (57.9×26/67),
+rubber band 1+1/22, and the screenshots now read as the reference (white capsule knob at rest;
+the lifted lens shows the green fill THROUGH the glass, bent at the rim). Found and fixed during
+the revision: the face/lens radius inherited nothing outside expand mode (the knob rendered
+square in the first v2 screenshot — a bug the DOM probes missed and only the pixel check caught).
+
 **Issues found in the lab session (triage).**
 1. `data-expanded` stays SET under reduced motion while the CSS pins the compact scale — state
    truth vs. paint mismatch. Harmless (the pin holds), but a promotion must gate the attribute on
    `!reduced`.
-2. The lens over dark backdrops is subtler than the sources (kit convex-circle at bezel 8 vs.
-   Glisse's optic lens: dispersion 1, depth 2, dome 6). Acceptable; a promotion should expose a
-   lens-strength knob rather than hard-code the bezel.
+2. RESOLVED in revision 2: the lens rides at the kit's `switchBubbleOptics('outset', 32, 14)`
+   bezel, and the thumb's own lift-driven frosting (blur/brightness/saturate) carries the look —
+   the remaining gap to Glisse's dispersion/dome lens is a promotion knob, not a lab defect.
 3. Two different fill semantics collided on purpose: Glisse colours the fill by VALUE (flips at
    the midpoint), ui-layouts by ENABLED state (green when on). A promotion must pick one (or make
    it a prop); the stable switch's ON track is value-coloured — value semantics likely wins, the

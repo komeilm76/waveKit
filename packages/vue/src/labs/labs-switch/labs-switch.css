@@ -1,100 +1,107 @@
 /* LABS — styles for the liquid-glass switch studies (wk-labs-switch prefix; nothing here may
    collide with, or be promoted from, the stable `wk-switch` classes without a rename review).
-   Geometry follows the sources: Glisse's switch reads as a 132 × 32 track with a 40 px thumb
-   that travels ~100 px; ui-layouts' is 128 × 68 with a 52 px thumb and a 60 px travel. */
+
+   Lab 1 (`lens` mode) carries Glisse's switch at its EXACT displayed geometry and materials —
+   the first build was behaviour-faithful but visually wrong (huge thumb, flat opaque track);
+   this is the corrected spec, straight from glisse's src/styles.css:
+   - drawn 160×67 units at --_s = 26/67 → 62×26 shown;
+   - track pill inset 6px 12px → 38×14, rgb(235 235 245/0.3) (dark rgb(59 59 66/0.3));
+   - fill = the ON green (#30d158 light, #34c759 dark), faded by the colour spring;
+   - thumb drawn 146×92 at left -21.95 units → shown at 0.65 (≈ 37×23, overhanging the track),
+     lifting to 0.9 (≈ 51×32 — TALLER than the 26px switch; the knob pops off the track);
+   - the thumb frosts by the lift (--_lift, written by the spring): blur 2px → 0.5px,
+     brightness 1.15 → 1, saturate 1.5 — the resting knob is white glass, the lifted lens
+     nearly clear;
+   - Glisse's inset-shadow stack (rim, top specular, occlusion, bounce + the 0 6px 24px drop);
+   - touch-action: pan-y (a vertical swipe scrolls; the gesture cancels);
+   - hit area extends ::before -9px/-8px past the switch;
+   - disabled 0.35; reduced transparency forces the knob opaque (face 1, lens off). */
 
 .wk-labs-switch {
-  --_track-w: 132px;
-  --_track-h: 32px;
-  --_thumb: 40px;
-  --_fill: var(--wk-color-primary);
   position: relative;
   display: inline-block;
-  inline-size: var(--_track-w);
-  block-size: var(--_track-h);
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
-  touch-action: none;
   -webkit-tap-highlight-color: transparent;
 }
 .wk-labs-switch:focus-visible {
   outline: var(--wk-focus-ring-width) solid var(--wk-focus-ring-color);
   outline-offset: 2px;
 }
-.wk-labs-switch--disabled {
-  cursor: default;
-  opacity: 0.38;
-}
-.wk-labs-switch--expand {
-  --_track-w: 128px;
-  --_track-h: 68px;
-  --_thumb: 52px;
-  --_fill: #30ba72; /* ui-layouts' enabled green — a lab literal, deliberately not a token */
-}
 
-.wk-labs-switch__track {
+/* ── lens mode: Glisse's switch, verbatim ── */
+.wk-labs-switch--lens {
+  --_s: calc(26 / 67);
+  --_track: rgb(235 235 245 / 0.3);
+  --_on: #30d158;
+  inline-size: calc(160px * var(--_s));
+  block-size: round(calc(67px * var(--_s)), 2px);
+  touch-action: pan-y;
+}
+[data-wk-theme='dark'] .wk-labs-switch--lens {
+  --_track: rgb(59 59 66 / 0.3);
+  --_on: #34c759;
+}
+.wk-labs-switch--lens.wk-labs-switch--disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.wk-labs-switch--lens::before {
+  content: '';
+  position: absolute;
+  inset: min(0px, calc((67px * var(--_s) - 44px) / 2)) -8px;
+}
+.wk-labs-switch--lens .wk-labs-switch__track {
+  position: absolute;
+  inset: 6px 12px;
+  border-radius: 999px;
+  background-color: var(--_track);
+}
+.wk-labs-switch--lens .wk-labs-switch__fill {
   position: absolute;
   inset: 0;
   border-radius: 999px;
-  background-color: rgb(120 120 128 / 0.32); /* the neutral rail both sources show */
-  overflow: hidden;
-}
-[data-wk-theme='dark'] .wk-labs-switch__track {
-  background-color: rgb(120 120 128 / 0.4);
-}
-.wk-labs-switch__fill {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: var(--_fill);
+  background-color: var(--_on);
   opacity: 0;
 }
-.wk-labs-switch--expand .wk-labs-switch__fill {
-  transition: opacity 0.2s ease;
-}
-.wk-labs-switch--expand.wk-labs-switch--on .wk-labs-switch__fill {
+/* the no-JS fallback (Glisse's aria-checked rule): the fill follows the state */
+.wk-labs-switch--lens[aria-checked='true'] .wk-labs-switch__fill {
   opacity: 1;
 }
-
-.wk-labs-switch__thumb {
+.wk-labs-switch--lens .wk-labs-switch__thumb {
   position: absolute;
   top: 50%;
-  left: 8px;
-  inline-size: var(--_thumb);
-  block-size: var(--_thumb);
-  /* the transform (x, -50%, scale) is painted by the springs in WLabsSwitch.vue */
+  left: calc(-21.95px * var(--_s));
+  inline-size: calc(146px * var(--_s));
+  block-size: calc(92px * var(--_s));
+  border-radius: 999px;
+  pointer-events: none;
   will-change: transform;
+  /* the lift drives the frosting (the JS writes --_lift 0…1 with the lift spring) */
+  --_settled: calc(1 - var(--_lift, 0));
+  --_thumb-blur: calc(2px * var(--_settled) + 0.5px * var(--_lift, 0));
+  -webkit-backdrop-filter: blur(var(--_thumb-blur)) brightness(calc(1 + 0.15 * var(--_settled))) saturate(1.5);
+  backdrop-filter: blur(var(--_thumb-blur)) brightness(calc(1 + 0.15 * var(--_settled))) saturate(1.5);
+  box-shadow:
+    0 6px 24px rgb(0 0 0 / 0.2),
+    inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
+    inset 0 2px 1px rgb(255 255 255 / 0.45),
+    inset 2px 7px 24px rgb(0 0 0 / 0.09),
+    inset -2px -7px 24px rgb(255 255 255 / 0.16);
 }
-/* Glisse's thumb is drawn 40 px but SHOWN at 0.65 (26 px): it starts 3 px in, and the scaled
-   box's centre keeps the visible sliver aligned — hence the -4 px offset below. */
-.wk-labs-switch--lens .wk-labs-switch__thumb {
-  left: -4px;
-}
+
 .wk-labs-switch__grow {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: 999px; /* the face and lens inherit their capsule from here (both modes) */
 }
-/* ui-layouts: the COMPACT thumb expands into glass while pressed or traveling — a scale-up of
-   the whole thumb (0.7 → 1). Scoped to expand mode: the lens thumb's scale is painted by the
-   springs and must not double up. */
-.wk-labs-switch--expand .wk-labs-switch__grow {
-  transform: scale(0.7);
-  transition: transform 0.28s var(--wk-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
-}
-.wk-labs-switch--expand .wk-labs-switch__grow[data-expanded] {
-  transform: scale(1);
-}
-
-/* Glisse: at rest the thumb is the white face; pressed, the face fades and the lens takes over. */
 .wk-labs-switch__face {
   position: absolute;
   inset: 0;
-  border-radius: 999px;
+  border-radius: inherit;
   background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
 }
 .wk-labs-switch__lens {
   position: absolute;
@@ -103,7 +110,61 @@
   opacity: 0;
 }
 
-/* Reduced motion: no expansion, no travel window, everything lands at once. */
+/* ── expand mode: ui-layouts' switch ── */
+.wk-labs-switch--expand {
+  --_track-w: 128px;
+  --_track-h: 68px;
+  --_thumb: 52px;
+  --_fill: #30ba72; /* ui-layouts' enabled green — a lab literal, deliberately not a token */
+  inline-size: var(--_track-w);
+  block-size: var(--_track-h);
+  touch-action: none;
+}
+.wk-labs-switch--expand.wk-labs-switch--disabled {
+  opacity: 0.38;
+}
+.wk-labs-switch--expand .wk-labs-switch__track {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background-color: rgb(120 120 128 / 0.32);
+  overflow: hidden;
+}
+[data-wk-theme='dark'] .wk-labs-switch--expand .wk-labs-switch__track {
+  background-color: rgb(120 120 128 / 0.4);
+}
+.wk-labs-switch--expand .wk-labs-switch__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--_fill);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.wk-labs-switch--expand.wk-labs-switch--on .wk-labs-switch__fill {
+  opacity: 1;
+}
+.wk-labs-switch--expand .wk-labs-switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: 8px;
+  inline-size: var(--_thumb);
+  block-size: var(--_thumb);
+  will-change: transform;
+}
+.wk-labs-switch--expand .wk-labs-switch__grow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  /* the COMPACT thumb expands into glass while pressed or traveling — a scale-up (0.7 → 1) */
+  transform: scale(0.7);
+  transition: transform 0.28s var(--wk-ease-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
+}
+.wk-labs-switch--expand .wk-labs-switch__grow[data-expanded] {
+  transform: scale(1);
+}
+
+/* Reduced motion: expand mode never expands; lens mode's springs jump (the JS drives jumps). */
 @media (prefers-reduced-motion: reduce) {
   .wk-labs-switch--expand .wk-labs-switch__grow {
     transition: none;
@@ -112,5 +173,20 @@
   }
   .wk-labs-switch--expand .wk-labs-switch__fill {
     transition: none;
+  }
+}
+
+/* Reduced transparency: the knob goes opaque (Glisse's own fallback — the face shows at full
+   strength and the lens layer stands down). */
+@media (prefers-reduced-transparency: reduce) {
+  .wk-labs-switch--lens .wk-labs-switch__thumb {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .wk-labs-switch--lens .wk-labs-switch__face {
+    opacity: 1 !important;
+  }
+  .wk-labs-switch--lens .wk-labs-switch__lens {
+    display: none;
   }
 }
