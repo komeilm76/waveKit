@@ -185,3 +185,26 @@ kit's DUAL-MODE contract (the same shape WTooltip/WPopover already had):
 - **Verified live** (Storybook + headless Chromium): Material bar/rail/drawer render zero glass
   elements with the M3 pill, badges, elevation and 0.32 scrim; glass bar/rail/drawer mount the
   engine (panel + lens glass, capsule chrome, two-phase morph gated on glass, stepped-back scrim).
+
+### The mode-isolation matrix and the separation survey (2026-12, continued)
+
+The hunt the trio's repair started did not stop at the trio — the flaw class is now impossible to
+miss anywhere in the kit:
+
+- **`glass-isolation.test.ts`** mounts every one of the 42 glass-capable components (+ the
+  provider) twice — bare, and with `glass: false` under a `glass: 'light'` provider (the worst
+  case: the site says glass, the component opts out) — and asserts ZERO glass DOM (`.wk-glass`,
+  the root every WGlass mounts with; `.wk-glass-nav`). 84 tests. A future component that leaks
+  glass into its default mode fails CI, not the user's eye.
+- **The CSS separation survey** (every `backdrop-filter` in core styles): 17 real applications —
+  all glass-gated or dead in plain mode. Two suspects cleared by DOM gates (WFabMenu's drop and
+  WRating's gems render only `v-if` a resolved tint). **One real leak found and fixed**: the
+  dialog scrim's `blur(2px)` was unconditional — every PLAIN dialog blurred the page behind it.
+  The soften is glass vocabulary (the kit resets it under reduced-transparency, admitting as
+  much): it moved under `.wk-dialog:has(.wk-dialog__panel--glass)`, pinned in WDialog.test.ts,
+  live-verified (plain: `none` + the 40% M3 wash; glass: `blur(2px)` + 28%).
+- **The JS gate audit**: every `--glass` class binding in every adapter component is gated on a
+  resolved tint expression — no ungated glass class exists.
+- The Vue Boolean-casting trap (`glass: undefined` must appear in `withDefaults`, or an absent
+  `glass` prop arrives as `false` and pins the component to plain) was audited across all 44
+  glass-bearing components: the trio was the only offender.

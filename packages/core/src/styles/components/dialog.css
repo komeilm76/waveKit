@@ -15,11 +15,15 @@
     position: absolute;
     inset: 0;
     background-color: color-mix(in oklab, var(--wk-color-scrim) 40%, transparent);
+  }
+  /* The soften is LIQUID GLASS vocabulary, not the Material scrim's: a glass panel separates with
+     its own blur, so the scrim blurs a little behind it (and steps its wash back). The MATERIAL
+     dialog's scrim is the plain M3 overlay — no backdrop effect in the default mode. */
+  .wk-dialog:has(.wk-dialog__panel--glass) .wk-dialog__scrim {
+    background-color: color-mix(in oklab, var(--wk-color-scrim) 28%, transparent);
     backdrop-filter: blur(2px);
     -webkit-backdrop-filter: blur(2px);
   }
-  /* iOS 26: over a glass panel the panel's own blur does the separating — the scrim steps back. */
-  .wk-dialog:has(.wk-dialog__panel--glass) .wk-dialog__scrim { background-color: color-mix(in oklab, var(--wk-color-scrim) 28%, transparent); }
   .wk-dialog__panel {
     position: relative;
     display: flex;

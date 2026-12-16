@@ -1,4 +1,6 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import WDialog from '../../src/components/WDialog/WDialog.vue'
@@ -197,5 +199,20 @@ describe('WDialog', () => {
     await flush()
     expect(inner.open.value).toBe(false)
     expect(outer.open.value).toBe(true)
+  })
+})
+
+describe('WDialog scrim (mode separation)', () => {
+  const coreCss = (f: string) => readFileSync(join(__dirname, `../../../core/src/styles/components/${f}.css`), 'utf8')
+
+  it('the scrim’s soften is GLASS vocabulary: the Material scrim is the plain M3 overlay', () => {
+    const css = coreCss('dialog')
+    // the plain scrim carries no backdrop effect (it leaked into the default mode once)
+    const plain = css.match(/\.wk-dialog__scrim \{[^}]*\}/)![0]
+    expect(plain).not.toContain('backdrop-filter')
+    // the glass panel's scrim carries the soften and the stepped-back wash
+    const glass = css.match(/\.wk-dialog:has\(\.wk-dialog__panel--glass\) \.wk-dialog__scrim \{[^}]*\}/)![0]
+    expect(glass).toContain('backdrop-filter: blur(2px)')
+    expect(glass).toContain('28%')
   })
 })
