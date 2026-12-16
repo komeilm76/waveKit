@@ -1244,6 +1244,9 @@ and "carefully check the curvature of the corners, colors, slots, other props".
 - **Deleted.** `nav-item.css`, `navigation-bar.css`, `navigation-drawer.css`,
   `navigation-rail.css`, the `WNavItem` component and `useNavLens` are gone. Nothing of the
   Material trio survives: no indicator slabs, no state layers, no ripple surfaces, no elevation.
+  *(Corrected in §43: this deletion overreached — the trio must be DUAL-MODE, and the Material
+  mode returned as its default. The engine below is untouched; the Material chrome came home in
+  `navigation.css` beside it.)*
 - **One engine, three shapes.** `WNavCore.vue` renders `variant: 'bar' | 'rail' | 'drawer'` — the
   same list, the same two glasses, the same states. The wrappers own only what is genuinely
   per-shape: the bar's hide-on-scroll and fixed positioning, the rail's two-phase morph
@@ -1495,3 +1498,42 @@ reference values), consistent with "a material is a decision".
 class sits on the WGlass root) and both engines. Glass inside glass (a pill inside a bar) paints
 two rings only where edges coincide; nested glass is inset by its host's padding, so each sheet
 keeps its own edge — physically right, visually invisible at 0.14.
+
+## 43. The dual mode restored — the trio has a default again (2026-12, req 54 — the correction to req 50)
+
+The user's report: the trio "have even damaged the default modes" — "even when Glass: False is, we
+can see the effect of the code related to the liquid glass in an approximate and incomplete way",
+from "the lack of separation of some JS, TS, CSS code". The diagnosis confirmed it: req 50's
+deletion was read as "glass-only", but the kit's own contract (WTooltip, WPopover, WThemeProvider's
+system-wide switch) is **dual-mode** — a component resolves `glass` (prop → provider) and renders
+exactly one mode. WNavCore rendered the engine unconditionally; the wrappers had no `glass` prop;
+the Material chrome was deleted, so there was nothing to fall back to.
+
+**The shape of the fix** (nothing of §37's engine changed):
+
+- WNavCore gains `glass?: GlassPreference` and is **dual-root**: a resolved tint → the engine
+  (frame, fixed WGlass panel, floating lens, springs, drag); `null` → a plain `.wk-nav-items`
+  root — the M3 destination (`.wk-nav-item`: the pill that grows from the centre, the state layer,
+  the focus ring on the indicator, the kit's ripple attached per indicator and re-attached when
+  the destinations change), sections with dividers, the same selection/keyboard/link machinery.
+- `navigation.css` restores the Material chrome (the bar's 80px surface strip, the rail's 96 ↔ 240
+  with expansion applying BOTH phases at once — the two-phase morph is glass-only — and the
+  drawer's sheet, its modal machinery values shared by both modes). It is imported BEFORE
+  glass-nav.css, whose every wrapper rule is re-scoped behind `--glass`: one kit's code can no
+  longer reach the other's mode. The glass drawer drives drag/slide with `translate`, the Material
+  one with `transform`, so the two cannot compose a double offset; the glass drawer keeps its own
+  reduced-motion snap.
+- The wrappers gain `glass` (resolved identically with the core — the chrome and the engine can
+  never disagree) and `glass: undefined` in `withDefaults` (Vue casts absent Boolean-typed props
+  to `false`, which would pin the component to plain); `tint` became a pure glass-only knob.
+- Found on the way: the drawer wrapper re-derived select-vs-reselect from the model the core had
+  already synced (every select arrived as a reselect); the glass scrim compounded the Material
+  base's `opacity: 0.32` onto its dimmer wash; the forced-colours layer had lost the Material
+  pill's opt-out with the deletion.
+
+**The hunt that followed** (§6 of kits-and-contracts.md): `glass-isolation.test.ts` mounts all 42
+glass-capable components bare and with `glass:false` under a glass provider — zero glass DOM or
+CI fails; the CSS survey found the dialog scrim's unconditional blur (glass vocabulary that had
+leaked into the plain dialog) and moved it under the glass gate; the JS gate audit and the
+Boolean-casting sweep closed the remaining avenues. The glass slider's hover lift closed the last
+states deferral.
