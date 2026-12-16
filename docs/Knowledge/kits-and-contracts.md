@@ -262,3 +262,22 @@ standard `backdrop-filter` from 24 rules) and the reduced-motion behavioural pro
 jumps under `prefers-reduced-motion`, travels otherwise). The harness recipe: an import-map page
 (`vue` → `vue.esm-browser.prod.js`, `@wavekit/core` → `dist/index.js`, `@wavekit/vue` → dist
 bundle) served by any static server from the repo root.
+
+**The dark-theme sweep** (the gallery had only ever been swept in light): all 548 index entries
+(458 stories + the docs pages) re-loaded with `globals=theme:dark` — zero console findings, zero
+page errors, and axe flags exactly the four already-accepted stories of the light sweep (the
+disabled items' muted ink, accepted under WCAG 1.4.3, and the mid-animation reveal). No dark-only
+violation exists; the landmark fixes hold in dark.
+
+**Mount/unmount hygiene** (live, headless Chromium with `--js-flags=--expose-gc`): the glass
+engine's four surfaces (glass tabs, glass navigation bar, a glass dialog mounted open, bare
+WGlass) each cycled mount → settle (60 ms, so ROs fire, maps build, the rAF loop starts) →
+unmount 75 times. Result: zero residual attached nodes, zero residual `.wk-glass__defs` SVG
+trees, and a flat heap (10 → 10 → 10 MB across the three batches) — the engine's observers,
+spring loops and filter defs all tear down with the component.
+
+**`prefers-reduced-transparency`, behaviourally confirmed** (the rules were pinned textually
+only): emulating the media feature, the nav lens and the tabs lens are `display: none`, the
+resting pill stays visible (white 12 % tint) and carries the selection, and the glass panels
+compute the documented opaque near-black `rgb(28 28 30)` with `backdrop-filter: none` — the §
+"Preferences" dark-glass treatment, in both engines.
