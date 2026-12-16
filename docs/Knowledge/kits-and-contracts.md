@@ -215,3 +215,13 @@ miss anywhere in the kit:
 - The Vue Boolean-casting trap (`glass: undefined` must appear in `withDefaults`, or an absent
   `glass` prop arrives as `false` and pins the component to plain) was audited across all 44
   glass-bearing components: the trio was the only offender.
+
+### The runtime health sweep (2026-12, after the dual-mode restore)
+
+With the restoration shipped, the whole gallery was re-validated in real Chromium (not jsdom):
+**all 458 stories load with zero console errors, zero Vue warnings and zero page errors**, and an
+**axe-core pass over the trio's six modes plus the Foundations/Modes matrix reports zero
+accessibility violations** (the hand-written plain branch was the risk surface). The CSS
+separation hunt also closed its last survey: every consumer of a `--wk-glass-*` wash token in the
+ten non-glass component stylesheets sits inside a `--glass`-gated rule (or on an element that only
+exists in glass mode) — the glass kit's variables cannot tint a plain surface.
