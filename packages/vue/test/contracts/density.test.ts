@@ -25,6 +25,7 @@ import WChipGroup from '../../src/components/WChipGroup/WChipGroup.vue'
 import WFab from '../../src/components/WFab/WFab.vue'
 import WSearch from '../../src/components/WSearch/WSearch.vue'
 import WTabs from '../../src/components/WTabs/WTabs.vue'
+import WPagination from '../../src/components/WPagination/WPagination.vue'
 import WToolbar from '../../src/components/WToolbar/WToolbar.vue'
 import WList from '../../src/components/WList/WList.vue'
 import WListItem from '../../src/components/WListItem/WListItem.vue'
@@ -109,11 +110,12 @@ describe('attribute wiring', () => {
     const chips = group.findAll('.wk-chip')
     expect(chips[0]?.attributes('data-density')).toBeUndefined()
     expect(chips[1]?.attributes('data-density')).toBe('comfortable')
-    const tabs = mount(WTabs, { props: { items: [{ id: 'a', label: 'A' }], density: 'compact' } })
+    const tabs = mount(WTabs, { props: { items: [{ value: 'a', label: 'A' }], density: 'compact' } })
     expect(tabs.find('.wk-tabs').attributes('data-density')).toBe('compact')
     expect(mount(WToolbar, { props: { density: 'comfortable' } }).find('.wk-toolbar').attributes('data-density')).toBe('comfortable')
     expect(mount(WFab, { props: { icon: '<svg/>', density: 'comfortable' } }).find('.wk-fab').attributes('data-density')).toBe('comfortable')
     expect(mount(WSearch, { props: { density: 'comfortable' } }).find('.wk-search').attributes('data-density')).toBe('comfortable')
+    expect(mount(WPagination, { props: { pageCount: 5, density: 'comfortable' } }).find('.wk-pagination').attributes('data-density')).toBe('comfortable')
   })
 
   it('inheritance: a button under a densified ancestor emits nothing and lets the context style it', () => {
@@ -206,6 +208,11 @@ describe('CSS contract', () => {
     expect(search).toContain('border-radius: max(calc(28px + var(--wk-density-height) / 2), 14px)')
     const chipGroup = css('components/chip-group.css')
     expect(chipGroup).toContain('gap: max(calc(8px + var(--wk-density-gap)), 0px)')
+    const pagination = css('components/pagination.css')
+    expect(pagination).toContain('--_h-final: max(calc(var(--_h) + var(--wk-density-height)), 32px)')
+    expect(pagination).toContain('border-radius: calc(var(--_h-final) / 2)')
+    // The compact VARIANT (a display form, bigger buttons) composes on top of its own base too.
+    expect(pagination).toContain('.wk-pagination--compact .wk-pagination__button { --_h: 48px; min-inline-size: max(calc(48px + var(--wk-density-height)), 32px); }')
   })
 
   it('the data table composes the shared ladder; its private compact rule is gone', () => {

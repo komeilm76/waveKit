@@ -1,16 +1,18 @@
 /* WPagination — framework-neutral styles (BEM `.wk-pagination`); used by every adapter. */
 @layer wavekit.components {
-  .wk-pagination__list { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
+  .wk-pagination__list { display: flex; align-items: center; gap: max(calc(4px + var(--wk-density-gap)), 0px); margin: 0; padding: 0; list-style: none; }
   .wk-pagination__button {
     position: relative;
     display: inline-grid;
     place-items: center;
-    min-inline-size: 40px;
-    block-size: var(--_h);
-    padding-inline: 8px;
+    min-inline-size: max(calc(40px + var(--wk-density-height)), 32px);
+    block-size: var(--_h-final);
+    padding-inline: max(calc(8px + var(--wk-density-padding)), 0px);
     border: 0;
+    /* Density (coarse single height: full-strength, 32px floor). */
     --_h: 40px;
-    border-radius: calc(var(--_h) / 2); /* finite, so the morph to the current page's shape animates */
+    --_h-final: max(calc(var(--_h) + var(--wk-density-height)), 32px);
+    border-radius: calc(var(--_h-final) / 2); /* finite, so the morph to the current page's shape animates */
     background: transparent;
     color: var(--wk-color-on-surface-variant);
     font: var(--wk-type-label-lg-weight) var(--wk-type-label-lg-size) / 1 var(--wk-font-sans);
@@ -38,7 +40,8 @@
   }
   .wk-pagination__button:disabled { opacity: 0.38; cursor: default; }
   .wk-pagination__ellipsis { display: inline-grid; place-items: center; min-inline-size: 32px; color: var(--wk-color-on-surface-variant); }
-  .wk-pagination--compact .wk-pagination__button { --_h: 48px; min-inline-size: 48px; }
+  /* The compact VARIANT is a display form (mobile touch: bigger buttons), not density — the shared density axis composes on top of either base size. */
+  .wk-pagination--compact .wk-pagination__button { --_h: 48px; min-inline-size: max(calc(48px + var(--wk-density-height)), 32px); }
   .wk-pagination__status { padding-inline: 12px; font: var(--wk-type-body-md-weight) var(--wk-type-body-md-size) / 1.4 var(--wk-font-sans); color: var(--wk-color-on-surface); font-variant-numeric: tabular-nums; }
   @media (prefers-reduced-motion: reduce) { .wk-pagination__button:not(:disabled):active { scale: 1; } }
 }

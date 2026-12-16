@@ -10,6 +10,7 @@
 import { paginationItems } from '@wavekit/core'
 import { computed, nextTick } from 'vue'
 import { useWindowSizeClass } from '../../composables/useWindowSizeClass.ts'
+import { densityAttrs, type Density } from '../../utils/density.ts'
 
 defineOptions({ name: 'WPagination' })
 
@@ -25,11 +26,13 @@ const props = withDefaults(
     /** `auto`: compact on phones. */
     variant?: 'auto' | 'full' | 'compact'
     disabled?: boolean
+    /** The pager's density (full-strength on the 40 px buttons; 32 px floor). Unset inherits the nearest `[data-density]`. */
+    density?: Density
     label?: string
     /** Localisable labels. */
     labels?: { previous?: string; next?: string; page?: (n: number) => string; status?: (page: number, count: number) => string }
   }>(),
-  { pageCount: undefined, total: undefined, pageSize: 10, siblings: 1, boundaries: 1, variant: 'auto', disabled: false, label: 'Pagination', labels: () => ({}) },
+  { pageCount: undefined, total: undefined, pageSize: 10, siblings: 1, boundaries: 1, variant: 'auto', disabled: false, density: undefined, label: 'Pagination', labels: () => ({}) },
 )
 const emit = defineEmits<{ change: [page: number] }>()
 
@@ -70,7 +73,7 @@ function onKeydown(e: KeyboardEvent) {
 </script>
 
 <template>
-  <nav :class="['wk-pagination', { 'wk-pagination--compact': compact, 'wk-pagination--disabled': disabled }]" :aria-label="label">
+  <nav v-bind="densityAttrs(density)" :class="['wk-pagination', { 'wk-pagination--compact': compact, 'wk-pagination--disabled': disabled }]" :aria-label="label">
     <ul class="wk-pagination__list" @keydown="onKeydown">
       <li>
         <button type="button" class="wk-pagination__button wk-pagination__arrow" :aria-label="t.previous" :disabled="disabled || current <= 1" @click="go(current - 1)">

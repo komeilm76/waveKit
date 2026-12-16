@@ -5005,6 +5005,13 @@
           "description": ""
         },
         {
+          "name": "density",
+          "type": "\"default\" | \"comfortable\" | \"compact\"",
+          "required": false,
+          "default": "undefined",
+          "description": "The pager's density (full-strength on the 40 px buttons; 32 px floor). Unset inherits the nearest `[data-density]`."
+        },
+        {
           "name": "label",
           "type": "string",
           "required": false,
