@@ -92,6 +92,28 @@ Findings of the 2026-12 pass:
 - **Naming note**: WPagination's `compact` variant is a display form (bigger mobile-touch buttons),
   not density; the shared density axis composes on top of either base size.
 
+### The RTL / forced-colors sweep (2026-12)
+
+RTL: every directional geometry was surveyed (translateX, scaleX(-1), physical sides, rotations).
+The kit composes on **logical properties** (`inline-size`, `padding-inline`, `inset-inline-start`,
+`:dir()`), so most surfaces mirror for free; the deliberate exceptions are documented in place —
+the breadcrumbs' `›` separator is Bidi_Mirrored (the browser flips it; no transform), the
+time-picker's clock hand stays put (clocks don't mirror; digits are pinned LTR), and the carousel
+flips via its `--rtl` modifier. Chevron/180° rotations are direction-neutral. Forced colours: the
+global layer (preferences.css) covers the state-as-background category with system colours
+(Highlight/HighlightText for selected, GrayText disabled, ButtonText edges, CanvasText borders) —
+selected chips, calendar days, the current page, tabs' indicator, sliders' fill/thumb, switch
+parts, the nav pill. The sweep found **no bugs**.
+
+### The mode matrix (2026-12)
+
+`Foundations/Modes` renders the same control stack (buttons, chips, glass field, switch, at
+`default` and `compact` density) in all four provider cells — light/dark × plain/glass — over the
+striped wallpaper. Verified live: themes resolve per cell, glass reaches every family through the
+provider's setting (12 glass layers per glass cell), density composes identically in both modes
+(buttons 40/24), and the plain/glass field shapes are the designed pair (`4px 4px 0 0` filled vs
+`16px` glass container). This is the standing evidence for "all modes created/checked".
+
 ## 4. Coverage matrix (the 2026-12 review, 86 interactive components)
 
 | Contract | Have | Gap class (the roadmap) |
