@@ -69,6 +69,29 @@ Semantics are per class, not per component:
 | Container (card, dialog, sheet, toolbar) | interactive affordances only | content policy | n/a | skeleton/progress |
 | Navigation (bar/rail/drawer, tabs, breadcrumbs) | destination dim, lens/flex | per-destination, keyboard skips | n/a | n/a |
 
+### The states audit (2026-12, the Vue-completeness gate)
+
+Method: survey every component CSS file for the eight state hooks, then read the result through two
+lenses that a per-file grep misses — **composition** (a sub-control inherits the states of a class
+it also carries: the number-input steppers are `.wk-field__action.wk-number-input__button`, so
+hover/focus/active come from field.css) and the **global preferences layer** (reduced-motion,
+reduced-transparency and forced-colors are handled once in preferences.css, not per component).
+`test/state-styles.test.ts` enforces the mechanical core: every selector that reacts to `:hover`
+must have focus **and** pressed feedback (or a documented entry in its allowlist).
+
+Findings of the 2026-12 pass:
+
+- **Complete.** Steppers, chip remove, table sort, OTP slots, calendar cells, menu rows, tabs —
+  every interactive element carries hover, focus-visible and pressed layers, disabled included.
+- **One gap found and fixed**: the slider thumb had no hover state — it now grows (4 → 6 px, M3's
+  handle growth) and shows the value bubble on hover, RTL mirrored, hover-capable pointers only.
+- **Recorded follow-up**: the glass slider's thumb cannot be hovered (`pointer-events: none`; the
+  input overlays the whole track), so a hover response there needs the JS engine's pointer position
+  (the same `--_ratio` channel that drives `inset-inline-start`) — deferred until the glass slider
+  engine is next touched.
+- **Naming note**: WPagination's `compact` variant is a display form (bigger mobile-touch buttons),
+  not density; the shared density axis composes on top of either base size.
+
 ## 4. Coverage matrix (the 2026-12 review, 86 interactive components)
 
 | Contract | Have | Gap class (the roadmap) |

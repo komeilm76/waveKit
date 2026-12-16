@@ -129,6 +129,7 @@ describe('state styles — completeness', () => {
     '.wk-search__bar': 'hosts a text input like a field: pressing focuses it (--focused), no pressed layer',
     '.wk-data-table__row': 'rows are not focusable (row-click is a documented pointer shortcut; the real action lives in a focusable cell control), so there is no pressed or focus state; hover only aids reading across',
     '.wk-chip__remove': 'tabindex=-1 (keyboard users remove with Backspace/Delete on the chip); pressed is styled',
+    '.wk-slider__thumb': 'press is the JS-driven --active modifier (pointerdown on the thumb, the same pattern as [data-pressed]); focus-visible and the value bubble are styled',
   }
 
   const hovered = () =>
@@ -163,6 +164,15 @@ describe('state styles — field actions', () => {
     expect(base).toMatch(/--_px-icon: 12px/)
     expect(base).toMatch(/--_icon: 24px/)
     expect(rules('field.css').find((r) => r.selector === '.wk-field__action svg')?.body).toContain('inline-size: var(--_icon)')
+  })
+})
+
+describe('state styles — slider hover', () => {
+  it('the thumb grows and shows the value bubble on hover (M3 handle growth), RTL mirrored', () => {
+    const s = css('slider')
+    expect(s).toContain('@media (hover: hover) {\n    .wk-slider__thumb:hover { inline-size: 6px; margin-inline-start: -3px; }')
+    expect(s).toContain('.wk-slider__thumb:hover .wk-slider__bubble { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }')
+    expect(s).toContain("[dir='rtl'] .wk-slider__thumb:hover .wk-slider__bubble { transform: translateX(50%) translateY(0) scale(1); }")
   })
 })
 

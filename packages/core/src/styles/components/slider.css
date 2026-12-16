@@ -62,6 +62,13 @@
   .wk-slider__thumb::before { content: ''; position: absolute; inset: -4px -20px; }
   .wk-slider--active .wk-slider__thumb,
   .wk-slider__thumb--active { inline-size: 2px; margin-inline-start: -1px; block-size: calc(var(--_thumb) + 4px); }
+  /* Hover (hover-capable pointers only): M3's handle grows (4 → 6 px) and the value bubble shows.
+     The thumb's own hit area (::before, 44 px wide) is the hover zone. */
+  @media (hover: hover) {
+    .wk-slider__thumb:hover { inline-size: 6px; margin-inline-start: -3px; }
+    .wk-slider__thumb:hover .wk-slider__bubble { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+    [dir='rtl'] .wk-slider__thumb:hover .wk-slider__bubble { transform: translateX(50%) translateY(0) scale(1); }
+  }
   .wk-slider__thumb:is(:focus-visible, .wk-slider__thumb--keyboard) { box-shadow: 0 0 0 6px var(--wk-color-surface), 0 0 0 calc(6px + var(--wk-focus-ring-width)) var(--wk-focus-ring-color); }
   .wk-slider__bubble {
     position: absolute;
