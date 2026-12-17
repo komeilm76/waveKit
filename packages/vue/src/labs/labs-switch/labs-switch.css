@@ -94,12 +94,11 @@
   pointer-events: none;
   will-change: transform;
   /* NO backdrop-filter here (see the block comment) — the lens must see the track.
-     The thumb's shadows are the simulator-calibrated iOS pair (liquid_glass_widgets #452:
-     "solid opaque white resting thumb with dual drop shadows 0 3 8 @ 15%, 0 3 1 @ 6%") —
-     NOT Glisse's inset stack. */
-  box-shadow:
-    0 3px 8px rgb(0 0 0 / 0.15),
-    0 3px 1px rgb(0 0 0 / 0.06);
+     NO box-shadow here either: the resting thumb's shadow is the STATE's shadow, and the box
+     persists through the drag (only the face fades) — through the translucent lens the shadow
+     read as a dark band "for the state before the drag" (the rev 5 review). The calibrated
+     pair lives on the FACE below, which fades into the lens with the lift, so the shadow hands
+     off with the thumb exactly as iOS's does; the lens keeps only its own soft WGlass drop. */
 }
 /* the lens: 58×38 centred on the 37×24 thumb, growing from the thumb's size (scale 37/58) to
    full as the lift rises — laid out at its LARGEST and only ever scaled DOWN (the kit's rule:
@@ -133,6 +132,12 @@
   inset: 0;
   border-radius: inherit;
   background: #fff;
+  /* the resting thumb's shadows, on the layer that fades INTO the lens (see the thumb block):
+     the simulator-calibrated iOS pair (liquid_glass_widgets #452: "solid opaque white resting
+     thumb with dual drop shadows 0 3 8 @ 15%, 0 3 1 @ 6%"). */
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.15),
+    0 3px 1px rgb(0 0 0 / 0.06);
 }
 
 /* ── expand mode: ui-layouts' switch ── */

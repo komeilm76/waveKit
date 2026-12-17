@@ -127,6 +127,16 @@ measured the native UISwitch on the iOS 27 runtime:
   frame reads as the native mid-drag (slim bright rim, the fill's edge bent through the glass,
   the track boundary refracting dark at the rim).
 
+**Revision 5 — the state shadow that leaked through the glass (user review: "after starting
+the drag I can see a shadow on the liquid glass — the shadow for the state of the switch before
+the drag").** The calibrated thumb shadows sat on the thumb BOX, which persists through the
+drag (only the face fades) — through the translucent lens the resting state's shadow showed as
+a dark band under the glass for the whole gesture. Fix: the shadows moved to the FACE, which
+fades into the lens with the lift, so the state's shadow hands off with the thumb exactly as
+iOS's does; the lens keeps only its own soft WGlass drop. Verified live: mid-lift the face (and
+its shadow) is at ~0.007 opacity and the mid-drag frame shows no state shadow under the glass;
+at rest the white thumb reads identically (the face is opaque and carries the pair).
+
 **Issues found in the lab session (triage).**
 1. `data-expanded` stays SET under reduced motion while the CSS pins the compact scale — state
    truth vs. paint mismatch. Harmless (the pin holds), but a promotion must gate the attribute on
