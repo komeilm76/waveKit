@@ -104,6 +104,29 @@ capsule, which was the missing width):
    (63 − 37 − 2×2), the colour flips at the drag midpoint, the rubber band keeps Glisse's
    stiffness, reduced motion/transparency contracts unchanged.
 
+**Revision 4 — the measured iOS 27 values (user review: "search the web and use exactly the
+style of the iOS 27 switch").** Every remaining invented constant was replaced by
+simulator-measured ones, cross-checked across three independent implementations that each
+measured the native UISwitch on the iOS 27 runtime:
+- **OFF track** = iOS **tertiaryLabel**: `rgb(60 60 67 / 0.3)` light / `rgb(235 235 245 / 0.3)`
+  dark (ITMO DS-IOS-02's XCTest: "the off track resolves to exactly that colour"; composites to
+  #C5C5C7 / #5A5A5E over the settings background) — rev 3's grey family was wrong.
+- **Thumb shadows** = the simulator-calibrated pair (liquid_glass_widgets #452): **`0 3px 8px`
+  @ 15% + `0 3px 1px` @ 6%** on a solid opaque white capsule — Glisse's inset stack is gone.
+- **Lens** = **1.6× the thumb → 59.2×38.4** (Blotch #140's measured 1.6×; flutter-settings-ui's
+  59.33×39.67), overflowing the 28px track.
+- **Optics** = paraxial: refractive index ≈ 1.04, blur 0 (liquid_glass_widgets' calibrated drag
+  lens `refractiveIndex: 1.04, blur: 0.0`) — the kit's 'clear' material computes
+  `1 + 0.05 × 0.65 ≈ 1.033` zoom, the same neighbourhood; frost stays 'none' (0.5px base).
+- **Bevel** = Apple's rim is a fraction of the short side (ui-layouts: 0.16 × 38 ≈ 6; Glisse's
+  dome: 6) — rev 3 used the stable switch's `switchBubbleOptics` bezel 17, which on a 38px-tall
+  lens smeared a huge dark band (overdriven rim, caught in the pixel check); now **7px +
+  feather 0.6**, matching the tabs' dome.
+- **Disabled** = the native **0.5** dimming (CupertinoSwitch / flutter-settings-ui), not 0.35.
+- Verified live: rest shadows exactly the calibrated pair, lens 1.6× mounted layered, the edge
+  frame reads as the native mid-drag (slim bright rim, the fill's edge bent through the glass,
+  the track boundary refracting dark at the rim).
+
 **Issues found in the lab session (triage).**
 1. `data-expanded` stays SET under reduced motion while the CSS pins the compact scale — state
    truth vs. paint mismatch. Harmless (the pin holds), but a promotion must gate the attribute on

@@ -45,18 +45,21 @@
    lens (switchBubbleOptics('outset', 38, 28) → bezel 17, the strong iOS-27 rim) now refracts
    the track and the green fill directly, bending their edges through the rim. */
 .wk-labs-switch--lens {
-  --_track: rgb(120 120 128 / 0.32);
+  /* OFF track = iOS tertiaryLabel, measured exactly on the iOS 27 simulator (ITMO DS-IOS-02's
+     XCTest: "the off track resolves to exactly that colour"; it composites to #C5C5C7/#5A5A5E
+     over the settings background). ON = systemGreen #34c759 light / #30d158 dark. */
+  --_track: rgb(60 60 67 / 0.3);
   --_on: #34c759;
   inline-size: 63px;
   block-size: 28px;
   touch-action: pan-y;
 }
 [data-wk-theme='dark'] .wk-labs-switch--lens {
-  --_track: rgb(120 120 128 / 0.36);
+  --_track: rgb(235 235 245 / 0.3);
   --_on: #30d158;
 }
 .wk-labs-switch--lens.wk-labs-switch--disabled {
-  opacity: 0.35;
+  opacity: 0.5; /* the native disabled dimming (CupertinoSwitch/flutter-settings-ui) */
   cursor: default;
 }
 .wk-labs-switch--lens::before {
@@ -90,20 +93,22 @@
   border-radius: 999px;
   pointer-events: none;
   will-change: transform;
-  /* NO backdrop-filter here (see the block comment) — the lens must see the track */
+  /* NO backdrop-filter here (see the block comment) — the lens must see the track.
+     The thumb's shadows are the simulator-calibrated iOS pair (liquid_glass_widgets #452:
+     "solid opaque white resting thumb with dual drop shadows 0 3 8 @ 15%, 0 3 1 @ 6%") —
+     NOT Glisse's inset stack. */
   box-shadow:
-    0 6px 24px rgb(0 0 0 / 0.2),
-    inset 0 0 0 1.5px rgb(255 255 255 / 0.5),
-    inset 0 2px 1px rgb(255 255 255 / 0.45),
-    inset 2px 7px 24px rgb(0 0 0 / 0.09),
-    inset -2px -7px 24px rgb(255 255 255 / 0.16);
+    0 3px 8px rgb(0 0 0 / 0.15),
+    0 3px 1px rgb(0 0 0 / 0.06);
 }
 /* the lens: 58×38 centred on the 37×24 thumb, growing from the thumb's size (scale 37/58) to
    full as the lift rises — laid out at its LARGEST and only ever scaled DOWN (the kit's rule:
    never upscale a backdrop-filtered box). */
 .wk-labs-switch--lens .wk-labs-switch__lens {
+  /* 1.6× the thumb: 59.2×38.4 (Blotch #140's measured 1.6×; flutter-settings-ui: 59.33×39.67),
+     centred on the 37×24 thumb — overflows the 28px track. */
   position: absolute;
-  inset: -7px -10.5px;
+  inset: -7.2px -11.1px;
   border-radius: 999px;
   opacity: 0;
   will-change: transform;

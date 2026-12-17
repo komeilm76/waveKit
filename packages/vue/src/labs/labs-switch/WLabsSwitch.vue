@@ -84,7 +84,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 /* ── geometry ── */
 /** The iOS lens grows from the thumb's size (37) to its full 58: the rest scale of the lens layer. */
-const LENS_REST = 37 / 58
+const LENS_REST = 37 / 59.2 // the lens at rest matches the thumb's box; grows to the full 59.2×38.4 (1.6×)
 /** Travel fallbacks for environments without layout (jsdom, first paint). */
 const NOMINAL_TRAVEL = { lens: 22, expand: 60 } as const // lens: 63 − 37 − 2 × 2 px (the native UISwitch travel)
 
@@ -313,7 +313,7 @@ onBeforeUnmount(() => {
     <span ref="thumbEl" class="wk-labs-switch__thumb" aria-hidden="true">
       <span class="wk-labs-switch__grow" :data-expanded="pressed || traveling ? '' : undefined">
         <span ref="lensEl" class="wk-labs-switch__lens">
-          <WGlass as="span" :material="LENS_MATERIAL" radius="auto" :bezel="lensOptics.bezel" tint="none" />
+          <WGlass as="span" :material="LENS_MATERIAL" radius="auto" :bezel="7" :feather="0.6" tint="none" />
         </span>
         <span ref="faceEl" class="wk-labs-switch__face" />
       </span>
